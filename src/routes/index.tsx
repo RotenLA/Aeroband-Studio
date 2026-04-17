@@ -162,96 +162,95 @@ function Index() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="border-b border-border bg-card/80 backdrop-blur">
-        <div className="px-4 py-3 flex items-baseline gap-3">
+    <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
+      <header className="border-b border-border bg-card/80 backdrop-blur shrink-0">
+        <div className="px-4 py-2.5 flex items-baseline gap-3">
           <h1 className="text-base font-bold font-mono tracking-widest text-[hsl(var(--knob-glow))]">
             XMOS · SERIAL CONSOLE
           </h1>
           <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-widest">
-            v0.3 · Web Serial · presets
+            v0.4 · Web Serial · device panels
           </span>
         </div>
       </header>
 
-      <ConnectionBar
-        supported={supported}
-        connected={connected}
-        onConnect={connect}
-        onDisconnect={disconnect}
-        onSend={send}
-        tile1Order={tile1Order}
-        setTile1Order={setTile1Order}
-        tile0Slots={tile0Slots}
-        setTile0Slots={setTile0Slots}
-      />
-
-      <div className="px-4 pt-3">
-        <PresetBar
-          buildCurrent={buildCurrentPreset}
-          onLoad={applyPreset}
-          onClearAll={handleClearAll}
-        />
-      </div>
-
-      <main className="flex-1 px-4 py-4 min-h-0">
-        {visiblePages.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border bg-card/40 p-8 text-center">
-            <div className="text-sm font-mono text-muted-foreground">
-              No effects enabled.
+      {/* Two-column layout: main params on the left, control sidebar on the right */}
+      <div className="flex-1 min-h-0 flex">
+        {/* MAIN — params */}
+        <main className="flex-1 min-w-0 overflow-y-auto px-4 py-4">
+          {visiblePages.length === 0 ? (
+            <div className="rounded-md border border-dashed border-border bg-card/40 p-12 text-center">
+              <div className="text-sm font-mono text-muted-foreground">
+                No effects enabled.
+              </div>
+              <div className="text-xs font-mono text-muted-foreground/70 mt-2">
+                Use the right sidebar to enable Tile 0 slots or build a Tile 1 signal chain.
+              </div>
             </div>
-            <div className="text-xs font-mono text-muted-foreground/70 mt-2">
-              Enable Tile 0 slots or add algorithms to the Tile 1 signal chain above
-              to show parameter pages here, in chain order.
+          ) : (
+            <Tabs
+              defaultValue={visiblePages[0].id}
+              key={visiblePages.map((p) => p.id).join(",")}
+              className="w-full"
+            >
+              <ScrollArea className="w-full whitespace-nowrap rounded-md border border-border bg-card/40 mb-3">
+                <TabsList className="inline-flex h-auto bg-transparent p-1 gap-0.5">
+                  {visiblePages.map((p, idx) => (
+                    <TabsTrigger
+                      key={p.id}
+                      value={p.id}
+                      className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                    >
+                      <span className="mr-1.5 text-[9px] opacity-60">
+                        {idx + 1}·T{p.tile}
+                      </span>
+                      {p.title}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
+
+              {visiblePages.map((p) => (
+                <TabsContent key={p.id} value={p.id} className="mt-0">
+                  <EffectTab
+                    page={p}
+                    values={paramValues[p.id]}
+                    onChange={(idx, v) => handleKnobChange(p.id, idx, v)}
+                  />
+                </TabsContent>
+              ))}
+            </Tabs>
+          )}
+        </main>
+
+        {/* SIDEBAR — connection / chain / presets / log */}
+        <aside className="w-[380px] shrink-0 border-l border-border bg-card/60 backdrop-blur flex flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto">
+            <ConnectionBar
+              supported={supported}
+              connected={connected}
+              onConnect={connect}
+              onDisconnect={disconnect}
+              onSend={send}
+              tile1Order={tile1Order}
+              setTile1Order={setTile1Order}
+              tile0Slots={tile0Slots}
+              setTile0Slots={setTile0Slots}
+            />
+            <div className="p-3">
+              <PresetBar
+                buildCurrent={buildCurrentPreset}
+                onLoad={applyPreset}
+                onClearAll={handleClearAll}
+              />
             </div>
           </div>
-        ) : (
-          <Tabs defaultValue={visiblePages[0].id} key={visiblePages.map((p) => p.id).join(",")} className="w-full">
-            <ScrollArea className="w-full whitespace-nowrap rounded-md border border-border bg-card/40">
-              <TabsList className="inline-flex h-auto bg-transparent p-1 gap-0.5">
-                {visiblePages.map((p, idx) => (
-                  <TabsTrigger
-                    key={p.id}
-                    value={p.id}
-                    className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
-                  >
-                    <span className="mr-1.5 text-[9px] opacity-60">
-                      {idx + 1}·T{p.tile}
-                    </span>
-                    {p.title}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
-
-            {visiblePages.map((p, idx) => (
-              <TabsContent key={p.id} value={p.id} className="mt-3">
-                <div className="flex items-center justify-between mb-2 px-1">
-                  <div>
-                    <div className="text-sm font-bold font-mono">
-                      <span className="text-[hsl(var(--knob-glow))] mr-2">#{idx + 1}</span>
-                      {p.title}
-                    </div>
-                    <div className="text-[10px] font-mono text-muted-foreground">
-                      Tile {p.tile} · prefix{" "}
-                      <span className="text-[hsl(var(--knob-glow))]">{p.commandPrefix}</span> ·{" "}
-                      {p.knobs.length} params
-                    </div>
-                  </div>
-                </div>
-                <EffectTab
-                  page={p}
-                  values={paramValues[p.id]}
-                  onChange={(idx, v) => handleKnobChange(p.id, idx, v)}
-                />
-              </TabsContent>
-            ))}
-          </Tabs>
-        )}
-      </main>
-
-      <CommandLog logs={logs} onClear={clearLogs} />
+          <div className="shrink-0">
+            <CommandLog logs={logs} onClear={clearLogs} />
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
