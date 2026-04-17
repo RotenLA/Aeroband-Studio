@@ -8,7 +8,8 @@ export type MapKind =
   | { kind: "highType" } // <128 HiCut, else HiShelf
   | { kind: "rollOff" } // <85 -6dB, <170 -12dB, else -24dB
   | { kind: "lookahead" } // <85 64, <170 128, else 256
-  | { kind: "onoff" }; // <128 ON, else OFF (mapSwitch)
+  | { kind: "onoff" } // 0=ON, 255=OFF (per device firmware)
+  | { kind: "enum"; options: { value: number; label: string }[] };
 
 export type KnobDef = {
   name: string;
@@ -88,6 +89,55 @@ const COMP_GROUPS: GroupDef[] = [
   { title: "HIGH BAND", knobIndices: [14, 15, 16, 17, 18] },
 ];
 
+// Per-knob overrides keyed by "<pageId>:<knobName>"
+const KNOB_OVERRIDES: Record<string, MapKind> = {};
+
+// Reverb Mode: 0/1/2/3 → Hall/Plate/Room/Chamber (typical XMOS reverb modes)
+const REVERB_MODE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Hall" },
+    { value: 1, label: "Plate" },
+    { value: 2, label: "Room" },
+    { value: 3, label: "Chamber" },
+  ],
+};
+// Reverb Type: 0 = Stereo, 1 = Mono (best guess; adjust if firmware differs)
+const REVERB_TYPE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Stereo" },
+    { value: 1, label: "Mono" },
+  ],
+};
+// LFO waveform for Tremolo / AutoPan / Chorus
+const WAVEFORM: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Sine" },
+    { value: 1, label: "Triangle" },
+    { value: 2, label: "Square" },
+    { value: 3, label: "Saw" },
+  ],
+};
+// Delay Mode
+const DELAY_MODE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Mono" },
+    { value: 1, label: "Stereo" },
+    { value: 2, label: "Ping-Pong" },
+  ],
+};
+
+["reverb_t0", "reverb_t1"].forEach((pid) => {
+  KNOB_OVERRIDES[`${pid}:Mode`] = REVERB_MODE;
+  KNOB_OVERRIDES[`${pid}:Type`] = REVERB_TYPE;
+});
+KNOB_OVERRIDES["tremolo:WaveForm"] = WAVEFORM;
+KNOB_OVERRIDES["autopan:WaveForm"] = WAVEFORM;
+KNOB_OVERRIDES["delay:Mode"] = DELAY_MODE;
+
 // helper to build simple pages
 function simple(
   id: string,
@@ -101,11 +151,11 @@ function simple(
     title,
     tile,
     commandPrefix,
-    knobs: pairs.map(([n, v]) => ({
-      name: n,
-      initial: v,
-      map: n === "ON/OFF" ? ({ kind: "onoff" } as MapKind) : RAW,
-    })),
+    knobs: pairs.map(([n, v]) => {
+      const override = KNOB_OVERRIDES[`${id}:${n}`];
+      const map: MapKind = override ?? (n === "ON/OFF" ? { kind: "onoff" } : RAW);
+      return { name: n, initial: v, map };
+    }),
   };
 }
 
@@ -394,11 +444,20 @@ export function formatMapped(name: string, raw: number, m: MapKind): string {
     case "lookahead":
       return `${name}: ${raw < 85 ? "64" : raw < 170 ? "128" : "256"}`;
     case "onoff":
-      return `${name}: ${raw >= 128 ? "ON" : "OFF"}`;
+      // 0 = ON, 255 = OFF (per device firmware)
+      return `${name}: ${raw < 128 ? "ON" : "OFF"}`;
+    case "enum": {
+      const opt = m.options.find((o) => o.value === raw);
+      return `${name}: ${opt ? opt.label : raw}`;
+    }
   }
 }
 
 // Helper: is this a switch-style knob?
 export function isSwitch(m: MapKind): boolean {
   return m.kind === "onoff";
+}
+
+export function isEnum(m: MapKind): m is { kind: "enum"; options: { value: number; label: string }[] } {
+  return m.kind === "enum";
 }
