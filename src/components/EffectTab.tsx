@@ -1,30 +1,21 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Knob } from "./Knob";
 import { EFFECT_PAGES, formatMapped, type EffectPage } from "@/config/effects";
 
 type Props = {
   page: EffectPage;
-  onSend: (cmd: string) => void;
+  values: number[];
+  onChange: (idx: number, v: number) => void;
 };
 
-function buildCommand(page: EffectPage, values: number[]): string {
+export function buildCommand(page: EffectPage, values: number[]): string {
   return page.commandPrefix + values.join(" ");
 }
 
-export function EffectTab({ page, onSend }: Props) {
-  const [values, setValues] = useState<number[]>(() => page.knobs.map((k) => k.initial));
-
+export function EffectTab({ page, values, onChange }: Props) {
   const handleChange = useCallback(
-    (idx: number, v: number) => {
-      setValues((prev) => {
-        if (prev[idx] === v) return prev;
-        const next = prev.slice();
-        next[idx] = v;
-        onSend(buildCommand(page, next));
-        return next;
-      });
-    },
-    [onSend, page],
+    (idx: number, v: number) => onChange(idx, v),
+    [onChange],
   );
 
   const renderKnob = (idx: number) => {
