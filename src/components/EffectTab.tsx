@@ -1,7 +1,20 @@
 import { useCallback } from "react";
 import { Knob } from "./Knob";
 import { Switch } from "@/components/ui/switch";
-import { EFFECT_PAGES, formatMapped, isSwitch, type EffectPage } from "@/config/effects";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  EFFECT_PAGES,
+  formatMapped,
+  isSwitch,
+  isEnum,
+  type EffectPage,
+} from "@/config/effects";
 
 type Props = {
   page: EffectPage;
@@ -24,7 +37,8 @@ export function EffectTab({ page, values, onChange }: Props) {
     const raw = values[idx];
 
     if (isSwitch(k.map)) {
-      const on = raw >= 128;
+      // 0 = ON, 255 = OFF
+      const on = raw < 128;
       return (
         <div
           key={idx}
@@ -32,10 +46,43 @@ export function EffectTab({ page, values, onChange }: Props) {
         >
           <Switch
             checked={on}
-            onCheckedChange={(checked) => handleChange(idx, checked ? 255 : 0)}
+            onCheckedChange={(checked) => handleChange(idx, checked ? 0 : 255)}
           />
           <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
             {k.name}: {on ? "ON" : "OFF"}
+          </div>
+        </div>
+      );
+    }
+
+    if (isEnum(k.map)) {
+      const opts = k.map.options;
+      return (
+        <div
+          key={idx}
+          className="flex flex-col items-center justify-center gap-2 min-w-[100px] py-2"
+        >
+          <Select
+            value={String(raw)}
+            onValueChange={(v) => handleChange(idx, Number(v))}
+          >
+            <SelectTrigger className="h-8 w-[110px] text-xs font-mono">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {opts.map((o) => (
+                <SelectItem
+                  key={o.value}
+                  value={String(o.value)}
+                  className="text-xs font-mono"
+                >
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
+            {k.name}
           </div>
         </div>
       );
