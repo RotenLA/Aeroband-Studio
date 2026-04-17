@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+
+type Props = {
+  value: number; // 0-255
+  initial: number;
+  onChange: (v: number) => void;
+  size?: number;
+  label: string;
+  display: string; // pre-formatted display text
+};
+
+const MIN = 0;
+const MAX = 255;
+const ARC_DEG = 270; // -135deg .. +135deg sweep
+
+export function Knob({ value, initial, onChange, size = 84, label, display }: Props) {
+  const [dragging, setDragging] = useState(false);
+  const startY = useRef(0);
+  const startVal = useRef(0);
+
+  const clamp = (v: number) => Math.max(MIN, Math.min(MAX, Math.round(v)));
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      startY.current = e.clientY;
+      startVal.current = value;
+      setDragging(true);
+    },
+    [value],
+  );
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!dragging) return;
+      const dy = startY.current - e.clientY; // up = +
+      const sensitivity = e.shiftKey ? 0.3 : 1.2; // Shift = fine
+      const next = clamp(startVal.current + dy * sensitivity);
+      if (next !== value) onChange(next);
+    },
+    [dragging, onChange, value],
+  );
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    try {
+      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+    setDragging(false);
+  }, []);
+
+  const onWheel = useCallback(
+    (e: React.WheelEvent) => {
+      e.preventDefault();
+      const step = e.shiftKey ? 1 : 4;
+      const next = clamp(value + (e.deltaY < 0 ? step : -step));
+      if (next !== value) onChange(next);
+    },
+    [onChange, value],
+  );
+
+  // Prevent passive-wheel browser block by using a non-passive listener.
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const handler = (ev: WheelEvent) => {
+      ev.preventDefault();
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, []);
+
+  const onDoubleClick = useCallback(() => onChange(initial), [initial, onChange]);
+
+  const pct = (value - MIN) / (MAX - MIN);
+  const angle = -ARC_DEG / 2 + pct * ARC_DEG; // degrees from straight up
+
+  // SVG arc path (background + fill)
+  const r = size / 2 - 6;
+  const cx = size / 2;
+  const cy = size / 2;
+  const startA = (-ARC_DEG / 2 - 90) * (Math.PI / 180);
+  const endA = (-ARC_DEG / 2 + ARC_DEG - 90) * (Math.PI / 180);
+  const fillEndA = (-ARC_DEG / 2 + pct * ARC_DEG - 90) * (Math.PI / 180);
+
+  const polar = (a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+  const [bx1, by1] = polar(startA);
+  const [bx2, by2] = polar(endA);
+  const [fx2, fy2] = polar(fillEndA);
+  const largeArcBg = ARC_DEG > 180 ? 1 : 0;
+  const largeArcFill = pct * ARC_DEG > 180 ? 1 : 0;
+
+  return (
+    <div className="flex flex-col items-center gap-1.5 select-none">
+      <div
+        ref={wrapRef}
+        className={cn(
+          "relative cursor-ns-resize touch-none",
+          dragging && "cursor-grabbing",
+        )}
+        style={{ width: size, height: size }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onWheel={onWheel}
+        onDoubleClick={onDoubleClick}
+        title={`${label}\nDrag to adjust • Wheel to step • Shift = fine • Double-click to reset`}
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          {/* background arc */}
+          <path
+            d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcBg} 1 ${bx2} ${by2}`}
+            fill="none"
+            stroke="hsl(var(--knob-track))"
+            strokeWidth={4}
+            strokeLinecap="round"
+          />
+          {/* fill arc */}
+          {pct > 0 && (
+            <path
+              d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcFill} 1 ${fx2} ${fy2}`}
+              fill="none"
+              stroke="hsl(var(--knob-glow))"
+              strokeWidth={4}
+              strokeLinecap="round"
+              style={{ filter: "drop-shadow(0 0 4px hsl(var(--knob-glow) / 0.8))" }}
+            />
+          )}
+        </svg>
+        {/* knob body */}
+        <div
+          className="absolute inset-[14%] rounded-full bg-[var(--knob-body)] border border-[var(--knob-rim)]"
+          style={{
+            boxShadow:
+              "inset 0 -4px 8px rgba(0,0,0,0.6), inset 0 4px 6px rgba(255,255,255,0.06), 0 2px 4px rgba(0,0,0,0.5)",
+          }}
+        >
+          <div
+            className="absolute left-1/2 top-1/2 origin-center"
+            style={{
+              transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+              width: 2,
+              height: "42%",
+              transformOrigin: "50% 100%",
+            }}
+          >
+            <div
+              className="w-[2px] h-full mx-auto rounded-full"
+              style={{
+                background: "hsl(var(--knob-glow))",
+                boxShadow: "0 0 6px hsl(var(--knob-glow) / 0.9)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
+        {display}
+      </div>
+    </div>
+  );
+}
