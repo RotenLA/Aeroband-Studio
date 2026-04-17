@@ -101,7 +101,11 @@ function simple(
     title,
     tile,
     commandPrefix,
-    knobs: pairs.map(([n, v]) => ({ name: n, initial: v, map: RAW })),
+    knobs: pairs.map(([n, v]) => ({
+      name: n,
+      initial: v,
+      map: n === "ON/OFF" ? ({ kind: "onoff" } as MapKind) : RAW,
+    })),
   };
 }
 
