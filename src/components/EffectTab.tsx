@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { Knob } from "./Knob";
-import { EFFECT_PAGES, formatMapped, type EffectPage } from "@/config/effects";
+import { Switch } from "@/components/ui/switch";
+import { EFFECT_PAGES, formatMapped, isSwitch, type EffectPage } from "@/config/effects";
 
 type Props = {
   page: EffectPage;
@@ -18,13 +19,33 @@ export function EffectTab({ page, values, onChange }: Props) {
     [onChange],
   );
 
-  const renderKnob = (idx: number) => {
+  const renderControl = (idx: number) => {
     const k = page.knobs[idx];
-    const display = formatMapped(k.name, values[idx], k.map);
+    const raw = values[idx];
+
+    if (isSwitch(k.map)) {
+      const on = raw >= 128;
+      return (
+        <div
+          key={idx}
+          className="flex flex-col items-center justify-center gap-2 min-w-[84px] py-2"
+        >
+          <Switch
+            checked={on}
+            onCheckedChange={(checked) => handleChange(idx, checked ? 255 : 0)}
+          />
+          <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
+            {k.name}: {on ? "ON" : "OFF"}
+          </div>
+        </div>
+      );
+    }
+
+    const display = formatMapped(k.name, raw, k.map);
     return (
       <Knob
         key={idx}
-        value={values[idx]}
+        value={raw}
         initial={k.initial}
         onChange={(v) => handleChange(idx, v)}
         label={k.name}
@@ -44,8 +65,8 @@ export function EffectTab({ page, values, onChange }: Props) {
             <div className="text-xs font-bold tracking-widest text-[hsl(var(--knob-glow))] mb-3">
               {g.title}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-5">
-              {g.knobIndices.map(renderKnob)}
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
+              {g.knobIndices.map(renderControl)}
             </div>
           </div>
         ))}
@@ -55,8 +76,8 @@ export function EffectTab({ page, values, onChange }: Props) {
 
   return (
     <div className="rounded-md border border-border bg-card/40 p-4">
-      <div className="flex flex-wrap gap-x-4 gap-y-5">
-        {page.knobs.map((_, i) => renderKnob(i))}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
+        {page.knobs.map((_, i) => renderControl(i))}
       </div>
     </div>
   );
