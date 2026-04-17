@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Download } from "lucide-react";
+import { Save, Trash2, Download, Power } from "lucide-react";
 
 export type Preset = {
   name: string;
@@ -38,9 +38,10 @@ export function savePresets(list: Preset[]) {
 type Props = {
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
+  onClearAll: () => void;
 };
 
-export function PresetBar({ buildCurrent, onLoad }: Props) {
+export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
@@ -129,9 +130,16 @@ export function PresetBar({ buildCurrent, onLoad }: Props) {
         <Button size="sm" variant="destructive" onClick={handleDelete} disabled={!selected}>
           <Trash2 className="h-3 w-3" />
         </Button>
+
+        <div className="h-6 w-px bg-border mx-1" />
+
+        <Button size="sm" variant="outline" onClick={onClearAll} title="Disable all algos and reset all knobs to defaults">
+          <Power className="h-3 w-3 mr-1" />
+          Clear all
+        </Button>
       </div>
       <div className="text-[10px] font-mono text-muted-foreground mt-2">
-        Load = clear all algos → enable saved chain → push all knob values (≈20ms between cmds).
+        Load = clear all algos → enable saved chain → push all knob values (≈20ms between cmds). Clear all = send CD0ABEF00=0 + CD1ABEF00=0 and reset knobs.
       </div>
     </div>
   );
