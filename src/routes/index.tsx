@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ConnectionBar } from "@/components/ConnectionBar";
 import { CommandLog } from "@/components/CommandLog";
-import { EffectTab, ALL_PAGES } from "@/components/EffectTab";
+import { EffectTab, ALL_PAGES, buildCommand } from "@/components/EffectTab";
+import { PresetBar, type Preset } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useSerial } from "@/hooks/useSerial";
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 function Index() {
   const { supported, connected, logs, connect, disconnect, send, clearLogs } = useSerial();
 
@@ -32,13 +35,22 @@ function Index() {
     false,
   ]);
 
-  // Build the visible page list: Tile 0 enabled slots first (fixed order Comp→EQ→Reverb),
-  // then Tile 1 algos in user-defined chain order. Each algo can map to multiple model pages.
+  // Centralized knob values per page id, lazily initialized from defaults.
+  const [paramValues, setParamValues] = useState<Record<string, number[]>>(() => {
+    const init: Record<string, number[]> = {};
+    ALL_PAGES.forEach((p) => {
+      init[p.id] = p.knobs.map((k) => k.initial);
+    });
+    return init;
+  });
+
+  // Latest send fn ref for use inside async preset loaders without re-renders.
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
   const visiblePages = useMemo(() => {
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
     const out: typeof ALL_PAGES = [];
-
-    // Tile 0 in slot order
     ([0, 1, 2] as const).forEach((i) => {
       if (tile0Slots[i]) {
         const pid = TILE0_SLOT_PAGES[i + 1];
@@ -46,8 +58,6 @@ function Index() {
         if (pg) out.push(pg);
       }
     });
-
-    // Tile 1 in chain order
     tile1Order.forEach((algoId) => {
       const pageIds = TILE1_ALGO_PAGES[algoId] ?? [];
       pageIds.forEach((pid) => {
@@ -55,9 +65,101 @@ function Index() {
         if (pg) out.push(pg);
       });
     });
-
     return out;
   }, [tile0Slots, tile1Order]);
+
+  const handleKnobChange = useCallback(
+    (pageId: string, idx: number, v: number) => {
+      const page = ALL_PAGES.find((p) => p.id === pageId);
+      if (!page) return;
+      setParamValues((prev) => {
+        const cur = prev[pageId];
+        if (cur[idx] === v) return prev;
+        const nextArr = cur.slice();
+        nextArr[idx] = v;
+        send(buildCommand(page, nextArr));
+        return { ...prev, [pageId]: nextArr };
+      });
+    },
+    [send],
+  );
+
+  // ---- Preset wiring ----
+  const buildCurrentPreset = useCallback(() => {
+    // Save only currently-visible pages' values (the meaningful ones).
+    const subset: Record<string, number[]> = {};
+    visiblePages.forEach((p) => {
+      subset[p.id] = paramValues[p.id].slice();
+    });
+    return {
+      tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
+      tile1Order: [...tile1Order],
+      paramValues: subset,
+    };
+  }, [visiblePages, paramValues, tile0Slots, tile1Order]);
+
+  const sendTile1Cmd = (order: number[]) =>
+    sendRef.current(
+      order.length === 0 ? "CD1ABEF00=0" : `CD1ABEF0${order.length}=${order.join(" ")}`,
+    );
+
+  const sendTile0Cmd = (slots: [boolean, boolean, boolean]) => {
+    const v = [slots[0] ? 1 : 0, slots[1] ? 2 : 0, slots[2] ? 3 : 0];
+    sendRef.current(v.some((x) => x !== 0) ? `CD0ABEF03=${v.join(" ")}` : "CD0ABEF00=0");
+  };
+
+  const applyPreset = useCallback(async (preset: Preset) => {
+    // 1. Clear both tiles first so the firmware drops any algo not in the new chain.
+    await sendRef.current("CD0ABEF00=0");
+    await sleep(20);
+    await sendRef.current("CD1ABEF00=0");
+    await sleep(20);
+
+    // 2. Update local state to match preset.
+    setTile0Slots([...preset.tile0Slots] as [boolean, boolean, boolean]);
+    setTile1Order([...preset.tile1Order]);
+    setParamValues((prev) => ({ ...prev, ...preset.paramValues }));
+
+    // 3. Re-enable algos in saved order.
+    sendTile0Cmd(preset.tile0Slots);
+    await sleep(20);
+    sendTile1Cmd(preset.tile1Order);
+    await sleep(30);
+
+    // 4. Push every saved knob group, in chain order (tile0 slots first, then tile1 order).
+    const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
+    const orderedPageIds: string[] = [];
+    ([0, 1, 2] as const).forEach((i) => {
+      if (preset.tile0Slots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
+    });
+    preset.tile1Order.forEach((algoId) => {
+      (TILE1_ALGO_PAGES[algoId] ?? []).forEach((pid) => orderedPageIds.push(pid));
+    });
+
+    for (const pid of orderedPageIds) {
+      const page = byId.get(pid);
+      const vals = preset.paramValues[pid];
+      if (!page || !vals) continue;
+      await sendRef.current(buildCommand(page, vals));
+      await sleep(20);
+    }
+  }, []);
+
+  const handleClearAll = useCallback(async () => {
+    await sendRef.current("CD0ABEF00=0");
+    await sleep(20);
+    await sendRef.current("CD1ABEF00=0");
+    setTile0Slots([false, false, false]);
+    setTile1Order([]);
+    // Reset all knob values to defaults.
+    setParamValues(() => {
+      const init: Record<string, number[]> = {};
+      ALL_PAGES.forEach((p) => {
+        init[p.id] = p.knobs.map((k) => k.initial);
+      });
+      return init;
+    });
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -67,7 +169,7 @@ function Index() {
             XMOS · SERIAL CONSOLE
           </h1>
           <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-widest">
-            v0.2 · Web Serial · ordered signal chain
+            v0.3 · Web Serial · presets
           </span>
         </div>
       </header>
@@ -83,6 +185,14 @@ function Index() {
         tile0Slots={tile0Slots}
         setTile0Slots={setTile0Slots}
       />
+
+      <div className="px-4 pt-3">
+        <PresetBar
+          buildCurrent={buildCurrentPreset}
+          onLoad={applyPreset}
+          onClearAll={handleClearAll}
+        />
+      </div>
 
       <main className="flex-1 px-4 py-4 min-h-0">
         {visiblePages.length === 0 ? (
@@ -130,7 +240,11 @@ function Index() {
                     </div>
                   </div>
                 </div>
-                <EffectTab page={p} onSend={send} />
+                <EffectTab
+                  page={p}
+                  values={paramValues[p.id]}
+                  onChange={(idx, v) => handleKnobChange(p.id, idx, v)}
+                />
               </TabsContent>
             ))}
           </Tabs>
