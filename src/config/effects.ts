@@ -8,7 +8,8 @@ export type MapKind =
   | { kind: "highType" } // <128 HiCut, else HiShelf
   | { kind: "rollOff" } // <85 -6dB, <170 -12dB, else -24dB
   | { kind: "lookahead" } // <85 64, <170 128, else 256
-  | { kind: "onoff" }; // <128 ON, else OFF (mapSwitch)
+  | { kind: "onoff" } // 0=ON, 255=OFF (per device firmware)
+  | { kind: "enum"; options: { value: number; label: string }[] };
 
 export type KnobDef = {
   name: string;
