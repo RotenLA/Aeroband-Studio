@@ -347,6 +347,30 @@ export const TILE0_SLOTS = [
   { slot: 3, name: "Reverb" },
 ];
 
+// Map each Tile1 algo ID to the effect-page IDs that belong to it.
+// Some categories (Amp / Cab / Dist) have multiple model pages — all are shown when that algo is on.
+export const TILE1_ALGO_PAGES: Record<number, string[]> = {
+  1: ["vox_ac30", "fender_twin_reverb", "marshall_jcm800", "mesa_boogie", "diezel_ch4", "marshall_super_l"], // Amp
+  2: ["vox212", "mesa412", "marshall212", "marshall412", "fender_twin_rev_212", "diezel412"], // Cab
+  3: ["compressor"], // Comp
+  4: ["chorus"], // Chorus
+  5: ["delay"], // Delay
+  6: ["eq_t1"], // EQ
+  7: ["reverb_t1"], // Reverb
+  8: ["ts808", "mxr_dis_plus", "vintage_proco_rat", "boss_bd2", "big_muff", "fuzzface"], // Dist
+  9: ["guitar_eq1"], // GuitarEQ
+  10: ["isp_ng"], // ISP_NG
+  11: ["tremolo"], // Tremolo
+  12: ["autopan"], // AutoPan
+};
+
+// Tile0 fixed slot → page ID
+export const TILE0_SLOT_PAGES: Record<number, string> = {
+  1: "comp_t0", // 3band Comp
+  2: "eq_t0", // EQ
+  3: "reverb_t0", // Reverb
+};
+
 // Map a 0-255 raw value through the knob's MapKind into a human display string.
 export function formatMapped(name: string, raw: number, m: MapKind): string {
   switch (m.kind) {
