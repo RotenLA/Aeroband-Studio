@@ -89,6 +89,55 @@ const COMP_GROUPS: GroupDef[] = [
   { title: "HIGH BAND", knobIndices: [14, 15, 16, 17, 18] },
 ];
 
+// Per-knob overrides keyed by "<pageId>:<knobName>"
+const KNOB_OVERRIDES: Record<string, MapKind> = {};
+
+// Reverb Mode: 0/1/2/3 → Hall/Plate/Room/Chamber (typical XMOS reverb modes)
+const REVERB_MODE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Hall" },
+    { value: 1, label: "Plate" },
+    { value: 2, label: "Room" },
+    { value: 3, label: "Chamber" },
+  ],
+};
+// Reverb Type: 0 = Stereo, 1 = Mono (best guess; adjust if firmware differs)
+const REVERB_TYPE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Stereo" },
+    { value: 1, label: "Mono" },
+  ],
+};
+// LFO waveform for Tremolo / AutoPan / Chorus
+const WAVEFORM: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Sine" },
+    { value: 1, label: "Triangle" },
+    { value: 2, label: "Square" },
+    { value: 3, label: "Saw" },
+  ],
+};
+// Delay Mode
+const DELAY_MODE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Mono" },
+    { value: 1, label: "Stereo" },
+    { value: 2, label: "Ping-Pong" },
+  ],
+};
+
+["reverb_t0", "reverb_t1"].forEach((pid) => {
+  KNOB_OVERRIDES[`${pid}:Mode`] = REVERB_MODE;
+  KNOB_OVERRIDES[`${pid}:Type`] = REVERB_TYPE;
+});
+KNOB_OVERRIDES["tremolo:WaveForm"] = WAVEFORM;
+KNOB_OVERRIDES["autopan:WaveForm"] = WAVEFORM;
+KNOB_OVERRIDES["delay:Mode"] = DELAY_MODE;
+
 // helper to build simple pages
 function simple(
   id: string,
@@ -102,11 +151,11 @@ function simple(
     title,
     tile,
     commandPrefix,
-    knobs: pairs.map(([n, v]) => ({
-      name: n,
-      initial: v,
-      map: n === "ON/OFF" ? ({ kind: "onoff" } as MapKind) : RAW,
-    })),
+    knobs: pairs.map(([n, v]) => {
+      const override = KNOB_OVERRIDES[`${id}:${n}`];
+      const map: MapKind = override ?? (n === "ON/OFF" ? { kind: "onoff" } : RAW);
+      return { name: n, initial: v, map };
+    }),
   };
 }
 
