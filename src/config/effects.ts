@@ -444,11 +444,20 @@ export function formatMapped(name: string, raw: number, m: MapKind): string {
     case "lookahead":
       return `${name}: ${raw < 85 ? "64" : raw < 170 ? "128" : "256"}`;
     case "onoff":
-      return `${name}: ${raw >= 128 ? "ON" : "OFF"}`;
+      // 0 = ON, 255 = OFF (per device firmware)
+      return `${name}: ${raw < 128 ? "ON" : "OFF"}`;
+    case "enum": {
+      const opt = m.options.find((o) => o.value === raw);
+      return `${name}: ${opt ? opt.label : raw}`;
+    }
   }
 }
 
 // Helper: is this a switch-style knob?
 export function isSwitch(m: MapKind): boolean {
   return m.kind === "onoff";
+}
+
+export function isEnum(m: MapKind): m is { kind: "enum"; options: { value: number; label: string }[] } {
+  return m.kind === "enum";
 }
