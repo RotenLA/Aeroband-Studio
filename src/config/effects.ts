@@ -394,6 +394,11 @@ export function formatMapped(name: string, raw: number, m: MapKind): string {
     case "lookahead":
       return `${name}: ${raw < 85 ? "64" : raw < 170 ? "128" : "256"}`;
     case "onoff":
-      return `${name}: ${raw < 128 ? "ON" : "OFF"}`;
+      return `${name}: ${raw >= 128 ? "ON" : "OFF"}`;
   }
+}
+
+// Helper: is this a switch-style knob?
+export function isSwitch(m: MapKind): boolean {
+  return m.kind === "onoff";
 }
