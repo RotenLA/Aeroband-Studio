@@ -123,12 +123,16 @@ export function EffectTab({ page, values, onChange }: Props) {
     );
   };
 
-  // Curve visualizations for EQ / Comp pages
+  // Curve visualizations for EQ / Comp pages.
+  // Curves render with viewBox + preserveAspectRatio="none" so the SVG
+  // stretches vertically to match the controls' height (set via h-full).
   const renderCurve = () => {
     if (page.id === "eq_t0" || page.id === "eq_t1") {
       return (
         <CurveCard label="Frequency Response">
-          <EQCurve values={values} height={150} />
+          <div className="flex-1 min-h-[160px]">
+            <EQCurve values={values} height={300} />
+          </div>
         </CurveCard>
       );
     }
@@ -140,7 +144,7 @@ export function EffectTab({ page, values, onChange }: Props) {
       ];
       return (
         <CurveCard label="Compression · 3-band">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 flex-1 min-h-[160px]">
             {bands.map((b) => {
               const thrDb = -96 + (96 * values[b.thrIdx]) / 255;
               return (
@@ -149,7 +153,7 @@ export function EffectTab({ page, values, onChange }: Props) {
                   threshold={thrDb}
                   ratio={values[b.ratIdx]}
                   label={b.label}
-                  height={120}
+                  height={300}
                 />
               );
             })}
@@ -161,12 +165,14 @@ export function EffectTab({ page, values, onChange }: Props) {
       const thrDb = -96 + (96 * values[5]) / 255;
       return (
         <CurveCard label="Compression Transfer">
-          <CompTransferCurve
-            threshold={thrDb}
-            ratio={values[4]}
-            label="single-band"
-            height={150}
-          />
+          <div className="flex-1 min-h-[160px]">
+            <CompTransferCurve
+              threshold={thrDb}
+              ratio={values[4]}
+              label="single-band"
+              height={300}
+            />
+          </div>
         </CurveCard>
       );
     }
