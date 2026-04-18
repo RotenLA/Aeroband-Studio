@@ -39,8 +39,6 @@ export function EffectTab({ page, values, onChange }: Props) {
     [onChange],
   );
 
-  const meta = getDeviceMeta(page.id);
-
   // Determine if this effect is currently "ON" — if it has an on/off knob and value is 0.
   const onIdx = findOnOffKnobIndex(page);
   const isOn = onIdx >= 0 ? values[onIdx] === 0 : true;
