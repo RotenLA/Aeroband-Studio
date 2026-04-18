@@ -4,7 +4,7 @@ import { ConnectionBar } from "@/components/ConnectionBar";
 import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { EffectStack } from "@/components/EffectStack";
-import { PresetBar, type Preset } from "@/components/PresetBar";
+import { PresetBar, type Tile0Preset, type Tile1Preset } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
 import { TILE0_SLOT_PAGES, TILE1_ALGO_PAGES } from "@/config/effects";
