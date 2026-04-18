@@ -42,8 +42,8 @@ export function CommandLog({ logs, onClear }: Props) {
   };
 
   return (
-    <div className="border-t border-border bg-card/60 backdrop-blur">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border">
+    <div className="flex flex-col h-full min-h-0 bg-card/60 backdrop-blur">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
         <div className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
           Serial Log ({logs.length})
         </div>
@@ -58,7 +58,7 @@ export function CommandLog({ logs, onClear }: Props) {
       </div>
       <div
         ref={ref}
-        className="h-48 overflow-y-auto px-4 py-2 font-mono text-xs leading-5"
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-2 font-mono text-xs leading-5"
       >
         {logs.length === 0 && (
           <div className="text-muted-foreground italic">No traffic yet…</div>
