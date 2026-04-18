@@ -38,53 +38,6 @@ function fmtTime(ts: number) {
   );
 }
 
-// ----- Mini activity scope (rolling 30-bucket histogram of TX/RX volume) -----
-function ActivityScope({ logs }: { logs: LogEntry[] }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 250);
-    return () => clearInterval(t);
-  }, []);
-
-  const buckets = 30;
-  const windowMs = 6000;
-  const now = Date.now();
-  const bin = new Array<number>(buckets).fill(0);
-  for (let i = logs.length - 1; i >= 0; i--) {
-    const dt = now - logs[i].ts;
-    if (dt > windowMs) break;
-    const idx = Math.min(buckets - 1, Math.floor(((windowMs - dt) / windowMs) * buckets));
-    bin[idx] += 1;
-  }
-  const peak = Math.max(1, ...bin);
-
-  return (
-    <div className="flex items-end gap-[2px] h-7 px-3 py-1" data-tick={tick}>
-      {bin.map((v, i) => {
-        const h = Math.max(2, (v / peak) * 24);
-        const lit = v > 0;
-        return (
-          <div
-            key={i}
-            className={cn(
-              "w-1 rounded-sm transition-all",
-              lit
-                ? "bg-[hsl(var(--signal))]"
-                : "bg-border/50",
-            )}
-            style={{
-              height: h,
-              boxShadow: lit
-                ? "0 0 4px hsl(var(--signal) / 0.6)"
-                : undefined,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 export function CommandLog({ logs, onClear }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
 
