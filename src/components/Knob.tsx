@@ -141,18 +141,25 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
               "inset 0 -4px 8px rgba(0,0,0,0.6), inset 0 4px 6px rgba(255,255,255,0.06), 0 2px 4px rgba(0,0,0,0.5)",
           }}
         >
+          {/* Pointer: anchored at the knob center, extends upward.
+              translate(-50%, 0) horizontally centers the 2px-wide bar on the
+              center point; rotation pivots around that same center point. */}
           <div
-            className="absolute left-1/2 top-1/2 origin-center"
+            className="absolute left-1/2 top-1/2"
             style={{
-              transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+              transform: `translate(-50%, 0) rotate(${angle}deg)`,
+              transformOrigin: "50% 0%",
               width: 2,
               height: "42%",
-              transformOrigin: "50% 100%",
             }}
           >
             <div
-              className="w-[2px] h-full mx-auto rounded-full"
+              className="w-[2px] rounded-full"
               style={{
+                position: "absolute",
+                left: 0,
+                bottom: 0,
+                height: "100%",
                 background: "hsl(var(--knob-glow))",
                 boxShadow: "0 0 6px hsl(var(--knob-glow) / 0.9)",
               }}
