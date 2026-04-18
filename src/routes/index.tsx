@@ -72,14 +72,14 @@ function Index() {
     (pageId: string, idx: number, v: number) => {
       const page = ALL_PAGES.find((p) => p.id === pageId);
       if (!page) return;
-      setParamValues((prev) => {
-        const cur = prev[pageId];
-        if (cur[idx] === v) return prev;
-        const nextArr = cur.slice();
-        nextArr[idx] = v;
-        send(buildCommand(page, nextArr));
-        return { ...prev, [pageId]: nextArr };
-      });
+      const cur = paramValuesRef.current[pageId];
+      if (!cur || cur[idx] === v) return;
+      const nextArr = cur.slice();
+      nextArr[idx] = v;
+      // Update ref synchronously so rapid drags compose correctly within one frame.
+      paramValuesRef.current = { ...paramValuesRef.current, [pageId]: nextArr };
+      setParamValues(paramValuesRef.current);
+      send(buildCommand(page, nextArr));
     },
     [send],
   );
