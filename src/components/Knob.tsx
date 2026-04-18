@@ -18,39 +18,42 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
   const [dragging, setDragging] = useState(false);
   const startY = useRef(0);
   const startVal = useRef(0);
+  // Refs so the global window listeners always see the latest props without re-binding.
+  const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   const clamp = (v: number) => Math.max(MIN, Math.min(MAX, Math.round(v)));
 
-  const onPointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      // Capture on the wrapper (currentTarget), NOT e.target — otherwise pointermove
-      // events get redirected to a child SVG node and bypass our handler.
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      startY.current = e.clientY;
-      startVal.current = value;
-      setDragging(true);
-    },
-    [value],
-  );
+  // Use window-level listeners for the drag, attached on pointerdown and removed on pointerup.
+  // This avoids React's pointer-capture + child-SVG re-target quirks that were dropping
+  // pointermove events and breaking drag-to-adjust.
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    e.preventDefault();
+    startY.current = e.clientY;
+    startVal.current = valueRef.current;
+    setDragging(true);
 
-  const onPointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!dragging) return;
-      const dy = startY.current - e.clientY; // up = +
-      const sensitivity = e.shiftKey ? 0.3 : 1.2; // Shift = fine
+    const handleMove = (ev: PointerEvent) => {
+      const dy = startY.current - ev.clientY; // up = +
+      const sensitivity = ev.shiftKey ? 0.3 : 1.2;
       const next = clamp(startVal.current + dy * sensitivity);
-      if (next !== value) onChange(next);
-    },
-    [dragging, onChange, value],
-  );
-
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {
-      /* noop */
-    }
-    setDragging(false);
+      if (next !== valueRef.current) onChangeRef.current(next);
+    };
+    const handleUp = () => {
+      setDragging(false);
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+    };
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
   }, []);
 
   const onWheel = useCallback(
