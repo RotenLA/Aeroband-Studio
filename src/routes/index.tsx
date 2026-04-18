@@ -226,19 +226,8 @@ function Index() {
 
   return (
     <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
-      <header className="border-b border-border bg-card/80 backdrop-blur shrink-0">
-        <div className="px-4 py-2.5 flex items-baseline gap-3">
-          <h1 className="text-base font-bold font-mono tracking-widest text-[hsl(var(--knob-glow))]">
-            XMOS · SERIAL CONSOLE
-          </h1>
-          <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-widest">
-            v0.5 · Web Serial · grouped tiles
-          </span>
-        </div>
-      </header>
-
-      {/* Top toolbar: connection / chains / presets (back at top, full width) */}
-      <div className="shrink-0 border-b border-border bg-card/40">
+      {/* Top toolbar: brand + connection + workbench chips + presets */}
+      <div className="shrink-0 border-b border-border/60">
         <ConnectionBar
           supported={supported}
           connected={connected}
@@ -250,13 +239,11 @@ function Index() {
           tile0Slots={tile0Slots}
           setTile0Slots={setTile0Slots}
         />
-        <div className="px-4 py-2 border-t border-border/60">
-          <PresetBar
-            buildCurrent={buildCurrentPreset}
-            onLoad={applyPreset}
-            onClearAll={handleClearAll}
-          />
-        </div>
+        <PresetBar
+          buildCurrent={buildCurrentPreset}
+          onLoad={applyPreset}
+          onClearAll={handleClearAll}
+        />
       </div>
 
       {/* Body: main params on the left, log sidebar on the right */}
@@ -267,20 +254,20 @@ function Index() {
             onValueChange={(v) => setActiveTile(v as "0" | "1")}
             className="w-full"
           >
-            <TabsList className="bg-card/60 border border-border h-auto p-1 mb-3">
+            <TabsList className="bg-card/40 border border-border/60 h-auto p-1 mb-3 rounded-lg">
               <TabsTrigger
                 value="1"
-                className="text-xs font-mono px-4 data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                className="text-[11px] font-mono px-4 rounded-md data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
               >
                 TILE 1 · Signal Chain
-                <span className="ml-2 text-[10px] opacity-60">{tile1Count}</span>
+                <span className="ml-2 text-[10px] opacity-70 tabular-nums">{tile1Count}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="0"
-                className="text-xs font-mono px-4 data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                className="text-[11px] font-mono px-4 rounded-md data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))] data-[state=active]:shadow-[0_0_0_1px_hsl(var(--knob-glow)/0.5)]"
               >
                 TILE 0 · Master Slots
-                <span className="ml-2 text-[10px] opacity-60">{tile0Count}</span>
+                <span className="ml-2 text-[10px] opacity-70 tabular-nums">{tile0Count}</span>
               </TabsTrigger>
             </TabsList>
 
@@ -309,8 +296,8 @@ function Index() {
           </Tabs>
         </main>
 
-        {/* Right sidebar: live command log only */}
-        <aside className="w-[340px] shrink-0 border-l border-border bg-card/60 backdrop-blur flex flex-col min-h-0">
+        {/* Right sidebar: live command log + activity scope */}
+        <aside className="w-[340px] shrink-0 border-l border-border/60 bg-card/40 backdrop-blur flex flex-col min-h-0">
           <CommandLog logs={logs} onClear={clearLogs} />
         </aside>
       </div>

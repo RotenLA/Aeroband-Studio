@@ -17,17 +17,12 @@ import {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 type Props = {
-  // chain order on tile 1 (algo IDs in chain order)
   tile1Order: number[];
-  // tile 0 fixed slots
   tile0Slots: [boolean, boolean, boolean];
-  // currently selected model page id per (multi-model) algo id
   activeModel: Record<number, string>;
-  // setter for activeModel — handles the OFF-old / ON-new firmware switching
   setActiveModel: (algoId: number, newPageId: string) => void;
   paramValues: Record<string, number[]>;
   onKnobChange: (pageId: string, idx: number, v: number) => void;
-  // which tile to render
   tile: 0 | 1;
 };
 
@@ -42,8 +37,6 @@ export function EffectStack({
   onKnobChange,
   tile,
 }: Props) {
-  // Build the list of "blocks" to render in order.
-  // Each block = one algo (single page) OR one multi-model category (with model tabs).
   type Block =
     | { kind: "single"; algoId: number | null; page: EffectPage }
     | { kind: "multi"; algoId: number; pages: EffectPage[]; activePageId: string };
@@ -79,7 +72,7 @@ export function EffectStack({
 
   if (blocks.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-border bg-card/40 p-12 text-center">
+      <div className="rounded-2xl border border-dashed border-border bg-card/40 p-12 text-center card-in">
         <div className="text-sm font-mono text-muted-foreground">
           {tile === 0
             ? "No Tile 0 slots enabled."
@@ -102,7 +95,10 @@ export function EffectStack({
           if (block.kind === "single") {
             const p = block.page;
             return (
-              <div>
+              <div
+                style={{ animationDelay: `${idx * 40}ms` }}
+                className="card-in"
+              >
                 <ChainPositionLabel index={idx + 1} algoId={block.algoId} />
                 <EffectTab
                   page={p}
@@ -114,7 +110,10 @@ export function EffectStack({
           }
           const { algoId, pages, activePageId } = block;
           return (
-            <div>
+            <div
+              style={{ animationDelay: `${idx * 40}ms` }}
+              className="card-in"
+            >
               <ChainPositionLabel
                 index={idx + 1}
                 algoId={algoId}
@@ -125,12 +124,12 @@ export function EffectStack({
                 onValueChange={(v) => setActiveModel(algoId, v)}
                 className="w-full"
               >
-                <TabsList className="h-auto flex-wrap bg-card/60 border border-border p-1 mb-2 gap-0.5">
+                <TabsList className="h-auto flex-wrap bg-card/40 border border-border/60 p-1 mb-2 gap-0.5 rounded-lg">
                   {pages.map((mp) => (
                     <TabsTrigger
                       key={mp.id}
                       value={mp.id}
-                      className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                      className="text-[11px] font-mono rounded-md data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
                     >
                       {mp.title}
                     </TabsTrigger>
@@ -156,7 +155,7 @@ export function EffectStack({
         return (
           <div key={key}>
             {card}
-            {!isLast && tile === 1 && <SignalFlowArrow />}
+            {!isLast && tile === 1 && <SignalFlowConnector />}
           </div>
         );
       })}
@@ -164,20 +163,59 @@ export function EffectStack({
   );
 }
 
-function SignalFlowArrow() {
+function SignalFlowConnector() {
   return (
-    <div className="flex items-center justify-center py-1.5" aria-hidden>
-      <div className="flex items-center gap-1.5 text-[hsl(var(--knob-glow))]/70">
-        <div className="h-px w-8 bg-gradient-to-r from-transparent to-[hsl(var(--knob-glow))]/50" />
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 5v14M5 12l7 7 7-7" />
-        </svg>
-        <span className="text-[9px] font-mono uppercase tracking-[0.25em]">signal</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 5v14M5 12l7 7 7-7" />
-        </svg>
-        <div className="h-px w-8 bg-gradient-to-l from-transparent to-[hsl(var(--knob-glow))]/50" />
-      </div>
+    <div className="flex items-center justify-center py-1" aria-hidden>
+      <svg width="240" height="28" viewBox="0 0 240 28" className="overflow-visible">
+        <defs>
+          <linearGradient id="sigGrad" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor="hsl(var(--signal))" stopOpacity="0" />
+            <stop offset="50%" stopColor="hsl(var(--signal))" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="hsl(var(--signal))" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* base line */}
+        <line
+          x1="0"
+          y1="14"
+          x2="240"
+          y2="14"
+          stroke="url(#sigGrad)"
+          strokeWidth="1.5"
+        />
+        {/* animated pulse */}
+        <line
+          x1="0"
+          y1="14"
+          x2="240"
+          y2="14"
+          stroke="hsl(var(--signal))"
+          strokeWidth="1.5"
+          className="signal-pulse"
+          opacity="0.55"
+        />
+        {/* arrow */}
+        <path
+          d="M 128 8 L 138 14 L 128 20"
+          fill="none"
+          stroke="hsl(var(--signal))"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <text
+          x="100"
+          y="11"
+          textAnchor="end"
+          className="font-mono"
+          fontSize="8"
+          letterSpacing="2"
+          fill="hsl(var(--signal))"
+          opacity="0.7"
+        >
+          SIGNAL
+        </text>
+      </svg>
     </div>
   );
 }
@@ -193,11 +231,11 @@ function ChainPositionLabel({
 }) {
   return (
     <div className="flex items-center gap-2 mb-1.5 px-1">
-      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[hsl(var(--knob-glow)/0.15)] text-[hsl(var(--knob-glow))] font-bold">
+      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-primary/15 text-primary font-bold tabular-nums">
         #{index}
       </span>
       {algoId !== null && (
-        <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
           {algoDisplayName(algoId)}
         </span>
       )}
@@ -210,7 +248,7 @@ function ChainPositionLabel({
   );
 }
 
-// ----- Helper exported for index.tsx: switch active model (off→on sequence) -----
+// ----- Helper exported for index.tsx -----
 export async function switchExclusiveModel(
   algoId: number,
   newPageId: string,
@@ -223,14 +261,13 @@ export async function switchExclusiveModel(
 ) {
   if (newPageId === prevPageId) return;
 
-  // 1. Turn off previous model (if any).
   if (prevPageId) {
     const prevPage = byId.get(prevPageId);
     if (prevPage) {
       const offIdx = findOnOffKnobIndex(prevPage);
       if (offIdx >= 0) {
         const cur = paramValues[prevPageId].slice();
-        cur[offIdx] = 255; // OFF
+        cur[offIdx] = 255;
         setParamValues((prev) => ({ ...prev, [prevPageId]: cur }));
         send(buildCommand(prevPage, cur));
         await sleep(20);
@@ -238,17 +275,15 @@ export async function switchExclusiveModel(
     }
   }
 
-  // 2. Turn on new model.
   const newPage = byId.get(newPageId);
   if (newPage) {
     const onIdx = findOnOffKnobIndex(newPage);
     if (onIdx >= 0) {
       const cur = paramValues[newPageId].slice();
-      cur[onIdx] = 0; // ON
+      cur[onIdx] = 0;
       setParamValues((prev) => ({ ...prev, [newPageId]: cur }));
       send(buildCommand(newPage, cur));
     } else {
-      // No ON/OFF knob (e.g. marshall_super_l) — just push current values.
       send(buildCommand(newPage, paramValues[newPageId]));
     }
   }
