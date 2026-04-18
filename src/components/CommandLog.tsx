@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { LogEntry } from "@/hooks/useSerial";
 import { cn } from "@/lib/utils";
@@ -35,53 +35,6 @@ function fmtTime(ts: number) {
     d.toTimeString().slice(0, 8) +
     "." +
     String(d.getMilliseconds()).padStart(3, "0")
-  );
-}
-
-// ----- Mini activity scope (rolling 30-bucket histogram of TX/RX volume) -----
-function ActivityScope({ logs }: { logs: LogEntry[] }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 250);
-    return () => clearInterval(t);
-  }, []);
-
-  const buckets = 30;
-  const windowMs = 6000;
-  const now = Date.now();
-  const bin = new Array<number>(buckets).fill(0);
-  for (let i = logs.length - 1; i >= 0; i--) {
-    const dt = now - logs[i].ts;
-    if (dt > windowMs) break;
-    const idx = Math.min(buckets - 1, Math.floor(((windowMs - dt) / windowMs) * buckets));
-    bin[idx] += 1;
-  }
-  const peak = Math.max(1, ...bin);
-
-  return (
-    <div className="flex items-end gap-[2px] h-7 px-3 py-1" data-tick={tick}>
-      {bin.map((v, i) => {
-        const h = Math.max(2, (v / peak) * 24);
-        const lit = v > 0;
-        return (
-          <div
-            key={i}
-            className={cn(
-              "w-1 rounded-sm transition-all",
-              lit
-                ? "bg-[hsl(var(--signal))]"
-                : "bg-border/50",
-            )}
-            style={{
-              height: h,
-              boxShadow: lit
-                ? "0 0 4px hsl(var(--signal) / 0.6)"
-                : undefined,
-            }}
-          />
-        );
-      })}
-    </div>
   );
 }
 
@@ -130,24 +83,20 @@ export function CommandLog({ logs, onClear }: Props) {
         </div>
       </div>
 
-      {/* Scope */}
-      <div className="border-b border-border/60 shrink-0">
-        <ActivityScope logs={logs} />
-        <div className="px-3 pb-1.5 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-[hsl(var(--knob-glow))]" />
-            TX <span className="tabular-nums text-foreground/70">{counts.tx ?? 0}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-emerald-400" />
-            RX <span className="tabular-nums text-foreground/70">{counts.rx ?? 0}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-red-400" />
-            ERR <span className="tabular-nums text-foreground/70">{counts.err ?? 0}</span>
-          </span>
-          <span className="ml-auto text-[8px]">6s rolling</span>
-        </div>
+      {/* Compact counters */}
+      <div className="border-b border-border/60 shrink-0 px-3 py-1.5 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-[hsl(var(--knob-glow))]" />
+          TX <span className="tabular-nums text-foreground/70">{counts.tx ?? 0}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-emerald-400" />
+          RX <span className="tabular-nums text-foreground/70">{counts.rx ?? 0}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-red-400" />
+          ERR <span className="tabular-nums text-foreground/70">{counts.err ?? 0}</span>
+        </span>
       </div>
 
       {/* Log body */}

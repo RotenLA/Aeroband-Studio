@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -9,12 +9,7 @@ import {
 } from "@/components/ui/select";
 import { TILE0_SLOTS, TILE1_ALGOS } from "@/config/effects";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Plug, Power, X, Send } from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical } from "lucide-react";
 
 type Props = {
   supported: boolean;
@@ -30,6 +25,16 @@ type Props = {
 
 const BAUDS = [115200, 230400, 9600, 19200, 38400, 57600];
 
+const buildTile1Cmd = (order: number[]) =>
+  order.length === 0
+    ? "CD1ABEF00=0"
+    : `CD1ABEF0${order.length}=${order.join(" ")}`;
+
+const buildTile0Cmd = (slots: [boolean, boolean, boolean]) => {
+  const v = [slots[0] ? 1 : 0, slots[1] ? 2 : 0, slots[2] ? 3 : 0];
+  return v.some((x) => x !== 0) ? `CD0ABEF03=${v.join(" ")}` : "CD0ABEF00=0";
+};
+
 export function ConnectionBar({
   supported,
   connected,
@@ -42,12 +47,25 @@ export function ConnectionBar({
   setTile0Slots,
 }: Props) {
   const [baud, setBaud] = useState(115200);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const dragSrc = useRef<number | null>(null);
+
+  const commitTile1 = (next: number[]) => {
+    setTile1Order(next);
+    onSend(buildTile1Cmd(next));
+  };
+
+  const commitTile0 = (next: [boolean, boolean, boolean]) => {
+    setTile0Slots(next);
+    onSend(buildTile0Cmd(next));
+  };
 
   const toggleTile1 = (id: number) => {
     if (tile1Order.includes(id)) {
-      setTile1Order(tile1Order.filter((x) => x !== id));
+      commitTile1(tile1Order.filter((x) => x !== id));
     } else {
-      setTile1Order([...tile1Order, id]);
+      commitTile1([...tile1Order, id]);
     }
   };
 
@@ -56,42 +74,49 @@ export function ConnectionBar({
     if (j < 0 || j >= tile1Order.length) return;
     const next = tile1Order.slice();
     [next[idx], next[j]] = [next[j], next[idx]];
-    setTile1Order(next);
+    commitTile1(next);
   };
 
   const removeTile1 = (idx: number) => {
-    setTile1Order(tile1Order.filter((_, i) => i !== idx));
-  };
-
-  const sendTile1 = () => {
-    if (tile1Order.length === 0) {
-      onSend("CD1ABEF00=0");
-      return;
-    }
-    onSend(`CD1ABEF0${tile1Order.length}=${tile1Order.join(" ")}`);
-  };
-
-  const sendTile0 = () => {
-    const slots = [
-      tile0Slots[0] ? 1 : 0,
-      tile0Slots[1] ? 2 : 0,
-      tile0Slots[2] ? 3 : 0,
-    ];
-    if (!slots.some((s) => s !== 0)) {
-      onSend("CD0ABEF00=0");
-    } else {
-      onSend(`CD0ABEF03=${slots.join(" ")}`);
-    }
+    commitTile1(tile1Order.filter((_, i) => i !== idx));
   };
 
   const setSlot = (i: 0 | 1 | 2, v: boolean) => {
     const next = [...tile0Slots] as [boolean, boolean, boolean];
     next[i] = v;
-    setTile0Slots(next);
+    commitTile0(next);
   };
 
-  const algoName = (id: number) =>
-    TILE1_ALGOS.find((a) => a.id === id)?.name ?? `#${id}`;
+  // ---------- Drag reorder ----------
+  const onDragStart = (idx: number) => (e: React.DragEvent) => {
+    dragSrc.current = idx;
+    setDragIdx(idx);
+    e.dataTransfer.effectAllowed = "move";
+    // Firefox needs setData to start drag
+    e.dataTransfer.setData("text/plain", String(idx));
+  };
+  const onDragOverChip = (idx: number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverIdx !== idx) setDragOverIdx(idx);
+  };
+  const onDropChip = (idx: number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    const from = dragSrc.current;
+    setDragIdx(null);
+    setDragOverIdx(null);
+    dragSrc.current = null;
+    if (from === null || from === idx) return;
+    const next = tile1Order.slice();
+    const [moved] = next.splice(from, 1);
+    next.splice(idx, 0, moved);
+    commitTile1(next);
+  };
+  const onDragEnd = () => {
+    setDragIdx(null);
+    setDragOverIdx(null);
+    dragSrc.current = null;
+  };
 
   return (
     <div className="bg-card/40 backdrop-blur-md">
@@ -167,103 +192,124 @@ export function ConnectionBar({
         )}
 
         <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          v0.6 · Web Serial
+          v0.7 · Web Serial
         </div>
       </div>
 
-      {/* Row 2: workbench chips — Tile 1 chain + Tile 0 slots, all in 56px */}
-      <div className="px-4 py-2 flex items-center gap-3 flex-wrap">
-        {/* Tile 1 chain */}
-        <ChipSection
-          label="TILE 1"
-          accent="primary"
-          extra={
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className="text-[10px] font-mono px-2 py-0.5 rounded border border-border/70 hover:border-primary/70 hover:text-primary transition-colors">
-                  + Add
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-72 p-2" align="start">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">
-                  Tile 1 algorithms
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {TILE1_ALGOS.map((a) => {
-                    const on = tile1Order.includes(a.id);
-                    return (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => toggleTile1(a.id)}
-                        className={cn(
-                          "px-2 py-1 rounded text-[11px] font-mono border transition-all",
-                          on
-                            ? "border-primary bg-primary/20 text-foreground"
-                            : "border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50",
-                        )}
-                      >
-                        {a.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </PopoverContent>
-            </Popover>
-          }
-          onSend={sendTile1}
-        >
-          {tile1Order.length === 0 ? (
-            <span className="text-[10px] font-mono text-muted-foreground/70 italic px-1">
-              empty chain
-            </span>
-          ) : (
-            tile1Order.map((id, idx) => (
-              <div key={id} className="flex items-center">
-                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-primary/60 bg-primary/15 text-[11px] font-mono">
-                  <span className="opacity-50 text-[9px]">{idx + 1}</span>
-                  <span className="font-semibold">{algoName(id)}</span>
-                  <button
-                    type="button"
-                    onClick={() => moveTile1(idx, -1)}
-                    disabled={idx === 0}
-                    className="ml-0.5 disabled:opacity-30 hover:text-primary"
-                    title="Move left"
-                  >
-                    <ArrowLeft className="h-2.5 w-2.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveTile1(idx, 1)}
-                    disabled={idx === tile1Order.length - 1}
-                    className="disabled:opacity-30 hover:text-primary"
-                    title="Move right"
-                  >
-                    <ArrowRight className="h-2.5 w-2.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeTile1(idx)}
-                    className="hover:text-destructive"
-                    title="Remove"
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </div>
-                {idx < tile1Order.length - 1 && (
-                  <span className="text-[hsl(var(--signal))]/60 text-[10px] mx-0.5">
-                    →
+      {/* Row 2: TILE 1 — full algo palette as inline togglable chips */}
+      <div className="px-4 py-1.5 flex items-start gap-3 border-b border-border/40">
+        <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-primary mt-1.5 shrink-0">
+          TILE 1
+        </span>
+        <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+          {TILE1_ALGOS.map((a) => {
+            const orderIdx = tile1Order.indexOf(a.id);
+            const on = orderIdx >= 0;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => toggleTile1(a.id)}
+                className={cn(
+                  "px-2 py-0.5 rounded-md text-[11px] font-mono border transition-all",
+                  on
+                    ? "border-primary bg-primary/20 text-foreground"
+                    : "border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50",
+                )}
+                title={on ? `Click to remove ${a.name}` : `Click to add ${a.name}`}
+              >
+                {on && (
+                  <span className="opacity-50 text-[9px] mr-1 tabular-nums">
+                    {orderIdx + 1}
                   </span>
                 )}
-              </div>
-            ))
+                {a.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Row 3: TILE 1 ordered chain (drag/arrow reorder) + TILE 0 slots */}
+      <div className="px-4 py-1.5 flex items-center gap-3 flex-wrap">
+        <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-primary shrink-0">
+          CHAIN
+        </span>
+        <div className="flex items-center gap-1 flex-wrap min-h-[26px] flex-1 min-w-0">
+          {tile1Order.length === 0 ? (
+            <span className="text-[10px] font-mono text-muted-foreground/70 italic px-1">
+              empty — click any algorithm above to add
+            </span>
+          ) : (
+            tile1Order.map((id, idx) => {
+              const a = TILE1_ALGOS.find((x) => x.id === id);
+              const isDragging = dragIdx === idx;
+              const isOver = dragOverIdx === idx && dragIdx !== null && dragIdx !== idx;
+              return (
+                <div key={id} className="flex items-center">
+                  <div
+                    draggable
+                    onDragStart={onDragStart(idx)}
+                    onDragOver={onDragOverChip(idx)}
+                    onDrop={onDropChip(idx)}
+                    onDragEnd={onDragEnd}
+                    className={cn(
+                      "flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-mono transition-all cursor-grab active:cursor-grabbing select-none",
+                      "border-primary/60 bg-primary/15",
+                      isDragging && "opacity-40",
+                      isOver && "ring-2 ring-[hsl(var(--signal))] ring-offset-1 ring-offset-background",
+                    )}
+                    title="Drag to reorder"
+                  >
+                    <GripVertical className="h-3 w-3 opacity-50" />
+                    <span className="opacity-50 text-[9px] tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span className="font-semibold">{a?.name ?? `#${id}`}</span>
+                    <button
+                      type="button"
+                      onClick={() => moveTile1(idx, -1)}
+                      disabled={idx === 0}
+                      className="ml-0.5 disabled:opacity-30 hover:text-primary"
+                      title="Move left"
+                    >
+                      <ArrowLeft className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveTile1(idx, 1)}
+                      disabled={idx === tile1Order.length - 1}
+                      className="disabled:opacity-30 hover:text-primary"
+                      title="Move right"
+                    >
+                      <ArrowRight className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeTile1(idx)}
+                      className="hover:text-destructive"
+                      title="Remove"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                  {idx < tile1Order.length - 1 && (
+                    <span className="text-[hsl(var(--signal))]/60 text-[10px] mx-0.5">
+                      →
+                    </span>
+                  )}
+                </div>
+              );
+            })
           )}
-        </ChipSection>
+        </div>
 
         <div className="h-6 w-px bg-border/60" />
 
-        {/* Tile 0 slots */}
-        <ChipSection label="TILE 0" accent="amber" onSend={sendTile0}>
+        <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] shrink-0">
+          TILE 0
+        </span>
+        <div className="flex items-center gap-1">
           {TILE0_SLOTS.map((slot, i) => {
             const v = tile0Slots[i];
             return (
@@ -282,7 +328,7 @@ export function ConnectionBar({
               </button>
             );
           })}
-        </ChipSection>
+        </div>
 
         {!supported && (
           <span className="ml-auto text-[10px] font-mono text-amber-400">
@@ -290,44 +336,6 @@ export function ConnectionBar({
           </span>
         )}
       </div>
-    </div>
-  );
-}
-
-function ChipSection({
-  label,
-  accent,
-  children,
-  onSend,
-  extra,
-}: {
-  label: string;
-  accent: "primary" | "amber";
-  children: React.ReactNode;
-  onSend: () => void;
-  extra?: React.ReactNode;
-}) {
-  const accentClass =
-    accent === "primary"
-      ? "text-primary"
-      : "text-[hsl(var(--knob-glow))]";
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className={cn("text-[10px] font-mono font-bold tracking-[0.2em]", accentClass)}>
-        {label}
-      </span>
-      <div className="flex items-center gap-1 flex-wrap min-h-[24px]">
-        {children}
-      </div>
-      {extra}
-      <button
-        type="button"
-        onClick={onSend}
-        title="Send chain command"
-        className="h-6 px-2 rounded-md border border-border/70 hover:border-[hsl(var(--signal))] hover:text-[hsl(var(--signal))] text-[10px] font-mono transition-colors flex items-center gap-1"
-      >
-        <Send className="h-2.5 w-2.5" /> Send
-      </button>
     </div>
   );
 }

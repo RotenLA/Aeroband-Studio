@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   EFFECT_PAGES,
   formatMapped,
@@ -31,6 +32,9 @@ export function buildCommand(page: EffectPage, values: number[]): string {
   return page.commandPrefix + values.join(" ");
 }
 
+// Pages that should render their groups as band-tabs (one band visible at a time)
+const BAND_TABBED_PAGES = new Set(["eq_t0", "eq_t1", "comp_t0"]);
+
 export function EffectTab({ page, values, onChange }: Props) {
   const handleChange = useCallback(
     (idx: number, v: number) => onChange(idx, v),
@@ -47,17 +51,22 @@ export function EffectTab({ page, values, onChange }: Props) {
     const k = page.knobs[idx];
     const raw = values[idx];
 
+    // Every control occupies the same vertical envelope so knobs/switches/selects align.
+    // Slot 1 (88px tall): the control itself, vertically centered.
+    // Slot 2 (auto): the label below.
     if (isSwitch(k.map)) {
       const on = raw < 128;
       return (
         <div
           key={idx}
-          className="flex flex-col items-center justify-center gap-1.5 min-w-[76px] py-1"
+          className="flex flex-col items-center gap-1.5 w-[92px]"
         >
-          <Switch
-            checked={on}
-            onCheckedChange={(checked) => handleChange(idx, checked ? 0 : 255)}
-          />
+          <div className="h-[88px] flex items-center justify-center">
+            <Switch
+              checked={on}
+              onCheckedChange={(checked) => handleChange(idx, checked ? 0 : 255)}
+            />
+          </div>
           <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
             <span className="text-foreground/85 font-semibold">{k.name}</span>
             <span> · {on ? "ON" : "OFF"}</span>
@@ -71,27 +80,29 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center justify-center gap-1.5 min-w-[100px] py-1"
+          className="flex flex-col items-center gap-1.5 w-[120px]"
         >
-          <Select
-            value={String(raw)}
-            onValueChange={(v) => handleChange(idx, Number(v))}
-          >
-            <SelectTrigger className="h-7 w-[110px] text-[11px] font-mono">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {opts.map((o) => (
-                <SelectItem
-                  key={o.value}
-                  value={String(o.value)}
-                  className="text-xs font-mono"
-                >
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="h-[88px] flex items-center justify-center">
+            <Select
+              value={String(raw)}
+              onValueChange={(v) => handleChange(idx, Number(v))}
+            >
+              <SelectTrigger className="h-7 w-[110px] text-[11px] font-mono">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {opts.map((o) => (
+                  <SelectItem
+                    key={o.value}
+                    value={String(o.value)}
+                    className="text-xs font-mono"
+                  >
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
             <span className="text-foreground/85 font-semibold">{k.name}</span>
           </div>
@@ -101,14 +112,18 @@ export function EffectTab({ page, values, onChange }: Props) {
 
     const display = formatMapped(k.name, raw, k.map);
     return (
-      <Knob
+      <div
         key={idx}
-        value={raw}
-        initial={k.initial}
-        onChange={(v) => handleChange(idx, v)}
-        label={k.name}
-        display={display}
-      />
+        className="flex flex-col items-center w-[92px]"
+      >
+        <Knob
+          value={raw}
+          initial={k.initial}
+          onChange={(v) => handleChange(idx, v)}
+          label={k.name}
+          display={display}
+        />
+      </div>
     );
   };
 
@@ -162,7 +177,35 @@ export function EffectTab({ page, values, onChange }: Props) {
     return null;
   };
 
+  // Render controls — for EQ / 3-band Comp use band tabs, otherwise wrap-flex.
   const ControlsBody = () => {
+    if (page.groups && BAND_TABBED_PAGES.has(page.id)) {
+      const defaultBand = page.groups[0].title;
+      return (
+        <Tabs defaultValue={defaultBand} className="w-full">
+          <TabsList className="h-auto bg-card/40 border border-border/60 p-0.5 mb-2 rounded-md gap-0.5">
+            {page.groups.map((g) => (
+              <TabsTrigger
+                key={g.title}
+                value={g.title}
+                className="text-[10px] font-mono font-bold tracking-[0.18em] px-3 py-1 rounded data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))] data-[state=active]:shadow-[0_0_0_1px_hsl(var(--knob-glow)/0.5)]"
+              >
+                {g.title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {page.groups.map((g) => (
+            <TabsContent key={g.title} value={g.title} className="mt-0">
+              <div className="rounded-lg border border-border/60 bg-background/30 p-2.5">
+                <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+                  {g.knobIndices.map(renderControl)}
+                </div>
+              </div>
+            </TabsContent>
+          ))}
+        </Tabs>
+      );
+    }
     if (page.groups) {
       return (
         <div className="space-y-2">
@@ -174,7 +217,7 @@ export function EffectTab({ page, values, onChange }: Props) {
               <div className="text-[10px] font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] mb-2 uppercase">
                 {g.title}
               </div>
-              <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+              <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                 {g.knobIndices.map(renderControl)}
               </div>
             </div>
@@ -183,7 +226,7 @@ export function EffectTab({ page, values, onChange }: Props) {
       );
     }
     return (
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-4">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         {page.knobs.map((_, i) => renderControl(i))}
       </div>
     );
