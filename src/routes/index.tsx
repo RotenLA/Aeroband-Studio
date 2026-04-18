@@ -136,20 +136,34 @@ function Index() {
   }, [tile1Order]);
   const tile0Count = tile0Slots.filter(Boolean).length;
 
-  // ---- Preset wiring ----
-  const buildCurrentPreset = useCallback(() => {
-    // Save knob values for every page (so model-switch state is fully restored).
+  // ---- Preset wiring (split: Tile 1 and Tile 0 are independent) ----
+  const buildTile1Preset = useCallback(() => {
+    // Only include knob values for pages that belong to Tile 1.
     const subset: Record<string, number[]> = {};
-    Object.entries(paramValues).forEach(([k, v]) => {
-      subset[k] = v.slice();
+    ALL_PAGES.forEach((p) => {
+      if (p.tile === 1 && paramValues[p.id]) {
+        subset[p.id] = paramValues[p.id].slice();
+      }
     });
     return {
-      tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
       tile1Order: [...tile1Order],
       paramValues: subset,
       activeModel: { ...activeModel },
     };
-  }, [paramValues, tile0Slots, tile1Order, activeModel]);
+  }, [paramValues, tile1Order, activeModel]);
+
+  const buildTile0Preset = useCallback(() => {
+    const subset: Record<string, number[]> = {};
+    ALL_PAGES.forEach((p) => {
+      if (p.tile === 0 && paramValues[p.id]) {
+        subset[p.id] = paramValues[p.id].slice();
+      }
+    });
+    return {
+      tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
+      paramValues: subset,
+    };
+  }, [paramValues, tile0Slots]);
 
   const sendTile1Cmd = (order: number[]) =>
     sendRef.current(
@@ -163,38 +177,25 @@ function Index() {
     );
   };
 
-  const applyPreset = useCallback(async (preset: Preset) => {
-    // 1. Clear both tiles first so the firmware drops any algo not in the new chain.
-    await sendRef.current("CD0ABEF00=0");
-    await sleep(60);
+  const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
+    // Reset Tile 1 chain first so firmware drops removed algos.
     await sendRef.current("CD1ABEF00=0");
     await sleep(60);
 
-    // 2. Update local state to match preset.
-    const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     const nextOrder = [...preset.tile1Order];
-    setTile0Slots(nextSlots);
     setTile1Order(nextOrder);
     const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
     if (preset.activeModel) {
-      setActiveModelState({ ...preset.activeModel });
+      setActiveModelState((s) => ({ ...s, ...preset.activeModel }));
     }
 
-    // 3. Re-enable algos in saved order (await so firmware sees them before knob payloads).
-    await sendTile0Cmd(nextSlots);
-    await sleep(60);
     await sendTile1Cmd(nextOrder);
     await sleep(80);
 
-    // 4. Push every saved knob group, in chain order.
-    //    For exclusive multi-model algos, only push the active model.
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
     const orderedPageIds: string[] = [];
-    ([0, 1, 2] as const).forEach((i) => {
-      if (nextSlots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
-    });
     nextOrder.forEach((algoId) => {
       const ids = TILE1_ALGO_PAGES[algoId] ?? [];
       if (isExclusiveAlgo(algoId) && ids.length > 1) {
@@ -214,19 +215,57 @@ function Index() {
     }
   }, []);
 
-  const handleClearAll = useCallback(async () => {
+  const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
     await sendRef.current("CD0ABEF00=0");
-    await sleep(20);
+    await sleep(60);
+
+    const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
+    setTile0Slots(nextSlots);
+    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    paramValuesRef.current = mergedParams;
+    setParamValues(mergedParams);
+
+    await sendTile0Cmd(nextSlots);
+    await sleep(80);
+
+    const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
+    const orderedPageIds: string[] = [];
+    ([0, 1, 2] as const).forEach((i) => {
+      if (nextSlots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
+    });
+
+    for (const pid of orderedPageIds) {
+      const page = byId.get(pid);
+      const vals = preset.paramValues[pid];
+      if (!page || !vals) continue;
+      await sendRef.current(buildCommand(page, vals));
+      await sleep(40);
+    }
+  }, []);
+
+  const handleClearTile1 = useCallback(async () => {
     await sendRef.current("CD1ABEF00=0");
-    setTile0Slots([false, false, false]);
     setTile1Order([]);
-    // Reset all knob values to defaults.
-    setParamValues(() => {
-      const init: Record<string, number[]> = {};
+    setParamValues((prev) => {
+      const next = { ...prev };
       ALL_PAGES.forEach((p) => {
-        init[p.id] = p.knobs.map((k) => k.initial);
+        if (p.tile === 1) next[p.id] = p.knobs.map((k) => k.initial);
       });
-      return init;
+      paramValuesRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const handleClearTile0 = useCallback(async () => {
+    await sendRef.current("CD0ABEF00=0");
+    setTile0Slots([false, false, false]);
+    setParamValues((prev) => {
+      const next = { ...prev };
+      ALL_PAGES.forEach((p) => {
+        if (p.tile === 0) next[p.id] = p.knobs.map((k) => k.initial);
+      });
+      paramValuesRef.current = next;
+      return next;
     });
   }, []);
 
@@ -246,9 +285,16 @@ function Index() {
           setTile0Slots={setTile0Slots}
         />
         <PresetBar
-          buildCurrent={buildCurrentPreset}
-          onLoad={applyPreset}
-          onClearAll={handleClearAll}
+          scope="tile1"
+          buildCurrent={buildTile1Preset}
+          onLoad={(p) => applyTile1Preset(p as Tile1Preset)}
+          onClearAll={handleClearTile1}
+        />
+        <PresetBar
+          scope="tile0"
+          buildCurrent={buildTile0Preset}
+          onLoad={(p) => applyTile0Preset(p as Tile0Preset)}
+          onClearAll={handleClearTile0}
         />
       </div>
 
