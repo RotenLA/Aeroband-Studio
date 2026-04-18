@@ -269,41 +269,26 @@ export function EffectTab({ page, values, onChange }: Props) {
         <span className="text-sm font-semibold tracking-tight text-foreground">
           {page.title}
         </span>
-        <span className="text-[10px] font-mono text-muted-foreground/80 truncate">
-          {meta.subtitle}
-        </span>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 tabular-nums">
           {page.commandPrefix} · {page.knobs.length}p · T{page.tile}
         </span>
       </div>
 
-      {/* Body — device | (curve + controls) */}
-      <div
-        className={cn(
-          "grid gap-3 p-3",
-          // device | content
-          "grid-cols-[112px_1fr]",
-        )}
-      >
-        <div className="flex flex-col gap-1.5">
-          <DeviceArt meta={meta} />
-        </div>
-
-        <div className="min-w-0 flex flex-col gap-2">
-          {hasCurve ? (
-            <div
-              className="grid gap-3"
-              style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
-            >
-              <div className="min-w-0">{curve}</div>
-              <div className="min-w-0">
-                <ControlsBody />
-              </div>
+      {/* Body — curve + controls (curve auto-stretches to controls' height) */}
+      <div className="p-3">
+        {hasCurve ? (
+          <div
+            className="grid gap-3 items-stretch"
+            style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
+          >
+            <div className="min-w-0 flex">{curve}</div>
+            <div className="min-w-0">
+              <ControlsBody />
             </div>
-          ) : (
-            <ControlsBody />
-          )}
-        </div>
+          </div>
+        ) : (
+          <ControlsBody />
+        )}
       </div>
     </div>
   );
