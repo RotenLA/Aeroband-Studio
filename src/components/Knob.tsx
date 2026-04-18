@@ -174,18 +174,6 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
               "inset 0 -3px 6px rgba(0,0,0,0.55), inset 0 3px 6px rgba(255,255,255,0.05), 0 1px 3px rgba(0,0,0,0.5)",
           }}
         >
-          {/* center value display */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span
-              className={cn(
-                "font-mono font-semibold tabular-nums leading-none transition-all",
-                dragging ? "text-[hsl(var(--knob-glow))]" : "text-foreground/85",
-              )}
-              style={{ fontSize: Math.max(10, size * 0.16) }}
-            >
-              {value}
-            </span>
-          </div>
           {/* pointer */}
           <div
             className="absolute left-1/2 top-1/2"
@@ -206,9 +194,14 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
           </div>
         </div>
       </div>
-      <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words tabular-nums">
+      <div
+        className={cn(
+          "text-[10px] font-mono text-center leading-tight max-w-[110px] break-words tabular-nums",
+          dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
+        )}
+      >
         <span className="text-foreground/85 font-semibold">{label}</span>
-        <span className="text-muted-foreground/80"> · {display}</span>
+        <span className="opacity-80"> · {display}</span>
       </div>
     </div>
   );
