@@ -23,7 +23,9 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      // Capture on the wrapper (currentTarget), NOT e.target — otherwise pointermove
+      // events get redirected to a child SVG node and bypass our handler.
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       startY.current = e.clientY;
       startVal.current = value;
       setDragging(true);
@@ -44,7 +46,7 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
     try {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
       /* noop */
     }
