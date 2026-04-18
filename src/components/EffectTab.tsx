@@ -199,7 +199,7 @@ export function EffectTab({ page, values, onChange }: Props) {
           {page.groups.map((g) => (
             <TabsContent key={g.title} value={g.title} className="mt-0">
               <div className="rounded-lg border border-border/60 bg-background/30 p-2.5">
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+                <div className="flex flex-wrap items-start justify-center gap-x-3 gap-y-2">
                   {g.knobIndices.map(renderControl)}
                 </div>
               </div>
