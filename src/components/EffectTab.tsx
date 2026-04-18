@@ -16,8 +16,6 @@ import {
   isEnum,
   type EffectPage,
 } from "@/config/effects";
-import { getDeviceMeta } from "@/config/deviceMeta";
-import { DeviceArt } from "./DeviceArt";
 import { EQCurve, CompTransferCurve } from "./curves/EQCurve";
 import { findOnOffKnobIndex } from "@/config/categories";
 import { cn } from "@/lib/utils";
