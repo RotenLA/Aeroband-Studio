@@ -179,12 +179,17 @@ export function EffectTab({ page, values, onChange }: Props) {
     return null;
   };
 
+  // Persist band-tab selection across re-renders (the previous defaultValue
+  // approach reset whenever ControlsBody remounted on parent updates).
+  const [bandTab, setBandTab] = useState<string>(
+    page.groups && BAND_TABBED_PAGES.has(page.id) ? page.groups[0].title : "",
+  );
+
   // Render controls — for EQ / 3-band Comp use band tabs, otherwise wrap-flex.
-  const ControlsBody = () => {
+  const renderControlsBody = () => {
     if (page.groups && BAND_TABBED_PAGES.has(page.id)) {
-      const defaultBand = page.groups[0].title;
       return (
-        <Tabs defaultValue={defaultBand} className="w-full">
+        <Tabs value={bandTab} onValueChange={setBandTab} className="w-full">
           <TabsList className="h-auto bg-card/40 border border-border/60 p-0.5 mb-2 rounded-md gap-0.5">
             {page.groups.map((g) => (
               <TabsTrigger
@@ -282,12 +287,10 @@ export function EffectTab({ page, values, onChange }: Props) {
             style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
           >
             <div className="min-w-0 flex">{curve}</div>
-            <div className="min-w-0">
-              <ControlsBody />
-            </div>
+            <div className="min-w-0">{renderControlsBody()}</div>
           </div>
         ) : (
-          <ControlsBody />
+          renderControlsBody()
         )}
       </div>
     </div>
