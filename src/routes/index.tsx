@@ -68,39 +68,62 @@ function Index() {
   // Top-level Tile tab.
   const [activeTile, setActiveTile] = useState<"0" | "1">("1");
 
+  // Find which exclusive algo (if any) a given page belongs to.
+  const findExclusiveAlgoForPage = (pageId: string): number | null => {
+    for (const aid of [1, 2, 8]) {
+      const ids = getAlgoModelPageIds(aid);
+      if (ids.includes(pageId)) return aid;
+    }
+    return null;
+  };
+
   const handleKnobChange = useCallback(
     (pageId: string, idx: number, v: number) => {
       const page = ALL_PAGES.find((p) => p.id === pageId);
       if (!page) return;
       const cur = paramValuesRef.current[pageId];
       if (!cur || cur[idx] === v) return;
+
+      const knob = page.knobs[idx];
+      const isOnOff = knob.map.kind === "onoff";
+      const isTurningOn = isOnOff && v === 0; // 0 = ON
+      const exclusiveAlgo = isTurningOn ? findExclusiveAlgoForPage(pageId) : null;
+
       const nextArr = cur.slice();
       nextArr[idx] = v;
-      // Update ref synchronously so rapid drags compose correctly within one frame.
-      paramValuesRef.current = { ...paramValuesRef.current, [pageId]: nextArr };
+      const updates: Record<string, number[]> = { [pageId]: nextArr };
+
+      // Exclusive ON: first send OFF to every sibling model that is currently ON.
+      if (exclusiveAlgo !== null) {
+        const siblingIds = getAlgoModelPageIds(exclusiveAlgo).filter(
+          (sid) => sid !== pageId,
+        );
+        siblingIds.forEach((sid) => {
+          const sPage = ALL_PAGES.find((p) => p.id === sid);
+          if (!sPage) return;
+          const sOffIdx = findOnOffKnobIndex(sPage);
+          if (sOffIdx < 0) return;
+          const sCur = paramValuesRef.current[sid];
+          if (!sCur || sCur[sOffIdx] === 255) return; // already OFF
+          const sNext = sCur.slice();
+          sNext[sOffIdx] = 255;
+          updates[sid] = sNext;
+          send(buildCommand(sPage, sNext));
+        });
+      }
+
+      // Commit state, then send this page's command (full param payload).
+      paramValuesRef.current = { ...paramValuesRef.current, ...updates };
       setParamValues(paramValuesRef.current);
       send(buildCommand(page, nextArr));
     },
     [send],
   );
 
-  // When the user switches the active model in an exclusive algo (AMP/Cab/Dist):
-  // first turn the previous model OFF, then turn the new model ON.
-  const setActiveModel = useCallback(
-    (algoId: number, newPageId: string) => {
-      const prev = activeModel[algoId];
-      setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
-      void switchExclusiveModel(
-        algoId,
-        newPageId,
-        prev,
-        paramValuesRef.current,
-        sendRef.current,
-        setParamValues,
-      );
-    },
-    [activeModel],
-  );
+  // Switching tabs is a pure UI operation: do NOT send any serial commands.
+  const setActiveModel = useCallback((algoId: number, newPageId: string) => {
+    setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
+  }, []);
 
   // Counts for top tabs.
   const tile1Count = useMemo(() => {
