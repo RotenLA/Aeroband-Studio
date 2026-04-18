@@ -2,12 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ConnectionBar } from "@/components/ConnectionBar";
 import { CommandLog } from "@/components/CommandLog";
-import { EffectTab, ALL_PAGES, buildCommand } from "@/components/EffectTab";
+import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
+import { EffectStack, switchExclusiveModel } from "@/components/EffectStack";
 import { PresetBar, type Preset } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useSerial } from "@/hooks/useSerial";
 import { TILE0_SLOT_PAGES, TILE1_ALGO_PAGES } from "@/config/effects";
+import {
+  isExclusiveAlgo,
+  findOnOffKnobIndex,
+  getAlgoModelPageIds,
+} from "@/config/categories";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -35,6 +40,16 @@ function Index() {
     false,
   ]);
 
+  // Active model per multi-model algo (algoId -> page id). Defaults to first.
+  const [activeModel, setActiveModelState] = useState<Record<number, string>>(() => {
+    const init: Record<number, string> = {};
+    [1, 2, 8].forEach((aid) => {
+      const ids = getAlgoModelPageIds(aid);
+      if (ids.length) init[aid] = ids[0];
+    });
+    return init;
+  });
+
   // Centralized knob values per page id, lazily initialized from defaults.
   const [paramValues, setParamValues] = useState<Record<string, number[]>>(() => {
     const init: Record<string, number[]> = {};
@@ -47,26 +62,11 @@ function Index() {
   // Latest send fn ref for use inside async preset loaders without re-renders.
   const sendRef = useRef(send);
   sendRef.current = send;
+  const paramValuesRef = useRef(paramValues);
+  paramValuesRef.current = paramValues;
 
-  const visiblePages = useMemo(() => {
-    const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
-    const out: typeof ALL_PAGES = [];
-    ([0, 1, 2] as const).forEach((i) => {
-      if (tile0Slots[i]) {
-        const pid = TILE0_SLOT_PAGES[i + 1];
-        const pg = byId.get(pid);
-        if (pg) out.push(pg);
-      }
-    });
-    tile1Order.forEach((algoId) => {
-      const pageIds = TILE1_ALGO_PAGES[algoId] ?? [];
-      pageIds.forEach((pid) => {
-        const pg = byId.get(pid);
-        if (pg) out.push(pg);
-      });
-    });
-    return out;
-  }, [tile0Slots, tile1Order]);
+  // Top-level Tile tab.
+  const [activeTile, setActiveTile] = useState<"0" | "1">("1");
 
   const handleKnobChange = useCallback(
     (pageId: string, idx: number, v: number) => {
@@ -84,19 +84,49 @@ function Index() {
     [send],
   );
 
+  // When the user switches the active model in an exclusive algo (AMP/Cab/Dist):
+  // first turn the previous model OFF, then turn the new model ON.
+  const setActiveModel = useCallback(
+    (algoId: number, newPageId: string) => {
+      const prev = activeModel[algoId];
+      setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
+      void switchExclusiveModel(
+        algoId,
+        newPageId,
+        prev,
+        paramValuesRef.current,
+        sendRef.current,
+        setParamValues,
+      );
+    },
+    [activeModel],
+  );
+
+  // Counts for top tabs.
+  const tile1Count = useMemo(() => {
+    return tile1Order.reduce((acc, aid) => {
+      const ids = TILE1_ALGO_PAGES[aid] ?? [];
+      if (ids.length === 0) return acc;
+      // Multi-model categories count as 1 visible block
+      return acc + (isExclusiveAlgo(aid) && ids.length > 1 ? 1 : ids.length);
+    }, 0);
+  }, [tile1Order]);
+  const tile0Count = tile0Slots.filter(Boolean).length;
+
   // ---- Preset wiring ----
   const buildCurrentPreset = useCallback(() => {
-    // Save only currently-visible pages' values (the meaningful ones).
+    // Save knob values for every page (so model-switch state is fully restored).
     const subset: Record<string, number[]> = {};
-    visiblePages.forEach((p) => {
-      subset[p.id] = paramValues[p.id].slice();
+    Object.entries(paramValues).forEach(([k, v]) => {
+      subset[k] = v.slice();
     });
     return {
       tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
       tile1Order: [...tile1Order],
       paramValues: subset,
+      activeModel: { ...activeModel },
     };
-  }, [visiblePages, paramValues, tile0Slots, tile1Order]);
+  }, [paramValues, tile0Slots, tile1Order, activeModel]);
 
   const sendTile1Cmd = (order: number[]) =>
     sendRef.current(
@@ -119,6 +149,9 @@ function Index() {
     setTile0Slots([...preset.tile0Slots] as [boolean, boolean, boolean]);
     setTile1Order([...preset.tile1Order]);
     setParamValues((prev) => ({ ...prev, ...preset.paramValues }));
+    if (preset.activeModel) {
+      setActiveModelState({ ...preset.activeModel });
+    }
 
     // 3. Re-enable algos in saved order.
     sendTile0Cmd(preset.tile0Slots);
@@ -126,14 +159,21 @@ function Index() {
     sendTile1Cmd(preset.tile1Order);
     await sleep(30);
 
-    // 4. Push every saved knob group, in chain order (tile0 slots first, then tile1 order).
+    // 4. Push every saved knob group, in chain order.
+    //    For exclusive multi-model algos, only push the active model.
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
     const orderedPageIds: string[] = [];
     ([0, 1, 2] as const).forEach((i) => {
       if (preset.tile0Slots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
     });
     preset.tile1Order.forEach((algoId) => {
-      (TILE1_ALGO_PAGES[algoId] ?? []).forEach((pid) => orderedPageIds.push(pid));
+      const ids = TILE1_ALGO_PAGES[algoId] ?? [];
+      if (isExclusiveAlgo(algoId) && ids.length > 1) {
+        const active = preset.activeModel?.[algoId] ?? ids[0];
+        orderedPageIds.push(active);
+      } else {
+        ids.forEach((pid) => orderedPageIds.push(pid));
+      }
     });
 
     for (const pid of orderedPageIds) {
@@ -169,86 +209,86 @@ function Index() {
             XMOS · SERIAL CONSOLE
           </h1>
           <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-widest">
-            v0.4 · Web Serial · device panels
+            v0.5 · Web Serial · grouped tiles
           </span>
         </div>
       </header>
 
-      {/* Two-column layout: main params on the left, control sidebar on the right */}
-      <div className="flex-1 min-h-0 flex">
-        {/* MAIN — params */}
-        <main className="flex-1 min-w-0 overflow-y-auto px-4 py-4">
-          {visiblePages.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border bg-card/40 p-12 text-center">
-              <div className="text-sm font-mono text-muted-foreground">
-                No effects enabled.
-              </div>
-              <div className="text-xs font-mono text-muted-foreground/70 mt-2">
-                Use the right sidebar to enable Tile 0 slots or build a Tile 1 signal chain.
-              </div>
-            </div>
-          ) : (
-            <Tabs
-              defaultValue={visiblePages[0].id}
-              key={visiblePages.map((p) => p.id).join(",")}
-              className="w-full"
-            >
-              <ScrollArea className="w-full whitespace-nowrap rounded-md border border-border bg-card/40 mb-3">
-                <TabsList className="inline-flex h-auto bg-transparent p-1 gap-0.5">
-                  {visiblePages.map((p, idx) => (
-                    <TabsTrigger
-                      key={p.id}
-                      value={p.id}
-                      className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
-                    >
-                      <span className="mr-1.5 text-[9px] opacity-60">
-                        {idx + 1}·T{p.tile}
-                      </span>
-                      {p.title}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
+      {/* Top toolbar: connection / chains / presets (back at top, full width) */}
+      <div className="shrink-0 border-b border-border bg-card/40">
+        <ConnectionBar
+          supported={supported}
+          connected={connected}
+          onConnect={connect}
+          onDisconnect={disconnect}
+          onSend={send}
+          tile1Order={tile1Order}
+          setTile1Order={setTile1Order}
+          tile0Slots={tile0Slots}
+          setTile0Slots={setTile0Slots}
+        />
+        <div className="px-4 py-2 border-t border-border/60">
+          <PresetBar
+            buildCurrent={buildCurrentPreset}
+            onLoad={applyPreset}
+            onClearAll={handleClearAll}
+          />
+        </div>
+      </div>
 
-              {visiblePages.map((p) => (
-                <TabsContent key={p.id} value={p.id} className="mt-0">
-                  <EffectTab
-                    page={p}
-                    values={paramValues[p.id]}
-                    onChange={(idx, v) => handleKnobChange(p.id, idx, v)}
-                  />
-                </TabsContent>
-              ))}
-            </Tabs>
-          )}
+      {/* Body: main params on the left, log sidebar on the right */}
+      <div className="flex-1 min-h-0 flex">
+        <main className="flex-1 min-w-0 overflow-y-auto px-4 py-4">
+          <Tabs
+            value={activeTile}
+            onValueChange={(v) => setActiveTile(v as "0" | "1")}
+            className="w-full"
+          >
+            <TabsList className="bg-card/60 border border-border h-auto p-1 mb-3">
+              <TabsTrigger
+                value="1"
+                className="text-xs font-mono px-4 data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+              >
+                TILE 1 · Signal Chain
+                <span className="ml-2 text-[10px] opacity-60">{tile1Count}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="0"
+                className="text-xs font-mono px-4 data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+              >
+                TILE 0 · Master Slots
+                <span className="ml-2 text-[10px] opacity-60">{tile0Count}</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="1" className="mt-0">
+              <EffectStack
+                tile={1}
+                tile1Order={tile1Order}
+                tile0Slots={tile0Slots}
+                activeModel={activeModel}
+                setActiveModel={setActiveModel}
+                paramValues={paramValues}
+                onKnobChange={handleKnobChange}
+              />
+            </TabsContent>
+            <TabsContent value="0" className="mt-0">
+              <EffectStack
+                tile={0}
+                tile1Order={tile1Order}
+                tile0Slots={tile0Slots}
+                activeModel={activeModel}
+                setActiveModel={setActiveModel}
+                paramValues={paramValues}
+                onKnobChange={handleKnobChange}
+              />
+            </TabsContent>
+          </Tabs>
         </main>
 
-        {/* SIDEBAR — connection / chain / presets / log */}
-        <aside className="w-[380px] shrink-0 border-l border-border bg-card/60 backdrop-blur flex flex-col min-h-0">
-          <div className="flex-1 overflow-y-auto">
-            <ConnectionBar
-              supported={supported}
-              connected={connected}
-              onConnect={connect}
-              onDisconnect={disconnect}
-              onSend={send}
-              tile1Order={tile1Order}
-              setTile1Order={setTile1Order}
-              tile0Slots={tile0Slots}
-              setTile0Slots={setTile0Slots}
-            />
-            <div className="p-3">
-              <PresetBar
-                buildCurrent={buildCurrentPreset}
-                onLoad={applyPreset}
-                onClearAll={handleClearAll}
-              />
-            </div>
-          </div>
-          <div className="shrink-0">
-            <CommandLog logs={logs} onClear={clearLogs} />
-          </div>
+        {/* Right sidebar: live command log only */}
+        <aside className="w-[340px] shrink-0 border-l border-border bg-card/60 backdrop-blur flex flex-col min-h-0">
+          <CommandLog logs={logs} onClear={clearLogs} />
         </aside>
       </div>
     </div>
