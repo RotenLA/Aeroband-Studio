@@ -125,15 +125,26 @@ export function EffectStack({
                 className="w-full"
               >
                 <TabsList className="h-auto flex-wrap bg-card/40 border border-border/60 p-1 mb-2 gap-0.5 rounded-lg">
-                  {pages.map((mp) => (
-                    <TabsTrigger
-                      key={mp.id}
-                      value={mp.id}
-                      className="text-[11px] font-mono rounded-md data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
-                    >
-                      {mp.title}
-                    </TabsTrigger>
-                  ))}
+                  {pages.map((mp) => {
+                    const offIdx = findOnOffKnobIndex(mp);
+                    const isLit =
+                      offIdx >= 0 && paramValues[mp.id]?.[offIdx] === 0;
+                    return (
+                      <TabsTrigger
+                        key={mp.id}
+                        value={mp.id}
+                        className="relative text-[11px] font-mono rounded-md data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
+                      >
+                        {isLit && (
+                          <span
+                            className="absolute left-1.5 top-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-[hsl(var(--knob-glow))] shadow-[0_0_6px_hsl(var(--knob-glow))]"
+                            aria-hidden
+                          />
+                        )}
+                        <span className={isLit ? "pl-3" : ""}>{mp.title}</span>
+                      </TabsTrigger>
+                    );
+                  })}
                 </TabsList>
                 {pages.map((mp) => (
                   <TabsContent key={mp.id} value={mp.id} className="mt-0">
