@@ -189,29 +189,31 @@ export function EffectTab({ page, values, onChange }: Props) {
 
   return (
     <div className="rounded-lg border border-border bg-card/60 overflow-hidden shadow-lg">
-      {/* Half-skeuomorphic header: device art + title block */}
-      <div className="grid grid-cols-[120px_1fr] gap-4 p-4 border-b border-border bg-gradient-to-br from-card to-background/40">
-        <DeviceArt meta={meta} />
-        <div className="flex flex-col justify-center min-w-0">
-          <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-muted-foreground">
-            Tile {page.tile} · {page.commandPrefix}
-          </div>
-          <div className="text-2xl font-bold font-mono tracking-tight text-foreground truncate">
-            {page.title}
-          </div>
-          <div className="text-xs font-mono text-muted-foreground mt-0.5 truncate">
-            {meta.subtitle}
-          </div>
-          <div className="text-[10px] font-mono text-muted-foreground/70 mt-1">
-            {page.knobs.length} parameters
+      <div className="grid grid-cols-[88px_1fr] gap-3 p-3 bg-gradient-to-br from-card to-background/40">
+        {/* Left: compact device art */}
+        <div className="flex flex-col gap-1.5">
+          <DeviceArt meta={meta} />
+          <div className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70 text-center leading-tight">
+            Tile {page.tile}
           </div>
         </div>
-      </div>
 
-      {/* Body: optional curve + controls */}
-      <div className="p-4">
-        {renderCurve()}
-        <ControlsBody />
+        {/* Right: title + curve + controls inline */}
+        <div className="flex flex-col min-w-0 gap-2">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-xl font-bold font-mono tracking-tight text-foreground">
+              {page.title}
+            </span>
+            <span className="text-[10px] font-mono text-muted-foreground truncate">
+              {meta.subtitle}
+            </span>
+            <span className="text-[10px] font-mono text-muted-foreground/60 ml-auto">
+              {page.commandPrefix} · {page.knobs.length}p
+            </span>
+          </div>
+          {renderCurve()}
+          <ControlsBody />
+        </div>
       </div>
     </div>
   );
