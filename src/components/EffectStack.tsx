@@ -95,59 +95,89 @@ export function EffectStack({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {blocks.map((block, idx) => {
-        if (block.kind === "single") {
-          const p = block.page;
+        const isLast = idx === blocks.length - 1;
+        const card = (() => {
+          if (block.kind === "single") {
+            const p = block.page;
+            return (
+              <div>
+                <ChainPositionLabel index={idx + 1} algoId={block.algoId} />
+                <EffectTab
+                  page={p}
+                  values={paramValues[p.id]}
+                  onChange={(i, v) => onKnobChange(p.id, i, v)}
+                />
+              </div>
+            );
+          }
+          const { algoId, pages, activePageId } = block;
           return (
-            <div key={`${tile}-s-${p.id}`}>
-              <ChainPositionLabel index={idx + 1} algoId={block.algoId} />
-              <EffectTab
-                page={p}
-                values={paramValues[p.id]}
-                onChange={(i, v) => onKnobChange(p.id, i, v)}
+            <div>
+              <ChainPositionLabel
+                index={idx + 1}
+                algoId={algoId}
+                suffix={`${algoDisplayName(algoId)} · pick one model`}
               />
+              <Tabs
+                value={activePageId}
+                onValueChange={(v) => setActiveModel(algoId, v)}
+                className="w-full"
+              >
+                <TabsList className="h-auto flex-wrap bg-card/60 border border-border p-1 mb-2 gap-0.5">
+                  {pages.map((mp) => (
+                    <TabsTrigger
+                      key={mp.id}
+                      value={mp.id}
+                      className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                    >
+                      {mp.title}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {pages.map((mp) => (
+                  <TabsContent key={mp.id} value={mp.id} className="mt-0">
+                    <EffectTab
+                      page={mp}
+                      values={paramValues[mp.id]}
+                      onChange={(i, v) => onKnobChange(mp.id, i, v)}
+                    />
+                  </TabsContent>
+                ))}
+              </Tabs>
             </div>
           );
-        }
-        // multi-model: model tabs, only the active model is rendered & "ON"
-        const { algoId, pages, activePageId } = block;
+        })();
+        const key =
+          block.kind === "single"
+            ? `${tile}-s-${block.page.id}`
+            : `${tile}-m-${block.algoId}`;
         return (
-          <div key={`${tile}-m-${algoId}`}>
-            <ChainPositionLabel
-              index={idx + 1}
-              algoId={algoId}
-              suffix={`${algoDisplayName(algoId)} · pick one model`}
-            />
-            <Tabs
-              value={activePageId}
-              onValueChange={(v) => setActiveModel(algoId, v)}
-              className="w-full"
-            >
-              <TabsList className="h-auto flex-wrap bg-card/60 border border-border p-1 mb-2 gap-0.5">
-                {pages.map((mp) => (
-                  <TabsTrigger
-                    key={mp.id}
-                    value={mp.id}
-                    className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
-                  >
-                    {mp.title}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              {pages.map((mp) => (
-                <TabsContent key={mp.id} value={mp.id} className="mt-0">
-                  <EffectTab
-                    page={mp}
-                    values={paramValues[mp.id]}
-                    onChange={(i, v) => onKnobChange(mp.id, i, v)}
-                  />
-                </TabsContent>
-              ))}
-            </Tabs>
+          <div key={key}>
+            {card}
+            {!isLast && tile === 1 && <SignalFlowArrow />}
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function SignalFlowArrow() {
+  return (
+    <div className="flex items-center justify-center py-1.5" aria-hidden>
+      <div className="flex items-center gap-1.5 text-[hsl(var(--knob-glow))]/70">
+        <div className="h-px w-8 bg-gradient-to-r from-transparent to-[hsl(var(--knob-glow))]/50" />
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5v14M5 12l7 7 7-7" />
+        </svg>
+        <span className="text-[9px] font-mono uppercase tracking-[0.25em]">signal</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5v14M5 12l7 7 7-7" />
+        </svg>
+        <div className="h-px w-8 bg-gradient-to-l from-transparent to-[hsl(var(--knob-glow))]/50" />
+      </div>
     </div>
   );
 }
