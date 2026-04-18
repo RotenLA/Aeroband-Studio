@@ -16,7 +16,6 @@ export type Preset = {
   tile0Slots: [boolean, boolean, boolean];
   tile1Order: number[];
   paramValues: Record<string, number[]>;
-  // Active model per multi-model algo id (AMP/Cab/Dist). Optional for backward compat.
   activeModel?: Record<number, string>;
 };
 
@@ -52,12 +51,6 @@ export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
     setPresets(loadPresets());
   }, []);
 
-  const refresh = () => {
-    const list = loadPresets();
-    setPresets(list);
-    return list;
-  };
-
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -86,63 +79,81 @@ export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
   };
 
   return (
-    <div className="rounded-md border border-border bg-background/40 p-3">
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-xs font-bold tracking-widest text-[hsl(var(--knob-glow))]">
-          PRESETS
-        </div>
-        <span className="text-[10px] font-mono text-muted-foreground">
-          {presets.length} saved · localStorage
-        </span>
-      </div>
+    <div className="px-4 py-2 flex items-center gap-2 flex-wrap bg-card/30 border-t border-border/40">
+      <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[hsl(var(--signal))]">
+        PRESETS
+      </span>
+      <span className="text-[10px] font-mono text-muted-foreground/70">
+        {presets.length} saved
+      </span>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="New preset name..."
-          className="h-8 w-48 text-xs font-mono"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSave();
-          }}
-        />
-        <Button size="sm" variant="outline" onClick={handleSave} disabled={!name.trim()}>
-          <Save className="h-3 w-3 mr-1" />
-          Save current
-        </Button>
+      <div className="h-5 w-px bg-border/60 mx-1" />
 
-        <div className="h-6 w-px bg-border mx-1" />
+      <Input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="New preset name…"
+        className="h-7 w-44 text-[11px] font-mono"
+        onKeyDown={(e) => {
+          if (e.key === "Enter") handleSave();
+        }}
+      />
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleSave}
+        disabled={!name.trim()}
+        className="h-7 text-[11px] font-mono"
+      >
+        <Save className="h-3 w-3 mr-1" />
+        Save
+      </Button>
 
-        <Select value={selected} onValueChange={setSelected}>
-          <SelectTrigger className="h-8 w-56 text-xs font-mono">
-            <SelectValue placeholder={presets.length ? "Select preset…" : "No presets yet"} />
-          </SelectTrigger>
-          <SelectContent>
-            {presets.map((p) => (
-              <SelectItem key={p.name} value={p.name} className="text-xs font-mono">
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button size="sm" onClick={handleLoad} disabled={!selected}>
-          <Download className="h-3 w-3 mr-1" />
-          Load
-        </Button>
-        <Button size="sm" variant="destructive" onClick={handleDelete} disabled={!selected}>
-          <Trash2 className="h-3 w-3" />
-        </Button>
+      <div className="h-5 w-px bg-border/60 mx-1" />
 
-        <div className="h-6 w-px bg-border mx-1" />
+      <Select value={selected} onValueChange={setSelected}>
+        <SelectTrigger className="h-7 w-48 text-[11px] font-mono">
+          <SelectValue placeholder={presets.length ? "Select preset…" : "No presets"} />
+        </SelectTrigger>
+        <SelectContent>
+          {presets.map((p) => (
+            <SelectItem key={p.name} value={p.name} className="text-xs font-mono">
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Button
+        size="sm"
+        onClick={handleLoad}
+        disabled={!selected}
+        className="h-7 text-[11px] font-mono"
+      >
+        <Download className="h-3 w-3 mr-1" />
+        Load
+      </Button>
+      <Button
+        size="sm"
+        variant="destructive"
+        onClick={handleDelete}
+        disabled={!selected}
+        className="h-7 px-2"
+      >
+        <Trash2 className="h-3 w-3" />
+      </Button>
 
-        <Button size="sm" variant="outline" onClick={onClearAll} title="Disable all algos and reset all knobs to defaults">
-          <Power className="h-3 w-3 mr-1" />
-          Clear all
-        </Button>
-      </div>
-      <div className="text-[10px] font-mono text-muted-foreground mt-2">
-        Load = clear all algos → enable saved chain → push all knob values (≈20ms between cmds). Clear all = send CD0ABEF00=0 + CD1ABEF00=0 and reset knobs.
-      </div>
+      <div className="h-5 w-px bg-border/60 mx-1" />
+
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={onClearAll}
+        title="Disable all algos and reset all knobs to defaults"
+        className="h-7 text-[11px] font-mono"
+      >
+        <Power className="h-3 w-3 mr-1" />
+        Clear all
+      </Button>
     </div>
   );
 }

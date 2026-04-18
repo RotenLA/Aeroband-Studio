@@ -14,11 +14,11 @@ const MIN = 0;
 const MAX = 255;
 const ARC_DEG = 270; // -135deg .. +135deg sweep
 
-export function Knob({ value, initial, onChange, size = 84, label, display }: Props) {
+export function Knob({ value, initial, onChange, size = 76, label, display }: Props) {
   const [dragging, setDragging] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const startY = useRef(0);
   const startVal = useRef(0);
-  // Refs so the global window listeners always see the latest props without re-binding.
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -30,9 +30,6 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
 
   const clamp = (v: number) => Math.max(MIN, Math.min(MAX, Math.round(v)));
 
-  // Use window-level listeners for the drag, attached on pointerdown and removed on pointerup.
-  // This avoids React's pointer-capture + child-SVG re-target quirks that were dropping
-  // pointermove events and breaking drag-to-adjust.
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     startY.current = e.clientY;
@@ -40,7 +37,7 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
     setDragging(true);
 
     const handleMove = (ev: PointerEvent) => {
-      const dy = startY.current - ev.clientY; // up = +
+      const dy = startY.current - ev.clientY;
       const sensitivity = ev.shiftKey ? 0.3 : 1.2;
       const next = clamp(startVal.current + dy * sensitivity);
       if (next !== valueRef.current) onChangeRef.current(next);
@@ -66,7 +63,6 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
     [onChange, value],
   );
 
-  // Prevent passive-wheel browser block by using a non-passive listener.
   const wrapRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = wrapRef.current;
@@ -81,10 +77,11 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
   const onDoubleClick = useCallback(() => onChange(initial), [initial, onChange]);
 
   const pct = (value - MIN) / (MAX - MIN);
-  const angle = -ARC_DEG / 2 + pct * ARC_DEG; // degrees from straight up
+  const angle = -ARC_DEG / 2 + pct * ARC_DEG;
 
-  // SVG arc path (background + fill)
-  const r = size / 2 - 6;
+  // Geometry — thin ring stroke 3px
+  const stroke = 3;
+  const r = size / 2 - stroke - 2;
   const cx = size / 2;
   const cy = size / 2;
   const startA = (-ARC_DEG / 2 - 90) * (Math.PI / 180);
@@ -98,58 +95,103 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
   const largeArcBg = ARC_DEG > 180 ? 1 : 0;
   const largeArcFill = pct * ARC_DEG > 180 ? 1 : 0;
 
+  const showScale = hovered || dragging;
+
   return (
-    <div className="flex flex-col items-center gap-1.5 select-none">
+    <div className="flex flex-col items-center gap-1 select-none group">
       <div
         ref={wrapRef}
         className={cn(
-          "relative cursor-ns-resize touch-none",
-          dragging && "cursor-grabbing",
+          "relative cursor-ns-resize touch-none transition-transform",
+          dragging && "cursor-grabbing scale-[1.04]",
         )}
         style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
         onWheel={onWheel}
         onDoubleClick={onDoubleClick}
-        title={`${label}\nDrag to adjust • Wheel to step • Shift = fine • Double-click to reset`}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        title={`${label}\nDrag • Wheel • Shift = fine • Double-click = reset`}
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          {/* background arc */}
+          {/* background thin ring */}
           <path
             d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcBg} 1 ${bx2} ${by2}`}
             fill="none"
             stroke="hsl(var(--knob-track))"
-            strokeWidth={4}
+            strokeWidth={stroke}
             strokeLinecap="round"
           />
-          {/* fill arc */}
+          {/* glow halo when hot */}
           {pct > 0 && (
             <path
               d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcFill} 1 ${fx2} ${fy2}`}
               fill="none"
               stroke="hsl(var(--knob-glow))"
-              strokeWidth={4}
+              strokeWidth={stroke}
               strokeLinecap="round"
-              style={{ filter: "drop-shadow(0 0 4px hsl(var(--knob-glow) / 0.8))" }}
+              style={{
+                filter: dragging
+                  ? "drop-shadow(0 0 6px hsl(var(--knob-glow) / 0.95))"
+                  : "drop-shadow(0 0 3px hsl(var(--knob-glow) / 0.7))",
+              }}
             />
           )}
+          {/* min/max ticks on hover */}
+          {showScale && (
+            <>
+              {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+                const a = (-ARC_DEG / 2 + t * ARC_DEG - 90) * (Math.PI / 180);
+                const r1 = r + 3;
+                const r2 = r + 6;
+                const x1 = cx + r1 * Math.cos(a);
+                const y1 = cy + r1 * Math.sin(a);
+                const x2 = cx + r2 * Math.cos(a);
+                const y2 = cy + r2 * Math.sin(a);
+                return (
+                  <line
+                    key={t}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="hsl(var(--knob-glow) / 0.55)"
+                    strokeWidth={1}
+                  />
+                );
+              })}
+            </>
+          )}
         </svg>
-        {/* knob body */}
+        {/* knob body — flat with subtle gradient */}
         <div
-          className="absolute inset-[14%] rounded-full bg-[var(--knob-body)] border border-[var(--knob-rim)]"
+          className="absolute inset-[15%] rounded-full"
           style={{
+            background:
+              "radial-gradient(circle at 30% 25%, oklch(0.30 0.018 275), oklch(0.18 0.014 270) 70%)",
+            border: "1px solid var(--knob-rim)",
             boxShadow:
-              "inset 0 -4px 8px rgba(0,0,0,0.6), inset 0 4px 6px rgba(255,255,255,0.06), 0 2px 4px rgba(0,0,0,0.5)",
+              "inset 0 -3px 6px rgba(0,0,0,0.55), inset 0 3px 6px rgba(255,255,255,0.05), 0 1px 3px rgba(0,0,0,0.5)",
           }}
         >
-          {/* Pointer: pivots around the knob center.
-              The wrapper sits at the center; rotation origin is the center.
-              The inner bar is offset upward via bottom:0 so it extends from
-              center toward the top edge when angle = 0. */}
+          {/* center value display */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span
+              className={cn(
+                "font-mono font-semibold tabular-nums leading-none transition-all",
+                dragging ? "text-[hsl(var(--knob-glow))]" : "text-foreground/85",
+              )}
+              style={{ fontSize: Math.max(10, size * 0.16) }}
+            >
+              {value}
+            </span>
+          </div>
+          {/* pointer */}
           <div
             className="absolute left-1/2 top-1/2"
             style={{
               width: 2,
-              height: "42%",
+              height: "40%",
               transform: `translate(-50%, -100%) rotate(${angle}deg)`,
               transformOrigin: "50% 100%",
             }}
@@ -164,8 +206,9 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
           </div>
         </div>
       </div>
-      <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
-        {display}
+      <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words tabular-nums">
+        <span className="text-foreground/85 font-semibold">{label}</span>
+        <span className="text-muted-foreground/80"> · {display}</span>
       </div>
     </div>
   );
