@@ -9,7 +9,12 @@ import {
 } from "@/components/ui/select";
 import { TILE0_SLOTS, TILE1_ALGOS } from "@/config/effects";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plug, Power, X, Send } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 type Props = {
   supported: boolean;
@@ -17,10 +22,8 @@ type Props = {
   onConnect: (baud: number) => void;
   onDisconnect: () => void;
   onSend: (cmd: string) => void;
-  // ordered list of algo IDs currently enabled on Tile 1 (signal-chain order)
   tile1Order: number[];
   setTile1Order: (next: number[]) => void;
-  // Tile 0 fixed 3 slots, each true/false (index 0 = slot1, etc.)
   tile0Slots: [boolean, boolean, boolean];
   setTile0Slots: (next: [boolean, boolean, boolean]) => void;
 };
@@ -91,29 +94,52 @@ export function ConnectionBar({
     TILE1_ALGOS.find((a) => a.id === id)?.name ?? `#${id}`;
 
   return (
-    <div className="border-b border-border bg-card/60 backdrop-blur">
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div className="bg-card/40 backdrop-blur-md">
+      {/* Row 1: brand + connection — 48px compact bar */}
+      <div className="h-12 px-4 flex items-center gap-3 border-b border-border/60">
         <div className="flex items-center gap-2">
           <div
+            className="h-6 w-6 rounded-md grid place-items-center"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 60%, hsl(var(--knob-glow))))",
+              boxShadow:
+                "0 0 14px color-mix(in oklab, var(--primary) 50%, transparent)",
+            }}
+          >
+            <span className="text-[10px] font-bold text-white">X</span>
+          </div>
+          <h1 className="text-sm font-bold tracking-[0.18em] text-foreground">
+            XMOS<span className="text-muted-foreground/70 font-normal mx-1.5">·</span>
+            <span className="text-[hsl(var(--knob-glow))]">CONSOLE</span>
+          </h1>
+        </div>
+
+        <div className="h-5 w-px bg-border/70" />
+
+        <div className="flex items-center gap-2">
+          <span
             className={cn(
-              "h-2.5 w-2.5 rounded-full",
+              "h-2 w-2 rounded-full transition-all",
               connected
-                ? "bg-emerald-400 shadow-[0_0_8px_hsl(142_76%_45%)]"
-                : "bg-muted-foreground/40",
+                ? "bg-emerald-400 shadow-[0_0_10px_hsl(142_76%_45%)]"
+                : supported
+                  ? "bg-muted-foreground/40"
+                  : "bg-amber-500/70",
             )}
           />
-          <span className="text-xs font-mono uppercase tracking-widest">
-            {connected ? "Connected" : supported ? "Disconnected" : "Web Serial unavailable"}
+          <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+            {connected ? "Online" : supported ? "Offline" : "No Web Serial"}
           </span>
         </div>
 
         <Select value={String(baud)} onValueChange={(v) => setBaud(Number(v))}>
-          <SelectTrigger className="w-32 h-8">
+          <SelectTrigger className="w-[110px] h-7 text-[11px] font-mono">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {BAUDS.map((b) => (
-              <SelectItem key={b} value={String(b)}>
+              <SelectItem key={b} value={String(b)} className="text-xs font-mono">
                 {b} baud
               </SelectItem>
             ))}
@@ -121,138 +147,187 @@ export function ConnectionBar({
         </Select>
 
         {!connected ? (
-          <Button size="sm" disabled={!supported} onClick={() => onConnect(baud)}>
-            Connect
+          <Button
+            size="sm"
+            disabled={!supported}
+            onClick={() => onConnect(baud)}
+            className="h-7 text-[11px] font-mono"
+          >
+            <Plug className="h-3 w-3 mr-1" /> Connect
           </Button>
         ) : (
-          <Button size="sm" variant="destructive" onClick={onDisconnect}>
-            Disconnect
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={onDisconnect}
+            className="h-7 text-[11px] font-mono"
+          >
+            <Power className="h-3 w-3 mr-1" /> Disconnect
           </Button>
         )}
 
+        <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
+          v0.6 · Web Serial
+        </div>
+      </div>
+
+      {/* Row 2: workbench chips — Tile 1 chain + Tile 0 slots, all in 56px */}
+      <div className="px-4 py-2 flex items-center gap-3 flex-wrap">
+        {/* Tile 1 chain */}
+        <ChipSection
+          label="TILE 1"
+          accent="primary"
+          extra={
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="text-[10px] font-mono px-2 py-0.5 rounded border border-border/70 hover:border-primary/70 hover:text-primary transition-colors">
+                  + Add
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-72 p-2" align="start">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">
+                  Tile 1 algorithms
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {TILE1_ALGOS.map((a) => {
+                    const on = tile1Order.includes(a.id);
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => toggleTile1(a.id)}
+                        className={cn(
+                          "px-2 py-1 rounded text-[11px] font-mono border transition-all",
+                          on
+                            ? "border-primary bg-primary/20 text-foreground"
+                            : "border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50",
+                        )}
+                      >
+                        {a.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          }
+          onSend={sendTile1}
+        >
+          {tile1Order.length === 0 ? (
+            <span className="text-[10px] font-mono text-muted-foreground/70 italic px-1">
+              empty chain
+            </span>
+          ) : (
+            tile1Order.map((id, idx) => (
+              <div key={id} className="flex items-center">
+                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-primary/60 bg-primary/15 text-[11px] font-mono">
+                  <span className="opacity-50 text-[9px]">{idx + 1}</span>
+                  <span className="font-semibold">{algoName(id)}</span>
+                  <button
+                    type="button"
+                    onClick={() => moveTile1(idx, -1)}
+                    disabled={idx === 0}
+                    className="ml-0.5 disabled:opacity-30 hover:text-primary"
+                    title="Move left"
+                  >
+                    <ArrowLeft className="h-2.5 w-2.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveTile1(idx, 1)}
+                    disabled={idx === tile1Order.length - 1}
+                    className="disabled:opacity-30 hover:text-primary"
+                    title="Move right"
+                  >
+                    <ArrowRight className="h-2.5 w-2.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeTile1(idx)}
+                    className="hover:text-destructive"
+                    title="Remove"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+                {idx < tile1Order.length - 1 && (
+                  <span className="text-[hsl(var(--signal))]/60 text-[10px] mx-0.5">
+                    →
+                  </span>
+                )}
+              </div>
+            ))
+          )}
+        </ChipSection>
+
+        <div className="h-6 w-px bg-border/60" />
+
+        {/* Tile 0 slots */}
+        <ChipSection label="TILE 0" accent="amber" onSend={sendTile0}>
+          {TILE0_SLOTS.map((slot, i) => {
+            const v = tile0Slots[i];
+            return (
+              <button
+                key={slot.slot}
+                type="button"
+                onClick={() => setSlot(i as 0 | 1 | 2, !v)}
+                className={cn(
+                  "px-2 py-0.5 rounded-md text-[11px] font-mono border transition-all",
+                  v
+                    ? "border-[hsl(var(--knob-glow))] bg-[hsl(var(--knob-glow)/0.18)] text-foreground"
+                    : "border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-[hsl(var(--knob-glow)/0.6)]",
+                )}
+              >
+                {slot.name}
+              </button>
+            );
+          })}
+        </ChipSection>
+
         {!supported && (
-          <span className="text-xs text-amber-400">
-            Use Chrome/Edge desktop. Offline mode: commands only logged.
+          <span className="ml-auto text-[10px] font-mono text-amber-400">
+            Use Chrome/Edge — offline mode (commands logged only)
           </span>
         )}
       </div>
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 px-4 pb-3">
-        {/* Tile 1 — ordered signal chain */}
-        <div className="rounded-md border border-border bg-background/40 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="text-xs font-bold tracking-widest text-[hsl(var(--knob-glow))]">
-              TILE 1 SIGNAL CHAIN (CD1ABEF…)
-            </div>
-            <Button size="sm" variant="outline" onClick={sendTile1}>
-              Send
-            </Button>
-          </div>
-
-          {/* Ordered chain (click to remove, arrows to reorder) */}
-          {tile1Order.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 mb-2 p-2 rounded bg-background/60 border border-border/60">
-              {tile1Order.map((id, idx) => (
-                <div key={id} className="flex items-center gap-1">
-                  <div className="flex items-center gap-1 px-2 py-1 rounded border border-[hsl(var(--knob-glow))] bg-[hsl(var(--knob-glow)/0.2)]">
-                    <span className="text-[10px] font-mono opacity-70">{idx + 1}</span>
-                    <span className="text-[11px] font-mono font-bold">
-                      {id}: {algoName(id)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => moveTile1(idx, -1)}
-                      disabled={idx === 0}
-                      className="ml-1 disabled:opacity-30 hover:text-[hsl(var(--knob-glow))]"
-                      title="Move left"
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveTile1(idx, 1)}
-                      disabled={idx === tile1Order.length - 1}
-                      className="disabled:opacity-30 hover:text-[hsl(var(--knob-glow))]"
-                      title="Move right"
-                    >
-                      <ArrowRight className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeTile1(idx)}
-                      className="hover:text-destructive"
-                      title="Remove"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                  {idx < tile1Order.length - 1 && (
-                    <span className="text-muted-foreground text-xs">→</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-[11px] font-mono text-muted-foreground mb-2 px-2 py-2 rounded bg-background/60 border border-border/60">
-              No algorithms — will send CD1ABEF00=0
-            </div>
-          )}
-
-          {/* Picker */}
-          <div className="flex flex-wrap gap-1.5">
-            {TILE1_ALGOS.map((a) => {
-              const on = tile1Order.includes(a.id);
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => toggleTile1(a.id)}
-                  className={cn(
-                    "px-2 py-1 rounded text-[11px] font-mono border transition-colors",
-                    on
-                      ? "border-[hsl(var(--knob-glow))] bg-[hsl(var(--knob-glow)/0.2)] text-foreground"
-                      : "border-border bg-background/60 text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {a.id}: {a.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Tile 0 — fixed 3 slots */}
-        <div className="rounded-md border border-border bg-background/40 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="text-xs font-bold tracking-widest text-[hsl(var(--knob-glow))]">
-              TILE 0 SLOTS (CD0ABEF…)
-            </div>
-            <Button size="sm" variant="outline" onClick={sendTile0}>
-              Send
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {TILE0_SLOTS.map((slot, i) => {
-              const v = tile0Slots[i];
-              return (
-                <button
-                  key={slot.slot}
-                  type="button"
-                  onClick={() => setSlot(i as 0 | 1 | 2, !v)}
-                  className={cn(
-                    "px-2 py-1 rounded text-[11px] font-mono border transition-colors",
-                    v
-                      ? "border-[hsl(var(--knob-glow))] bg-[hsl(var(--knob-glow)/0.2)] text-foreground"
-                      : "border-border bg-background/60 text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {slot.slot}: {slot.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+function ChipSection({
+  label,
+  accent,
+  children,
+  onSend,
+  extra,
+}: {
+  label: string;
+  accent: "primary" | "amber";
+  children: React.ReactNode;
+  onSend: () => void;
+  extra?: React.ReactNode;
+}) {
+  const accentClass =
+    accent === "primary"
+      ? "text-primary"
+      : "text-[hsl(var(--knob-glow))]";
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className={cn("text-[10px] font-mono font-bold tracking-[0.2em]", accentClass)}>
+        {label}
+      </span>
+      <div className="flex items-center gap-1 flex-wrap min-h-[24px]">
+        {children}
       </div>
+      {extra}
+      <button
+        type="button"
+        onClick={onSend}
+        title="Send chain command"
+        className="h-6 px-2 rounded-md border border-border/70 hover:border-[hsl(var(--signal))] hover:text-[hsl(var(--signal))] text-[10px] font-mono transition-colors flex items-center gap-1"
+      >
+        <Send className="h-2.5 w-2.5" /> Send
+      </button>
     </div>
   );
 }
