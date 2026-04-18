@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { LogEntry } from "@/hooks/useSerial";
 import { cn } from "@/lib/utils";
