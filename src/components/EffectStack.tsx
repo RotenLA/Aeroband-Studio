@@ -1,0 +1,225 @@
+import { useMemo } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EffectTab, buildCommand } from "./EffectTab";
+import {
+  EFFECT_PAGES,
+  TILE0_SLOT_PAGES,
+  TILE1_ALGO_PAGES,
+  type EffectPage,
+} from "@/config/effects";
+import {
+  algoDisplayName,
+  findOnOffKnobIndex,
+  getAlgoModelPages,
+  isExclusiveAlgo,
+} from "@/config/categories";
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+type Props = {
+  // chain order on tile 1 (algo IDs in chain order)
+  tile1Order: number[];
+  // tile 0 fixed slots
+  tile0Slots: [boolean, boolean, boolean];
+  // currently selected model page id per (multi-model) algo id
+  activeModel: Record<number, string>;
+  // setter for activeModel — handles the OFF-old / ON-new firmware switching
+  setActiveModel: (algoId: number, newPageId: string) => void;
+  paramValues: Record<string, number[]>;
+  onKnobChange: (pageId: string, idx: number, v: number) => void;
+  // which tile to render
+  tile: 0 | 1;
+};
+
+const byId = new Map(EFFECT_PAGES.map((p) => [p.id, p]));
+
+export function EffectStack({
+  tile1Order,
+  tile0Slots,
+  activeModel,
+  setActiveModel,
+  paramValues,
+  onKnobChange,
+  tile,
+}: Props) {
+  // Build the list of "blocks" to render in order.
+  // Each block = one algo (single page) OR one multi-model category (with model tabs).
+  type Block =
+    | { kind: "single"; algoId: number | null; page: EffectPage }
+    | { kind: "multi"; algoId: number; pages: EffectPage[]; activePageId: string };
+
+  const blocks = useMemo<Block[]>(() => {
+    const out: Block[] = [];
+    if (tile === 0) {
+      ([0, 1, 2] as const).forEach((i) => {
+        if (tile0Slots[i]) {
+          const pid = TILE0_SLOT_PAGES[i + 1];
+          const pg = byId.get(pid);
+          if (pg) out.push({ kind: "single", algoId: null, page: pg });
+        }
+      });
+    } else {
+      tile1Order.forEach((algoId) => {
+        const ids = TILE1_ALGO_PAGES[algoId] ?? [];
+        if (ids.length === 0) return;
+        if (isExclusiveAlgo(algoId) && ids.length > 1) {
+          const pages = getAlgoModelPages(algoId);
+          const activePageId = activeModel[algoId] ?? ids[0];
+          out.push({ kind: "multi", algoId, pages, activePageId });
+        } else {
+          ids.forEach((pid) => {
+            const pg = byId.get(pid);
+            if (pg) out.push({ kind: "single", algoId, page: pg });
+          });
+        }
+      });
+    }
+    return out;
+  }, [tile, tile0Slots, tile1Order, activeModel]);
+
+  if (blocks.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border bg-card/40 p-12 text-center">
+        <div className="text-sm font-mono text-muted-foreground">
+          {tile === 0
+            ? "No Tile 0 slots enabled."
+            : "No Tile 1 algorithms in the chain."}
+        </div>
+        <div className="text-xs font-mono text-muted-foreground/70 mt-2">
+          {tile === 0
+            ? "Use the toolbar above to enable Tile 0 slots."
+            : "Use the toolbar above to build a Tile 1 signal chain."}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {blocks.map((block, idx) => {
+        if (block.kind === "single") {
+          const p = block.page;
+          return (
+            <div key={`${tile}-s-${p.id}`}>
+              <ChainPositionLabel index={idx + 1} algoId={block.algoId} />
+              <EffectTab
+                page={p}
+                values={paramValues[p.id]}
+                onChange={(i, v) => onKnobChange(p.id, i, v)}
+              />
+            </div>
+          );
+        }
+        // multi-model: model tabs, only the active model is rendered & "ON"
+        const { algoId, pages, activePageId } = block;
+        return (
+          <div key={`${tile}-m-${algoId}`}>
+            <ChainPositionLabel
+              index={idx + 1}
+              algoId={algoId}
+              suffix={`${algoDisplayName(algoId)} · pick one model`}
+            />
+            <Tabs
+              value={activePageId}
+              onValueChange={(v) => setActiveModel(algoId, v)}
+              className="w-full"
+            >
+              <TabsList className="h-auto flex-wrap bg-card/60 border border-border p-1 mb-2 gap-0.5">
+                {pages.map((mp) => (
+                  <TabsTrigger
+                    key={mp.id}
+                    value={mp.id}
+                    className="text-xs font-mono data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))]"
+                  >
+                    {mp.title}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {pages.map((mp) => (
+                <TabsContent key={mp.id} value={mp.id} className="mt-0">
+                  <EffectTab
+                    page={mp}
+                    values={paramValues[mp.id]}
+                    onChange={(i, v) => onKnobChange(mp.id, i, v)}
+                  />
+                </TabsContent>
+              ))}
+            </Tabs>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChainPositionLabel({
+  index,
+  algoId,
+  suffix,
+}: {
+  index: number;
+  algoId: number | null;
+  suffix?: string;
+}) {
+  return (
+    <div className="flex items-center gap-2 mb-1.5 px-1">
+      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[hsl(var(--knob-glow)/0.15)] text-[hsl(var(--knob-glow))] font-bold">
+        #{index}
+      </span>
+      {algoId !== null && (
+        <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          {algoDisplayName(algoId)}
+        </span>
+      )}
+      {suffix && (
+        <span className="text-[10px] font-mono text-muted-foreground/70">
+          · {suffix}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// ----- Helper exported for index.tsx: switch active model (off→on sequence) -----
+export async function switchExclusiveModel(
+  algoId: number,
+  newPageId: string,
+  prevPageId: string | undefined,
+  paramValues: Record<string, number[]>,
+  send: (cmd: string) => void,
+  setParamValues: (
+    updater: (prev: Record<string, number[]>) => Record<string, number[]>,
+  ) => void,
+) {
+  if (newPageId === prevPageId) return;
+
+  // 1. Turn off previous model (if any).
+  if (prevPageId) {
+    const prevPage = byId.get(prevPageId);
+    if (prevPage) {
+      const offIdx = findOnOffKnobIndex(prevPage);
+      if (offIdx >= 0) {
+        const cur = paramValues[prevPageId].slice();
+        cur[offIdx] = 255; // OFF
+        setParamValues((prev) => ({ ...prev, [prevPageId]: cur }));
+        send(buildCommand(prevPage, cur));
+        await sleep(20);
+      }
+    }
+  }
+
+  // 2. Turn on new model.
+  const newPage = byId.get(newPageId);
+  if (newPage) {
+    const onIdx = findOnOffKnobIndex(newPage);
+    if (onIdx >= 0) {
+      const cur = paramValues[newPageId].slice();
+      cur[onIdx] = 0; // ON
+      setParamValues((prev) => ({ ...prev, [newPageId]: cur }));
+      send(buildCommand(newPage, cur));
+    } else {
+      // No ON/OFF knob (e.g. marshall_super_l) — just push current values.
+      send(buildCommand(newPage, paramValues[newPageId]));
+    }
+  }
+}
