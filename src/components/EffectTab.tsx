@@ -219,7 +219,7 @@ export function EffectTab({ page, values, onChange }: Props) {
               <div className="text-[10px] font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] mb-2 uppercase">
                 {g.title}
               </div>
-              <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+              <div className="flex flex-wrap items-start justify-center gap-x-3 gap-y-2">
                 {g.knobIndices.map(renderControl)}
               </div>
             </div>
