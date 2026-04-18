@@ -207,18 +207,27 @@ export function ConnectionBar({
           {TILE1_ALGOS.map((a) => {
             const orderIdx = tile1Order.indexOf(a.id);
             const on = orderIdx >= 0;
+            const atMax = !on && tile1Order.length >= TILE1_MAX;
             return (
               <button
                 key={a.id}
                 type="button"
                 onClick={() => toggleTile1(a.id)}
+                disabled={atMax}
                 className={cn(
                   "px-2 py-0.5 rounded-md text-[11px] font-mono border transition-all",
                   on
                     ? "border-primary bg-primary/20 text-foreground"
                     : "border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50",
+                  atMax && "opacity-40 cursor-not-allowed hover:text-muted-foreground hover:border-border",
                 )}
-                title={on ? `Click to remove ${a.name}` : `Click to add ${a.name}`}
+                title={
+                  on
+                    ? `Click to remove ${a.name}`
+                    : atMax
+                      ? `Max ${TILE1_MAX} algorithms — remove one first`
+                      : `Click to add ${a.name}`
+                }
               >
                 {on && (
                   <span className="opacity-50 text-[9px] mr-1 tabular-nums">
@@ -229,6 +238,9 @@ export function ConnectionBar({
               </button>
             );
           })}
+          <span className="ml-1 text-[9px] font-mono text-muted-foreground/60 tabular-nums">
+            {tile1Order.length}/{TILE1_MAX}
+          </span>
         </div>
       </div>
 
