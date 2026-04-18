@@ -16,8 +16,6 @@ import {
   isEnum,
   type EffectPage,
 } from "@/config/effects";
-import { getDeviceMeta } from "@/config/deviceMeta";
-import { DeviceArt } from "./DeviceArt";
 import { EQCurve, CompTransferCurve } from "./curves/EQCurve";
 import { findOnOffKnobIndex } from "@/config/categories";
 import { cn } from "@/lib/utils";
@@ -40,8 +38,6 @@ export function EffectTab({ page, values, onChange }: Props) {
     (idx: number, v: number) => onChange(idx, v),
     [onChange],
   );
-
-  const meta = getDeviceMeta(page.id);
 
   // Determine if this effect is currently "ON" — if it has an on/off knob and value is 0.
   const onIdx = findOnOffKnobIndex(page);
@@ -127,12 +123,16 @@ export function EffectTab({ page, values, onChange }: Props) {
     );
   };
 
-  // Curve visualizations for EQ / Comp pages
+  // Curve visualizations for EQ / Comp pages.
+  // Curves render with viewBox + preserveAspectRatio="none" so the SVG
+  // stretches vertically to match the controls' height (set via h-full).
   const renderCurve = () => {
     if (page.id === "eq_t0" || page.id === "eq_t1") {
       return (
         <CurveCard label="Frequency Response">
-          <EQCurve values={values} height={150} />
+          <div className="flex-1 min-h-[160px]">
+            <EQCurve values={values} height={300} />
+          </div>
         </CurveCard>
       );
     }
@@ -144,7 +144,7 @@ export function EffectTab({ page, values, onChange }: Props) {
       ];
       return (
         <CurveCard label="Compression · 3-band">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 flex-1 min-h-[160px]">
             {bands.map((b) => {
               const thrDb = -96 + (96 * values[b.thrIdx]) / 255;
               return (
@@ -153,7 +153,7 @@ export function EffectTab({ page, values, onChange }: Props) {
                   threshold={thrDb}
                   ratio={values[b.ratIdx]}
                   label={b.label}
-                  height={120}
+                  height={300}
                 />
               );
             })}
@@ -165,12 +165,14 @@ export function EffectTab({ page, values, onChange }: Props) {
       const thrDb = -96 + (96 * values[5]) / 255;
       return (
         <CurveCard label="Compression Transfer">
-          <CompTransferCurve
-            threshold={thrDb}
-            ratio={values[4]}
-            label="single-band"
-            height={150}
-          />
+          <div className="flex-1 min-h-[160px]">
+            <CompTransferCurve
+              threshold={thrDb}
+              ratio={values[4]}
+              label="single-band"
+              height={300}
+            />
+          </div>
         </CurveCard>
       );
     }
@@ -267,41 +269,26 @@ export function EffectTab({ page, values, onChange }: Props) {
         <span className="text-sm font-semibold tracking-tight text-foreground">
           {page.title}
         </span>
-        <span className="text-[10px] font-mono text-muted-foreground/80 truncate">
-          {meta.subtitle}
-        </span>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 tabular-nums">
           {page.commandPrefix} · {page.knobs.length}p · T{page.tile}
         </span>
       </div>
 
-      {/* Body — device | (curve + controls) */}
-      <div
-        className={cn(
-          "grid gap-3 p-3",
-          // device | content
-          "grid-cols-[112px_1fr]",
-        )}
-      >
-        <div className="flex flex-col gap-1.5">
-          <DeviceArt meta={meta} />
-        </div>
-
-        <div className="min-w-0 flex flex-col gap-2">
-          {hasCurve ? (
-            <div
-              className="grid gap-3"
-              style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
-            >
-              <div className="min-w-0">{curve}</div>
-              <div className="min-w-0">
-                <ControlsBody />
-              </div>
+      {/* Body — curve + controls (curve auto-stretches to controls' height) */}
+      <div className="p-3">
+        {hasCurve ? (
+          <div
+            className="grid gap-3 items-stretch"
+            style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
+          >
+            <div className="min-w-0 flex">{curve}</div>
+            <div className="min-w-0">
+              <ControlsBody />
             </div>
-          ) : (
-            <ControlsBody />
-          )}
-        </div>
+          </div>
+        ) : (
+          <ControlsBody />
+        )}
       </div>
     </div>
   );
@@ -315,7 +302,7 @@ function CurveCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5 h-full">
+    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5 h-full w-full flex flex-col">
       <div className="text-[9px] font-mono uppercase tracking-[0.25em] text-muted-foreground/80 mb-1.5">
         {label}
       </div>

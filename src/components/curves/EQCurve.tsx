@@ -107,7 +107,7 @@ function CurveSVG({ points, height, dbRange }: { points: Pt[]; height: number; d
   const dbGrid = [-12, -6, 0, 6, 12];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" preserveAspectRatio="none">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full block" preserveAspectRatio="none">
       <defs>
         <linearGradient id="eq-fill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="hsl(var(--knob-glow))" stopOpacity="0.45" />
@@ -174,7 +174,7 @@ export function CompTransferCurve({
     .join(" ");
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" preserveAspectRatio="none">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full block" preserveAspectRatio="none">
       {/* grid every 10dB */}
       {[-60, -50, -40, -30, -20, -10, 0].map((d) => (
         <g key={d}>
