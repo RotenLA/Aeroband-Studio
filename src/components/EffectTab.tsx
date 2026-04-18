@@ -18,6 +18,8 @@ import {
 import { getDeviceMeta } from "@/config/deviceMeta";
 import { DeviceArt } from "./DeviceArt";
 import { EQCurve, CompTransferCurve } from "./curves/EQCurve";
+import { findOnOffKnobIndex } from "@/config/categories";
+import { cn } from "@/lib/utils";
 
 type Props = {
   page: EffectPage;
@@ -37,6 +39,10 @@ export function EffectTab({ page, values, onChange }: Props) {
 
   const meta = getDeviceMeta(page.id);
 
+  // Determine if this effect is currently "ON" — if it has an on/off knob and value is 0.
+  const onIdx = findOnOffKnobIndex(page);
+  const isOn = onIdx >= 0 ? values[onIdx] === 0 : true;
+
   const renderControl = (idx: number) => {
     const k = page.knobs[idx];
     const raw = values[idx];
@@ -46,14 +52,15 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center justify-center gap-2 min-w-[84px] py-2"
+          className="flex flex-col items-center justify-center gap-1.5 min-w-[76px] py-1"
         >
           <Switch
             checked={on}
             onCheckedChange={(checked) => handleChange(idx, checked ? 0 : 255)}
           />
-          <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
-            {k.name}: {on ? "ON" : "OFF"}
+          <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
+            <span className="text-foreground/85 font-semibold">{k.name}</span>
+            <span> · {on ? "ON" : "OFF"}</span>
           </div>
         </div>
       );
@@ -64,13 +71,13 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center justify-center gap-2 min-w-[100px] py-2"
+          className="flex flex-col items-center justify-center gap-1.5 min-w-[100px] py-1"
         >
           <Select
             value={String(raw)}
             onValueChange={(v) => handleChange(idx, Number(v))}
           >
-            <SelectTrigger className="h-8 w-[110px] text-xs font-mono">
+            <SelectTrigger className="h-7 w-[110px] text-[11px] font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -85,8 +92,8 @@ export function EffectTab({ page, values, onChange }: Props) {
               ))}
             </SelectContent>
           </Select>
-          <div className="text-[10px] font-mono text-center text-foreground/90 leading-tight max-w-[110px] break-words">
-            {k.name}
+          <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
+            <span className="text-foreground/85 font-semibold">{k.name}</span>
           </div>
         </div>
       );
@@ -105,31 +112,24 @@ export function EffectTab({ page, values, onChange }: Props) {
     );
   };
 
-  // Optional curve visualizations for EQ / Comp pages
+  // Curve visualizations for EQ / Comp pages
   const renderCurve = () => {
     if (page.id === "eq_t0" || page.id === "eq_t1") {
       return (
-        <div className="rounded-md border border-border bg-background/50 p-3 mb-4">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-            Frequency response · approx
-          </div>
-          <EQCurve values={values} height={140} />
-        </div>
+        <CurveCard label="Frequency Response">
+          <EQCurve values={values} height={150} />
+        </CurveCard>
       );
     }
     if (page.id === "comp_t0") {
-      // 3-band: low (idx 4,5), mid (9,10), hi (14,15) — threshold/ratio
       const bands: { label: string; thrIdx: number; ratIdx: number }[] = [
         { label: "LOW", thrIdx: 4, ratIdx: 5 },
         { label: "MID", thrIdx: 9, ratIdx: 10 },
         { label: "HIGH", thrIdx: 14, ratIdx: 15 },
       ];
       return (
-        <div className="rounded-md border border-border bg-background/50 p-3 mb-4">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-            Compression transfer · per band
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <CurveCard label="Compression · 3-band">
+          <div className="grid grid-cols-3 gap-2">
             {bands.map((b) => {
               const thrDb = -96 + (96 * values[b.thrIdx]) / 255;
               return (
@@ -143,18 +143,20 @@ export function EffectTab({ page, values, onChange }: Props) {
               );
             })}
           </div>
-        </div>
+        </CurveCard>
       );
     }
     if (page.id === "compressor") {
       const thrDb = -96 + (96 * values[5]) / 255;
       return (
-        <div className="rounded-md border border-border bg-background/50 p-3 mb-4">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
-            Compression transfer · approx
-          </div>
-          <CompTransferCurve threshold={thrDb} ratio={values[4]} label="single-band" height={130} />
-        </div>
+        <CurveCard label="Compression Transfer">
+          <CompTransferCurve
+            threshold={thrDb}
+            ratio={values[4]}
+            label="single-band"
+            height={150}
+          />
+        </CurveCard>
       );
     }
     return null;
@@ -163,16 +165,16 @@ export function EffectTab({ page, values, onChange }: Props) {
   const ControlsBody = () => {
     if (page.groups) {
       return (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {page.groups.map((g) => (
             <div
               key={g.title}
-              className="rounded-md border border-border bg-background/40 p-3"
+              className="rounded-lg border border-border/60 bg-background/30 p-2.5"
             >
-              <div className="text-xs font-bold tracking-widest text-[hsl(var(--knob-glow))] mb-2">
+              <div className="text-[10px] font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] mb-2 uppercase">
                 {g.title}
               </div>
-              <div className="flex flex-wrap items-end gap-x-4 gap-y-4">
+              <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
                 {g.knobIndices.map(renderControl)}
               </div>
             </div>
@@ -181,40 +183,100 @@ export function EffectTab({ page, values, onChange }: Props) {
       );
     }
     return (
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-4">
         {page.knobs.map((_, i) => renderControl(i))}
       </div>
     );
   };
 
+  const curve = renderCurve();
+  const hasCurve = curve !== null;
+
   return (
-    <div className="rounded-lg border border-border bg-card/60 overflow-hidden shadow-lg">
-      <div className="grid grid-cols-[88px_1fr] gap-3 p-3 bg-gradient-to-br from-card to-background/40">
-        {/* Left: compact device art */}
+    <div
+      className={cn(
+        "card-in relative rounded-2xl border bg-card/60 overflow-hidden shadow-[0_4px_20px_-8px_rgba(0,0,0,0.5)] transition-colors",
+        isOn
+          ? "border-[hsl(var(--knob-glow)/0.4)]"
+          : "border-border/70",
+      )}
+    >
+      {/* Active glow side bar */}
+      <div
+        className={cn(
+          "absolute left-0 top-0 bottom-0 w-[3px] transition-all",
+          isOn
+            ? "bg-gradient-to-b from-[hsl(var(--knob-glow))] via-primary to-[hsl(var(--signal))] shadow-[0_0_12px_hsl(var(--knob-glow)/0.7)]"
+            : "bg-border/40",
+        )}
+      />
+
+      {/* Header strip */}
+      <div className="flex items-center gap-3 px-4 py-2 border-b border-border/40 bg-gradient-to-r from-background/40 to-transparent">
+        <span
+          className={cn(
+            "h-1.5 w-1.5 rounded-full transition-all",
+            isOn
+              ? "bg-[hsl(var(--knob-glow))] shadow-[0_0_8px_hsl(var(--knob-glow))]"
+              : "bg-muted-foreground/30",
+          )}
+        />
+        <span className="text-sm font-semibold tracking-tight text-foreground">
+          {page.title}
+        </span>
+        <span className="text-[10px] font-mono text-muted-foreground/80 truncate">
+          {meta.subtitle}
+        </span>
+        <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 tabular-nums">
+          {page.commandPrefix} · {page.knobs.length}p · T{page.tile}
+        </span>
+      </div>
+
+      {/* Body — device | (curve + controls) */}
+      <div
+        className={cn(
+          "grid gap-3 p-3",
+          // device | content
+          "grid-cols-[112px_1fr]",
+        )}
+      >
         <div className="flex flex-col gap-1.5">
           <DeviceArt meta={meta} />
-          <div className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70 text-center leading-tight">
-            Tile {page.tile}
-          </div>
         </div>
 
-        {/* Right: title + curve + controls inline */}
-        <div className="flex flex-col min-w-0 gap-2">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-xl font-bold font-mono tracking-tight text-foreground">
-              {page.title}
-            </span>
-            <span className="text-[10px] font-mono text-muted-foreground truncate">
-              {meta.subtitle}
-            </span>
-            <span className="text-[10px] font-mono text-muted-foreground/60 ml-auto">
-              {page.commandPrefix} · {page.knobs.length}p
-            </span>
-          </div>
-          {renderCurve()}
-          <ControlsBody />
+        <div className="min-w-0 flex flex-col gap-2">
+          {hasCurve ? (
+            <div
+              className="grid gap-3"
+              style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" }}
+            >
+              <div className="min-w-0">{curve}</div>
+              <div className="min-w-0">
+                <ControlsBody />
+              </div>
+            </div>
+          ) : (
+            <ControlsBody />
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function CurveCard({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5 h-full">
+      <div className="text-[9px] font-mono uppercase tracking-[0.25em] text-muted-foreground/80 mb-1.5">
+        {label}
+      </div>
+      {children}
     </div>
   );
 }
