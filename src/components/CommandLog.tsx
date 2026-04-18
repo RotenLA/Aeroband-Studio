@@ -83,24 +83,20 @@ export function CommandLog({ logs, onClear }: Props) {
         </div>
       </div>
 
-      {/* Scope */}
-      <div className="border-b border-border/60 shrink-0">
-        <ActivityScope logs={logs} />
-        <div className="px-3 pb-1.5 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-[hsl(var(--knob-glow))]" />
-            TX <span className="tabular-nums text-foreground/70">{counts.tx ?? 0}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-emerald-400" />
-            RX <span className="tabular-nums text-foreground/70">{counts.rx ?? 0}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-sm bg-red-400" />
-            ERR <span className="tabular-nums text-foreground/70">{counts.err ?? 0}</span>
-          </span>
-          <span className="ml-auto text-[8px]">6s rolling</span>
-        </div>
+      {/* Compact counters */}
+      <div className="border-b border-border/60 shrink-0 px-3 py-1.5 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-[hsl(var(--knob-glow))]" />
+          TX <span className="tabular-nums text-foreground/70">{counts.tx ?? 0}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-emerald-400" />
+          RX <span className="tabular-nums text-foreground/70">{counts.rx ?? 0}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-sm bg-red-400" />
+          ERR <span className="tabular-nums text-foreground/70">{counts.err ?? 0}</span>
+        </span>
       </div>
 
       {/* Log body */}
