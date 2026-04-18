@@ -158,38 +158,44 @@ function Index() {
 
   const sendTile0Cmd = (slots: [boolean, boolean, boolean]) => {
     const v = [slots[0] ? 1 : 0, slots[1] ? 2 : 0, slots[2] ? 3 : 0];
-    sendRef.current(v.some((x) => x !== 0) ? `CD0ABEF03=${v.join(" ")}` : "CD0ABEF00=0");
+    return sendRef.current(
+      v.some((x) => x !== 0) ? `CD0ABEF03=${v.join(" ")}` : "CD0ABEF00=0",
+    );
   };
 
   const applyPreset = useCallback(async (preset: Preset) => {
     // 1. Clear both tiles first so the firmware drops any algo not in the new chain.
     await sendRef.current("CD0ABEF00=0");
-    await sleep(20);
+    await sleep(60);
     await sendRef.current("CD1ABEF00=0");
-    await sleep(20);
+    await sleep(60);
 
     // 2. Update local state to match preset.
-    setTile0Slots([...preset.tile0Slots] as [boolean, boolean, boolean]);
-    setTile1Order([...preset.tile1Order]);
-    setParamValues((prev) => ({ ...prev, ...preset.paramValues }));
+    const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
+    const nextOrder = [...preset.tile1Order];
+    setTile0Slots(nextSlots);
+    setTile1Order(nextOrder);
+    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    paramValuesRef.current = mergedParams;
+    setParamValues(mergedParams);
     if (preset.activeModel) {
       setActiveModelState({ ...preset.activeModel });
     }
 
-    // 3. Re-enable algos in saved order.
-    sendTile0Cmd(preset.tile0Slots);
-    await sleep(20);
-    sendTile1Cmd(preset.tile1Order);
-    await sleep(30);
+    // 3. Re-enable algos in saved order (await so firmware sees them before knob payloads).
+    await sendTile0Cmd(nextSlots);
+    await sleep(60);
+    await sendTile1Cmd(nextOrder);
+    await sleep(80);
 
     // 4. Push every saved knob group, in chain order.
     //    For exclusive multi-model algos, only push the active model.
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
     const orderedPageIds: string[] = [];
     ([0, 1, 2] as const).forEach((i) => {
-      if (preset.tile0Slots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
+      if (nextSlots[i]) orderedPageIds.push(TILE0_SLOT_PAGES[i + 1]);
     });
-    preset.tile1Order.forEach((algoId) => {
+    nextOrder.forEach((algoId) => {
       const ids = TILE1_ALGO_PAGES[algoId] ?? [];
       if (isExclusiveAlgo(algoId) && ids.length > 1) {
         const active = preset.activeModel?.[algoId] ?? ids[0];
@@ -204,7 +210,7 @@ function Index() {
       const vals = preset.paramValues[pid];
       if (!page || !vals) continue;
       await sendRef.current(buildCommand(page, vals));
-      await sleep(20);
+      await sleep(40);
     }
   }, []);
 
