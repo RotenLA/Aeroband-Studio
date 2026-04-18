@@ -228,7 +228,7 @@ export function EffectTab({ page, values, onChange }: Props) {
       );
     }
     return (
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-start justify-center gap-x-3 gap-y-2">
         {page.knobs.map((_, i) => renderControl(i))}
       </div>
     );
