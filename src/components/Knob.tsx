@@ -108,9 +108,6 @@ export function Knob({ value, initial, onChange, size = 84, label, display }: Pr
         )}
         style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
         onWheel={onWheel}
         onDoubleClick={onDoubleClick}
         title={`${label}\nDrag to adjust • Wheel to step • Shift = fine • Double-click to reset`}
