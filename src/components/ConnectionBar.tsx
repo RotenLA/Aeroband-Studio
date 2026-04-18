@@ -61,10 +61,12 @@ export function ConnectionBar({
     onSend(buildTile0Cmd(next));
   };
 
+  const TILE1_MAX = 5;
   const toggleTile1 = (id: number) => {
     if (tile1Order.includes(id)) {
       commitTile1(tile1Order.filter((x) => x !== id));
     } else {
+      if (tile1Order.length >= TILE1_MAX) return;
       commitTile1([...tile1Order, id]);
     }
   };
