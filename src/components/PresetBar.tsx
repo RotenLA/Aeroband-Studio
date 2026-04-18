@@ -10,56 +10,80 @@ import {
 } from "@/components/ui/select";
 import { Save, Trash2, Download, Power } from "lucide-react";
 
-export type Preset = {
+export type PresetScope = "tile1" | "tile0";
+
+export type Tile1Preset = {
   name: string;
   savedAt: number;
-  tile0Slots: [boolean, boolean, boolean];
   tile1Order: number[];
   paramValues: Record<string, number[]>;
   activeModel?: Record<number, string>;
 };
 
-const STORAGE_KEY = "xmos.presets.v1";
+export type Tile0Preset = {
+  name: string;
+  savedAt: number;
+  tile0Slots: [boolean, boolean, boolean];
+  paramValues: Record<string, number[]>;
+};
 
-export function loadPresets(): Preset[] {
+export type Preset = Tile1Preset | Tile0Preset;
+
+const STORAGE_KEYS: Record<PresetScope, string> = {
+  tile1: "xmos.presets.tile1.v1",
+  tile0: "xmos.presets.tile0.v1",
+};
+
+export function loadPresets<T extends Preset = Preset>(scope: PresetScope): T[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEYS[scope]);
     if (!raw) return [];
     const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
+    return Array.isArray(arr) ? (arr as T[]) : [];
   } catch {
     return [];
   }
 }
 
-export function savePresets(list: Preset[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+export function savePresets(scope: PresetScope, list: Preset[]) {
+  localStorage.setItem(STORAGE_KEYS[scope], JSON.stringify(list));
 }
 
 type Props = {
+  scope: PresetScope;
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
   onClearAll: () => void;
 };
 
-export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
+const SCOPE_LABEL: Record<PresetScope, string> = {
+  tile1: "TILE 1 PRESETS",
+  tile0: "TILE 0 PRESETS",
+};
+
+const SCOPE_ACCENT: Record<PresetScope, string> = {
+  tile1: "text-[hsl(var(--signal))]",
+  tile0: "text-[hsl(var(--knob-glow))]",
+};
+
+export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
 
   useEffect(() => {
-    setPresets(loadPresets());
-  }, []);
+    setPresets(loadPresets(scope));
+  }, [scope]);
 
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const cur = buildCurrent();
-    const next: Preset = { name: trimmed, savedAt: Date.now(), ...cur };
-    const list = loadPresets().filter((p) => p.name !== trimmed);
+    const next = { name: trimmed, savedAt: Date.now(), ...cur } as Preset;
+    const list = loadPresets(scope).filter((p) => p.name !== trimmed);
     list.push(next);
     list.sort((a, b) => a.name.localeCompare(b.name));
-    savePresets(list);
+    savePresets(scope, list);
     setPresets(list);
     setSelected(trimmed);
     setName("");
@@ -72,16 +96,16 @@ export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
 
   const handleDelete = () => {
     if (!selected) return;
-    const list = loadPresets().filter((p) => p.name !== selected);
-    savePresets(list);
+    const list = loadPresets(scope).filter((p) => p.name !== selected);
+    savePresets(scope, list);
     setPresets(list);
     setSelected("");
   };
 
   return (
     <div className="px-4 py-2 flex items-center gap-2 flex-wrap bg-card/30 border-t border-border/40">
-      <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[hsl(var(--signal))]">
-        PRESETS
+      <span className={`text-[10px] font-mono font-bold tracking-[0.2em] ${SCOPE_ACCENT[scope]}`}>
+        {SCOPE_LABEL[scope]}
       </span>
       <span className="text-[10px] font-mono text-muted-foreground/70">
         {presets.length} saved
@@ -148,11 +172,11 @@ export function PresetBar({ buildCurrent, onLoad, onClearAll }: Props) {
         size="sm"
         variant="outline"
         onClick={onClearAll}
-        title="Disable all algos and reset all knobs to defaults"
+        title={`Disable all ${scope === "tile1" ? "Tile 1" : "Tile 0"} algos and reset their knobs`}
         className="h-7 text-[11px] font-mono"
       >
         <Power className="h-3 w-3 mr-1" />
-        Clear all
+        Clear {scope === "tile1" ? "Tile 1" : "Tile 0"}
       </Button>
     </div>
   );
