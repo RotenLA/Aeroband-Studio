@@ -302,7 +302,7 @@ function CurveCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5 h-full">
+    <div className="rounded-lg border border-border/60 bg-background/40 p-2.5 h-full w-full flex flex-col">
       <div className="text-[9px] font-mono uppercase tracking-[0.25em] text-muted-foreground/80 mb-1.5">
         {label}
       </div>
