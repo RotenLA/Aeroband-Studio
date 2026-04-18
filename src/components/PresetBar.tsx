@@ -16,6 +16,8 @@ export type Preset = {
   tile0Slots: [boolean, boolean, boolean];
   tile1Order: number[];
   paramValues: Record<string, number[]>;
+  // Active model per multi-model algo id (AMP/Cab/Dist). Optional for backward compat.
+  activeModel?: Record<number, string>;
 };
 
 const STORAGE_KEY = "xmos.presets.v1";
