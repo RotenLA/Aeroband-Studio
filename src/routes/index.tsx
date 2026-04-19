@@ -126,20 +126,21 @@ function Index() {
     setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
   }, []);
 
-  // Send OFF (255) for every model of an exclusive algo (Amp/Cab/Dist).
-  // Matches the code-defined initial state — user must explicitly turn a
-  // type ON afterwards. Used when (re-)adding the algo to the chain.
+  // Send the ON/OFF state for every model of an exclusive algo (Amp/Cab/Dist).
+  // Active model = ON (0), all sibling models = OFF (255).
+  // Used both when re-adding the algo to the chain and when loading presets.
   const syncExclusiveAlgoModels = useCallback(
-    async (algoId: number) => {
+    async (algoId: number, activePageId?: string) => {
       const ids = getAlgoModelPageIds(algoId);
       if (ids.length === 0) return;
+      const active = activePageId ?? activeModel[algoId] ?? ids[0];
       for (const pid of ids) {
         const page = ALL_PAGES.find((p) => p.id === pid);
         if (!page) continue;
         const offIdx = findOnOffKnobIndex(page);
         if (offIdx < 0) continue;
         const cur = paramValuesRef.current[pid]?.slice() ?? page.knobs.map((k) => k.initial);
-        cur[offIdx] = 255;
+        cur[offIdx] = pid === active ? 0 : 255;
         const next = { ...paramValuesRef.current, [pid]: cur };
         paramValuesRef.current = next;
         setParamValues(next);
@@ -147,7 +148,7 @@ function Index() {
         await sleep(20);
       }
     },
-    [],
+    [activeModel],
   );
 
   // Wrap setTile1Order: detect newly-added exclusive algos and broadcast their
