@@ -200,6 +200,13 @@ export function EffectTab({ page, values, onChange }: Props) {
   // Render controls — for EQ / 3-band Comp use band tabs, otherwise wrap-flex.
   const renderControlsBody = () => {
     if (page.groups && BAND_TABBED_PAGES.has(page.id)) {
+      // Reserve height for the band with the most controls so the card
+      // doesn't shrink/grow when switching bands.
+      const maxKnobs = Math.max(...page.groups.map((g) => g.knobIndices.length));
+      // Each control well ≈ 136px tall (label + 88 knob + value + gaps).
+      // Up to 4 per row at width 104 + gap 12.
+      const rows = Math.ceil(maxKnobs / 4);
+      const reservedHeight = rows * 136 + (rows - 1) * 8;
       return (
         <Tabs value={bandTab} onValueChange={setBandTab} className="w-full">
           <TabsList className="h-auto bg-card/40 border border-border/60 p-0.5 mb-2 rounded-md gap-0.5">
@@ -215,7 +222,10 @@ export function EffectTab({ page, values, onChange }: Props) {
           </TabsList>
           {page.groups.map((g) => (
             <TabsContent key={g.title} value={g.title} className="mt-0">
-              <div className="rounded-lg border border-border/60 bg-background/30 p-2.5">
+              <div
+                className="rounded-lg border border-border/60 bg-background/30 p-2.5"
+                style={{ minHeight: reservedHeight + 20 }}
+              >
                 <div className="flex flex-wrap items-start justify-center gap-x-3 gap-y-2">
                   {g.knobIndices.map(renderControl)}
                 </div>
