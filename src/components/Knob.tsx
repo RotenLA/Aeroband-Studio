@@ -99,6 +99,9 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
 
   return (
     <div className="flex flex-col items-center gap-1 select-none group">
+      <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+        {label}
+      </div>
       <div
         ref={wrapRef}
         className={cn(
@@ -200,8 +203,7 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
           dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
         )}
       >
-        <span className="text-foreground/85 font-semibold">{label}</span>
-        <span className="opacity-80"> · {display}</span>
+        {display}
       </div>
     </div>
   );

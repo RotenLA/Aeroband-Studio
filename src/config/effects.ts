@@ -92,22 +92,21 @@ const COMP_GROUPS: GroupDef[] = [
 // Per-knob overrides keyed by "<pageId>:<knobName>"
 const KNOB_OVERRIDES: Record<string, MapKind> = {};
 
-// Reverb Mode: 0/1/2/3 → Hall/Plate/Room/Chamber (typical XMOS reverb modes)
+// Reverb Mode (4th param): Stereo / Mono
 const REVERB_MODE: MapKind = {
-  kind: "enum",
-  options: [
-    { value: 0, label: "Hall" },
-    { value: 1, label: "Plate" },
-    { value: 2, label: "Room" },
-    { value: 3, label: "Chamber" },
-  ],
-};
-// Reverb Type: 0 = Stereo, 1 = Mono (best guess; adjust if firmware differs)
-const REVERB_TYPE: MapKind = {
   kind: "enum",
   options: [
     { value: 0, label: "Stereo" },
     { value: 1, label: "Mono" },
+  ],
+};
+// Reverb Type (7th param): Room / Hall / Plate — firmware uses 0 / 100 / 200
+const REVERB_TYPE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Room" },
+    { value: 100, label: "Hall" },
+    { value: 200, label: "Plate" },
   ],
 };
 // LFO waveform for Tremolo / AutoPan / Chorus
@@ -426,29 +425,29 @@ export const TILE0_SLOT_PAGES: Record<number, string> = {
 };
 
 // Map a 0-255 raw value through the knob's MapKind into a human display string.
-export function formatMapped(name: string, raw: number, m: MapKind): string {
+// Returns ONLY the value (no name prefix) — the knob UI shows the name separately above.
+export function formatMapped(_name: string, raw: number, m: MapKind): string {
   switch (m.kind) {
     case "raw":
-      return `${name}: ${raw}`;
+      return `${raw}`;
     case "linear": {
       const v = m.min + (m.max - m.min) * raw * (1 / 255);
       const d = m.decimals ?? 0;
-      return `${name}: ${v.toFixed(d)}${m.unit ? " " + m.unit : ""}`;
+      return `${v.toFixed(d)}${m.unit ? " " + m.unit : ""}`;
     }
     case "lowType":
-      return `${name}: ${raw < 128 ? "lowCut" : "lowShelf"}`;
+      return raw < 128 ? "lowCut" : "lowShelf";
     case "highType":
-      return `${name}: ${raw < 128 ? "HiCut" : "HiShelf"}`;
+      return raw < 128 ? "HiCut" : "HiShelf";
     case "rollOff":
-      return `${name}: ${raw < 85 ? "-6dB/OCT" : raw < 170 ? "-12dB/OCT" : "-24dB/OCT"}`;
+      return raw < 85 ? "-6dB/OCT" : raw < 170 ? "-12dB/OCT" : "-24dB/OCT";
     case "lookahead":
-      return `${name}: ${raw < 85 ? "64" : raw < 170 ? "128" : "256"}`;
+      return raw < 85 ? "64" : raw < 170 ? "128" : "256";
     case "onoff":
-      // 0 = ON, 255 = OFF (per device firmware)
-      return `${name}: ${raw < 128 ? "ON" : "OFF"}`;
+      return raw < 128 ? "ON" : "OFF";
     case "enum": {
       const opt = m.options.find((o) => o.value === raw);
-      return `${name}: ${opt ? opt.label : raw}`;
+      return opt ? opt.label : `${raw}`;
     }
   }
 }

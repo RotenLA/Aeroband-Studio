@@ -55,17 +55,19 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center gap-1.5 w-[92px]"
+          className="flex flex-col items-center gap-1 w-[92px]"
         >
+          <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+            {k.name}
+          </div>
           <div className="h-[88px] flex items-center justify-center">
             <Switch
               checked={on}
               onCheckedChange={(checked) => handleChange(idx, checked ? 0 : 255)}
             />
           </div>
-          <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
-            <span className="text-foreground/85 font-semibold">{k.name}</span>
-            <span> · {on ? "ON" : "OFF"}</span>
+          <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight tabular-nums">
+            {on ? "ON" : "OFF"}
           </div>
         </div>
       );
@@ -76,8 +78,11 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center gap-1.5 w-[120px]"
+          className="flex flex-col items-center gap-1 w-[120px]"
         >
+          <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+            {k.name}
+          </div>
           <div className="h-[88px] flex items-center justify-center">
             <Select
               value={String(raw)}
@@ -99,9 +104,8 @@ export function EffectTab({ page, values, onChange }: Props) {
               </SelectContent>
             </Select>
           </div>
-          <div className="text-[10px] font-mono text-center text-muted-foreground leading-tight max-w-[110px] break-words">
-            <span className="text-foreground/85 font-semibold">{k.name}</span>
-          </div>
+          {/* spacer to match knob value line height */}
+          <div className="text-[10px] font-mono leading-tight">&nbsp;</div>
         </div>
       );
     }
