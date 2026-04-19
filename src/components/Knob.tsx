@@ -203,9 +203,10 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
       </div>
       <div
         className={cn(
-          "text-[10px] font-mono text-center leading-tight max-w-[110px] break-words tabular-nums",
+          "text-[10px] font-mono text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full tabular-nums",
           dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
         )}
+        title={display}
       >
         {display}
       </div>
