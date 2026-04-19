@@ -245,6 +245,48 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
       <Button
         size="sm"
         variant="outline"
+        onClick={handleExportSelected}
+        disabled={!selected}
+        title="Export selected preset to a JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileDown className="h-3 w-3 mr-1" />
+        Export
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleExportAll}
+        disabled={presets.length === 0}
+        title="Export ALL presets in this scope as one JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileDown className="h-3 w-3 mr-1" />
+        Export All
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleImportClick}
+        title="Import preset(s) from a JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileUp className="h-3 w-3 mr-1" />
+        Import
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={handleImportFile}
+      />
+
+      <div className="h-5 w-px bg-border/60 mx-1" />
+
+      <Button
+        size="sm"
+        variant="outline"
         onClick={onClearAll}
         title={`Disable all ${scope === "tile1" ? "Tile 1" : "Tile 0"} algos and reset their knobs`}
         className="h-7 text-[11px] font-mono"
