@@ -105,8 +105,9 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     setName("");
   };
 
-  const handleLoad = () => {
-    const p = presets.find((x) => x.name === selected);
+  const handleSelect = (val: string) => {
+    setSelected(val);
+    const p = presets.find((x) => x.name === val);
     if (p) onLoad(p);
   };
 
