@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,7 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Download, Power } from "lucide-react";
+import { Save, Trash2, Download, Power, FileDown, FileUp } from "lucide-react";
+import { toast } from "sonner";
 
 export type PresetScope = "tile1" | "tile0";
 
