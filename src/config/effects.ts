@@ -92,22 +92,21 @@ const COMP_GROUPS: GroupDef[] = [
 // Per-knob overrides keyed by "<pageId>:<knobName>"
 const KNOB_OVERRIDES: Record<string, MapKind> = {};
 
-// Reverb Mode: 0/1/2/3 → Hall/Plate/Room/Chamber (typical XMOS reverb modes)
+// Reverb Mode (4th param): Stereo / Mono
 const REVERB_MODE: MapKind = {
-  kind: "enum",
-  options: [
-    { value: 0, label: "Hall" },
-    { value: 1, label: "Plate" },
-    { value: 2, label: "Room" },
-    { value: 3, label: "Chamber" },
-  ],
-};
-// Reverb Type: 0 = Stereo, 1 = Mono (best guess; adjust if firmware differs)
-const REVERB_TYPE: MapKind = {
   kind: "enum",
   options: [
     { value: 0, label: "Stereo" },
     { value: 1, label: "Mono" },
+  ],
+};
+// Reverb Type (7th param): Room / Hall / Plate — firmware uses 0 / 100 / 200
+const REVERB_TYPE: MapKind = {
+  kind: "enum",
+  options: [
+    { value: 0, label: "Room" },
+    { value: 100, label: "Hall" },
+    { value: 200, label: "Plate" },
   ],
 };
 // LFO waveform for Tremolo / AutoPan / Chorus
