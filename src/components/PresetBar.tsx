@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Download, Power, FileDown, FileUp } from "lucide-react";
+import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
 export type PresetScope = "tile1" | "tile0";
@@ -105,8 +105,9 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     setName("");
   };
 
-  const handleLoad = () => {
-    const p = presets.find((x) => x.name === selected);
+  const handleSelect = (val: string) => {
+    setSelected(val);
+    const p = presets.find((x) => x.name === val);
     if (p) onLoad(p);
   };
 
@@ -209,9 +210,9 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
 
       <div className="h-5 w-px bg-border/60 mx-1" />
 
-      <Select value={selected} onValueChange={setSelected}>
+      <Select value={selected} onValueChange={handleSelect}>
         <SelectTrigger className="h-7 w-48 text-[11px] font-mono">
-          <SelectValue placeholder={presets.length ? "Select preset…" : "No presets"} />
+          <SelectValue placeholder={presets.length ? "Select preset to load…" : "No presets"} />
         </SelectTrigger>
         <SelectContent>
           {presets.map((p) => (
@@ -221,15 +222,6 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
           ))}
         </SelectContent>
       </Select>
-      <Button
-        size="sm"
-        onClick={handleLoad}
-        disabled={!selected}
-        className="h-7 text-[11px] font-mono"
-      >
-        <Download className="h-3 w-3 mr-1" />
-        Load
-      </Button>
       <Button
         size="sm"
         variant="destructive"
