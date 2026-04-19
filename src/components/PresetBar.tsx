@@ -67,10 +67,25 @@ const SCOPE_ACCENT: Record<PresetScope, string> = {
   tile0: "text-[hsl(var(--knob-glow))]",
 };
 
+function downloadJSON(filename: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setPresets(loadPresets(scope));
@@ -101,6 +116,64 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     savePresets(scope, list);
     setPresets(list);
     setSelected("");
+  };
+
+  // ---- Export / Import to JSON file ----
+  const safeName = (s: string) => s.replace(/[^a-z0-9_\-]+/gi, "_");
+
+  const handleExportSelected = () => {
+    const p = presets.find((x) => x.name === selected);
+    if (!p) return;
+    const payload = { kind: "xmos-preset", scope, version: 1, preset: p };
+    downloadJSON(`${scope}-${safeName(p.name)}.json`, payload);
+    toast.success(`Exported "${p.name}"`);
+  };
+
+  const handleExportAll = () => {
+    if (presets.length === 0) return;
+    const payload = { kind: "xmos-preset-bundle", scope, version: 1, presets };
+    downloadJSON(`${scope}-all-presets.json`, payload);
+    toast.success(`Exported ${presets.length} preset(s)`);
+  };
+
+  const handleImportClick = () => fileInputRef.current?.click();
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const incoming: Preset[] = [];
+      if (data?.kind === "xmos-preset" && data.preset) {
+        if (data.scope && data.scope !== scope) {
+          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+          return;
+        }
+        incoming.push(data.preset as Preset);
+      } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
+        if (data.scope && data.scope !== scope) {
+          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+          return;
+        }
+        incoming.push(...(data.presets as Preset[]));
+      } else {
+        toast.error("Unrecognized preset file format");
+        return;
+      }
+      const map = new Map<string, Preset>();
+      loadPresets(scope).forEach((p) => map.set(p.name, p));
+      incoming.forEach((p) => map.set(p.name, p));
+      const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+      savePresets(scope, list);
+      setPresets(list);
+      if (incoming.length === 1) setSelected(incoming[0].name);
+      toast.success(`Imported ${incoming.length} preset(s)`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to read preset file");
+    }
   };
 
   return (
