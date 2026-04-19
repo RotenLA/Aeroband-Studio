@@ -12,6 +12,7 @@ import {
   isExclusiveAlgo,
   findOnOffKnobIndex,
   getAlgoModelPageIds,
+  EXCLUSIVE_ALGO_IDS,
 } from "@/config/categories";
 
 export const Route = createFileRoute("/")({
