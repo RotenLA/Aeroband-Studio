@@ -177,55 +177,22 @@ export function EffectStack({
 function SignalFlowConnector() {
   return (
     <div className="flex items-center justify-center py-1" aria-hidden>
-      <svg width="240" height="28" viewBox="0 0 240 28" className="overflow-visible">
+      <svg width="32" height="28" viewBox="0 0 32 28" className="overflow-visible">
         <defs>
-          <linearGradient id="sigGrad" x1="0" x2="1" y1="0" y2="0">
+          <linearGradient id="sigGradV" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="hsl(var(--signal))" stopOpacity="0" />
-            <stop offset="50%" stopColor="hsl(var(--signal))" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="hsl(var(--signal))" stopOpacity="0" />
+            <stop offset="100%" stopColor="hsl(var(--signal))" stopOpacity="0.95" />
           </linearGradient>
         </defs>
-        {/* base line */}
-        <line
-          x1="0"
-          y1="14"
-          x2="240"
-          y2="14"
-          stroke="url(#sigGrad)"
-          strokeWidth="1.5"
-        />
-        {/* animated pulse */}
-        <line
-          x1="0"
-          y1="14"
-          x2="240"
-          y2="14"
-          stroke="hsl(var(--signal))"
-          strokeWidth="1.5"
-          className="signal-pulse"
-          opacity="0.55"
-        />
-        {/* arrow */}
+        {/* downward chevron arrow with vertical gradient */}
         <path
-          d="M 128 8 L 138 14 L 128 20"
+          d="M 6 6 L 16 20 L 26 6"
           fill="none"
-          stroke="hsl(var(--signal))"
-          strokeWidth="1.5"
+          stroke="url(#sigGradV)"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <text
-          x="100"
-          y="11"
-          textAnchor="end"
-          className="font-mono"
-          fontSize="8"
-          letterSpacing="2"
-          fill="hsl(var(--signal))"
-          opacity="0.7"
-        >
-          SIGNAL
-        </text>
       </svg>
     </div>
   );
