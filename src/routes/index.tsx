@@ -349,7 +349,7 @@ function Index() {
           onDisconnect={disconnect}
           onSend={send}
           tile1Order={tile1Order}
-          setTile1Order={setTile1Order}
+          setTile1Order={handleSetTile1Order}
           tile0Slots={tile0Slots}
           setTile0Slots={setTile0Slots}
         />
