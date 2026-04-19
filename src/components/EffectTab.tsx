@@ -55,9 +55,13 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center gap-1 w-[92px]"
+          className="flex flex-col items-center gap-1 w-[104px]"
         >
-          <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+          <div
+            className="font-mono font-semibold text-foreground/85 text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full"
+            style={{ fontSize: k.name.length > 12 ? 9 : 10 }}
+            title={k.name}
+          >
             {k.name}
           </div>
           <div className="h-[88px] flex items-center justify-center">
@@ -78,9 +82,13 @@ export function EffectTab({ page, values, onChange }: Props) {
       return (
         <div
           key={idx}
-          className="flex flex-col items-center gap-1 w-[120px]"
+          className="flex flex-col items-center gap-1 w-[104px]"
         >
-          <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+          <div
+            className="font-mono font-semibold text-foreground/85 text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full"
+            style={{ fontSize: k.name.length > 12 ? 9 : 10 }}
+            title={k.name}
+          >
             {k.name}
           </div>
           <div className="h-[88px] flex items-center justify-center">
@@ -88,7 +96,7 @@ export function EffectTab({ page, values, onChange }: Props) {
               value={String(raw)}
               onValueChange={(v) => handleChange(idx, Number(v))}
             >
-              <SelectTrigger className="h-7 w-[110px] text-[11px] font-mono">
+              <SelectTrigger className="h-7 w-[100px] text-[11px] font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -114,7 +122,7 @@ export function EffectTab({ page, values, onChange }: Props) {
     return (
       <div
         key={idx}
-        className="flex flex-col items-center w-[92px]"
+        className="flex flex-col items-center w-[104px]"
       >
         <Knob
           value={raw}
