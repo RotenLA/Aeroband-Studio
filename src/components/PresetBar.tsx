@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Download, Power, FileDown, FileUp } from "lucide-react";
+import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
 export type PresetScope = "tile1" | "tile0";
