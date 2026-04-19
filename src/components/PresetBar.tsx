@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,7 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Download, Power } from "lucide-react";
+import { Save, Trash2, Download, Power, FileDown, FileUp } from "lucide-react";
+import { toast } from "sonner";
 
 export type PresetScope = "tile1" | "tile0";
 
@@ -66,10 +67,25 @@ const SCOPE_ACCENT: Record<PresetScope, string> = {
   tile0: "text-[hsl(var(--knob-glow))]",
 };
 
+function downloadJSON(filename: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setPresets(loadPresets(scope));
@@ -100,6 +116,64 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     savePresets(scope, list);
     setPresets(list);
     setSelected("");
+  };
+
+  // ---- Export / Import to JSON file ----
+  const safeName = (s: string) => s.replace(/[^a-z0-9_\-]+/gi, "_");
+
+  const handleExportSelected = () => {
+    const p = presets.find((x) => x.name === selected);
+    if (!p) return;
+    const payload = { kind: "xmos-preset", scope, version: 1, preset: p };
+    downloadJSON(`${scope}-${safeName(p.name)}.json`, payload);
+    toast.success(`Exported "${p.name}"`);
+  };
+
+  const handleExportAll = () => {
+    if (presets.length === 0) return;
+    const payload = { kind: "xmos-preset-bundle", scope, version: 1, presets };
+    downloadJSON(`${scope}-all-presets.json`, payload);
+    toast.success(`Exported ${presets.length} preset(s)`);
+  };
+
+  const handleImportClick = () => fileInputRef.current?.click();
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const incoming: Preset[] = [];
+      if (data?.kind === "xmos-preset" && data.preset) {
+        if (data.scope && data.scope !== scope) {
+          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+          return;
+        }
+        incoming.push(data.preset as Preset);
+      } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
+        if (data.scope && data.scope !== scope) {
+          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+          return;
+        }
+        incoming.push(...(data.presets as Preset[]));
+      } else {
+        toast.error("Unrecognized preset file format");
+        return;
+      }
+      const map = new Map<string, Preset>();
+      loadPresets(scope).forEach((p) => map.set(p.name, p));
+      incoming.forEach((p) => map.set(p.name, p));
+      const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+      savePresets(scope, list);
+      setPresets(list);
+      if (incoming.length === 1) setSelected(incoming[0].name);
+      toast.success(`Imported ${incoming.length} preset(s)`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to read preset file");
+    }
   };
 
   return (
@@ -165,6 +239,48 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
       >
         <Trash2 className="h-3 w-3" />
       </Button>
+
+      <div className="h-5 w-px bg-border/60 mx-1" />
+
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleExportSelected}
+        disabled={!selected}
+        title="Export selected preset to a JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileDown className="h-3 w-3 mr-1" />
+        Export
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleExportAll}
+        disabled={presets.length === 0}
+        title="Export ALL presets in this scope as one JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileDown className="h-3 w-3 mr-1" />
+        Export All
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleImportClick}
+        title="Import preset(s) from a JSON file"
+        className="h-7 text-[11px] font-mono"
+      >
+        <FileUp className="h-3 w-3 mr-1" />
+        Import
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={handleImportFile}
+      />
 
       <div className="h-5 w-px bg-border/60 mx-1" />
 

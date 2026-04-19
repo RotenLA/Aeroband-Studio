@@ -12,6 +12,7 @@ import {
   isExclusiveAlgo,
   findOnOffKnobIndex,
   getAlgoModelPageIds,
+  EXCLUSIVE_ALGO_IDS,
 } from "@/config/categories";
 
 export const Route = createFileRoute("/")({
@@ -125,6 +126,52 @@ function Index() {
     setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
   }, []);
 
+  // Send the ON/OFF state for every model of an exclusive algo (Amp/Cab/Dist).
+  // Active model = ON (0), all sibling models = OFF (255).
+  // Used both when re-adding the algo to the chain and when loading presets.
+  const syncExclusiveAlgoModels = useCallback(
+    async (algoId: number, activePageId?: string) => {
+      const ids = getAlgoModelPageIds(algoId);
+      if (ids.length === 0) return;
+      const active = activePageId ?? activeModel[algoId] ?? ids[0];
+      for (const pid of ids) {
+        const page = ALL_PAGES.find((p) => p.id === pid);
+        if (!page) continue;
+        const offIdx = findOnOffKnobIndex(page);
+        if (offIdx < 0) continue;
+        const cur = paramValuesRef.current[pid]?.slice() ?? page.knobs.map((k) => k.initial);
+        cur[offIdx] = pid === active ? 0 : 255;
+        const next = { ...paramValuesRef.current, [pid]: cur };
+        paramValuesRef.current = next;
+        setParamValues(next);
+        await sendRef.current(buildCommand(page, cur));
+        await sleep(20);
+      }
+    },
+    [activeModel],
+  );
+
+  // Wrap setTile1Order: detect newly-added exclusive algos and broadcast their
+  // model ON/OFF states so firmware always knows which model is active —
+  // even after toggling the algo OFF and back ON from the toolbar.
+  const handleSetTile1Order = useCallback(
+    (next: number[]) => {
+      const prev = tile1Order;
+      const added = next.filter((id) => !prev.includes(id));
+      setTile1Order(next);
+      // Fire-and-forget: serial sends are async but UI shouldn't wait.
+      added
+        .filter((id) => EXCLUSIVE_ALGO_IDS.has(id))
+        .forEach((id) => {
+          // small delay so chain command (sent by ConnectionBar) lands first
+          setTimeout(() => {
+            void syncExclusiveAlgoModels(id);
+          }, 80);
+        });
+    },
+    [tile1Order, syncExclusiveAlgoModels],
+  );
+
   // Counts for top tabs.
   const tile1Count = useMemo(() => {
     return tile1Order.reduce((acc, aid) => {
@@ -195,6 +242,28 @@ function Index() {
     await sleep(80);
 
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
+
+    // Step 1: explicitly send OFF for EVERY model of every exclusive algo
+    // present in this preset's chain, so firmware starts from a known clean
+    // state before we apply the active-model parameters below.
+    for (const algoId of nextOrder) {
+      if (!EXCLUSIVE_ALGO_IDS.has(algoId)) continue;
+      const ids = getAlgoModelPageIds(algoId);
+      for (const pid of ids) {
+        const page = byId.get(pid);
+        if (!page) continue;
+        const offIdx = findOnOffKnobIndex(page);
+        if (offIdx < 0) continue;
+        const cur = (paramValuesRef.current[pid] ?? page.knobs.map((k) => k.initial)).slice();
+        cur[offIdx] = 255;
+        await sendRef.current(buildCommand(page, cur));
+        await sleep(20);
+      }
+    }
+
+    // Step 2: send the active-model parameter payload for each algo (which
+    // carries ON in its on/off slot for exclusive algos) and the params for
+    // single-model algos.
     const orderedPageIds: string[] = [];
     nextOrder.forEach((algoId) => {
       const ids = TILE1_ALGO_PAGES[algoId] ?? [];
@@ -280,7 +349,7 @@ function Index() {
           onDisconnect={disconnect}
           onSend={send}
           tile1Order={tile1Order}
-          setTile1Order={setTile1Order}
+          setTile1Order={handleSetTile1Order}
           tile0Slots={tile0Slots}
           setTile0Slots={setTile0Slots}
         />
