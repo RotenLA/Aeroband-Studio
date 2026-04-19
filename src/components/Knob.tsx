@@ -98,8 +98,12 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
   const showScale = hovered || dragging;
 
   return (
-    <div className="flex flex-col items-center gap-1 select-none group">
-      <div className="text-[10px] font-mono font-semibold text-foreground/85 text-center leading-tight max-w-[110px] break-words">
+    <div className="flex flex-col items-center gap-1 select-none group w-[104px]">
+      <div
+        className="font-mono font-semibold text-foreground/85 text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full"
+        style={{ fontSize: label.length > 12 ? 9 : 10 }}
+        title={label}
+      >
         {label}
       </div>
       <div
@@ -199,9 +203,10 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
       </div>
       <div
         className={cn(
-          "text-[10px] font-mono text-center leading-tight max-w-[110px] break-words tabular-nums",
+          "text-[10px] font-mono text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full tabular-nums",
           dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
         )}
+        title={display}
       >
         {display}
       </div>
