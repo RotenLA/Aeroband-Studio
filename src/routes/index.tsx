@@ -242,6 +242,28 @@ function Index() {
     await sleep(80);
 
     const byId = new Map(ALL_PAGES.map((p) => [p.id, p]));
+
+    // Step 1: explicitly send OFF for EVERY model of every exclusive algo
+    // present in this preset's chain, so firmware starts from a known clean
+    // state before we apply the active-model parameters below.
+    for (const algoId of nextOrder) {
+      if (!EXCLUSIVE_ALGO_IDS.has(algoId)) continue;
+      const ids = getAlgoModelPageIds(algoId);
+      for (const pid of ids) {
+        const page = byId.get(pid);
+        if (!page) continue;
+        const offIdx = findOnOffKnobIndex(page);
+        if (offIdx < 0) continue;
+        const cur = (paramValuesRef.current[pid] ?? page.knobs.map((k) => k.initial)).slice();
+        cur[offIdx] = 255;
+        await sendRef.current(buildCommand(page, cur));
+        await sleep(20);
+      }
+    }
+
+    // Step 2: send the active-model parameter payload for each algo (which
+    // carries ON in its on/off slot for exclusive algos) and the params for
+    // single-model algos.
     const orderedPageIds: string[] = [];
     nextOrder.forEach((algoId) => {
       const ids = TILE1_ALGO_PAGES[algoId] ?? [];
