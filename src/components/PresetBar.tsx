@@ -10,6 +10,49 @@ import {
 } from "@/components/ui/select";
 import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
+import { EFFECT_PAGES } from "@/config/effects";
+
+// Build lookup maps between page id and its hardware module code (commandPrefix without "=")
+const PAGE_ID_TO_CODE = new Map<string, string>(
+  EFFECT_PAGES.map((p) => [p.id, p.commandPrefix.replace(/=$/, "")]),
+);
+
+// Encode "chorus" -> "chorus_CD1FB0104"
+function encodeKey(pageId: string): string {
+  const code = PAGE_ID_TO_CODE.get(pageId);
+  return code ? `${pageId}_${code}` : pageId;
+}
+
+// Decode "chorus_CD1FB0104" -> "chorus" (tolerant if file used the bare id)
+function decodeKey(key: string): string {
+  if (PAGE_ID_TO_CODE.has(key)) return key;
+  const us = key.lastIndexOf("_");
+  if (us > 0) {
+    const head = key.slice(0, us);
+    if (PAGE_ID_TO_CODE.has(head)) return head;
+  }
+  return key;
+}
+
+function encodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(pv)) out[encodeKey(k)] = v;
+  return out;
+}
+
+function decodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(pv)) out[decodeKey(k)] = v;
+  return out;
+}
+
+function encodePresetForExport(p: Preset): Preset {
+  return { ...p, paramValues: encodeParamValues(p.paramValues) } as Preset;
+}
+
+function decodePresetFromImport(p: Preset): Preset {
+  return { ...p, paramValues: decodeParamValues(p.paramValues) } as Preset;
+}
 
 export type PresetScope = "tile1" | "tile0";
 
@@ -125,14 +168,24 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    const payload = { kind: "xmos-preset", scope, version: 1, preset: p };
+    const payload = {
+      kind: "xmos-preset",
+      scope,
+      version: 1,
+      preset: encodePresetForExport(p),
+    };
     downloadJSON(`${scope}-${safeName(p.name)}.json`, payload);
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const payload = { kind: "xmos-preset-bundle", scope, version: 1, presets };
+    const payload = {
+      kind: "xmos-preset-bundle",
+      scope,
+      version: 1,
+      presets: presets.map(encodePresetForExport),
+    };
     downloadJSON(`${scope}-all-presets.json`, payload);
     toast.success(`Exported ${presets.length} preset(s)`);
   };
@@ -152,13 +205,13 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
           toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
           return;
         }
-        incoming.push(data.preset as Preset);
+        incoming.push(decodePresetFromImport(data.preset as Preset));
       } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
         if (data.scope && data.scope !== scope) {
           toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
           return;
         }
-        incoming.push(...(data.presets as Preset[]));
+        incoming.push(...(data.presets as Preset[]).map(decodePresetFromImport));
       } else {
         toast.error("Unrecognized preset file format");
         return;
