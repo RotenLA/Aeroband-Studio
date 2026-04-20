@@ -10,6 +10,49 @@ import {
 } from "@/components/ui/select";
 import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
+import { EFFECT_PAGES } from "@/config/effects";
+
+// Build lookup maps between page id and its hardware module code (commandPrefix without "=")
+const PAGE_ID_TO_CODE = new Map<string, string>(
+  EFFECT_PAGES.map((p) => [p.id, p.commandPrefix.replace(/=$/, "")]),
+);
+
+// Encode "chorus" -> "chorus_CD1FB0104"
+function encodeKey(pageId: string): string {
+  const code = PAGE_ID_TO_CODE.get(pageId);
+  return code ? `${pageId}_${code}` : pageId;
+}
+
+// Decode "chorus_CD1FB0104" -> "chorus" (tolerant if file used the bare id)
+function decodeKey(key: string): string {
+  if (PAGE_ID_TO_CODE.has(key)) return key;
+  const us = key.lastIndexOf("_");
+  if (us > 0) {
+    const head = key.slice(0, us);
+    if (PAGE_ID_TO_CODE.has(head)) return head;
+  }
+  return key;
+}
+
+function encodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(pv)) out[encodeKey(k)] = v;
+  return out;
+}
+
+function decodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(pv)) out[decodeKey(k)] = v;
+  return out;
+}
+
+function encodePresetForExport(p: Preset): Preset {
+  return { ...p, paramValues: encodeParamValues(p.paramValues) } as Preset;
+}
+
+function decodePresetFromImport(p: Preset): Preset {
+  return { ...p, paramValues: decodeParamValues(p.paramValues) } as Preset;
+}
 
 export type PresetScope = "tile1" | "tile0";
 
