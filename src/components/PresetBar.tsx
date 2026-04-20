@@ -280,10 +280,36 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
 
       <div className="h-5 w-px bg-border/60 mx-1" />
 
+      {scope === "tile1" && (
+        <>
+          <Select value={patchCode} onValueChange={setPatchCode}>
+            <SelectTrigger className="h-7 w-40 text-[11px] font-mono" title="Patch">
+              <SelectValue placeholder="Patch" />
+            </SelectTrigger>
+            <SelectContent>
+              {TILE1_PATCHES.map((p) => (
+                <SelectItem key={p.code} value={p.code} className="text-xs font-mono">
+                  {p.code} / {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            value={patchIndex}
+            onChange={(e) => setPatchIndex(sanitizeIndex(e.target.value))}
+            onBlur={() => setPatchIndex((v) => sanitizeIndex(v).padStart(3, "0"))}
+            placeholder="000"
+            inputMode="numeric"
+            maxLength={3}
+            className="h-7 w-14 text-[11px] font-mono text-center"
+            title="Index 000–999"
+          />
+        </>
+      )}
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="New preset name…"
+        placeholder={scope === "tile1" ? "Patch name…" : "New preset name…"}
         className="h-7 w-44 text-[11px] font-mono"
         onKeyDown={(e) => {
           if (e.key === "Enter") handleSave();
