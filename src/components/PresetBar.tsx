@@ -168,14 +168,24 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    const payload = { kind: "xmos-preset", scope, version: 1, preset: p };
+    const payload = {
+      kind: "xmos-preset",
+      scope,
+      version: 1,
+      preset: encodePresetForExport(p),
+    };
     downloadJSON(`${scope}-${safeName(p.name)}.json`, payload);
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const payload = { kind: "xmos-preset-bundle", scope, version: 1, presets };
+    const payload = {
+      kind: "xmos-preset-bundle",
+      scope,
+      version: 1,
+      presets: presets.map(encodePresetForExport),
+    };
     downloadJSON(`${scope}-all-presets.json`, payload);
     toast.success(`Exported ${presets.length} preset(s)`);
   };
