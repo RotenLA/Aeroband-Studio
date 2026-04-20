@@ -205,13 +205,13 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
           toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
           return;
         }
-        incoming.push(data.preset as Preset);
+        incoming.push(decodePresetFromImport(data.preset as Preset));
       } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
         if (data.scope && data.scope !== scope) {
           toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
           return;
         }
-        incoming.push(...(data.presets as Preset[]));
+        incoming.push(...(data.presets as Preset[]).map(decodePresetFromImport));
       } else {
         toast.error("Unrecognized preset file format");
         return;
