@@ -155,23 +155,35 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
+  const [patchCode, setPatchCode] = useState<string>(TILE1_PATCHES[0].code);
+  const [patchIndex, setPatchIndex] = useState<string>("000");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setPresets(loadPresets(scope));
   }, [scope]);
 
+  const sanitizeIndex = (v: string) => {
+    const digits = v.replace(/\D/g, "").slice(0, 3);
+    return digits;
+  };
+
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
+    let finalName = trimmed;
+    if (scope === "tile1") {
+      const idx = sanitizeIndex(patchIndex).padStart(3, "0");
+      finalName = `${patchCode}_${trimmed}_${idx}`;
+    }
     const cur = buildCurrent();
-    const next = { name: trimmed, savedAt: Date.now(), ...cur } as Preset;
-    const list = loadPresets(scope).filter((p) => p.name !== trimmed);
+    const next = { name: finalName, savedAt: Date.now(), ...cur } as Preset;
+    const list = loadPresets(scope).filter((p) => p.name !== finalName);
     list.push(next);
     list.sort((a, b) => a.name.localeCompare(b.name));
     savePresets(scope, list);
     setPresets(list);
-    setSelected(trimmed);
+    setSelected(finalName);
     setName("");
   };
 
