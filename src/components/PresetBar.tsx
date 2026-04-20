@@ -12,6 +12,33 @@ import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { EFFECT_PAGES } from "@/config/effects";
 
+// Tile 1 patch presets: hardware patch code -> human label
+export const TILE1_PATCHES: { code: string; label: string }[] = [
+  { code: "GA000", label: "木吉他1" },
+  { code: "GA001", label: "木吉他2" },
+  { code: "GE000", label: "电吉他1" },
+  { code: "GE001", label: "电吉他2" },
+  { code: "GA002", label: "古典吉他" },
+  { code: "BE000", label: "电贝斯" },
+  { code: "BA000", label: "原声贝斯" },
+  { code: "KA000", label: "原声钢琴" },
+  { code: "KE000", label: "电钢琴" },
+  { code: "KE001", label: "FM电钢琴" },
+  { code: "WP000", label: "琵琶" },
+  { code: "WP001", label: "三味线" },
+  { code: "WP002", label: "扬琴" },
+  { code: "WP003", label: "古筝" },
+  { code: "WB000", label: "二胡" },
+  { code: "WB001", label: "马头琴" },
+  { code: "WB002", label: "班卓琴" },
+  { code: "SR000", label: "小提琴" },
+  { code: "SR001", label: "大提琴" },
+  { code: "SN000", label: "正弦波" },
+  { code: "SN001", label: "合成管乐" },
+  { code: "SN002", label: "合成贝斯" },
+  { code: "SN003", label: "合成弹拨" },
+];
+
 // Build lookup maps between page id and its hardware module code (commandPrefix without "=")
 const PAGE_ID_TO_CODE = new Map<string, string>(
   EFFECT_PAGES.map((p) => [p.id, p.commandPrefix.replace(/=$/, "")]),
