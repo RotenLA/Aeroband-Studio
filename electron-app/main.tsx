@@ -1,0 +1,13 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import "../src/styles.css";
+import { Route as IndexRoute } from "../src/routes/index";
+
+// Render the Index component directly (no router needed for single-page Electron build)
+const Index = (IndexRoute.options as { component: React.ComponentType }).component;
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <Index />
+  </React.StrictMode>,
+);
