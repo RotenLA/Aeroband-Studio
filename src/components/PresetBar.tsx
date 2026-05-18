@@ -12,15 +12,15 @@ import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { EFFECT_PAGES } from "@/config/effects";
 
-// Build lookup maps between page id and its hardware module code (commandPrefix without "=")
-const PAGE_ID_TO_CODE = new Map<string, string>(
-  EFFECT_PAGES.map((p) => [p.id, p.commandPrefix.replace(/=$/, "")]),
+// Build lookup maps between page id and its xmos algo id.
+const PAGE_ID_TO_ALGO = new Map<string, number>(
+  EFFECT_PAGES.map((p) => [p.id, p.algoId]),
 );
 
-// Encode "chorus" -> "chorus_CD1FB0104"
+// Encode "chorus" -> "chorus_a3" (a<algoId>) so hardware-side reader can map back.
 function encodeKey(pageId: string): string {
-  const code = PAGE_ID_TO_CODE.get(pageId);
-  return code ? `${pageId}_${code}` : pageId;
+  const algo = PAGE_ID_TO_ALGO.get(pageId);
+  return algo !== undefined ? `${pageId}_a${algo}` : pageId;
 }
 
 // Decode "chorus_CD1FB0104" -> "chorus" (tolerant if file used the bare id)
