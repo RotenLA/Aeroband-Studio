@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session } = require("electron");
+const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 
 function createWindow() {
@@ -9,18 +9,37 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      // Web Serial requires being enabled explicitly
+      preload: path.join(__dirname, "preload.cjs"),
       enableBlinkFeatures: "Serial",
     },
   });
 
-  // Allow Web Serial port selection
+  let pendingSelect = null;
+
+  // Forward the port list to the renderer and wait for the user's pick.
   win.webContents.session.on("select-serial-port", (event, portList, _webContents, callback) => {
     event.preventDefault();
-    if (portList && portList.length > 0) {
-      callback(portList[0].portId);
-    } else {
+
+    if (!portList || portList.length === 0) {
       callback("");
+      return;
+    }
+
+    // If only one port, just pick it (no point in showing a picker).
+    if (portList.length === 1) {
+      callback(portList[0].portId);
+      return;
+    }
+
+    pendingSelect = callback;
+    win.webContents.send("serial-ports", portList);
+  });
+
+  ipcMain.on("serial-port-selected", (_e, portId) => {
+    if (pendingSelect) {
+      const cb = pendingSelect;
+      pendingSelect = null;
+      cb(portId || "");
     }
   });
 

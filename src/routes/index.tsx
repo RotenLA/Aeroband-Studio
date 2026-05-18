@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ConnectionBar } from "@/components/ConnectionBar";
+import { SerialPortPicker } from "@/components/SerialPortPicker";
 import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { EffectStack } from "@/components/EffectStack";
@@ -390,6 +391,7 @@ function Index() {
 
   return (
     <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
+      <SerialPortPicker />
       <div className="shrink-0 border-b border-border/60">
         <ConnectionBar
           supported={supported}
