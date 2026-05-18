@@ -7,7 +7,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TILE0_SLOTS, TILE1_ALGOS } from "@/config/effects";
+import {
+  TILE0_SLOTS,
+  TILE1_ALGOS,
+  TILE1_ALGO_PAGES,
+  EFFECT_PAGES,
+  BUS_SLOT_ALGOIDS,
+  CHAIN_TILE,
+  BUS_TILE,
+  CHAIN_MAX_SLOTS,
+  cmdSetSlotAlgoSelect,
+  cmdSetSlotEnable,
+} from "@/config/effects";
+import { isExclusiveAlgo } from "@/config/categories";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical } from "lucide-react";
 
@@ -21,19 +33,44 @@ type Props = {
   setTile1Order: (next: number[]) => void;
   tile0Slots: [boolean, boolean, boolean];
   setTile0Slots: (next: [boolean, boolean, boolean]) => void;
+  /** active model per exclusive category (algoId → page id) */
+  activeModel: Record<number, string>;
 };
 
 const BAUDS = [115200, 230400, 9600, 19200, 38400, 57600];
 
-const buildTile1Cmd = (order: number[]) =>
-  order.length === 0
-    ? "CD1ABEF00=0"
-    : `CD1ABEF0${order.length}=${order.join(" ")}`;
+const PAGE_BY_ID = new Map(EFFECT_PAGES.map((p) => [p.id, p]));
 
-const buildTile0Cmd = (slots: [boolean, boolean, boolean]) => {
-  const v = [slots[0] ? 1 : 0, slots[1] ? 2 : 0, slots[2] ? 3 : 0];
-  return v.some((x) => x !== 0) ? `CD0ABEF03=${v.join(" ")}` : "CD0ABEF00=0";
-};
+// Compute the algoId at each chain slot, given the order + active models.
+function chainSlotAlgoIds(order: number[], activeModel: Record<number, string>): number[] {
+  return order.map((catId) => {
+    const ids = TILE1_ALGO_PAGES[catId] ?? [];
+    if (ids.length === 0) return 0;
+    const activePid =
+      isExclusiveAlgo(catId) && ids.length > 1 ? activeModel[catId] ?? ids[0] : ids[0];
+    return PAGE_BY_ID.get(activePid)?.algoId ?? 0;
+  });
+}
+
+// Push the full chain definition (slot_algo_select + per-slot enable).
+function buildChainCmds(order: number[], activeModel: Record<number, string>): string[] {
+  const algoIds = chainSlotAlgoIds(order, activeModel);
+  const cmds: string[] = [cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds)];
+  for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+    cmds.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
+  }
+  return cmds;
+}
+
+// Push the bus tile (always slot select + per-slot enable).
+function buildBusCmds(slots: [boolean, boolean, boolean]): string[] {
+  return [
+    cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS),
+    cmdSetSlotEnable(BUS_TILE, 0, slots[0]),
+    cmdSetSlotEnable(BUS_TILE, 1, slots[1]),
+    cmdSetSlotEnable(BUS_TILE, 2, slots[2]),
+  ];
+}
 
 export function ConnectionBar({
   supported,
@@ -45,6 +82,7 @@ export function ConnectionBar({
   setTile1Order,
   tile0Slots,
   setTile0Slots,
+  activeModel,
 }: Props) {
   const [baud, setBaud] = useState(115200);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -53,12 +91,12 @@ export function ConnectionBar({
 
   const commitTile1 = (next: number[]) => {
     setTile1Order(next);
-    onSend(buildTile1Cmd(next));
+    buildChainCmds(next, activeModel).forEach(onSend);
   };
 
   const commitTile0 = (next: [boolean, boolean, boolean]) => {
     setTile0Slots(next);
-    onSend(buildTile0Cmd(next));
+    buildBusCmds(next).forEach(onSend);
   };
 
   const TILE1_MAX = 5;
@@ -198,10 +236,10 @@ export function ConnectionBar({
         </div>
       </div>
 
-      {/* Row 2: TILE 1 — full algo palette as inline togglable chips */}
+      {/* Row 2: TILE 0 — full algo palette as inline togglable chips */}
       <div className="px-4 py-1.5 flex items-start gap-3 border-b border-border/40">
         <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-primary mt-1.5 shrink-0">
-          TILE 1
+          TILE 0
         </span>
         <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
           {TILE1_ALGOS.map((a) => {
@@ -321,7 +359,7 @@ export function ConnectionBar({
         <div className="h-6 w-px bg-border/60" />
 
         <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] shrink-0">
-          TILE 0
+          TILE 1
         </span>
         <div className="flex items-center gap-1">
           {TILE0_SLOTS.map((slot, i) => {

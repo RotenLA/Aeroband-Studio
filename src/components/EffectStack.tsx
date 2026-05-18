@@ -236,6 +236,7 @@ export async function switchExclusiveModel(
   setParamValues: (
     updater: (prev: Record<string, number[]>) => Record<string, number[]>,
   ) => void,
+  slot: number,
 ) {
   if (newPageId === prevPageId) return;
 
@@ -247,7 +248,7 @@ export async function switchExclusiveModel(
         const cur = paramValues[prevPageId].slice();
         cur[offIdx] = 255;
         setParamValues((prev) => ({ ...prev, [prevPageId]: cur }));
-        send(buildCommand(prevPage, cur));
+        send(buildCommand(prevPage, cur, slot));
         await sleep(20);
       }
     }
@@ -260,9 +261,9 @@ export async function switchExclusiveModel(
       const cur = paramValues[newPageId].slice();
       cur[onIdx] = 0;
       setParamValues((prev) => ({ ...prev, [newPageId]: cur }));
-      send(buildCommand(newPage, cur));
+      send(buildCommand(newPage, cur, slot));
     } else {
-      send(buildCommand(newPage, paramValues[newPageId]));
+      send(buildCommand(newPage, paramValues[newPageId], slot));
     }
   }
 }

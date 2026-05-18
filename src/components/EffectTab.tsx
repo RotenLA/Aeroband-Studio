@@ -14,6 +14,7 @@ import {
   formatMapped,
   isSwitch,
   isEnum,
+  cmdSetAlgoParams,
   type EffectPage,
 } from "@/config/effects";
 import { EQCurve, CompTransferCurve } from "./curves/EQCurve";
@@ -26,8 +27,14 @@ type Props = {
   onChange: (idx: number, v: number) => void;
 };
 
-export function buildCommand(page: EffectPage, values: number[]): string {
-  return page.commandPrefix + values.join(" ");
+/**
+ * Build the shell command for sending this page's params.
+ * `slot` is the firmware slot index: dynamic for chain pages, fixed for bus pages.
+ * Returns empty string if slot is unknown (page not currently mounted in a slot).
+ */
+export function buildCommand(page: EffectPage, values: number[], slot: number | null): string {
+  if (slot === null || slot < 0) return "";
+  return cmdSetAlgoParams(page.tile, slot, page.algoId, values);
 }
 
 // Pages that should render their groups as band-tabs (one band visible at a time)
@@ -297,7 +304,7 @@ export function EffectTab({ page, values, onChange }: Props) {
           {page.title}
         </span>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 tabular-nums">
-          {page.commandPrefix} · {page.knobs.length}p · T{page.tile}
+          algo {page.algoId} · {page.knobs.length}p · T{page.tile}
         </span>
       </div>
 
