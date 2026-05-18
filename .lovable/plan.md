@@ -1,85 +1,68 @@
+## 同事更新对照分析
+
+### 一、算法枚举差异（最关键）
+
+新版 `xmos_algo_id_t` 共 23 个算法（去掉 RES_ID 和 MAX）。和当前 `src/config/effects.ts` 里的 `EFFECT_PAGES` 比对：
+
+**当前有、新枚举里已删除（需移除）**
 
 
-## 当前 UI 的问题诊断
+| 当前 page id         | 当前 commandPrefix | 状态  |
+| ------------------ | ---------------- | --- |
+| `marshall_super_l` | CD1FB0906        | 枚举无 |
+| `boss_bd2`         | CD1FB2004        | 枚举无 |
+| `big_muff`         | CD1FB2204        | 枚举无 |
+| `fuzzface`         | CD1FB2403        | 枚举无 |
+| `guitar_eq1`       | CD1FB2107        | 枚举无 |
+| `isp_ng`           | CD1FB1702        | 枚举无 |
 
-看了下截图和代码，目前界面是"功能堆砌型"——所有信息都摊在台面上、字号偏小、卡片密度高、视觉重心不明确：
-1. **顶部三层堆叠**：Header + 连接条 + Tile1/Tile0 链条 + Presets，占了将近 250px，挤压了主操作区
-2. **配色单一**：整页就一个琥珀色 (`--knob-glow: 38°`) + 深蓝灰，缺少层次和"高级感"
-3. **设备插画虽精致但被压成 88px**，几乎看不清细节
-4. **Log 侧栏功能单一**，浪费 340px 宽度
-5. **缺少品牌识别度**，看起来像通用工具，不像"硬件配套软件"
 
----
+→ 连带影响 `TILE1_ALGOS`：算法 `9 GuitarEQ`、`10 ISP_NG` 整个类别在新枚举里不存在，需要从 Tile1 算法选择栏移除。算法 `8 Dist` 下也只剩 `ts808 / mxr_dis_plus / vintage_proco_rat` 三种型号。
 
-## 推荐方向（三选一，参考真实产品）
+**新枚举里有、当前已存在的**：EQ、3band Comp（MULTIBAND_COMPRESSOR）、Chorus、Delay、VoxAC30、JCM800、FenderTwinReverb、MesaBoogie、DiezelCH4、TS808、Vox212、Mesa412、Marshall212、Marshall412、FenderTwinReverb212、Diezel412、MxrDisPlus、VintageProcoRat、Compressor、Reverb、Tremolo、AutoPan — 一一对得上，无需新增。
 
-### 方向 A：**Studio Rack（专业录音棚机架）**
-**参考产品**：Universal Audio LUNA、Apollo Console、Waves StudioRack
-**视觉特征**：
-- 深炭灰底（#1a1a1d）+ 拉丝金属面板 + 单色 LED 点缀（青绿或琥珀）
-- 每个效果 = 一台 1U 机架设备，左侧带"螺丝固定孔"装饰
-- 信号链像真实跳线一样用细线连接（替代当前的箭头）
-- 顶部精简成一条 40px 状态栏（连接 + 当前预设 + 信号活动指示）
-- 把 Tile1/Tile0/Presets 收进左侧可折叠抽屉
+### 二、Tile 槽位数变化
 
-**适合**：你想让产品看起来像"专业音频工程师的工具"
+`xmos-cmd.md` 注明：
 
----
+- **tile0 槽位 0-4（共 5 个）**，当前 UI 只暴露 3 个（comp/EQ/reverb）。
+- **tile1 槽位 0-2（共 3 个）**，当前 UI 的链路长度没有上限，可以堆任意多个算法。
 
-### 方向 B：**Modern DAW Plugin（现代插件 UI）**
-**参考产品**：FabFilter Pro-Q3、Soundtoys、iZotope Ozone 11、Arturia FX Collection
-**视觉特征**：
-- 浅色玻璃拟态 + 强对比色（深紫 #5b3fe8 主色 + 青色 #00d9c0 高亮）
-- 大尺寸 EQ/Comp 曲线作为视觉焦点（占卡片宽度 40-50%）
-- 旋钮变成扁平细环 + 大数字显示
-- 微妙的渐变阴影、圆角更大（rx-2xl）
-- 顶部 chain 用胶囊式 pill 标签
-- 整体更"年轻、现代、SaaS 风"
+→ 需要决定：
 
-**适合**：你想让产品看起来"软件优先、Web 原生"
+1. tile0 是否扩展到 5 个槽位？多出的两槽放什么算法？
+2. tile1 是否限制信号链最多 3 个算法块？
 
----
+### 三、命令协议是否切换
 
-### 方向 C：**Vintage Console（复古调音台）**
-**参考产品**：SSL 4000、Neve 1073、Waves SSL EV2、Slate VMR
-**视觉特征**：
-- 米色/奶油色面板 + 木纹侧板 + 红黑双色丝印
-- 真实金属旋钮纹理 + 阴影投射
-- 信号链像物理 patch bay 用 1/4" 跳线表示
-- 字体改用 condensed sans-serif（如 Oswald / Barlow Condensed）模拟丝印
-- LED 段码字体显示数值
+当前所有页面用 `CDxFB0xxx=` 这种前缀串口报文。同事提供的 `cmd_xmos_set_algo_params <tile> <slot> <algo> <p1> ...` 是**另一套 shell 命令**风格，参数顺序也变了（多了 `tile slot algo` 前缀，且 algo 用新枚举数字而不是命令前缀）。
 
-**适合**：你想强调"硬件感、有温度、收藏品级"
+→ 这是当前最大的不确定性，需要你确认（见下方问题）。
+
+### 四、增益 / Mute 控制面板（图里那条信号链）
+
+当前项目完全没有这部分 UI。新文档里有：
+
+- `cmd_xmos_set_gain_ctrl <name> 0-127`：`gain_in_1..4`、`gain_out_1..4`、`gain_out_total`、`gain_usb_in`、`gain_link_out_1/2` 共 11 个增益
+- `cmd_xmos_set_mute_ctrl <name> 0/1`：`mute_1..4` 共 4 个静音
+- 信号流图：I2S1-4 In → 链路1/2 → USB_Audio → Mute1-4 → I2S1-4 Out
+
+→ 可以加一个独立的 "Gains & Mutes" 面板（建议放在顶部 ConnectionBar 旁边或单独 Tab），把这 11+4 个控件画出来。
 
 ---
 
-## 我的推荐：**方向 B 调味方向 A**
+## 待你确认的问题
 
-理由：
-- 你的产品是 **Web 工具配硬件**，纯拟物会显得过时；纯扁平又失去"硬件配套软件"的特征
-- B 的曲线可视化优势能放大你已有的 EQCurve / CompTransferCurve
-- A 的机架隐喻能让信号链更直观
+1. **命令协议**：保留现有 `CDxFB0xxx=` 报文（之前固件能识别），还是切换到 `cmd_xmos_set_algo_params <tile> <slot> <algo> ...` shell 命令？这影响 buildCommand 和所有预设的兼容性。
+2. **tile0 扩 5 槽**：要不要扩？扩了的话 slot 3/4 跑什么算法（同样从新枚举里选）？
+3. **tile1 限 3 槽**：UI 是否硬限制最多 3 个算法块（超出禁止添加）？
+4. **Gain/Mute 面板**：要做吗？做的话放顶部还是新开一个 Tab？
 
-**改造范围（一次落地）**：
-1. **配色升级** — 引入双主色（深紫 #5b3fe8 主操作 + 琥珀 #f59e0b 当前激活），背景换成更冷的 #0e1015
-2. **顶部精简** — Header + ConnectionBar 合并成 48px 单行（logo + 连接状态 + baud + 连接按钮 + 当前预设名 + 设置图标），Tile1/Tile0/Presets 收进顶部 56px 的"工作台条"用更紧凑的胶囊式 chips
-3. **效果卡重构** — 圆角 xl → 2xl；左侧设备插画放大到 120px；右侧 grid 重排为 [曲线 60% | 旋钮 40%]；激活状态加左边框发光（4px 渐变）
-4. **旋钮重做** — 细环（stroke 3px）+ 中央大字号数值 + hover 时显示 min/max 刻度
-5. **信号链可视化** — 替换文字"→"为渐变 SVG 折线，激活的链路有"信号脉冲"动画
-6. **Log 侧栏增强** — 顶部加迷你 scope（VU 表风格的命令吞吐量），按 dir 颜色用小色块前缀
-7. **字体引入** — 标题用 `Space Grotesk`（已经在 Tailwind 可用的字体）、等宽用 `JetBrains Mono` 替代默认 mono
-8. **微动效** — 旋钮拖动时数值用 `tabular-nums` + 轻微缩放、卡片入场用 stagger 渐入
+回完这 4 个问题我就开实现，给你新的源码 zip。
 
-**改造文件**：`styles.css`（颜色 token + 字体）、`index.tsx`（顶部精简）、`ConnectionBar.tsx`（重构成单行+胶囊条）、`PresetBar.tsx`（紧凑模式）、`EffectTab.tsx`（卡片重排）、`Knob.tsx`（细环样式）、`EffectStack.tsx`（信号链 SVG）、`CommandLog.tsx`（活动指示）
+回答：
 
----
-
-## 需要你决定
-
-请回复：
-- **A**、**B**、**C** 选一个方向
-- 或者说"按你推荐的 B+A"
-- 或者你有其他想模仿的产品截图，可以直接发给我作为参考
-
-确认后我会一次性落地，预计影响 6-8 个文件。
-
+1. 命令协议：切换新的shell命令，不用管之前的预设；
+2. 待确认的第2和第3点，现在是反过来了，tile0是原来的tile1，tile1是原来的tile0，所以才是现在tile0是5个槽位，tile1是三个槽位，这里没疑问了吧？
+3. 做，新开一个tab。
+  &nbsp;
