@@ -359,7 +359,7 @@ export function ConnectionBar({
         <div className="h-6 w-px bg-border/60" />
 
         <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-[hsl(var(--knob-glow))] shrink-0">
-          TILE 0
+          TILE 1
         </span>
         <div className="flex items-center gap-1">
           {TILE0_SLOTS.map((slot, i) => {
