@@ -82,6 +82,7 @@ export function ConnectionBar({
   setTile1Order,
   tile0Slots,
   setTile0Slots,
+  activeModel,
 }: Props) {
   const [baud, setBaud] = useState(115200);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -90,12 +91,12 @@ export function ConnectionBar({
 
   const commitTile1 = (next: number[]) => {
     setTile1Order(next);
-    onSend(buildTile1Cmd(next));
+    buildChainCmds(next, activeModel).forEach(onSend);
   };
 
   const commitTile0 = (next: [boolean, boolean, boolean]) => {
     setTile0Slots(next);
-    onSend(buildTile0Cmd(next));
+    buildBusCmds(next).forEach(onSend);
   };
 
   const TILE1_MAX = 5;
