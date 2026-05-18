@@ -236,10 +236,10 @@ export function ConnectionBar({
         </div>
       </div>
 
-      {/* Row 2: TILE 1 — full algo palette as inline togglable chips */}
+      {/* Row 2: TILE 0 — full algo palette as inline togglable chips */}
       <div className="px-4 py-1.5 flex items-start gap-3 border-b border-border/40">
         <span className="text-[10px] font-mono font-bold tracking-[0.2em] text-primary mt-1.5 shrink-0">
-          TILE 1
+          TILE 0
         </span>
         <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
           {TILE1_ALGOS.map((a) => {
