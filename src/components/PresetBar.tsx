@@ -23,13 +23,13 @@ function encodeKey(pageId: string): string {
   return algo !== undefined ? `${pageId}_a${algo}` : pageId;
 }
 
-// Decode "chorus_CD1FB0104" -> "chorus" (tolerant if file used the bare id)
+// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id or legacy "_CDxFB..." form)
 function decodeKey(key: string): string {
-  if (PAGE_ID_TO_CODE.has(key)) return key;
+  if (PAGE_ID_TO_ALGO.has(key)) return key;
   const us = key.lastIndexOf("_");
   if (us > 0) {
     const head = key.slice(0, us);
-    if (PAGE_ID_TO_CODE.has(head)) return head;
+    if (PAGE_ID_TO_ALGO.has(head)) return head;
   }
   return key;
 }
