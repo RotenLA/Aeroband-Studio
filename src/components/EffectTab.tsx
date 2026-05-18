@@ -304,7 +304,7 @@ export function EffectTab({ page, values, onChange }: Props) {
           {page.title}
         </span>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 tabular-nums">
-          {page.commandPrefix} · {page.knobs.length}p · T{page.tile}
+          algo {page.algoId} · {page.knobs.length}p · T{page.tile}
         </span>
       </div>
 
