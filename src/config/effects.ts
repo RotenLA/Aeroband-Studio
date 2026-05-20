@@ -425,7 +425,12 @@ export function cmdSetSlotEnable(tile: 0 | 1, slot: number, enable: boolean): st
   return `cmd_xmos_set_slot_enable ${tile} ${slot} ${enable ? 1 : 0}`;
 }
 
-/** cmd_xmos_set_slot_algo_select <tile> <s0> <s1> <s2> <s3> <s4> (always 5 values) */
+/** cmd_xmos_set_algo_def <tile> <slot> <algoId> — load algorithm defaults into slot */
+export function cmdSetAlgoDef(tile: 0 | 1, slot: number, algoId: number): string {
+  return `cmd_xmos_set_algo_def ${tile} ${slot} ${algoId}`;
+}
+
+/** Deprecated: legacy 5-slot routing table. Kept for compatibility, no longer used. */
 export function cmdSetSlotAlgoSelect(tile: 0 | 1, slots: number[]): string {
   const padded = [0, 0, 0, 0, 0];
   for (let i = 0; i < Math.min(slots.length, 5); i++) padded[i] = slots[i] ?? 0;
