@@ -37,7 +37,7 @@ type Props = {
   activeModel: Record<number, string>;
 };
 
-const BAUDS = [115200, 230400, 9600, 19200, 38400, 57600];
+const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1000000, 1500000, 2000000];
 
 const PAGE_BY_ID = new Map(EFFECT_PAGES.map((p) => [p.id, p]));
 
