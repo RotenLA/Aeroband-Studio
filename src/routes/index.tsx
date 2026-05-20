@@ -16,10 +16,10 @@ import {
   CHAIN_TILE,
   BUS_TILE,
   CHAIN_MAX_SLOTS,
-  cmdSetSlotAlgoSelect,
+  cmdSetAlgoDef,
   cmdSetSlotEnable,
+  cmdSetAlgoParams,
   slotForPage,
-  categoryForPage,
 } from "@/config/effects";
 import {
   isExclusiveAlgo,
