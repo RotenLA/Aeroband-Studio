@@ -7,19 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  TILE0_SLOTS,
-  TILE1_ALGOS,
-  TILE1_ALGO_PAGES,
-  EFFECT_PAGES,
-  BUS_SLOT_ALGOIDS,
-  CHAIN_TILE,
-  BUS_TILE,
-  CHAIN_MAX_SLOTS,
-  cmdSetSlotAlgoSelect,
-  cmdSetSlotEnable,
-} from "@/config/effects";
-import { isExclusiveAlgo } from "@/config/categories";
+import { TILE0_SLOTS, TILE1_ALGOS } from "@/config/effects";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical } from "lucide-react";
 
@@ -39,65 +27,26 @@ type Props = {
 
 const BAUDS = [115200, 230400, 9600, 19200, 38400, 57600];
 
-const PAGE_BY_ID = new Map(EFFECT_PAGES.map((p) => [p.id, p]));
-
-// Compute the algoId at each chain slot, given the order + active models.
-function chainSlotAlgoIds(order: number[], activeModel: Record<number, string>): number[] {
-  return order.map((catId) => {
-    const ids = TILE1_ALGO_PAGES[catId] ?? [];
-    if (ids.length === 0) return 0;
-    const activePid =
-      isExclusiveAlgo(catId) && ids.length > 1 ? activeModel[catId] ?? ids[0] : ids[0];
-    return PAGE_BY_ID.get(activePid)?.algoId ?? 0;
-  });
-}
-
-// Push the full chain definition (slot_algo_select + per-slot enable).
-function buildChainCmds(order: number[], activeModel: Record<number, string>): string[] {
-  const algoIds = chainSlotAlgoIds(order, activeModel);
-  const cmds: string[] = [cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds)];
-  for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-    cmds.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
-  }
-  return cmds;
-}
-
-// Push the bus tile (always slot select + per-slot enable).
-function buildBusCmds(slots: [boolean, boolean, boolean]): string[] {
-  return [
-    cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS),
-    cmdSetSlotEnable(BUS_TILE, 0, slots[0]),
-    cmdSetSlotEnable(BUS_TILE, 1, slots[1]),
-    cmdSetSlotEnable(BUS_TILE, 2, slots[2]),
-  ];
-}
-
 export function ConnectionBar({
   supported,
   connected,
   onConnect,
   onDisconnect,
-  onSend,
   tile1Order,
   setTile1Order,
   tile0Slots,
   setTile0Slots,
-  activeModel,
 }: Props) {
   const [baud, setBaud] = useState(115200);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const dragSrc = useRef<number | null>(null);
 
-  const commitTile1 = (next: number[]) => {
-    setTile1Order(next);
-    buildChainCmds(next, activeModel).forEach(onSend);
-  };
-
-  const commitTile0 = (next: [boolean, boolean, boolean]) => {
-    setTile0Slots(next);
-    buildBusCmds(next).forEach(onSend);
-  };
+  // Serial emission is fully owned by the parent — these wrappers just hand
+  // the next state off so the parent can diff prev vs next and emit
+  // set_algo_def / set_slot_enable / set_algo_params per affected slot.
+  const commitTile1 = (next: number[]) => setTile1Order(next);
+  const commitTile0 = (next: [boolean, boolean, boolean]) => setTile0Slots(next);
 
   const TILE1_MAX = 5;
   const toggleTile1 = (id: number) => {
@@ -126,6 +75,7 @@ export function ConnectionBar({
     next[i] = v;
     commitTile0(next);
   };
+
 
   // ---------- Drag reorder ----------
   const onDragStart = (idx: number) => (e: React.DragEvent) => {
