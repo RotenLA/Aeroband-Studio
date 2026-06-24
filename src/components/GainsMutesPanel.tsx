@@ -71,7 +71,7 @@ const SECTIONS: Section[] = [
 const ALL_GAINS: GainName[] = SECTIONS.flatMap((s) => s.items.map((i) => i.name));
 const ALL_MUTES: MuteName[] = ["mute_1", "mute_2", "mute_3", "mute_4"];
 
-const GAIN_DEFAULT = 100; // out of 0-127
+const GAIN_DEFAULT = 127; // out of 0-127
 const STORAGE_KEY = "xmos.gainsMutes.v1";
 
 type State = {
