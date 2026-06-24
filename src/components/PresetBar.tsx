@@ -46,9 +46,8 @@ function decodeParamValues(pv: Record<string, number[]>): Record<string, number[
   return out;
 }
 
-function encodePresetForExport(p: Preset): Preset {
-  return { ...p, paramValues: encodeParamValues(p.paramValues) } as Preset;
-}
+
+
 
 function decodePresetFromImport(p: Preset): Preset {
   return { ...p, paramValues: decodeParamValues(p.paramValues) } as Preset;
