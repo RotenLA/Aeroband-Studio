@@ -62,6 +62,9 @@ export type Tile1Preset = {
   tile1Order: number[];
   paramValues: Record<string, number[]>;
   activeModel?: Record<number, string>;
+  /** Soft-mute wrappers baked into the preset so the firmware can replay them. */
+  muteIntroCmd?: string;
+  muteOutroCmd?: string;
 };
 
 export type Tile0Preset = {
@@ -69,6 +72,8 @@ export type Tile0Preset = {
   savedAt: number;
   tile0Slots: [boolean, boolean, boolean];
   paramValues: Record<string, number[]>;
+  muteIntroCmd?: string;
+  muteOutroCmd?: string;
 };
 
 export type Preset = Tile1Preset | Tile0Preset;
