@@ -350,11 +350,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         size="sm"
         variant="outline"
         onClick={onClearAll}
-        title={`Disable all ${scope === "tile1" ? "Tile 1" : "Tile 0"} algos and reset their knobs`}
+        title={`Disable all ${scope === "tile1" ? "Tile 0" : "Tile 1"} algos and reset their knobs`}
         className="h-7 text-[11px] font-mono"
       >
         <Power className="h-3 w-3 mr-1" />
-        Clear {scope === "tile1" ? "Tile 1" : "Tile 0"}
+        Clear {scope === "tile1" ? "Tile 0" : "Tile 1"}
       </Button>
     </div>
   );
