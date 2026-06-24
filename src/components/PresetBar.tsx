@@ -65,6 +65,8 @@ export type Tile1Preset = {
   /** Soft-mute wrappers baked into the preset so the firmware can replay them. */
   muteIntroCmd?: string;
   muteOutroCmd?: string;
+  /** Ordered command script — authoritative wire order: intro → algo_select → slot_enable → params → outro. */
+  commands?: string[];
 };
 
 export type Tile0Preset = {
@@ -74,6 +76,7 @@ export type Tile0Preset = {
   paramValues: Record<string, number[]>;
   muteIntroCmd?: string;
   muteOutroCmd?: string;
+  commands?: string[];
 };
 
 export type Preset = Tile1Preset | Tile0Preset;
@@ -135,6 +138,69 @@ function downloadJSON(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function downloadText(filename: string, text: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// UI-facing tile name (internal scope keys are historically swapped).
+const UI_TILE: Record<PresetScope, string> = { tile1: "tile0", tile0: "tile1" };
+
+/** Render one preset as the firmware text-script format shown in screenshot 2. */
+function presetToScript(p: Preset, scope: PresetScope): string {
+  const header = `preset:${UI_TILE[scope]}_${p.name}`;
+  const cmds = Array.isArray(p.commands) ? p.commands : [];
+  const lines = cmds.map((c, i) => `${i}.${c}`);
+  return [header, ...lines].join("\n");
+}
+
+/** Parse one or more `preset:<tile>_<name>` segments back into Preset stubs. */
+function parseScriptText(text: string, scope: PresetScope): Preset[] {
+  const out: Preset[] = [];
+  const lines = text.split(/\r?\n/);
+  let cur: { name: string; cmds: string[] } | null = null;
+  const flush = () => {
+    if (!cur) return;
+    const base = {
+      name: cur.name,
+      savedAt: Date.now(),
+      paramValues: {},
+      commands: cur.cmds,
+      muteIntroCmd: cur.cmds[0],
+      muteOutroCmd: cur.cmds[cur.cmds.length - 1],
+    };
+    if (scope === "tile1") {
+      out.push({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset);
+    } else {
+      out.push({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
+    }
+    cur = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^preset:([a-z0-9]+)_(.+)$/i);
+    if (m) {
+      flush();
+      cur = { name: m[2].trim(), cmds: [] };
+      continue;
+    }
+    if (!cur) continue;
+    // Strip leading "<num>." prefix if present.
+    const cmd = line.replace(/^\d+\.\s*/, "").trim();
+    if (cmd) cur.cmds.push(cmd);
+  }
+  flush();
+  return out;
+}
+
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
@@ -179,31 +245,31 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     setSelected("");
   };
 
-  // ---- Export / Import to JSON file ----
+  // ---- Export / Import (firmware text-script .txt, with legacy .json fallback) ----
   const safeName = (s: string) => s.replace(/[^a-z0-9_\-]+/gi, "_");
 
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    const payload = {
-      kind: "xmos-preset",
-      scope,
-      version: 1,
-      preset: encodePresetForExport(p),
-    };
-    downloadJSON(`${scope}-${safeName(p.name)}.json`, payload);
+    if (!p.commands || p.commands.length === 0) {
+      toast.error("This preset has no command script — re-save it first");
+      return;
+    }
+    downloadText(`${UI_TILE[scope]}-${safeName(p.name)}.txt`, presetToScript(p, scope));
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const payload = {
-      kind: "xmos-preset-bundle",
-      scope,
-      version: 1,
-      presets: presets.map(encodePresetForExport),
-    };
-    downloadJSON(`${scope}-all-presets.json`, payload);
+    const text = presets
+      .filter((p) => p.commands && p.commands.length > 0)
+      .map((p) => presetToScript(p, scope))
+      .join("\n\n");
+    if (!text) {
+      toast.error("No presets with command scripts to export");
+      return;
+    }
+    downloadText(`${UI_TILE[scope]}-all-presets.txt`, text);
     toast.success(`Exported ${presets.length} preset(s)`);
   };
 
@@ -215,23 +281,36 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     if (!file) return;
     try {
       const text = await file.text();
-      const data = JSON.parse(text);
       const incoming: Preset[] = [];
-      if (data?.kind === "xmos-preset" && data.preset) {
-        if (data.scope && data.scope !== scope) {
-          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+      const trimmed = text.trim();
+      const looksLikeJson = trimmed.startsWith("{") || trimmed.startsWith("[");
+      if (looksLikeJson) {
+        const data = JSON.parse(trimmed);
+        if (data?.kind === "xmos-preset" && data.preset) {
+          if (data.scope && data.scope !== scope) {
+            toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+            return;
+          }
+          incoming.push(decodePresetFromImport(data.preset as Preset));
+        } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
+          if (data.scope && data.scope !== scope) {
+            toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
+            return;
+          }
+          incoming.push(...(data.presets as Preset[]).map(decodePresetFromImport));
+        } else {
+          toast.error("Unrecognized preset file format");
           return;
         }
-        incoming.push(decodePresetFromImport(data.preset as Preset));
-      } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
-        if (data.scope && data.scope !== scope) {
-          toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
-          return;
-        }
-        incoming.push(...(data.presets as Preset[]).map(decodePresetFromImport));
       } else {
-        toast.error("Unrecognized preset file format");
-        return;
+        // Firmware text-script format (.txt)
+        const parsed = parseScriptText(text, scope);
+        if (parsed.length === 0) {
+          toast.error("No preset segments found in this script");
+          return;
+        }
+        incoming.push(...parsed);
+        toast.message("Loaded from script — UI panels will reset (script only replays commands)");
       }
       const map = new Map<string, Preset>();
       loadPresets(scope).forEach((p) => map.set(p.name, p));
@@ -339,7 +418,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       <input
         ref={fileInputRef}
         type="file"
-        accept="application/json,.json"
+        accept=".txt,.json,text/plain,application/json"
         className="hidden"
         onChange={handleImportFile}
       />

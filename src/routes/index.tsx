@@ -19,6 +19,7 @@ import {
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
   cmdSetGain,
+  cmdSetAlgoParams,
   slotForPage,
   categoryForPage,
 } from "@/config/effects";
@@ -257,34 +258,85 @@ function Index() {
   }, []);
 
   // ---- Preset wiring ----
+  // Tile 0 chain (internal scope "tile1"): builds ordered command script.
   const buildTile1Preset = useCallback(() => {
     const subset: Record<string, number[]> = {};
-    ALL_PAGES.forEach((p) => {
-      if (p.tile === CHAIN_TILE && paramValues[p.id]) {
-        subset[p.id] = paramValues[p.id].slice();
-      }
+    const order = [...tile1Order];
+    // Active page id for each occupied slot
+    const slotPageIds: (string | null)[] = order.map((catId) => {
+      const ids = TILE1_ALGO_PAGES[catId] ?? [];
+      if (ids.length === 0) return null;
+      return isExclusiveAlgo(catId) && ids.length > 1
+        ? activeModel[catId] ?? ids[0]
+        : ids[0];
     });
+    slotPageIds.forEach((pid) => {
+      if (pid && paramValues[pid]) subset[pid] = paramValues[pid].slice();
+    });
+
+    const wrap = getMuteWrap("tile1");
+    const algoIds = chainSlotAlgoIds(order, activeModel);
+    const commands: string[] = [];
+    commands.push(wrap.introCmd);
+    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
+    }
+    slotPageIds.forEach((pid, i) => {
+      if (!pid) return;
+      const page = PAGE_BY_ID.get(pid);
+      const vals = subset[pid];
+      if (!page || !vals) return;
+      commands.push(cmdSetAlgoParams(CHAIN_TILE, i, page.algoId, vals));
+    });
+    commands.push(wrap.outroCmd);
+
     return {
-      tile1Order: [...tile1Order],
+      tile1Order: order,
       paramValues: subset,
       activeModel: { ...activeModel },
+      commands,
+      muteIntroCmd: wrap.introCmd,
+      muteOutroCmd: wrap.outroCmd,
     };
   }, [paramValues, tile1Order, activeModel]);
 
+  // Tile 1 bus (internal scope "tile0"): builds ordered command script.
   const buildTile0Preset = useCallback(() => {
     const subset: Record<string, number[]> = {};
-    ALL_PAGES.forEach((p) => {
-      if (p.tile === BUS_TILE && paramValues[p.id]) {
-        subset[p.id] = paramValues[p.id].slice();
-      }
-    });
+    for (let i = 0; i < 3; i++) {
+      if (!tile0Slots[i]) continue;
+      const pid = TILE0_SLOT_PAGES[i + 1];
+      if (pid && paramValues[pid]) subset[pid] = paramValues[pid].slice();
+    }
+
+    const wrap = getMuteWrap("tile0");
+    const commands: string[] = [];
+    commands.push(wrap.introCmd);
+    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
+    for (let s = 0; s < 3; s++) {
+      commands.push(cmdSetSlotEnable(BUS_TILE, s, tile0Slots[s]));
+    }
+    for (let i = 0; i < 3; i++) {
+      if (!tile0Slots[i]) continue;
+      const pid = TILE0_SLOT_PAGES[i + 1];
+      const page = PAGE_BY_ID.get(pid);
+      const vals = subset[pid];
+      if (!page || !vals) continue;
+      commands.push(cmdSetAlgoParams(BUS_TILE, i, page.algoId, vals));
+    }
+    commands.push(wrap.outroCmd);
+
     return {
       tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
       paramValues: subset,
+      commands,
+      muteIntroCmd: wrap.introCmd,
+      muteOutroCmd: wrap.outroCmd,
     };
   }, [paramValues, tile0Slots]);
 
-  // ---- Raw "push chain definition" helpers (used by preset load + clear) ----
+  // ---- Raw "push chain definition" helpers (used by legacy preset load + clear) ----
   const pushChain = async (order: number[], activeMap: Record<number, string>) => {
     const algoIds = chainSlotAlgoIds(order, activeMap);
     await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
@@ -300,19 +352,18 @@ function Index() {
     await sendRef.current(cmdSetSlotEnable(BUS_TILE, 2, slots[2]));
   };
 
-  const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
-    // Soft-mute intro (Tile 0 chain → gain_in_1) — first command on the wire.
-    if (preset.muteIntroCmd) {
-      await sendRef.current(preset.muteIntroCmd);
+  // Replay a pre-baked command script verbatim — guarantees intro is first,
+  // outro is last, and only the loaded modules' params hit the wire.
+  const replayCommands = async (commands: string[]) => {
+    for (const cmd of commands) {
+      if (!cmd) continue;
+      await sendRef.current(cmd);
       await sleep(20);
     }
+  };
 
-    // Clear the chain first.
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    await sleep(40);
-
+  const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
+    // Sync UI state regardless of replay mode.
     const nextOrder = [...preset.tile1Order];
     const nextActive = { ...activeModelRef.current, ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
@@ -325,32 +376,22 @@ function Index() {
       activeModelRef.current = nextActive;
     }
 
-    await pushChain(nextOrder, nextActive);
-    await sleep(80);
-
-    // For every exclusive category in this chain, send OFF for inactive models
-    // (so firmware drops any previously-on model that wasn't selected here).
-    for (const algoId of nextOrder) {
-      if (!EXCLUSIVE_ALGO_IDS.has(algoId)) continue;
-      const ids = getAlgoModelPageIds(algoId);
-      const slot = nextOrder.indexOf(algoId);
-      const activePid = nextActive[algoId] ?? ids[0];
-      for (const pid of ids) {
-        if (pid === activePid) continue;
-        const page = PAGE_BY_ID.get(pid);
-        if (!page) continue;
-        const offIdx = findOnOffKnobIndex(page);
-        if (offIdx < 0) continue;
-        const cur = (paramValuesRef.current[pid] ?? page.knobs.map((k) => k.initial)).slice();
-        cur[offIdx] = 255;
-        // Note: firmware sees the active model's algoId at this slot, so OFF
-        // for inactive models is a no-op for the slot — but we still keep UI state.
-        paramValuesRef.current = { ...paramValuesRef.current, [pid]: cur };
-      }
-      setParamValues({ ...paramValuesRef.current });
+    if (preset.commands && preset.commands.length > 0) {
+      await replayCommands(preset.commands);
+      return;
     }
 
-    // Send params for active page of each chain slot.
+    // ----- Legacy path (presets saved before commands[] was added) -----
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
+    }
+    await sleep(40);
+    await pushChain(nextOrder, nextActive);
+    await sleep(80);
     for (let i = 0; i < nextOrder.length; i++) {
       const catId = nextOrder[i];
       const ids = TILE1_ALGO_PAGES[catId] ?? [];
@@ -362,8 +403,6 @@ function Index() {
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
     }
-
-    // Soft-mute outro — last command on the wire to restore I2S1 In.
     if (preset.muteOutroCmd) {
       await sleep(20);
       await sendRef.current(preset.muteOutroCmd);
@@ -371,20 +410,24 @@ function Index() {
   }, []);
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
-    if (preset.muteIntroCmd) {
-      await sendRef.current(preset.muteIntroCmd);
-      await sleep(20);
-    }
-
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     setTile0Slots(nextSlots);
     const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
 
+    if (preset.commands && preset.commands.length > 0) {
+      await replayCommands(preset.commands);
+      return;
+    }
+
+    // ----- Legacy path -----
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
     await pushBus(nextSlots);
     await sleep(60);
-
     for (let i = 0; i < 3; i++) {
       if (!nextSlots[i]) continue;
       const pid = TILE0_SLOT_PAGES[i + 1];
@@ -395,7 +438,6 @@ function Index() {
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
     }
-
     if (preset.muteOutroCmd) {
       await sleep(20);
       await sendRef.current(preset.muteOutroCmd);
