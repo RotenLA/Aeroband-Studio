@@ -251,30 +251,30 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
   const safeName = (s: string) =>
     s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/\s+/g, "_") || "preset";
 
+  // Minimal export shape: only { preset: { name, commands } } — firmware just
+  // replays the script in order. UI-only fields stay in localStorage.
+  const minimalPreset = (p: Preset) => ({
+    name: p.name,
+    commands: Array.isArray(p.commands) ? p.commands : [],
+  });
+
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    const payload = {
-      kind: "xmos-preset",
-      scope,
-      version: 2,
-      preset: encodePresetForExport(p),
-    };
-    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, payload);
+    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, {
+      preset: minimalPreset(p),
+    });
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const payload = {
-      kind: "xmos-preset-bundle",
-      scope,
-      version: 2,
-      presets: presets.map(encodePresetForExport),
-    };
-    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, payload);
+    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, {
+      presets: presets.map(minimalPreset),
+    });
     toast.success(`Exported ${presets.length} preset(s)`);
   };
+
 
   const handleImportClick = () => fileInputRef.current?.click();
 
