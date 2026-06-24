@@ -395,6 +395,11 @@ function Index() {
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
     }
+
+    if (preset.muteOutroCmd) {
+      await sleep(20);
+      await sendRef.current(preset.muteOutroCmd);
+    }
   }, []);
 
   const handleClearTile1 = useCallback(async () => {
