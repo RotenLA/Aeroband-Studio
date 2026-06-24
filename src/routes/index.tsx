@@ -371,6 +371,11 @@ function Index() {
   }, []);
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
+
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     setTile0Slots(nextSlots);
     const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
