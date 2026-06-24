@@ -12,18 +12,12 @@ import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { EFFECT_PAGES } from "@/config/effects";
 
-// Build lookup maps between page id and its xmos algo id.
+// Build lookup map for decoding legacy keys like "chorus_a3" back to "chorus".
 const PAGE_ID_TO_ALGO = new Map<string, number>(
   EFFECT_PAGES.map((p) => [p.id, p.algoId]),
 );
 
-// Encode "chorus" -> "chorus_a3" (a<algoId>) so hardware-side reader can map back.
-function encodeKey(pageId: string): string {
-  const algo = PAGE_ID_TO_ALGO.get(pageId);
-  return algo !== undefined ? `${pageId}_a${algo}` : pageId;
-}
-
-// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id or legacy "_CDxFB..." form)
+// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id).
 function decodeKey(key: string): string {
   if (PAGE_ID_TO_ALGO.has(key)) return key;
   const us = key.lastIndexOf("_");
@@ -34,11 +28,7 @@ function decodeKey(key: string): string {
   return key;
 }
 
-function encodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  for (const [k, v] of Object.entries(pv)) out[encodeKey(k)] = v;
-  return out;
-}
+
 
 function decodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
   const out: Record<string, number[]> = {};
