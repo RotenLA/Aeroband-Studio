@@ -6,7 +6,7 @@ import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { EffectStack } from "@/components/EffectStack";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
-import { PresetBar, type Tile0Preset, type Tile1Preset } from "@/components/PresetBar";
+import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
 import {
