@@ -18,6 +18,7 @@ import {
   CHAIN_MAX_SLOTS,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  cmdSetGain,
   slotForPage,
   categoryForPage,
 } from "@/config/effects";
