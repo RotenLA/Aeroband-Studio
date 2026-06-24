@@ -6,7 +6,7 @@ import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { EffectStack } from "@/components/EffectStack";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
-import { PresetBar, type Tile0Preset, type Tile1Preset } from "@/components/PresetBar";
+import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
 import {
@@ -18,6 +18,7 @@ import {
   CHAIN_MAX_SLOTS,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  cmdSetGain,
   slotForPage,
   categoryForPage,
 } from "@/config/effects";
@@ -234,6 +235,27 @@ function Index() {
   }, [tile1Order]);
   const tile0Count = tile0Slots.filter(Boolean).length;
 
+  // ---- Soft-mute wrap helpers (baked into preset so firmware can replay) ----
+  // Tile 0 chain -> gain_in_1 / I2S1 In; Tile 1 bus -> gain_in_2 / I2S2 In.
+  const getMuteWrap = useCallback((s: PresetScope) => {
+    const gainName = s === "tile1" ? "gain_in_1" : "gain_in_2";
+    let restore = 127;
+    try {
+      const raw = localStorage.getItem("xmos.gainsMutes.v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { gains?: Record<string, number> };
+        const v = parsed?.gains?.[gainName];
+        if (typeof v === "number") restore = v;
+      }
+    } catch {
+      // ignore — fall back to 127
+    }
+    return {
+      introCmd: cmdSetGain(gainName, 0),
+      outroCmd: cmdSetGain(gainName, restore),
+    };
+  }, []);
+
   // ---- Preset wiring ----
   const buildTile1Preset = useCallback(() => {
     const subset: Record<string, number[]> = {};
@@ -279,6 +301,12 @@ function Index() {
   };
 
   const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
+    // Soft-mute intro (Tile 0 chain → gain_in_1) — first command on the wire.
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
+
     // Clear the chain first.
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
@@ -334,9 +362,20 @@ function Index() {
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
     }
+
+    // Soft-mute outro — last command on the wire to restore I2S1 In.
+    if (preset.muteOutroCmd) {
+      await sleep(20);
+      await sendRef.current(preset.muteOutroCmd);
+    }
   }, []);
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
+
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     setTile0Slots(nextSlots);
     const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
@@ -355,6 +394,11 @@ function Index() {
       const cmd = buildCommand(page, vals, i);
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
+    }
+
+    if (preset.muteOutroCmd) {
+      await sleep(20);
+      await sendRef.current(preset.muteOutroCmd);
     }
   }, []);
 
@@ -410,12 +454,14 @@ function Index() {
           buildCurrent={buildTile1Preset}
           onLoad={(p) => applyTile1Preset(p as Tile1Preset)}
           onClearAll={handleClearTile1}
+          getMuteWrap={getMuteWrap}
         />
         <PresetBar
           scope="tile0"
           buildCurrent={buildTile0Preset}
           onLoad={(p) => applyTile0Preset(p as Tile0Preset)}
           onClearAll={handleClearTile0}
+          getMuteWrap={getMuteWrap}
         />
       </div>
 

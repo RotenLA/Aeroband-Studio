@@ -84,7 +84,7 @@ export function ConnectionBar({
   setTile0Slots,
   activeModel,
 }: Props) {
-  const [baud, setBaud] = useState(115200);
+  const [baud, setBaud] = useState(921600);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const dragSrc = useRef<number | null>(null);

@@ -1,68 +1,66 @@
-## 同事更新对照分析
+# 改动计划
 
-### 一、算法枚举差异（最关键）
+## 1. 波特率默认 921600
+- `src/components/ConnectionBar.tsx`：把组件内 `baud` 的初始 `useState` 值从当前的 115200 改为 `921600`（数组里已经有该选项，无需扩列表）。
 
-新版 `xmos_algo_id_t` 共 23 个算法（去掉 RES_ID 和 MAX）。和当前 `src/config/effects.ts` 里的 `EFFECT_PAGES` 比对：
+## 2. Gains & Mutes 初始值改为图示（全部 127）
+- `src/components/GainsMutesPanel.tsx`：
+  - 把常量 `GAIN_DEFAULT` 从 `100` 改为 `127`。
+  - 这样新装/未存过 `xmos.gainsMutes.v1` 的用户，11 个 gain 滑块默认全 127；mute 仍默认 false。
+  - 已经存过本地状态的旧用户会保留旧值；不主动清缓存。
 
-**当前有、新枚举里已删除（需移除）**
+## 3. Tile 标签上下顺序互换（预设栏）
+现象：图 2 中上面那条写着 "TILE 1 PRESETS" 实际操作的是 Tile 0（Signal Chain），下面那条同理。
 
+- `src/routes/index.tsx`：把页面里两个 `<PresetBar>` 的渲染顺序交换 —— 上面渲染 `scope="tile0"`（Signal Chain），下面渲染 `scope="tile1"`（Master Bus）。不动 `PresetBar` 内部 scope→label 的映射，保证 scope 和真实数据一致，本地已有的 `xmos.presets.tile0.v1` / `xmos.presets.tile1.v1` 不会错位。
 
-| 当前 page id         | 当前 commandPrefix | 状态  |
-| ------------------ | ---------------- | --- |
-| `marshall_super_l` | CD1FB0906        | 枚举无 |
-| `boss_bd2`         | CD1FB2004        | 枚举无 |
-| `big_muff`         | CD1FB2204        | 枚举无 |
-| `fuzzface`         | CD1FB2403        | 枚举无 |
-| `guitar_eq1`       | CD1FB2107        | 枚举无 |
-| `isp_ng`           | CD1FB1702        | 枚举无 |
+## 4. 预设脚本内嵌"软静音"包裹
+理解确认：脚本会被下位机存储并回放，所以**首尾两条静音/恢复指令必须写进导出的 JSON / 下发序列里**，而不是在前端 Load 时临时加。
 
+约定（按你给的对应关系）：
+- Tile 0 预设 → 用 `gain_in_1` 包裹
+- Tile 1 预设 → 用 `gain_in_2` 包裹
+- "恢复值" 用 Gains&Mutes 面板当前对应的滑块值（不是硬编码 127）。
 
-→ 连带影响 `TILE1_ALGOS`：算法 `9 GuitarEQ`、`10 ISP_NG` 整个类别在新枚举里不存在，需要从 Tile1 算法选择栏移除。算法 `8 Dist` 下也只剩 `ts808 / mxr_dis_plus / vintage_proco_rat` 三种型号。
+实现位置：`src/components/PresetBar.tsx`
 
-**新枚举里有、当前已存在的**：EQ、3band Comp（MULTIBAND_COMPRESSOR）、Chorus、Delay、VoxAC30、JCM800、FenderTwinReverb、MesaBoogie、DiezelCH4、TS808、Vox212、Mesa412、Marshall212、Marshall412、FenderTwinReverb212、Diezel412、MxrDisPlus、VintageProcoRat、Compressor、Reverb、Tremolo、AutoPan — 一一对得上，无需新增。
+a) 给 `Tile1Preset` 和 `Tile0Preset` 增加可选字段：
+```
+muteIntro?:   { cmd: string }   // 例: cmd_xmos_set_gain_ctrl gain_in_1 0
+muteOutro?:   { cmd: string }   // 例: cmd_xmos_set_gain_ctrl gain_in_1 127
+```
+（用现成的 `cmdSetGain` 生成字符串，避免重复字面量。）
 
-### 二、Tile 槽位数变化
+b) `PresetBar` 新增可选 prop：
+```
+getMuteWrap?: (scope) => { introCmd: string; outroCmd: string }
+```
+由 `routes/index.tsx` 注入：从 GainsMutesPanel 当前 state（提升到 index 层或读 `localStorage` 的 `xmos.gainsMutes.v1`）取 `gain_in_1` / `gain_in_2` 的当前值作为 outro 恢复值；intro 固定为 0。
 
-`xmos-cmd.md` 注明：
+c) `handleSave` 里构造 preset 时填入 `muteIntro` / `muteOutro`。
+d) 导出 JSON（单条 & bundle）时这两个字段会自然带上，下位机读脚本时按"首条 intro → 各参数 → 末条 outro"顺序回放。
+e) Load（前端切换预设给设备发命令）时同样**先发 intro → 发参数 → 发 outro**，让前端体验与下位机一致。
 
-- **tile0 槽位 0-4（共 5 个）**，当前 UI 只暴露 3 个（comp/EQ/reverb）。
-- **tile1 槽位 0-2（共 3 个）**，当前 UI 的链路长度没有上限，可以堆任意多个算法。
+> 不改前端目前 Load 的"参数下发"逻辑本身，只是在它前后各加一条 gain 命令。
 
-→ 需要决定：
+## 5. 顺带修复构建报错（与本次需求耦合）
+当前构建因为 `src/styles.css` 顶部 `@import url('https://fonts.googleapis.com/...')` 被 Lightning CSS 当本地路径解析而失败。按平台规则，远程字体必须走 `<link>` 而不是 CSS @import：
+- 删除 `src/styles.css` 顶部那行远程 `@import`。
+- 在 `src/routes/__root.tsx` 的 `head()` 里加上对应的 `<link rel="preconnect">` + `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?...">`。
 
-1. tile0 是否扩展到 5 个槽位？多出的两槽放什么算法？
-2. tile1 是否限制信号链最多 3 个算法块？
+不修这条整个项目 `bun run electron:pack:win` 也会失败，所以必须一起处理。
 
-### 三、命令协议是否切换
+## 交付
+按既定流程：所有改动打包成 `/mnt/documents/xmos-param-source.zip`，附变更文件清单。本地步骤仍是：
+```
+bun install
+bun run electron:pack:win     # 或 :mac
+```
+（本项目不需要 ASIO rebuild。）
 
-当前所有页面用 `CDxFB0xxx=` 这种前缀串口报文。同事提供的 `cmd_xmos_set_algo_params <tile> <slot> <algo> <p1> ...` 是**另一套 shell 命令**风格，参数顺序也变了（多了 `tile slot algo` 前缀，且 algo 用新枚举数字而不是命令前缀）。
-
-→ 这是当前最大的不确定性，需要你确认（见下方问题）。
-
-### 四、增益 / Mute 控制面板（图里那条信号链）
-
-当前项目完全没有这部分 UI。新文档里有：
-
-- `cmd_xmos_set_gain_ctrl <name> 0-127`：`gain_in_1..4`、`gain_out_1..4`、`gain_out_total`、`gain_usb_in`、`gain_link_out_1/2` 共 11 个增益
-- `cmd_xmos_set_mute_ctrl <name> 0/1`：`mute_1..4` 共 4 个静音
-- 信号流图：I2S1-4 In → 链路1/2 → USB_Audio → Mute1-4 → I2S1-4 Out
-
-→ 可以加一个独立的 "Gains & Mutes" 面板（建议放在顶部 ConnectionBar 旁边或单独 Tab），把这 11+4 个控件画出来。
-
----
-
-## 待你确认的问题
-
-1. **命令协议**：保留现有 `CDxFB0xxx=` 报文（之前固件能识别），还是切换到 `cmd_xmos_set_algo_params <tile> <slot> <algo> ...` shell 命令？这影响 buildCommand 和所有预设的兼容性。
-2. **tile0 扩 5 槽**：要不要扩？扩了的话 slot 3/4 跑什么算法（同样从新枚举里选）？
-3. **tile1 限 3 槽**：UI 是否硬限制最多 3 个算法块（超出禁止添加）？
-4. **Gain/Mute 面板**：要做吗？做的话放顶部还是新开一个 Tab？
-
-回完这 4 个问题我就开实现，给你新的源码 zip。
-
-回答：
-
-1. 命令协议：切换新的shell命令，不用管之前的预设；
-2. 待确认的第2和第3点，现在是反过来了，tile0是原来的tile1，tile1是原来的tile0，所以才是现在tile0是5个槽位，tile1是三个槽位，这里没疑问了吧？
-3. 做，新开一个tab。
-  &nbsp;
+## 涉及文件
+- `src/components/ConnectionBar.tsx`（默认波特率）
+- `src/components/GainsMutesPanel.tsx`（默认值 127）
+- `src/components/PresetBar.tsx`（muteIntro/muteOutro 写入 & 下发）
+- `src/routes/index.tsx`（PresetBar 上下顺序互换；注入 getMuteWrap）
+- `src/styles.css` + `src/routes/__root.tsx`（修构建报错）

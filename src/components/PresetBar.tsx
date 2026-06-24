@@ -62,6 +62,9 @@ export type Tile1Preset = {
   tile1Order: number[];
   paramValues: Record<string, number[]>;
   activeModel?: Record<number, string>;
+  /** Soft-mute wrappers baked into the preset so the firmware can replay them. */
+  muteIntroCmd?: string;
+  muteOutroCmd?: string;
 };
 
 export type Tile0Preset = {
@@ -69,6 +72,8 @@ export type Tile0Preset = {
   savedAt: number;
   tile0Slots: [boolean, boolean, boolean];
   paramValues: Record<string, number[]>;
+  muteIntroCmd?: string;
+  muteOutroCmd?: string;
 };
 
 export type Preset = Tile1Preset | Tile0Preset;
@@ -98,11 +103,17 @@ type Props = {
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
   onClearAll: () => void;
+  /** Returns the soft-mute wrap commands to bake into a freshly-saved preset. */
+  getMuteWrap?: (scope: PresetScope) => { introCmd: string; outroCmd: string } | null;
 };
 
+// NOTE: internal scope keys are kept as legacy names so saved presets keep
+// loading. The user-visible label reflects the actual firmware tile:
+//   scope "tile1" -> Tile 0 (signal chain)
+//   scope "tile0" -> Tile 1 (master bus)
 const SCOPE_LABEL: Record<PresetScope, string> = {
-  tile1: "TILE 1 PRESETS",
-  tile0: "TILE 0 PRESETS",
+  tile1: "TILE 0 PRESETS",
+  tile0: "TILE 1 PRESETS",
 };
 
 const SCOPE_ACCENT: Record<PresetScope, string> = {
@@ -124,7 +135,7 @@ function downloadJSON(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
+export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
@@ -138,7 +149,13 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     const trimmed = name.trim();
     if (!trimmed) return;
     const cur = buildCurrent();
-    const next = { name: trimmed, savedAt: Date.now(), ...cur } as Preset;
+    const wrap = getMuteWrap ? getMuteWrap(scope) : null;
+    const next = {
+      name: trimmed,
+      savedAt: Date.now(),
+      ...cur,
+      ...(wrap ? { muteIntroCmd: wrap.introCmd, muteOutroCmd: wrap.outroCmd } : {}),
+    } as Preset;
     const list = loadPresets(scope).filter((p) => p.name !== trimmed);
     list.push(next);
     list.sort((a, b) => a.name.localeCompare(b.name));
@@ -333,11 +350,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
         size="sm"
         variant="outline"
         onClick={onClearAll}
-        title={`Disable all ${scope === "tile1" ? "Tile 1" : "Tile 0"} algos and reset their knobs`}
+        title={`Disable all ${scope === "tile1" ? "Tile 0" : "Tile 1"} algos and reset their knobs`}
         className="h-7 text-[11px] font-mono"
       >
         <Power className="h-3 w-3 mr-1" />
-        Clear {scope === "tile1" ? "Tile 1" : "Tile 0"}
+        Clear {scope === "tile1" ? "Tile 0" : "Tile 1"}
       </Button>
     </div>
   );
