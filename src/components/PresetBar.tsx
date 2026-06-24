@@ -107,9 +107,13 @@ type Props = {
   getMuteWrap?: (scope: PresetScope) => { introCmd: string; outroCmd: string } | null;
 };
 
+// NOTE: internal scope keys are kept as legacy names so saved presets keep
+// loading. The user-visible label reflects the actual firmware tile:
+//   scope "tile1" -> Tile 0 (signal chain)
+//   scope "tile0" -> Tile 1 (master bus)
 const SCOPE_LABEL: Record<PresetScope, string> = {
-  tile1: "TILE 1 PRESETS",
-  tile0: "TILE 0 PRESETS",
+  tile1: "TILE 0 PRESETS",
+  tile0: "TILE 1 PRESETS",
 };
 
 const SCOPE_ACCENT: Record<PresetScope, string> = {
