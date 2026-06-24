@@ -12,18 +12,12 @@ import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { EFFECT_PAGES } from "@/config/effects";
 
-// Build lookup maps between page id and its xmos algo id.
+// Build lookup map for decoding legacy keys like "chorus_a3" back to "chorus".
 const PAGE_ID_TO_ALGO = new Map<string, number>(
   EFFECT_PAGES.map((p) => [p.id, p.algoId]),
 );
 
-// Encode "chorus" -> "chorus_a3" (a<algoId>) so hardware-side reader can map back.
-function encodeKey(pageId: string): string {
-  const algo = PAGE_ID_TO_ALGO.get(pageId);
-  return algo !== undefined ? `${pageId}_a${algo}` : pageId;
-}
-
-// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id or legacy "_CDxFB..." form)
+// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id).
 function decodeKey(key: string): string {
   if (PAGE_ID_TO_ALGO.has(key)) return key;
   const us = key.lastIndexOf("_");
@@ -34,11 +28,7 @@ function decodeKey(key: string): string {
   return key;
 }
 
-function encodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  for (const [k, v] of Object.entries(pv)) out[encodeKey(k)] = v;
-  return out;
-}
+
 
 function decodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
   const out: Record<string, number[]> = {};
@@ -46,9 +36,8 @@ function decodeParamValues(pv: Record<string, number[]>): Record<string, number[
   return out;
 }
 
-function encodePresetForExport(p: Preset): Preset {
-  return { ...p, paramValues: encodeParamValues(p.paramValues) } as Preset;
-}
+
+
 
 function decodePresetFromImport(p: Preset): Preset {
   return { ...p, paramValues: decodeParamValues(p.paramValues) } as Preset;
@@ -251,30 +240,30 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
   const safeName = (s: string) =>
     s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/\s+/g, "_") || "preset";
 
+  // Minimal export shape: only { preset: { name, commands } } — firmware just
+  // replays the script in order. UI-only fields stay in localStorage.
+  const minimalPreset = (p: Preset) => ({
+    name: p.name,
+    commands: Array.isArray(p.commands) ? p.commands : [],
+  });
+
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    const payload = {
-      kind: "xmos-preset",
-      scope,
-      version: 2,
-      preset: encodePresetForExport(p),
-    };
-    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, payload);
+    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, {
+      preset: minimalPreset(p),
+    });
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const payload = {
-      kind: "xmos-preset-bundle",
-      scope,
-      version: 2,
-      presets: presets.map(encodePresetForExport),
-    };
-    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, payload);
+    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, {
+      presets: presets.map(minimalPreset),
+    });
     toast.success(`Exported ${presets.length} preset(s)`);
   };
+
 
   const handleImportClick = () => fileInputRef.current?.click();
 
@@ -289,7 +278,37 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       const looksLikeJson = trimmed.startsWith("{") || trimmed.startsWith("[");
       if (looksLikeJson) {
         const data = JSON.parse(trimmed);
-        if (data?.kind === "xmos-preset" && data.preset) {
+        const fromMinimal = (obj: { name?: unknown; commands?: unknown }): Preset | null => {
+          if (!obj || typeof obj.name !== "string" || !Array.isArray(obj.commands)) return null;
+          const cmds = (obj.commands as unknown[]).filter((c): c is string => typeof c === "string");
+          const base = {
+            name: obj.name,
+            savedAt: Date.now(),
+            paramValues: {},
+            commands: cmds,
+            muteIntroCmd: cmds[0],
+            muteOutroCmd: cmds[cmds.length - 1],
+          };
+          return scope === "tile1"
+            ? ({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset)
+            : ({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
+        };
+
+        if (data?.preset && typeof data.preset === "object" && Array.isArray(data.preset.commands) && !data.kind) {
+          // New minimal single-preset format
+          const p = fromMinimal(data.preset);
+          if (!p) { toast.error("Invalid preset payload"); return; }
+          incoming.push(p);
+          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
+        } else if (Array.isArray(data?.presets) && !data.kind) {
+          // New minimal bundle format
+          for (const item of data.presets) {
+            const p = fromMinimal(item);
+            if (p) incoming.push(p);
+          }
+          if (incoming.length === 0) { toast.error("No valid presets in bundle"); return; }
+          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
+        } else if (data?.kind === "xmos-preset" && data.preset) {
           if (data.scope && data.scope !== scope) {
             toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
             return;
@@ -315,6 +334,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         incoming.push(...parsed);
         toast.message("Loaded from script — UI panels will reset (script only replays commands)");
       }
+
       const map = new Map<string, Preset>();
       loadPresets(scope).forEach((p) => map.set(p.name, p));
       incoming.forEach((p) => map.set(p.name, p));
