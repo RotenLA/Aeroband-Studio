@@ -362,6 +362,12 @@ function Index() {
       if (cmd) await sendRef.current(cmd);
       await sleep(40);
     }
+
+    // Soft-mute outro — last command on the wire to restore I2S1 In.
+    if (preset.muteOutroCmd) {
+      await sleep(20);
+      await sendRef.current(preset.muteOutroCmd);
+    }
   }, []);
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
