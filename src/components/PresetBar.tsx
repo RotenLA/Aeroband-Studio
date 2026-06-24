@@ -10,38 +10,11 @@ import {
 } from "@/components/ui/select";
 import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
 import { toast } from "sonner";
-import { EFFECT_PAGES } from "@/config/effects";
-
-// Build lookup map for decoding legacy keys like "chorus_a3" back to "chorus".
-const PAGE_ID_TO_ALGO = new Map<string, number>(
-  EFFECT_PAGES.map((p) => [p.id, p.algoId]),
-);
-
-// Decode "chorus_a3" -> "chorus" (tolerant if file used the bare id).
-function decodeKey(key: string): string {
-  if (PAGE_ID_TO_ALGO.has(key)) return key;
-  const us = key.lastIndexOf("_");
-  if (us > 0) {
-    const head = key.slice(0, us);
-    if (PAGE_ID_TO_ALGO.has(head)) return head;
-  }
-  return key;
-}
-
-
-
-function decodeParamValues(pv: Record<string, number[]>): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  for (const [k, v] of Object.entries(pv)) out[decodeKey(k)] = v;
-  return out;
-}
-
-
-
-
-function decodePresetFromImport(p: Preset): Preset {
-  return { ...p, paramValues: decodeParamValues(p.paramValues) } as Preset;
-}
+import {
+  cmdSetAlgoParams,
+  cmdSetSlotAlgoSelect,
+  cmdSetSlotEnable,
+} from "@/config/effects";
 
 export type PresetScope = "tile1" | "tile0";
 
@@ -51,10 +24,9 @@ export type Tile1Preset = {
   tile1Order: number[];
   paramValues: Record<string, number[]>;
   activeModel?: Record<number, string>;
-  /** Soft-mute wrappers baked into the preset so the firmware can replay them. */
   muteIntroCmd?: string;
   muteOutroCmd?: string;
-  /** Ordered command script — authoritative wire order: intro → algo_select → slot_enable → params → outro. */
+  /** Replay script — rebuilt on import from the minimal hex JSON. */
   commands?: string[];
 };
 
@@ -74,6 +46,12 @@ const STORAGE_KEYS: Record<PresetScope, string> = {
   tile1: "xmos.presets.tile1.v1",
   tile0: "xmos.presets.tile0.v1",
 };
+
+// Internal scope key → firmware tile index + slot count.
+//   scope "tile1" = UI Tile 0 = firmware tile 0, 5 slots
+//   scope "tile0" = UI Tile 1 = firmware tile 1, 3 slots
+const SCOPE_TILE: Record<PresetScope, 0 | 1> = { tile1: 0, tile0: 1 };
+const SCOPE_SLOTS: Record<PresetScope, number> = { tile1: 5, tile0: 3 };
 
 export function loadPresets<T extends Preset = Preset>(scope: PresetScope): T[] {
   try {
@@ -95,14 +73,9 @@ type Props = {
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
   onClearAll: () => void;
-  /** Returns the soft-mute wrap commands to bake into a freshly-saved preset. */
   getMuteWrap?: (scope: PresetScope) => { introCmd: string; outroCmd: string } | null;
 };
 
-// NOTE: internal scope keys are kept as legacy names so saved presets keep
-// loading. The user-visible label reflects the actual firmware tile:
-//   scope "tile1" -> Tile 0 (signal chain)
-//   scope "tile0" -> Tile 1 (master bus)
 const SCOPE_LABEL: Record<PresetScope, string> = {
   tile1: "TILE 0 PRESETS",
   tile0: "TILE 1 PRESETS",
@@ -112,6 +85,8 @@ const SCOPE_ACCENT: Record<PresetScope, string> = {
   tile1: "text-[hsl(var(--signal))]",
   tile0: "text-[hsl(var(--knob-glow))]",
 };
+
+const UI_TILE: Record<PresetScope, string> = { tile1: "tile0", tile0: "tile1" };
 
 function downloadJSON(filename: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -127,67 +102,130 @@ function downloadJSON(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadText(filename: string, text: string) {
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+// ---------------------------------------------------------------------------
+// Minimal hex JSON format (current firmware protocol).
+//
+//   {
+//     "preset": {
+//       "name": "大混响",
+//       "commands": [
+//         "00 14 AA 3A 80 00 FF 4B 64 60 80",  // slot 0: algo 0x14 + params
+//         "01 00",                              // slot 1: empty (bypass)
+//         "02 00",
+//         "03 00",
+//         "04 00"
+//       ]
+//     }
+//   }
+//
+// One line per slot. Bytes are uppercase 2-digit hex (uint8 0x00–0xFF):
+//   byte 0      = slot index
+//   byte 1      = algo_id (0x00 = empty / bypass, no further bytes)
+//   byte 2..N   = algorithm parameters
+// Tile index is implicit (derived from PresetBar scope). Mute wrap and
+// slot_enable are handled by firmware.
+// ---------------------------------------------------------------------------
 
-// UI-facing tile name (internal scope keys are historically swapped).
-const UI_TILE: Record<PresetScope, string> = { tile1: "tile0", tile0: "tile1" };
+const hex8 = (n: number) => (n & 0xff).toString(16).toUpperCase().padStart(2, "0");
 
-/** Render one preset as the firmware text-script format shown in screenshot 2. */
-function presetToScript(p: Preset, scope: PresetScope): string {
-  const header = `preset:${UI_TILE[scope]}_${p.name}`;
-  const cmds = Array.isArray(p.commands) ? p.commands : [];
-  const lines = cmds.map((c, i) => `${i}.${c}`);
-  return [header, ...lines].join("\n");
-}
+/**
+ * Build the hex command lines for export by scanning the preset's saved
+ * `cmd_xmos_*` script for `set_algo_params` rows. Missing slots → "<slot> 00".
+ */
+function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
+  const tile = SCOPE_TILE[scope];
+  const slotCount = SCOPE_SLOTS[scope];
+  const perSlot: (string | null)[] = Array(slotCount).fill(null);
 
-/** Parse one or more `preset:<tile>_<name>` segments back into Preset stubs. */
-function parseScriptText(text: string, scope: PresetScope): Preset[] {
-  const out: Preset[] = [];
-  const lines = text.split(/\r?\n/);
-  let cur: { name: string; cmds: string[] } | null = null;
-  const flush = () => {
-    if (!cur) return;
-    const base = {
-      name: cur.name,
-      savedAt: Date.now(),
-      paramValues: {},
-      commands: cur.cmds,
-      muteIntroCmd: cur.cmds[0],
-      muteOutroCmd: cur.cmds[cur.cmds.length - 1],
-    };
-    if (scope === "tile1") {
-      out.push({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset);
-    } else {
-      out.push({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
-    }
-    cur = null;
-  };
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line) continue;
-    const m = line.match(/^preset:([a-z0-9]+)_(.+)$/i);
-    if (m) {
-      flush();
-      cur = { name: m[2].trim(), cmds: [] };
-      continue;
-    }
-    if (!cur) continue;
-    // Strip leading "<num>." prefix if present.
-    const cmd = line.replace(/^\d+\.\s*/, "").trim();
-    if (cmd) cur.cmds.push(cmd);
+  const cmds = Array.isArray(preset.commands) ? preset.commands : [];
+  for (const raw of cmds) {
+    const parts = raw.trim().split(/\s+/);
+    if (parts[0] !== "cmd_xmos_set_algo_params") continue;
+    // cmd_xmos_set_algo_params <tile> <slot> <algo> <p…>
+    const t = Number(parts[1]);
+    const slot = Number(parts[2]);
+    const algo = Number(parts[3]);
+    if (t !== tile) continue;
+    if (!Number.isInteger(slot) || slot < 0 || slot >= slotCount) continue;
+    if (!Number.isInteger(algo) || algo <= 0) continue;
+    const params = parts.slice(4).map((s) => Number(s));
+    if (params.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) continue;
+    perSlot[slot] = [slot, algo, ...params].map(hex8).join(" ");
   }
-  flush();
+
+  return perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
+}
+
+/**
+ * Parse hex command lines back into a Preset stub (firmware-replay script).
+ * Throws on malformed input.
+ */
+function parseHexCommands(lines: unknown, scope: PresetScope): {
+  algoPerSlot: number[];
+  paramsPerSlot: Record<number, number[]>;
+} {
+  if (!Array.isArray(lines)) throw new Error("commands must be an array");
+  const slotCount = SCOPE_SLOTS[scope];
+  if (lines.length !== slotCount) {
+    throw new Error(`expected ${slotCount} lines, got ${lines.length}`);
+  }
+  const algoPerSlot: number[] = Array(slotCount).fill(0);
+  const paramsPerSlot: Record<number, number[]> = {};
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (typeof line !== "string") throw new Error(`line ${i} not a string`);
+    const tokens = line.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length < 2) throw new Error(`line ${i} too short`);
+    const bytes = tokens.map((t) => {
+      if (!/^[0-9A-Fa-f]{1,2}$/.test(t)) throw new Error(`line ${i} bad hex "${t}"`);
+      return parseInt(t, 16);
+    });
+    if (bytes.some((b) => b < 0 || b > 255)) throw new Error(`line ${i} out of range`);
+    const slot = bytes[0];
+    const algo = bytes[1];
+    if (slot !== i) throw new Error(`line ${i} slot mismatch (got ${slot})`);
+    algoPerSlot[i] = algo;
+    if (algo !== 0) paramsPerSlot[i] = bytes.slice(2);
+  }
+  return { algoPerSlot, paramsPerSlot };
+}
+
+/** Rebuild a `cmd_xmos_*` script (used for serial replay) from parsed hex data. */
+function rebuildScript(
+  scope: PresetScope,
+  algoPerSlot: number[],
+  paramsPerSlot: Record<number, number[]>,
+): string[] {
+  const tile = SCOPE_TILE[scope];
+  const out: string[] = [];
+  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
+  for (let i = 0; i < algoPerSlot.length; i++) {
+    out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
+  }
+  for (let i = 0; i < algoPerSlot.length; i++) {
+    const algo = algoPerSlot[i];
+    if (algo === 0) continue;
+    const params = paramsPerSlot[i] ?? [];
+    out.push(cmdSetAlgoParams(tile, i, algo, params));
+  }
   return out;
+}
+
+function makePresetFromHex(
+  name: string,
+  scope: PresetScope,
+  commands: string[],
+): Preset {
+  const base = {
+    name,
+    savedAt: Date.now(),
+    paramValues: {},
+    commands,
+  };
+  return scope === "tile1"
+    ? ({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset)
+    : ({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
 }
 
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
@@ -234,17 +272,13 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     setSelected("");
   };
 
-  // ---- Export / Import (JSON, includes ordered `commands` script) ----
-  // Only strip characters that are actually illegal in filenames; keep
-  // CJK / unicode letters so 中文预设名 survives the round-trip.
+  // ---- Export / Import (minimal hex JSON only) ----
   const safeName = (s: string) =>
     s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/\s+/g, "_") || "preset";
 
-  // Minimal export shape: only { preset: { name, commands } } — firmware just
-  // replays the script in order. UI-only fields stay in localStorage.
   const minimalPreset = (p: Preset) => ({
     name: p.name,
-    commands: Array.isArray(p.commands) ? p.commands : [],
+    commands: buildHexCommands(p, scope),
   });
 
   const handleExportSelected = () => {
@@ -264,7 +298,6 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     toast.success(`Exported ${presets.length} preset(s)`);
   };
 
-
   const handleImportClick = () => fileInputRef.current?.click();
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,66 +306,33 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     if (!file) return;
     try {
       const text = await file.text();
-      const incoming: Preset[] = [];
-      const trimmed = text.trim();
-      const looksLikeJson = trimmed.startsWith("{") || trimmed.startsWith("[");
-      if (looksLikeJson) {
-        const data = JSON.parse(trimmed);
-        const fromMinimal = (obj: { name?: unknown; commands?: unknown }): Preset | null => {
-          if (!obj || typeof obj.name !== "string" || !Array.isArray(obj.commands)) return null;
-          const cmds = (obj.commands as unknown[]).filter((c): c is string => typeof c === "string");
-          const base = {
-            name: obj.name,
-            savedAt: Date.now(),
-            paramValues: {},
-            commands: cmds,
-            muteIntroCmd: cmds[0],
-            muteOutroCmd: cmds[cmds.length - 1],
-          };
-          return scope === "tile1"
-            ? ({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset)
-            : ({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
-        };
+      const data = JSON.parse(text);
 
-        if (data?.preset && typeof data.preset === "object" && Array.isArray(data.preset.commands) && !data.kind) {
-          // New minimal single-preset format
-          const p = fromMinimal(data.preset);
-          if (!p) { toast.error("Invalid preset payload"); return; }
-          incoming.push(p);
-          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
-        } else if (Array.isArray(data?.presets) && !data.kind) {
-          // New minimal bundle format
-          for (const item of data.presets) {
-            const p = fromMinimal(item);
-            if (p) incoming.push(p);
-          }
-          if (incoming.length === 0) { toast.error("No valid presets in bundle"); return; }
-          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
-        } else if (data?.kind === "xmos-preset" && data.preset) {
-          if (data.scope && data.scope !== scope) {
-            toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
-            return;
-          }
-          incoming.push(decodePresetFromImport(data.preset as Preset));
-        } else if (data?.kind === "xmos-preset-bundle" && Array.isArray(data.presets)) {
-          if (data.scope && data.scope !== scope) {
-            toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
-            return;
-          }
-          incoming.push(...(data.presets as Preset[]).map(decodePresetFromImport));
-        } else {
-          toast.error("Unrecognized preset file format");
-          return;
-        }
+      const items: { name: string; commands: unknown }[] = [];
+      if (data?.preset && typeof data.preset === "object") {
+        items.push({ name: data.preset.name, commands: data.preset.commands });
+      } else if (Array.isArray(data?.presets)) {
+        for (const it of data.presets) items.push({ name: it?.name, commands: it?.commands });
       } else {
-        // Firmware text-script format (.txt)
-        const parsed = parseScriptText(text, scope);
-        if (parsed.length === 0) {
-          toast.error("No preset segments found in this script");
+        toast.error("Unsupported preset format");
+        return;
+      }
+
+      const incoming: Preset[] = [];
+      for (const it of items) {
+        if (typeof it.name !== "string" || !it.name.trim()) {
+          toast.error("Preset missing name");
           return;
         }
-        incoming.push(...parsed);
-        toast.message("Loaded from script — UI panels will reset (script only replays commands)");
+        try {
+          const { algoPerSlot, paramsPerSlot } = parseHexCommands(it.commands, scope);
+          const script = rebuildScript(scope, algoPerSlot, paramsPerSlot);
+          incoming.push(makePresetFromHex(it.name.trim(), scope, script));
+        } catch (err) {
+          console.error(err);
+          toast.error(`"${it.name}": ${(err as Error).message}`);
+          return;
+        }
       }
 
       const map = new Map<string, Preset>();
@@ -343,6 +343,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       setPresets(list);
       if (incoming.length === 1) setSelected(incoming[0].name);
       toast.success(`Imported ${incoming.length} preset(s)`);
+      toast.message("Imported preset only replays commands — UI panels won't sync");
     } catch (err) {
       console.error(err);
       toast.error("Failed to read preset file");
@@ -411,7 +412,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         variant="outline"
         onClick={handleExportSelected}
         disabled={!selected}
-        title="Export selected preset to a JSON file"
+        title="Export selected preset to a minimal hex JSON file"
         className="h-7 text-[11px] font-mono"
       >
         <FileDown className="h-3 w-3 mr-1" />
@@ -432,7 +433,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         size="sm"
         variant="outline"
         onClick={handleImportClick}
-        title="Import preset(s) from a JSON file"
+        title="Import preset(s) from a minimal hex JSON file"
         className="h-7 text-[11px] font-mono"
       >
         <FileUp className="h-3 w-3 mr-1" />
@@ -441,7 +442,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.json,text/plain,application/json"
+        accept=".json,application/json"
         className="hidden"
         onChange={handleImportFile}
       />
