@@ -103,6 +103,8 @@ type Props = {
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
   onClearAll: () => void;
+  /** Returns the soft-mute wrap commands to bake into a freshly-saved preset. */
+  getMuteWrap?: (scope: PresetScope) => { introCmd: string; outroCmd: string } | null;
 };
 
 const SCOPE_LABEL: Record<PresetScope, string> = {
@@ -129,7 +131,7 @@ function downloadJSON(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
+export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
@@ -143,7 +145,13 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll }: Props) {
     const trimmed = name.trim();
     if (!trimmed) return;
     const cur = buildCurrent();
-    const next = { name: trimmed, savedAt: Date.now(), ...cur } as Preset;
+    const wrap = getMuteWrap ? getMuteWrap(scope) : null;
+    const next = {
+      name: trimmed,
+      savedAt: Date.now(),
+      ...cur,
+      ...(wrap ? { muteIntroCmd: wrap.introCmd, muteOutroCmd: wrap.outroCmd } : {}),
+    } as Preset;
     const list = loadPresets(scope).filter((p) => p.name !== trimmed);
     list.push(next);
     list.sort((a, b) => a.name.localeCompare(b.name));
