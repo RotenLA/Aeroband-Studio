@@ -245,31 +245,34 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     setSelected("");
   };
 
-  // ---- Export / Import (firmware text-script .txt, with legacy .json fallback) ----
-  const safeName = (s: string) => s.replace(/[^a-z0-9_\-]+/gi, "_");
+  // ---- Export / Import (JSON, includes ordered `commands` script) ----
+  // Only strip characters that are actually illegal in filenames; keep
+  // CJK / unicode letters so 中文预设名 survives the round-trip.
+  const safeName = (s: string) =>
+    s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/\s+/g, "_") || "preset";
 
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    if (!p.commands || p.commands.length === 0) {
-      toast.error("This preset has no command script — re-save it first");
-      return;
-    }
-    downloadText(`${UI_TILE[scope]}-${safeName(p.name)}.txt`, presetToScript(p, scope));
+    const payload = {
+      kind: "xmos-preset",
+      scope,
+      version: 2,
+      preset: encodePresetForExport(p),
+    };
+    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, payload);
     toast.success(`Exported "${p.name}"`);
   };
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    const text = presets
-      .filter((p) => p.commands && p.commands.length > 0)
-      .map((p) => presetToScript(p, scope))
-      .join("\n\n");
-    if (!text) {
-      toast.error("No presets with command scripts to export");
-      return;
-    }
-    downloadText(`${UI_TILE[scope]}-all-presets.txt`, text);
+    const payload = {
+      kind: "xmos-preset-bundle",
+      scope,
+      version: 2,
+      presets: presets.map(encodePresetForExport),
+    };
+    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, payload);
     toast.success(`Exported ${presets.length} preset(s)`);
   };
 
