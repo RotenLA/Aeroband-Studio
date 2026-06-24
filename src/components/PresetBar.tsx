@@ -65,6 +65,8 @@ export type Tile1Preset = {
   /** Soft-mute wrappers baked into the preset so the firmware can replay them. */
   muteIntroCmd?: string;
   muteOutroCmd?: string;
+  /** Ordered command script — authoritative wire order: intro → algo_select → slot_enable → params → outro. */
+  commands?: string[];
 };
 
 export type Tile0Preset = {
@@ -74,6 +76,7 @@ export type Tile0Preset = {
   paramValues: Record<string, number[]>;
   muteIntroCmd?: string;
   muteOutroCmd?: string;
+  commands?: string[];
 };
 
 export type Preset = Tile1Preset | Tile0Preset;
