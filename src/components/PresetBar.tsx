@@ -138,6 +138,69 @@ function downloadJSON(filename: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function downloadText(filename: string, text: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// UI-facing tile name (internal scope keys are historically swapped).
+const UI_TILE: Record<PresetScope, string> = { tile1: "tile0", tile0: "tile1" };
+
+/** Render one preset as the firmware text-script format shown in screenshot 2. */
+function presetToScript(p: Preset, scope: PresetScope): string {
+  const header = `preset:${UI_TILE[scope]}_${p.name}`;
+  const cmds = Array.isArray(p.commands) ? p.commands : [];
+  const lines = cmds.map((c, i) => `${i}.${c}`);
+  return [header, ...lines].join("\n");
+}
+
+/** Parse one or more `preset:<tile>_<name>` segments back into Preset stubs. */
+function parseScriptText(text: string, scope: PresetScope): Preset[] {
+  const out: Preset[] = [];
+  const lines = text.split(/\r?\n/);
+  let cur: { name: string; cmds: string[] } | null = null;
+  const flush = () => {
+    if (!cur) return;
+    const base = {
+      name: cur.name,
+      savedAt: Date.now(),
+      paramValues: {},
+      commands: cur.cmds,
+      muteIntroCmd: cur.cmds[0],
+      muteOutroCmd: cur.cmds[cur.cmds.length - 1],
+    };
+    if (scope === "tile1") {
+      out.push({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset);
+    } else {
+      out.push({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
+    }
+    cur = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^preset:([a-z0-9]+)_(.+)$/i);
+    if (m) {
+      flush();
+      cur = { name: m[2].trim(), cmds: [] };
+      continue;
+    }
+    if (!cur) continue;
+    // Strip leading "<num>." prefix if present.
+    const cmd = line.replace(/^\d+\.\s*/, "").trim();
+    if (cmd) cur.cmds.push(cmd);
+  }
+  flush();
+  return out;
+}
+
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
