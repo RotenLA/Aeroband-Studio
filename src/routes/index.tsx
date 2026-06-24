@@ -454,12 +454,14 @@ function Index() {
           buildCurrent={buildTile1Preset}
           onLoad={(p) => applyTile1Preset(p as Tile1Preset)}
           onClearAll={handleClearTile1}
+          getMuteWrap={getMuteWrap}
         />
         <PresetBar
           scope="tile0"
           buildCurrent={buildTile0Preset}
           onLoad={(p) => applyTile0Preset(p as Tile0Preset)}
           onClearAll={handleClearTile0}
+          getMuteWrap={getMuteWrap}
         />
       </div>
 
