@@ -418,7 +418,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       <input
         ref={fileInputRef}
         type="file"
-        accept="application/json,.json"
+        accept=".txt,.json,text/plain,application/json"
         className="hidden"
         onChange={handleImportFile}
       />
