@@ -289,7 +289,37 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       const looksLikeJson = trimmed.startsWith("{") || trimmed.startsWith("[");
       if (looksLikeJson) {
         const data = JSON.parse(trimmed);
-        if (data?.kind === "xmos-preset" && data.preset) {
+        const fromMinimal = (obj: { name?: unknown; commands?: unknown }): Preset | null => {
+          if (!obj || typeof obj.name !== "string" || !Array.isArray(obj.commands)) return null;
+          const cmds = (obj.commands as unknown[]).filter((c): c is string => typeof c === "string");
+          const base = {
+            name: obj.name,
+            savedAt: Date.now(),
+            paramValues: {},
+            commands: cmds,
+            muteIntroCmd: cmds[0],
+            muteOutroCmd: cmds[cmds.length - 1],
+          };
+          return scope === "tile1"
+            ? ({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset)
+            : ({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
+        };
+
+        if (data?.preset && typeof data.preset === "object" && Array.isArray(data.preset.commands) && !data.kind) {
+          // New minimal single-preset format
+          const p = fromMinimal(data.preset);
+          if (!p) { toast.error("Invalid preset payload"); return; }
+          incoming.push(p);
+          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
+        } else if (Array.isArray(data?.presets) && !data.kind) {
+          // New minimal bundle format
+          for (const item of data.presets) {
+            const p = fromMinimal(item);
+            if (p) incoming.push(p);
+          }
+          if (incoming.length === 0) { toast.error("No valid presets in bundle"); return; }
+          toast.message("Loaded minimal JSON — UI panels will reset (script only replays commands)");
+        } else if (data?.kind === "xmos-preset" && data.preset) {
           if (data.scope && data.scope !== scope) {
             toast.error(`Wrong scope: file is for ${data.scope}, this bar is ${scope}`);
             return;
@@ -315,6 +345,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         incoming.push(...parsed);
         toast.message("Loaded from script — UI panels will reset (script only replays commands)");
       }
+
       const map = new Map<string, Preset>();
       loadPresets(scope).forEach((p) => map.set(p.name, p));
       incoming.forEach((p) => map.set(p.name, p));
