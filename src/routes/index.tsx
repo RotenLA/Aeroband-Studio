@@ -19,6 +19,7 @@ import {
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
   cmdSetGain,
+  cmdSetAlgoParams,
   slotForPage,
   categoryForPage,
 } from "@/config/effects";
