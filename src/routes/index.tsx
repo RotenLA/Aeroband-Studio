@@ -301,6 +301,12 @@ function Index() {
   };
 
   const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
+    // Soft-mute intro (Tile 0 chain → gain_in_1) — first command on the wire.
+    if (preset.muteIntroCmd) {
+      await sendRef.current(preset.muteIntroCmd);
+      await sleep(20);
+    }
+
     // Clear the chain first.
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
