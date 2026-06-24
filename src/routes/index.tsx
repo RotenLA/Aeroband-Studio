@@ -235,6 +235,27 @@ function Index() {
   }, [tile1Order]);
   const tile0Count = tile0Slots.filter(Boolean).length;
 
+  // ---- Soft-mute wrap helpers (baked into preset so firmware can replay) ----
+  // Tile 0 chain -> gain_in_1 / I2S1 In; Tile 1 bus -> gain_in_2 / I2S2 In.
+  const getMuteWrap = useCallback((s: PresetScope) => {
+    const gainName = s === "tile1" ? "gain_in_1" : "gain_in_2";
+    let restore = 127;
+    try {
+      const raw = localStorage.getItem("xmos.gainsMutes.v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { gains?: Record<string, number> };
+        const v = parsed?.gains?.[gainName];
+        if (typeof v === "number") restore = v;
+      }
+    } catch {
+      // ignore — fall back to 127
+    }
+    return {
+      introCmd: cmdSetGain(gainName, 0),
+      outroCmd: cmdSetGain(gainName, restore),
+    };
+  }, []);
+
   // ---- Preset wiring ----
   const buildTile1Preset = useCallback(() => {
     const subset: Record<string, number[]> = {};
