@@ -14,7 +14,12 @@ import {
   cmdSetAlgoParams,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  EFFECT_PAGES,
+  TILE0_SLOT_PAGES,
+  BUS_SLOT_ALGOIDS,
+  categoryForPage,
 } from "@/config/effects";
+import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
 export type PresetScope = "tile1" | "tile0";
 
