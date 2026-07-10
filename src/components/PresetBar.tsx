@@ -14,7 +14,12 @@ import {
   cmdSetAlgoParams,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  EFFECT_PAGES,
+  TILE0_SLOT_PAGES,
+  BUS_SLOT_ALGOIDS,
+  categoryForPage,
 } from "@/config/effects";
+import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
 export type PresetScope = "tile1" | "tile0";
 
@@ -212,20 +217,89 @@ function rebuildScript(
   return out;
 }
 
-function makePresetFromHex(
+// Reverse lookup: firmware algoId → chain page id (tile 0 pages only).
+const CHAIN_ALGO_TO_PAGE: Record<number, string> = (() => {
+  const map: Record<number, string> = {};
+  for (const p of EFFECT_PAGES) {
+    if (p.tile === 0) map[p.algoId] = p.id;
+  }
+  return map;
+})();
+
+// Bus slot index (0..2) → page id.
+const BUS_SLOT_TO_PAGE: Record<number, string> = {
+  0: TILE0_SLOT_PAGES[1],
+  1: TILE0_SLOT_PAGES[2],
+  2: TILE0_SLOT_PAGES[3],
+};
+
+// page id → knob count (for strict param length validation).
+const PAGE_KNOB_COUNT: Record<string, number> = Object.fromEntries(
+  EFFECT_PAGES.map((p) => [p.id, p.knobs.length]),
+);
+
+function rebuildPresetFromHex(
   name: string,
   scope: PresetScope,
+  algoPerSlot: number[],
+  paramsPerSlot: Record<number, number[]>,
   commands: string[],
 ): Preset {
-  const base = {
-    name,
-    savedAt: Date.now(),
-    paramValues: {},
-    commands,
-  };
-  return scope === "tile1"
-    ? ({ ...base, tile1Order: [], activeModel: {} } as Tile1Preset)
-    : ({ ...base, tile0Slots: [false, false, false] } as Tile0Preset);
+  const paramValues: Record<string, number[]> = {};
+  const base = { name, savedAt: Date.now(), commands };
+
+  if (scope === "tile0") {
+    // Bus: 3 fixed slots. algoId (if set) must match BUS_SLOT_ALGOIDS[i].
+    const tile0Slots: [boolean, boolean, boolean] = [false, false, false];
+    for (let i = 0; i < 3; i++) {
+      const algo = algoPerSlot[i];
+      if (algo === 0) continue;
+      if (algo !== BUS_SLOT_ALGOIDS[i]) {
+        throw new Error(
+          `slot ${i} algo 0x${algo.toString(16).toUpperCase()} not valid for bus slot ${i}`,
+        );
+      }
+      tile0Slots[i] = true;
+      const pageId = BUS_SLOT_TO_PAGE[i];
+      const params = paramsPerSlot[i] ?? [];
+      const expected = PAGE_KNOB_COUNT[pageId];
+      if (params.length !== expected) {
+        throw new Error(`slot ${i} (${pageId}) expected ${expected} params, got ${params.length}`);
+      }
+      paramValues[pageId] = params;
+    }
+    return { ...base, tile0Slots, paramValues } as Tile0Preset;
+  }
+
+  // Chain: 5 slots.
+  const tile1Order: number[] = [];
+  const activeModel: Record<number, string> = {};
+  const seenCats = new Set<number>();
+  for (let i = 0; i < 5; i++) {
+    const algo = algoPerSlot[i];
+    if (algo === 0) continue;
+    const pageId = CHAIN_ALGO_TO_PAGE[algo];
+    if (!pageId) {
+      throw new Error(`slot ${i} unknown algoId 0x${algo.toString(16).toUpperCase()}`);
+    }
+    const catId = categoryForPage(pageId);
+    if (catId == null) {
+      throw new Error(`slot ${i} page ${pageId} has no chain category`);
+    }
+    if (seenCats.has(catId)) {
+      throw new Error(`duplicate category ${catId} at slot ${i}`);
+    }
+    seenCats.add(catId);
+    tile1Order.push(catId);
+    if (EXCLUSIVE_ALGO_IDS.has(catId)) activeModel[catId] = pageId;
+    const params = paramsPerSlot[i] ?? [];
+    const expected = PAGE_KNOB_COUNT[pageId];
+    if (params.length !== expected) {
+      throw new Error(`slot ${i} (${pageId}) expected ${expected} params, got ${params.length}`);
+    }
+    paramValues[pageId] = params;
+  }
+  return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
 export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
@@ -327,7 +401,9 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         try {
           const { algoPerSlot, paramsPerSlot } = parseHexCommands(it.commands, scope);
           const script = rebuildScript(scope, algoPerSlot, paramsPerSlot);
-          incoming.push(makePresetFromHex(it.name.trim(), scope, script));
+          incoming.push(
+            rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script),
+          );
         } catch (err) {
           console.error(err);
           toast.error(`"${it.name}": ${(err as Error).message}`);
@@ -341,9 +417,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
       savePresets(scope, list);
       setPresets(list);
-      if (incoming.length === 1) setSelected(incoming[0].name);
+      if (incoming.length === 1) {
+        setSelected(incoming[0].name);
+        onLoad(incoming[0]);
+      }
       toast.success(`Imported ${incoming.length} preset(s)`);
-      toast.message("Imported preset only replays commands — UI panels won't sync");
     } catch (err) {
       console.error(err);
       toast.error("Failed to read preset file");
