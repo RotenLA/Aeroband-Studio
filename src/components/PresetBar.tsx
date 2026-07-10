@@ -401,7 +401,9 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         try {
           const { algoPerSlot, paramsPerSlot } = parseHexCommands(it.commands, scope);
           const script = rebuildScript(scope, algoPerSlot, paramsPerSlot);
-          incoming.push(makePresetFromHex(it.name.trim(), scope, script));
+          incoming.push(
+            rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script),
+          );
         } catch (err) {
           console.error(err);
           toast.error(`"${it.name}": ${(err as Error).message}`);
@@ -415,9 +417,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
       savePresets(scope, list);
       setPresets(list);
-      if (incoming.length === 1) setSelected(incoming[0].name);
+      if (incoming.length === 1) {
+        setSelected(incoming[0].name);
+        onLoad(incoming[0]);
+      }
       toast.success(`Imported ${incoming.length} preset(s)`);
-      toast.message("Imported preset only replays commands — UI panels won't sync");
     } catch (err) {
       console.error(err);
       toast.error("Failed to read preset file");
