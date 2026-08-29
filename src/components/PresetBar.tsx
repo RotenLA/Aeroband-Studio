@@ -158,7 +158,11 @@ function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
     perSlot[slot] = [slot, algo, ...params].map(hex8).join(" ");
   }
 
-  return perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
+  // Section 1: clear/init — one zero line per slot.
+  const clearLines = Array.from({ length: slotCount }, (_, i) => `${hex8(i)} ${hex8(0)}`);
+  // Section 2: actual configuration.
+  const configLines = perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
+  return [...clearLines, ...configLines];
 }
 
 /**
