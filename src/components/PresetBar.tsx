@@ -220,6 +220,11 @@ function rebuildScript(
 ): string[] {
   const tile = SCOPE_TILE[scope];
   const out: string[] = [];
+  // Clear/init pass first.
+  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot.map(() => 0)));
+  for (let i = 0; i < algoPerSlot.length; i++) {
+    out.push(cmdSetSlotEnable(tile, i, false));
+  }
   out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
   for (let i = 0; i < algoPerSlot.length; i++) {
     out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
