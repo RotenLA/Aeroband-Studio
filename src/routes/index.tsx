@@ -333,6 +333,11 @@ function Index() {
     const wrap = getMuteWrap("tile0");
     const commands: string[] = [];
     commands.push(wrap.introCmd);
+    // Clear/init: zero all 3 bus slots first.
+    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, [0, 0, 0]));
+    for (let s = 0; s < 3; s++) {
+      commands.push(cmdSetSlotEnable(BUS_TILE, s, false));
+    }
     commands.push(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
     for (let s = 0; s < 3; s++) {
       commands.push(cmdSetSlotEnable(BUS_TILE, s, tile0Slots[s]));
