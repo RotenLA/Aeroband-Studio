@@ -292,6 +292,12 @@ function Index() {
     const algoIds = chainSlotAlgoIds(order, activeModel);
     const commands: string[] = [];
     commands.push(wrap.introCmd);
+    // Clear/init: zero every slot before writing the new configuration so
+    // exclusive modules (AMP/CAB/DIST) can never end up doubled.
+    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, false));
+    }
     commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       commands.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
@@ -327,6 +333,11 @@ function Index() {
     const wrap = getMuteWrap("tile0");
     const commands: string[] = [];
     commands.push(wrap.introCmd);
+    // Clear/init: zero all 3 bus slots first.
+    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, [0, 0, 0]));
+    for (let s = 0; s < 3; s++) {
+      commands.push(cmdSetSlotEnable(BUS_TILE, s, false));
+    }
     commands.push(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
     for (let s = 0; s < 3; s++) {
       commands.push(cmdSetSlotEnable(BUS_TILE, s, tile0Slots[s]));

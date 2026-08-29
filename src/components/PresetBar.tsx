@@ -114,6 +114,7 @@ function downloadJSON(filename: string, data: unknown) {
 //     "preset": {
 //       "name": "大混响",
 //       "commands": [
+//         "00 00", "01 00", "02 00", "03 00", "04 00",  // clear/init section
 //         "00 14 AA 3A 80 00 FF 4B 64 60 80",  // slot 0: algo 0x14 + params
 //         "01 00",                              // slot 1: empty (bypass)
 //         "02 00",
@@ -158,7 +159,11 @@ function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
     perSlot[slot] = [slot, algo, ...params].map(hex8).join(" ");
   }
 
-  return perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
+  // Section 1: clear/init — one zero line per slot.
+  const clearLines = Array.from({ length: slotCount }, (_, i) => `${hex8(i)} ${hex8(0)}`);
+  // Section 2: actual configuration.
+  const configLines = perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
+  return [...clearLines, ...configLines];
 }
 
 /**
@@ -171,14 +176,26 @@ function parseHexCommands(lines: unknown, scope: PresetScope): {
 } {
   if (!Array.isArray(lines)) throw new Error("commands must be an array");
   const slotCount = SCOPE_SLOTS[scope];
-  if (lines.length !== slotCount) {
-    throw new Error(`expected ${slotCount} lines, got ${lines.length}`);
+  let rows = lines;
+  if (lines.length === slotCount * 2) {
+    // New format: first N lines are the clear/init section (algo byte must be 0).
+    for (let i = 0; i < slotCount; i++) {
+      const l = lines[i];
+      if (typeof l !== "string") throw new Error(`clear line ${i} not a string`);
+      const t = l.trim().split(/\s+/).filter(Boolean);
+      if (t.length !== 2 || parseInt(t[0], 16) !== i || parseInt(t[1], 16) !== 0) {
+        throw new Error(`invalid clear line ${i}: "${l}"`);
+      }
+    }
+    rows = lines.slice(slotCount);
+  } else if (lines.length !== slotCount) {
+    throw new Error(`expected ${slotCount} or ${slotCount * 2} lines, got ${lines.length}`);
   }
   const algoPerSlot: number[] = Array(slotCount).fill(0);
   const paramsPerSlot: Record<number, number[]> = {};
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+  for (let i = 0; i < rows.length; i++) {
+    const line = rows[i];
     if (typeof line !== "string") throw new Error(`line ${i} not a string`);
     const tokens = line.trim().split(/\s+/).filter(Boolean);
     if (tokens.length < 2) throw new Error(`line ${i} too short`);
@@ -204,6 +221,11 @@ function rebuildScript(
 ): string[] {
   const tile = SCOPE_TILE[scope];
   const out: string[] = [];
+  // Clear/init pass first.
+  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot.map(() => 0)));
+  for (let i = 0; i < algoPerSlot.length; i++) {
+    out.push(cmdSetSlotEnable(tile, i, false));
+  }
   out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
   for (let i = 0; i < algoPerSlot.length; i++) {
     out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
