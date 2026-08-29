@@ -377,18 +377,20 @@ function Index() {
   };
 
   const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
-    // Sync UI state regardless of replay mode.
+    // Sync UI state regardless of replay mode. Reset this tile's pages first so
+    // the previous preset's AMP/CAB/DIST model can't stay "on" alongside the new one.
     const nextOrder = [...preset.tile1Order];
-    const nextActive = { ...activeModelRef.current, ...(preset.activeModel ?? {}) };
+    const nextActive = { ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
     tile1OrderRef.current = nextOrder;
-    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    const mergedParams = {
+      ...withTilePagesReset(paramValuesRef.current, CHAIN_TILE),
+      ...preset.paramValues,
+    };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
-    if (preset.activeModel) {
-      setActiveModelState((s) => ({ ...s, ...preset.activeModel }));
-      activeModelRef.current = nextActive;
-    }
+    setActiveModelState(nextActive);
+    activeModelRef.current = nextActive;
 
     if (preset.commands && preset.commands.length > 0) {
       await replayCommands(preset.commands);
