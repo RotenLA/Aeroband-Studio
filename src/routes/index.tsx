@@ -428,7 +428,10 @@ function Index() {
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     setTile0Slots(nextSlots);
-    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    const mergedParams = {
+      ...withTilePagesReset(paramValuesRef.current, BUS_TILE),
+      ...preset.paramValues,
+    };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
 
