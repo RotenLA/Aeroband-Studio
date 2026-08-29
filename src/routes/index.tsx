@@ -59,6 +59,20 @@ function chainSlotAlgoIds(order: number[], activeModel: Record<number, string>):
   });
 }
 
+// Return a copy of `params` with every page belonging to `tile` reset to its
+// knob defaults (ON/OFF knobs default to OFF), so loading a preset behaves like
+// an implicit "Clear <tile>" first.
+function withTilePagesReset(
+  params: Record<string, number[]>,
+  tile: number,
+): Record<string, number[]> {
+  const next = { ...params };
+  ALL_PAGES.forEach((p) => {
+    if (p.tile === tile) next[p.id] = p.knobs.map((k) => k.initial);
+  });
+  return next;
+}
+
 function Index() {
   const { supported, connected, logs, connect, disconnect, send, clearLogs } = useSerial();
 
