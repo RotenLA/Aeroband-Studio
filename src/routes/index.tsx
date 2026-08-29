@@ -59,6 +59,20 @@ function chainSlotAlgoIds(order: number[], activeModel: Record<number, string>):
   });
 }
 
+// Return a copy of `params` with every page belonging to `tile` reset to its
+// knob defaults (ON/OFF knobs default to OFF), so loading a preset behaves like
+// an implicit "Clear <tile>" first.
+function withTilePagesReset(
+  params: Record<string, number[]>,
+  tile: number,
+): Record<string, number[]> {
+  const next = { ...params };
+  ALL_PAGES.forEach((p) => {
+    if (p.tile === tile) next[p.id] = p.knobs.map((k) => k.initial);
+  });
+  return next;
+}
+
 function Index() {
   const { supported, connected, logs, connect, disconnect, send, clearLogs } = useSerial();
 
@@ -363,18 +377,20 @@ function Index() {
   };
 
   const applyTile1Preset = useCallback(async (preset: Tile1Preset) => {
-    // Sync UI state regardless of replay mode.
+    // Sync UI state regardless of replay mode. Reset this tile's pages first so
+    // the previous preset's AMP/CAB/DIST model can't stay "on" alongside the new one.
     const nextOrder = [...preset.tile1Order];
-    const nextActive = { ...activeModelRef.current, ...(preset.activeModel ?? {}) };
+    const nextActive = { ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
     tile1OrderRef.current = nextOrder;
-    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    const mergedParams = {
+      ...withTilePagesReset(paramValuesRef.current, CHAIN_TILE),
+      ...preset.paramValues,
+    };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
-    if (preset.activeModel) {
-      setActiveModelState((s) => ({ ...s, ...preset.activeModel }));
-      activeModelRef.current = nextActive;
-    }
+    setActiveModelState(nextActive);
+    activeModelRef.current = nextActive;
 
     if (preset.commands && preset.commands.length > 0) {
       await replayCommands(preset.commands);
@@ -412,7 +428,10 @@ function Index() {
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
     setTile0Slots(nextSlots);
-    const mergedParams = { ...paramValuesRef.current, ...preset.paramValues };
+    const mergedParams = {
+      ...withTilePagesReset(paramValuesRef.current, BUS_TILE),
+      ...preset.paramValues,
+    };
     paramValuesRef.current = mergedParams;
     setParamValues(mergedParams);
 
