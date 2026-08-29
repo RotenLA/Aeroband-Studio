@@ -292,6 +292,12 @@ function Index() {
     const algoIds = chainSlotAlgoIds(order, activeModel);
     const commands: string[] = [];
     commands.push(wrap.introCmd);
+    // Clear/init: zero every slot before writing the new configuration so
+    // exclusive modules (AMP/CAB/DIST) can never end up doubled.
+    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, false));
+    }
     commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       commands.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
