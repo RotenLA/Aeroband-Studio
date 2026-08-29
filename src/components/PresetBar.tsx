@@ -114,6 +114,7 @@ function downloadJSON(filename: string, data: unknown) {
 //     "preset": {
 //       "name": "大混响",
 //       "commands": [
+//         "00 00", "01 00", "02 00", "03 00", "04 00",  // clear/init section
 //         "00 14 AA 3A 80 00 FF 4B 64 60 80",  // slot 0: algo 0x14 + params
 //         "01 00",                              // slot 1: empty (bypass)
 //         "02 00",
