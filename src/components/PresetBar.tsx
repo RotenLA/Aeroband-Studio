@@ -175,14 +175,26 @@ function parseHexCommands(lines: unknown, scope: PresetScope): {
 } {
   if (!Array.isArray(lines)) throw new Error("commands must be an array");
   const slotCount = SCOPE_SLOTS[scope];
-  if (lines.length !== slotCount) {
-    throw new Error(`expected ${slotCount} lines, got ${lines.length}`);
+  let rows = lines;
+  if (lines.length === slotCount * 2) {
+    // New format: first N lines are the clear/init section (algo byte must be 0).
+    for (let i = 0; i < slotCount; i++) {
+      const l = lines[i];
+      if (typeof l !== "string") throw new Error(`clear line ${i} not a string`);
+      const t = l.trim().split(/\s+/).filter(Boolean);
+      if (t.length !== 2 || parseInt(t[0], 16) !== i || parseInt(t[1], 16) !== 0) {
+        throw new Error(`invalid clear line ${i}: "${l}"`);
+      }
+    }
+    rows = lines.slice(slotCount);
+  } else if (lines.length !== slotCount) {
+    throw new Error(`expected ${slotCount} or ${slotCount * 2} lines, got ${lines.length}`);
   }
   const algoPerSlot: number[] = Array(slotCount).fill(0);
   const paramsPerSlot: Record<number, number[]> = {};
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+  for (let i = 0; i < rows.length; i++) {
+    const line = rows[i];
     if (typeof line !== "string") throw new Error(`line ${i} not a string`);
     const tokens = line.trim().split(/\s+/).filter(Boolean);
     if (tokens.length < 2) throw new Error(`line ${i} too short`);
