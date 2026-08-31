@@ -380,8 +380,13 @@ function Index() {
   // Replay a pre-baked command script verbatim — guarantees intro is first,
   // outro is last, and only the loaded modules' params hit the wire.
   const replayCommands = async (commands: string[]) => {
+    let skippingClear = SKIP_CLEAR_IN_REPLAY;
     for (const cmd of commands) {
       if (!cmd) continue;
+      if (skippingClear) {
+        if (isClearSectionCommand(cmd)) continue;
+        skippingClear = false; // first non-clear command: stop filtering
+      }
       await sendRef.current(cmd);
       await sleep(20);
     }
