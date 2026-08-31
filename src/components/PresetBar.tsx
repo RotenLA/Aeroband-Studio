@@ -114,7 +114,6 @@ function downloadJSON(filename: string, data: unknown) {
 //     "preset": {
 //       "name": "大混响",
 //       "commands": [
-//         "00 00", "01 00", "02 00", "03 00", "04 00",  // clear/init section
 //         "00 14 AA 3A 80 00 FF 4B 64 60 80",  // slot 0: algo 0x14 + params
 //         "01 00",                              // slot 1: empty (bypass)
 //         "02 00",
@@ -159,11 +158,8 @@ function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
     perSlot[slot] = [slot, algo, ...params].map(hex8).join(" ");
   }
 
-  // Section 1: clear/init — one zero line per slot.
-  const clearLines = Array.from({ length: slotCount }, (_, i) => `${hex8(i)} ${hex8(0)}`);
-  // Section 2: actual configuration.
-  const configLines = perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
-  return [...clearLines, ...configLines];
+  // One line per slot — no clear/init section; firmware or App handles reset.
+  return perSlot.map((line, i) => line ?? `${hex8(i)} ${hex8(0)}`);
 }
 
 /**
