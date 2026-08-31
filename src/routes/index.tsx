@@ -73,6 +73,25 @@ function withTilePagesReset(
   return next;
 }
 
+// TEMP: 验证固件脚本清空段是否有效 —— 置 true 时 App 回放跳过脚本开头的
+// 清空段（全零 slot_algo_select + slot_enable 0），只下发配置命令。
+// 验证完改回 false 或删除此开关即可恢复。
+const SKIP_CLEAR_IN_REPLAY = true;
+
+// A script line belongs to the leading clear section when it is either:
+//   cmd_xmos_set_slot_algo_select <tile> 0 0 ...   (all algo ids zero)
+//   cmd_xmos_set_slot_enable <tile> <slot> 0
+function isClearSectionCommand(cmd: string): boolean {
+  const parts = cmd.trim().split(/\s+/);
+  if (parts[0] === "cmd_xmos_set_slot_algo_select") {
+    return parts.slice(2).every((t) => Number(t) === 0);
+  }
+  if (parts[0] === "cmd_xmos_set_slot_enable") {
+    return Number(parts[3]) === 0;
+  }
+  return false;
+}
+
 function Index() {
   const { supported, connected, logs, connect, disconnect, send, clearLogs } = useSerial();
 
@@ -380,8 +399,13 @@ function Index() {
   // Replay a pre-baked command script verbatim — guarantees intro is first,
   // outro is last, and only the loaded modules' params hit the wire.
   const replayCommands = async (commands: string[]) => {
+    let skippingClear = SKIP_CLEAR_IN_REPLAY;
     for (const cmd of commands) {
       if (!cmd) continue;
+      if (skippingClear) {
+        if (isClearSectionCommand(cmd)) continue;
+        skippingClear = false; // first non-clear command: stop filtering
+      }
       await sendRef.current(cmd);
       await sleep(20);
     }
