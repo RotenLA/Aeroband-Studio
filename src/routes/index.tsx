@@ -319,26 +319,23 @@ function Index() {
 
     const wrap = getMuteWrap("tile1");
     const algoIds = chainSlotAlgoIds(order, activeModel);
-    const commands: string[] = [];
-    commands.push(wrap.introCmd);
-    // Clear/init: zero every slot before writing the new configuration so
-    // exclusive modules (AMP/CAB/DIST) can never end up doubled.
-    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
-    }
+    const params: { slot: number; algoId: number; values: number[] }[] = [];
     slotPageIds.forEach((pid, i) => {
       if (!pid) return;
       const page = PAGE_BY_ID.get(pid);
       const vals = subset[pid];
       if (!page || !vals) return;
-      commands.push(cmdSetAlgoParams(CHAIN_TILE, i, page.algoId, vals));
+      params.push({ slot: i, algoId: page.algoId, values: vals });
     });
-    commands.push(wrap.outroCmd);
+    const commands = buildTileScript({
+      tile: CHAIN_TILE,
+      slotCount: CHAIN_MAX_SLOTS,
+      algoIds,
+      enables: Array.from({ length: CHAIN_MAX_SLOTS }, (_, s) => s < order.length),
+      params,
+      intro: wrap.introCmd,
+      outro: wrap.outroCmd,
+    });
 
     return {
       tile1Order: order,
