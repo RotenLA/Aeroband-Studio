@@ -502,6 +502,10 @@ function Index() {
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
     }
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, s));
+    }
+    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
     setTile1Order([]);
     tile1OrderRef.current = [];
     setParamValues((prev) => {
@@ -517,6 +521,9 @@ function Index() {
   const handleClearTile0 = useCallback(async () => {
     for (let s = 0; s < 3; s++) {
       await sendRef.current(cmdSetSlotEnable(BUS_TILE, s, false));
+    }
+    for (let s = 0; s < 3; s++) {
+      await sendRef.current(cmdSetSlotClean(BUS_TILE, s));
     }
     setTile0Slots([false, false, false]);
     setParamValues((prev) => {
