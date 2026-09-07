@@ -357,26 +357,24 @@ function Index() {
     }
 
     const wrap = getMuteWrap("tile0");
-    const commands: string[] = [];
-    commands.push(wrap.introCmd);
-    // Clear/init: zero all 3 bus slots first.
-    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, [0, 0, 0]));
-    for (let s = 0; s < 3; s++) {
-      commands.push(cmdSetSlotEnable(BUS_TILE, s, false));
-    }
-    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
-    for (let s = 0; s < 3; s++) {
-      commands.push(cmdSetSlotEnable(BUS_TILE, s, tile0Slots[s]));
-    }
+    const params: { slot: number; algoId: number; values: number[] }[] = [];
     for (let i = 0; i < 3; i++) {
       if (!tile0Slots[i]) continue;
       const pid = TILE0_SLOT_PAGES[i + 1];
       const page = PAGE_BY_ID.get(pid);
       const vals = subset[pid];
       if (!page || !vals) continue;
-      commands.push(cmdSetAlgoParams(BUS_TILE, i, page.algoId, vals));
+      params.push({ slot: i, algoId: page.algoId, values: vals });
     }
-    commands.push(wrap.outroCmd);
+    const commands = buildTileScript({
+      tile: BUS_TILE,
+      slotCount: 3,
+      algoIds: [...BUS_SLOT_ALGOIDS],
+      enables: [...tile0Slots],
+      params,
+      intro: wrap.introCmd,
+      outro: wrap.outroCmd,
+    });
 
     return {
       tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
