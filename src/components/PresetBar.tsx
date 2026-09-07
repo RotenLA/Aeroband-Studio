@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import {
   cmdSetAlgoParams,
   cmdSetSlotAlgoSelect,
+  cmdSetSlotClean,
   cmdSetSlotEnable,
   EFFECT_PAGES,
   TILE0_SLOT_PAGES,
