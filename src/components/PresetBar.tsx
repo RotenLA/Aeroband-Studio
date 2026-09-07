@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import {
   cmdSetAlgoParams,
   cmdSetSlotAlgoSelect,
+  cmdSetSlotClean,
   cmdSetSlotEnable,
   EFFECT_PAGES,
   TILE0_SLOT_PAGES,
@@ -217,20 +218,23 @@ function rebuildScript(
 ): string[] {
   const tile = SCOPE_TILE[scope];
   const out: string[] = [];
-  // Clear/init pass first.
-  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot.map(() => 0)));
+  // Firmware standard refresh order:
+  // disable all -> clean all -> select algos -> write params -> enable used.
   for (let i = 0; i < algoPerSlot.length; i++) {
     out.push(cmdSetSlotEnable(tile, i, false));
   }
-  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
   for (let i = 0; i < algoPerSlot.length; i++) {
-    out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
+    out.push(cmdSetSlotClean(tile, i));
   }
+  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
   for (let i = 0; i < algoPerSlot.length; i++) {
     const algo = algoPerSlot[i];
     if (algo === 0) continue;
     const params = paramsPerSlot[i] ?? [];
     out.push(cmdSetAlgoParams(tile, i, algo, params));
+  }
+  for (let i = 0; i < algoPerSlot.length; i++) {
+    out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
   }
   return out;
 }

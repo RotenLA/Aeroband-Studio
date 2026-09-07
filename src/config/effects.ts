@@ -425,6 +425,17 @@ export function cmdSetSlotEnable(tile: 0 | 1, slot: number, enable: boolean): st
   return `cmd_xmos_set_slot_enable ${tile} ${slot} ${enable ? 1 : 0}`;
 }
 
+/**
+ * Slot clear command name. Firmware C API is `xmos_set_slot_clean(tile, slot)`;
+ * if the shell wrapper is named differently, change this single constant.
+ */
+export const SLOT_CLEAN_CMD = "cmd_xmos_set_slot_clean";
+
+/** cmd_xmos_set_slot_clean <tile> <slot> */
+export function cmdSetSlotClean(tile: 0 | 1, slot: number): string {
+  return `${SLOT_CLEAN_CMD} ${tile} ${slot}`;
+}
+
 /** cmd_xmos_set_slot_algo_select <tile> <s0> <s1> <s2> <s3> <s4> (always 5 values) */
 export function cmdSetSlotAlgoSelect(tile: 0 | 1, slots: number[]): string {
   const padded = [0, 0, 0, 0, 0];

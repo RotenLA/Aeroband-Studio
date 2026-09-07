@@ -18,6 +18,7 @@ import {
   CHAIN_MAX_SLOTS,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  cmdSetSlotClean,
   cmdSetGain,
   cmdSetAlgoParams,
   slotForPage,
@@ -71,6 +72,33 @@ function withTilePagesReset(
     if (p.tile === tile) next[p.id] = p.knobs.map((k) => k.initial);
   });
   return next;
+}
+
+/**
+ * Firmware "standard refresh" order:
+ *   disable every slot -> clean every slot -> select algos -> write params ->
+ *   enable the used slots.
+ * The mute wrap (if any) stays outermost.
+ */
+function buildTileScript(opts: {
+  tile: 0 | 1;
+  slotCount: number;
+  algoIds: number[];
+  enables: boolean[];
+  params: { slot: number; algoId: number; values: number[] }[];
+  intro?: string;
+  outro?: string;
+}): string[] {
+  const { tile, slotCount, algoIds, enables, params, intro, outro } = opts;
+  const out: string[] = [];
+  if (intro) out.push(intro);
+  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotEnable(tile, s, false));
+  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotClean(tile, s));
+  out.push(cmdSetSlotAlgoSelect(tile, algoIds));
+  for (const p of params) out.push(cmdSetAlgoParams(tile, p.slot, p.algoId, p.values));
+  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotEnable(tile, s, !!enables[s]));
+  if (outro) out.push(outro);
+  return out;
 }
 
 
@@ -145,7 +173,9 @@ function Index() {
       nextArr[idx] = v;
       const updates: Record<string, number[]> = { [pageId]: nextArr };
 
-      // Exclusive ON: silence sibling models in the same chain slot.
+      // Exclusive ON: this chain slot switches model. Follow the firmware
+      // standard refresh order (disable -> clean -> select -> params -> enable)
+      // instead of poking the outgoing model's OFF knob.
       if (exclusiveAlgo !== null) {
         const slot = slotForPageNow(pageId);
         const siblingIds = getAlgoModelPageIds(exclusiveAlgo).filter((sid) => sid !== pageId);
@@ -159,20 +189,26 @@ function Index() {
           const sNext = sCur.slice();
           sNext[sOffIdx] = 255;
           updates[sid] = sNext;
-          // We must still send OFF on the previous algoId at this slot,
-          // because firmware reads <tile> <slot> <algo> <p...>.
-          const cmd = buildCommand(sPage, sNext, slot);
-          if (cmd) send(cmd);
         });
 
-        // Update the active model selection AND re-push slot_algo_select so the
-        // firmware knows the new algoId at this chain slot.
         setActiveModelState((s) => ({ ...s, [exclusiveAlgo]: pageId }));
         const nextActive = { ...activeModelRef.current, [exclusiveAlgo]: pageId };
         activeModelRef.current = nextActive;
+
+        paramValuesRef.current = { ...paramValuesRef.current, ...updates };
+        setParamValues(paramValuesRef.current);
+
         if (slot !== null && slot >= 0) {
           const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-          send(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+          void (async () => {
+            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
+            await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
+            await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+            const cmd = buildCommand(page, nextArr, slot);
+            if (cmd) await sendRef.current(cmd);
+            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
+          })();
+          return;
         }
       }
 
@@ -197,29 +233,38 @@ function Index() {
       const ids = getAlgoModelPageIds(algoId);
       if (ids.length === 0) return;
       const active = activePageId ?? activeModelRef.current[algoId] ?? ids[0];
-      // Re-push slot_algo_select with the active model's algoId so firmware
-      // routes commands correctly.
       const nextActive = { ...activeModelRef.current, [algoId]: active };
       activeModelRef.current = nextActive;
       const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      await sleep(20);
 
+      // UI: only the active model stays ON.
+      const nextParams = { ...paramValuesRef.current };
       for (const pid of ids) {
         const page = PAGE_BY_ID.get(pid);
         if (!page) continue;
         const offIdx = findOnOffKnobIndex(page);
         if (offIdx < 0) continue;
-        const cur = paramValuesRef.current[pid]?.slice() ?? page.knobs.map((k) => k.initial);
+        const cur = nextParams[pid]?.slice() ?? page.knobs.map((k) => k.initial);
         cur[offIdx] = pid === active ? 0 : 255;
-        const next = { ...paramValuesRef.current, [pid]: cur };
-        paramValuesRef.current = next;
-        setParamValues(next);
-        const slot = slotForPageNow(pid);
-        const cmd = buildCommand(page, cur, slot);
-        if (cmd) await sendRef.current(cmd);
-        await sleep(20);
+        nextParams[pid] = cur;
       }
+      paramValuesRef.current = nextParams;
+      setParamValues(nextParams);
+
+      // Serial: standard refresh for this one slot.
+      const activePage = PAGE_BY_ID.get(active);
+      const slot = slotForPageNow(active);
+      if (!activePage || slot === null || slot < 0) return;
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
+      await sleep(20);
+      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
+      await sleep(20);
+      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+      await sleep(20);
+      const cmd = buildCommand(activePage, nextParams[active], slot);
+      if (cmd) await sendRef.current(cmd);
+      await sleep(20);
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
     },
     [],
   );
@@ -291,26 +336,23 @@ function Index() {
 
     const wrap = getMuteWrap("tile1");
     const algoIds = chainSlotAlgoIds(order, activeModel);
-    const commands: string[] = [];
-    commands.push(wrap.introCmd);
-    // Clear/init: zero every slot before writing the new configuration so
-    // exclusive modules (AMP/CAB/DIST) can never end up doubled.
-    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    commands.push(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      commands.push(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
-    }
+    const params: { slot: number; algoId: number; values: number[] }[] = [];
     slotPageIds.forEach((pid, i) => {
       if (!pid) return;
       const page = PAGE_BY_ID.get(pid);
       const vals = subset[pid];
       if (!page || !vals) return;
-      commands.push(cmdSetAlgoParams(CHAIN_TILE, i, page.algoId, vals));
+      params.push({ slot: i, algoId: page.algoId, values: vals });
     });
-    commands.push(wrap.outroCmd);
+    const commands = buildTileScript({
+      tile: CHAIN_TILE,
+      slotCount: CHAIN_MAX_SLOTS,
+      algoIds,
+      enables: Array.from({ length: CHAIN_MAX_SLOTS }, (_, s) => s < order.length),
+      params,
+      intro: wrap.introCmd,
+      outro: wrap.outroCmd,
+    });
 
     return {
       tile1Order: order,
@@ -332,26 +374,24 @@ function Index() {
     }
 
     const wrap = getMuteWrap("tile0");
-    const commands: string[] = [];
-    commands.push(wrap.introCmd);
-    // Clear/init: zero all 3 bus slots first.
-    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, [0, 0, 0]));
-    for (let s = 0; s < 3; s++) {
-      commands.push(cmdSetSlotEnable(BUS_TILE, s, false));
-    }
-    commands.push(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
-    for (let s = 0; s < 3; s++) {
-      commands.push(cmdSetSlotEnable(BUS_TILE, s, tile0Slots[s]));
-    }
+    const params: { slot: number; algoId: number; values: number[] }[] = [];
     for (let i = 0; i < 3; i++) {
       if (!tile0Slots[i]) continue;
       const pid = TILE0_SLOT_PAGES[i + 1];
       const page = PAGE_BY_ID.get(pid);
       const vals = subset[pid];
       if (!page || !vals) continue;
-      commands.push(cmdSetAlgoParams(BUS_TILE, i, page.algoId, vals));
+      params.push({ slot: i, algoId: page.algoId, values: vals });
     }
-    commands.push(wrap.outroCmd);
+    const commands = buildTileScript({
+      tile: BUS_TILE,
+      slotCount: 3,
+      algoIds: [...BUS_SLOT_ALGOIDS],
+      enables: [...tile0Slots],
+      params,
+      intro: wrap.introCmd,
+      outro: wrap.outroCmd,
+    });
 
     return {
       tile0Slots: [...tile0Slots] as [boolean, boolean, boolean],
@@ -479,6 +519,10 @@ function Index() {
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
       await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
     }
+    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
+      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, s));
+    }
+    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
     setTile1Order([]);
     tile1OrderRef.current = [];
     setParamValues((prev) => {
@@ -494,6 +538,9 @@ function Index() {
   const handleClearTile0 = useCallback(async () => {
     for (let s = 0; s < 3; s++) {
       await sendRef.current(cmdSetSlotEnable(BUS_TILE, s, false));
+    }
+    for (let s = 0; s < 3; s++) {
+      await sendRef.current(cmdSetSlotClean(BUS_TILE, s));
     }
     setTile0Slots([false, false, false]);
     setParamValues((prev) => {
