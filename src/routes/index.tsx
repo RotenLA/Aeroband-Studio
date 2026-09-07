@@ -18,6 +18,7 @@ import {
   CHAIN_MAX_SLOTS,
   cmdSetSlotAlgoSelect,
   cmdSetSlotEnable,
+  cmdSetSlotClean,
   cmdSetGain,
   cmdSetAlgoParams,
   slotForPage,
