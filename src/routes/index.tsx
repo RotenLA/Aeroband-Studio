@@ -173,7 +173,9 @@ function Index() {
       nextArr[idx] = v;
       const updates: Record<string, number[]> = { [pageId]: nextArr };
 
-      // Exclusive ON: silence sibling models in the same chain slot.
+      // Exclusive ON: this chain slot switches model. Follow the firmware
+      // standard refresh order (disable -> clean -> select -> params -> enable)
+      // instead of poking the outgoing model's OFF knob.
       if (exclusiveAlgo !== null) {
         const slot = slotForPageNow(pageId);
         const siblingIds = getAlgoModelPageIds(exclusiveAlgo).filter((sid) => sid !== pageId);
@@ -187,20 +189,26 @@ function Index() {
           const sNext = sCur.slice();
           sNext[sOffIdx] = 255;
           updates[sid] = sNext;
-          // We must still send OFF on the previous algoId at this slot,
-          // because firmware reads <tile> <slot> <algo> <p...>.
-          const cmd = buildCommand(sPage, sNext, slot);
-          if (cmd) send(cmd);
         });
 
-        // Update the active model selection AND re-push slot_algo_select so the
-        // firmware knows the new algoId at this chain slot.
         setActiveModelState((s) => ({ ...s, [exclusiveAlgo]: pageId }));
         const nextActive = { ...activeModelRef.current, [exclusiveAlgo]: pageId };
         activeModelRef.current = nextActive;
+
+        paramValuesRef.current = { ...paramValuesRef.current, ...updates };
+        setParamValues(paramValuesRef.current);
+
         if (slot !== null && slot >= 0) {
           const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-          send(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+          void (async () => {
+            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
+            await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
+            await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+            const cmd = buildCommand(page, nextArr, slot);
+            if (cmd) await sendRef.current(cmd);
+            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
+          })();
+          return;
         }
       }
 
