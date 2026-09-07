@@ -233,29 +233,38 @@ function Index() {
       const ids = getAlgoModelPageIds(algoId);
       if (ids.length === 0) return;
       const active = activePageId ?? activeModelRef.current[algoId] ?? ids[0];
-      // Re-push slot_algo_select with the active model's algoId so firmware
-      // routes commands correctly.
       const nextActive = { ...activeModelRef.current, [algoId]: active };
       activeModelRef.current = nextActive;
       const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      await sleep(20);
 
+      // UI: only the active model stays ON.
+      const nextParams = { ...paramValuesRef.current };
       for (const pid of ids) {
         const page = PAGE_BY_ID.get(pid);
         if (!page) continue;
         const offIdx = findOnOffKnobIndex(page);
         if (offIdx < 0) continue;
-        const cur = paramValuesRef.current[pid]?.slice() ?? page.knobs.map((k) => k.initial);
+        const cur = nextParams[pid]?.slice() ?? page.knobs.map((k) => k.initial);
         cur[offIdx] = pid === active ? 0 : 255;
-        const next = { ...paramValuesRef.current, [pid]: cur };
-        paramValuesRef.current = next;
-        setParamValues(next);
-        const slot = slotForPageNow(pid);
-        const cmd = buildCommand(page, cur, slot);
-        if (cmd) await sendRef.current(cmd);
-        await sleep(20);
+        nextParams[pid] = cur;
       }
+      paramValuesRef.current = nextParams;
+      setParamValues(nextParams);
+
+      // Serial: standard refresh for this one slot.
+      const activePage = PAGE_BY_ID.get(active);
+      const slot = slotForPageNow(active);
+      if (!activePage || slot === null || slot < 0) return;
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
+      await sleep(20);
+      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
+      await sleep(20);
+      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+      await sleep(20);
+      const cmd = buildCommand(activePage, nextParams[active], slot);
+      if (cmd) await sendRef.current(cmd);
+      await sleep(20);
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
     },
     [],
   );
