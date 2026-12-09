@@ -146,7 +146,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
 
   return <div className={cls} style={style} inert={!interactive}>
     <div className="df-paint"/><Screws/>
-    <i className={cn('df-jewel', enabled && 'lit')}/>
+    {ownSwitch && <i className={cn('df-jewel', enabled && 'lit')}/>}
     <div className="df-dials">{dials.map(c => dial(c))}</div>
     {pickers.length === 2 ? <div className="df-bottom">{picker(pickers[0]!)}<div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>{picker(pickers[1]!)}</div> : <>
       {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}

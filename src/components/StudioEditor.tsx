@@ -78,7 +78,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
             <div role="button" tabIndex={0} className={cn(buttonVariants({variant:'ghost'}),'chain-slot',slot===selected && 'is-selected',p && !live && 'is-bypassed')} aria-label={`Slot ${slot}${p ? ` ${p.title}`:' 空'}`} aria-pressed={slot===selected} onClick={()=>setSelected(slot)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(slot);}}}
               draggable={!!p} onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(slot));setDragFrom(slot);}} onDragEnd={()=>{setDragFrom(null);setDropAt(null);}}>
               {p?<MiniDevice page={p} values={values[p.id] ?? p.knobs.map(k=>k.initial)} enabled={live}/>:<div className="empty-slot"><Plus/><small>EMPTY</small></div>}
-              <span className="slot-caption"><i className={cn('status-led',live && 'lit')}/>Slot {slot}</span>
+              <span className="slot-caption">Slot {slot}</span>
             </div>
             <button type="button" role="switch" aria-checked={slotOn} aria-label={`Slot ${slot} 开关`} className={cn('slot-switch',slotOn && 'on')} onClick={()=>onBypass(slot)}><i className={cn('status-led',slotOn && 'lit')}/>{slotOn?'ON':'BYPASS'}</button>
           </div>;
