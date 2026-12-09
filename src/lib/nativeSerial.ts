@@ -1,0 +1,23 @@
+type Backend = { addEventListener:(name:string,fn:(data:{promiseId:number;result:unknown})=>void)=>void; emitEvent:(name:string,data:unknown)=>void };
+declare global { interface Window { __JUCE__?: {backend:Backend}; } }
+let counter = 0;
+const pending = new Map<number,(value:unknown)=>void>();
+let installed = false;
+export async function nativeCall(name:string,...params:unknown[]):Promise<unknown> {
+  const backend = window.__JUCE__?.backend;
+  if (!backend) throw new Error('原生串口不可用');
+  if (!installed) {
+    backend.addEventListener('__juce__complete',({promiseId,result})=>{pending.get(promiseId)?.(result);pending.delete(promiseId);}); installed=true;
+  }
+  const resultId=counter++;
+  const result = await new Promise<unknown>(resolve=>{pending.set(resultId,resolve);backend.emitEvent('__juce__invoke',{name,params,resultId});});
+  if (result && typeof result === 'object' && '__error' in result) throw new Error(String(result.__error));
+  return result;
+}
+export async function chooseNativePort():Promise<string> {
+  const result = await nativeCall('serialList');
+  if (!Array.isArray(result) || !result.length) throw new Error('没有找到串口');
+  return new Promise((resolve,reject)=>{
+    window.dispatchEvent(new CustomEvent('xmos-native-ports',{detail:{ports:result,select:(id:string)=>id ? resolve(id) : reject(new Error('已取消串口选择'))}}));
+  });
+}

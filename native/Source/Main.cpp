@@ -1,0 +1,81 @@
+#include <juce_gui_extra/juce_gui_extra.h>
+#include "BinaryData.h"
+#include "SerialPort.h"
+#include <cstring>
+using namespace juce;
+static var errorResult(const std::string& text) { auto* o=new DynamicObject();o->setProperty("__error",String::fromUTF8(text.c_str()));return var(o); }
+class Console : public Component {
+    ThreadPool pool {1};
+    std::unique_ptr<ab::SerialPort> serial;
+    std::unique_ptr<WebBrowserComponent> web;
+    using Args=const Array<var>&;
+    using Done=WebBrowserComponent::NativeFunctionCompletion;
+    void job(std::function<var()> action,Done done) {
+        pool.addJob([action=std::move(action),done=std::move(done)]() mutable { done(action()); });
+    }
+public:
+    Console() {
+        using O=WebBrowserComponent::Options;
+        auto options=O{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
+          .withResourceProvider([](const String& url)->std::optional<WebBrowserComponent::Resource> {
+            auto path=url.upToFirstOccurrenceOf("?",false,false);
+            auto name=path=="/" ? String("index.html") : path.fromLastOccurrenceOf("/",false,false);
+            for(int i=0;i<BinaryData::namedResourceListSize;++i) {
+              auto key=BinaryData::namedResourceList[i];
+              if(name!=BinaryData::getNamedResourceOriginalFilename(key)) continue;
+              int size=0;auto* data=BinaryData::getNamedResource(key,size);
+              std::vector<std::byte> bytes((size_t) size);std::memcpy(bytes.data(),data,(size_t)size);
+              auto ext=name.fromLastOccurrenceOf(".",false,false);
+              String mime=ext=="html"?"text/html":ext=="js"?"text/javascript":ext=="css"?"text/css":ext=="svg"?"image/svg+xml":ext=="woff2"?"font/woff2":"application/octet-stream";
+              return WebBrowserComponent::Resource{std::move(bytes),mime};
+            }
+            return std::nullopt;
+          })
+          .withNativeFunction("serialList",[this](Args,Done done){job([]{
+              Array<var> rows;
+              for(const auto& p:ab::SerialPort::list()) {auto* o=new DynamicObject();o->setProperty("path",String::fromUTF8(p.path.c_str()));o->setProperty("name",String::fromUTF8(p.name.c_str()));rows.add(var(o));}
+              return var(rows);
+          },std::move(done));})
+          .withNativeFunction("serialOpen",[this](Args args,Done done){
+              if(args.size()!=2) {done(errorResult("打开参数错误"));return;}
+              auto path=args[0].toString().toStdString();int baud=(int)args[1];
+              job([this,path,baud]{std::string error;serial=ab::SerialPort::open(path,error,baud);return serial?var(true):errorResult(error);},std::move(done));
+          })
+          .withNativeFunction("serialWrite",[this](Args args,Done done){
+              std::vector<uint8_t> bytes;
+              if(args.size()!=1 || !args[0].isArray()) {done(errorResult("写参数错误"));return;}
+              for(const auto& v:*args[0].getArray()) {int b=(int)v;if(b<0 || b>255){done(errorResult("uint8越界"));return;}bytes.push_back((uint8_t)b);}
+              job([this,bytes]{if(!serial)return errorResult("串口未连接");return serial->write(bytes.data(),bytes.size())?var(true):errorResult(serial->lastError);},std::move(done));
+          })
+          .withNativeFunction("serialRead",[this](Args,Done done){job([this]{
+              if(!serial)return errorResult("串口未连接");
+              uint8_t bytes[4096];int count=serial->read(bytes,sizeof(bytes),10);
+              if(count<0)return errorResult(serial->lastError);
+              Array<var> result;for(int i=0;i<count;++i)result.add((int)bytes[i]);return var(result);
+          },std::move(done));})
+          .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
+#if JUCE_WINDOWS
+        auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("XmosConsole/WebView2");data.createDirectory();
+        options=options.withBackend(O::Backend::webview2).withWinWebView2Options(O::WinWebView2{}.withUserDataFolder(data));
+#endif
+        web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
+        web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
+    }
+    ~Console() override {pool.removeAllJobs(true,15000);serial.reset();web.reset();}
+    void resized() override {if(web)web->setBounds(getLocalBounds());}
+};
+class Application : public JUCEApplication {
+    class Window : public DocumentWindow {
+    public: Window():DocumentWindow("XMOS Console",LookAndFeel::getDefaultLookAndFeel().findColour(ResizableWindow::backgroundColourId),allButtons) {
+      setUsingNativeTitleBar(true);setContentOwned(new Console(),true);setResizable(true,true);centreWithSize(getWidth(),getHeight());setVisible(true);
+    }
+    void closeButtonPressed() override {JUCEApplication::getInstance()->systemRequestedQuit();}
+    };
+    std::unique_ptr<Window> window;
+public:
+    const String getApplicationName() override {return "XMOS Console";}
+    const String getApplicationVersion() override {return "1.0.0";}
+    void initialise(const String&) override {window=std::make_unique<Window>();}
+    void shutdown() override {window.reset();}
+};
+START_JUCE_APPLICATION(Application)

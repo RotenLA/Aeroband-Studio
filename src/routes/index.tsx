@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from '@/components/ui/button';
+import { RefreshCw, FileDown } from 'lucide-react';
+import { toast } from 'sonner';
+import { buildTileScript } from '@/lib/protocol/refresh';
+import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { ConnectionBar } from "@/components/ConnectionBar";
 import { SerialPortPicker } from "@/components/SerialPortPicker";
 import { CommandLog } from "@/components/CommandLog";
@@ -35,7 +40,11 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "XMOS Serial Console — Web Edition" },
+      { title: "XMOS Console — AG02 效果器控制" },
+      { property: "og:title", content: "XMOS Console — AG02 效果器控制" },
+      { property: "og:description", content: "XMOS效果器参数控制、预设管理及设备状态反读。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         name: "description",
         content:
@@ -80,30 +89,13 @@ function withTilePagesReset(
  *   enable the used slots.
  * The mute wrap (if any) stays outermost.
  */
-function buildTileScript(opts: {
-  tile: 0 | 1;
-  slotCount: number;
-  algoIds: number[];
-  enables: boolean[];
-  params: { slot: number; algoId: number; values: number[] }[];
-  intro?: string;
-  outro?: string;
-}): string[] {
-  const { tile, slotCount, algoIds, enables, params, intro, outro } = opts;
-  const out: string[] = [];
-  if (intro) out.push(intro);
-  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotEnable(tile, s, false));
-  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotClean(tile, s));
-  out.push(cmdSetSlotAlgoSelect(tile, algoIds));
-  for (const p of params) out.push(cmdSetAlgoParams(tile, p.slot, p.algoId, p.values));
-  for (let s = 0; s < slotCount; s++) out.push(cmdSetSlotEnable(tile, s, !!enables[s]));
-  if (outro) out.push(outro);
-  return out;
-}
+
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send, clearLogs } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing } = useSerial();
+  const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
+  const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
   // tile1Order = the freely-orderable chain (firmware tile 0)
   const [tile1Order, setTile1Order] = useState<number[]>([]);
@@ -131,14 +123,62 @@ function Index() {
     return init;
   });
 
-  const sendRef = useRef(send);
-  sendRef.current = send;
+  const sendRef = useRef(sendStrict);
+  sendRef.current = sendStrict;
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
   const tile1OrderRef = useRef(tile1Order);
   tile1OrderRef.current = tile1Order;
   const activeModelRef = useRef(activeModel);
   activeModelRef.current = activeModel;
+
+  const synchronize = useCallback(async () => {
+    try {
+      const data = await readDevice();
+      // Validate before changing any UI state. Unknown algorithms remain available
+      // in raw device exports, but must not be mapped to the wrong known model.
+      setSnapshot(data);
+      localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify({gains:data.gains,mutes:data.mutes}));
+      window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:{gains:data.gains,mutes:data.mutes}}));
+      const nextParams = withTilePagesReset(withTilePagesReset(paramValuesRef.current,0),1);
+      const order:number[]=[]; const active:Record<number,string>={};
+      const bus:[boolean,boolean,boolean]=[false,false,false];
+      const cats=new Set<number>();
+      for(const t of data.tiles) {
+        for(const row of t.slots) {
+          if (!row.algo) { if(t.tile===0) order.push(0); continue; }
+          const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);
+          if(!page || page.knobs.length!==row.values.length) throw new Error(`Tile ${t.tile} Slot ${row.slot}: 算法或参数数量不支持，原始数据仍可导出`);
+          nextParams[page.id]=row.values;
+          if(t.tile===0) {
+            const cat=categoryForPage(page.id);
+            if(cat===null || cats.has(cat)) throw new Error('重复算法分类暂不支持编辑，原始数据仍可导出');
+            cats.add(cat);order.push(cat);active[cat]=page.id;
+          } else {
+            if(page.xmosSlot!==row.slot) throw new Error('总线槽位映射不匹配');
+            if(row.slot===0 || row.slot===1 || row.slot===2) bus[row.slot]=row.enabled;
+          }
+        }
+      }
+      while(order.length && order[order.length-1]===0) order.pop();
+      setTile1Order(order);tile1OrderRef.current=order;
+      setActiveModelState(active);activeModelRef.current=active;
+      setTile0Slots(bus);setParamValues(nextParams);paramValuesRef.current=nextParams;
+
+      toast.success('已从设备同步');
+    } catch(e) {toast.error(String(e));}
+  },[readDevice]);
+  useEffect(()=>{ if(connected) void synchronize(); else setSnapshot(null); },[connected,synchronize]);
+
+  const exportDevice = () => {
+    if(!snapshot) return;
+    for(const t of snapshot.tiles) {
+      const commands=t.slots.map(row=>[row.slot,row.algo,...row.values].map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' '));
+      const preset={name:`设备_Tile${t.tile}`,tile:t.tile,commands,enabled:t.slots.map(row=>row.enabled)};
+      const url=URL.createObjectURL(new Blob([JSON.stringify({preset},null,2)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download=`设备_Tile${t.tile}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+  };
 
   const [activeTile, setActiveTile] = useState<"0" | "1" | "io">("0");
 
@@ -207,7 +247,7 @@ function Index() {
             const cmd = buildCommand(page, nextArr, slot);
             if (cmd) await sendRef.current(cmd);
             await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
-          })();
+          })().catch(e=>toast.error(String(e)));
           return;
         }
       }
@@ -276,13 +316,13 @@ function Index() {
       const added = next.filter((id) => !prev.includes(id));
       setTile1Order(next);
       tile1OrderRef.current = next;
-      added
-        .filter((id) => EXCLUSIVE_ALGO_IDS.has(id))
-        .forEach((id) => {
-          setTimeout(() => {
-            void syncExclusiveAlgoModels(id);
-          }, 80);
-        });
+      const ids = chainSlotAlgoIds(next,activeModelRef.current);
+      const params = next.flatMap((cat,slot) => {
+        const pid=activeModelRef.current[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
+        const page=pid ? PAGE_BY_ID.get(pid) : undefined;
+        return page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id] ?? page.knobs.map(k=>k.initial)}] : [];
+      });
+      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map(id=>id!==0),params})).catch(e=>toast.error(String(e)));
     },
     [syncExclusiveAlgoModels],
   );
@@ -421,7 +461,11 @@ function Index() {
   // Replay a pre-baked command script verbatim — guarantees intro is first,
   // outro is last, and only the loaded modules' params hit the wire.
   const replayCommands = async (commands: string[]) => {
-    for (const cmd of commands) {
+    const first=commands.find(cmd=>cmd.startsWith('cmd_xmos_set_slot_') || cmd.startsWith('cmd_xmos_set_algo_params'));
+    const tile=Number(first?.split(/\s+/)[1] ?? 0);
+    const wrap=getMuteWrap(tile===0?'tile1':'tile0');
+    const wrapped=commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
+    for (const cmd of wrapped) {
       if (!cmd) continue;
       await sendRef.current(cmd);
       await sleep(20);
@@ -449,32 +493,12 @@ function Index() {
       return;
     }
 
-    // ----- Legacy path (presets saved before commands[] was added) -----
-    if (preset.muteIntroCmd) {
-      await sendRef.current(preset.muteIntroCmd);
-      await sleep(20);
-    }
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    await sleep(40);
-    await pushChain(nextOrder, nextActive);
-    await sleep(80);
-    for (let i = 0; i < nextOrder.length; i++) {
-      const catId = nextOrder[i];
-      const ids = TILE1_ALGO_PAGES[catId] ?? [];
-      const pid = isExclusiveAlgo(catId) && ids.length > 1 ? nextActive[catId] ?? ids[0] : ids[0];
-      const page = PAGE_BY_ID.get(pid);
-      const vals = preset.paramValues[pid] ?? paramValuesRef.current[pid];
-      if (!page || !vals) continue;
-      const cmd = buildCommand(page, vals, i);
-      if (cmd) await sendRef.current(cmd);
-      await sleep(40);
-    }
-    if (preset.muteOutroCmd) {
-      await sleep(20);
-      await sendRef.current(preset.muteOutroCmd);
-    }
+    const params = nextOrder.flatMap((cat,slot)=>{
+      const pid=nextActive[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
+      const page=pid ? PAGE_BY_ID.get(pid) : undefined;
+      return page ? [{slot,algoId:page.algoId,values:mergedParams[page.id]}] : [];
+    });
+    await replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:nextOrder.map(id=>id!==0),params}));
   }, []);
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
@@ -492,27 +516,11 @@ function Index() {
       return;
     }
 
-    // ----- Legacy path -----
-    if (preset.muteIntroCmd) {
-      await sendRef.current(preset.muteIntroCmd);
-      await sleep(20);
-    }
-    await pushBus(nextSlots);
-    await sleep(60);
-    for (let i = 0; i < 3; i++) {
-      if (!nextSlots[i]) continue;
-      const pid = TILE0_SLOT_PAGES[i + 1];
-      const page = PAGE_BY_ID.get(pid);
-      const vals = preset.paramValues[pid];
-      if (!page || !vals) continue;
-      const cmd = buildCommand(page, vals, i);
-      if (cmd) await sendRef.current(cmd);
-      await sleep(40);
-    }
-    if (preset.muteOutroCmd) {
-      await sleep(20);
-      await sendRef.current(preset.muteOutroCmd);
-    }
+    const params=nextSlots.flatMap((enabled,slot)=>{
+      const page=PAGE_BY_ID.get(TILE0_SLOT_PAGES[slot+1]);
+      return enabled && page ? [{slot,algoId:page.algoId,values:mergedParams[page.id]}] : [];
+    });
+    await replayCommands(buildTileScript({tile:1,slotCount:3,algoIds:BUS_SLOT_ALGOIDS.map((id,i)=>nextSlots[i]?id:0),enables:nextSlots,params}));
   }, []);
 
   const handleClearTile1 = useCallback(async () => {
@@ -566,20 +574,35 @@ function Index() {
           tile1Order={tile1Order}
           setTile1Order={handleSetTile1Order}
           tile0Slots={tile0Slots}
-          setTile0Slots={setTile0Slots}
+          setTile0Slots={(next) => {
+            setTile0Slots(next);
+            const params=next.flatMap((enabled,slot)=>{
+              const page=PAGE_BY_ID.get(TILE0_SLOT_PAGES[slot+1]);
+              return enabled && page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id]}] : [];
+            });
+            void replayCommands(buildTileScript({tile:1,slotCount:3,algoIds:BUS_SLOT_ALGOIDS.map((id,i)=>next[i]?id:0),enables:next,params})).catch(e=>toast.error(String(e)));
+          }}
           activeModel={activeModel}
+          onSync={() => void synchronize()}
+          syncing={syncing}
         />
+        <div className="px-4 flex items-center gap-2">
+          <Button variant="ghost" size="sm" disabled={!snapshot || syncing} onClick={exportDevice} title="导出最近一次完整反读的设备状态">
+            <FileDown className="h-3 w-3 mr-1" />导出设备预设
+          </Button>
+          {snapshot?.tiles.flatMap(t=>t.slots.filter(r=>r.algo && !r.enabled).map(r=><span key={`${t.tile}-${r.slot}`} className="text-xs text-muted-foreground">Tile {t.tile} · Slot {r.slot} Bypass</span>))}
+        </div>
         <PresetBar
           scope="tile1"
           buildCurrent={buildTile1Preset}
-          onLoad={(p) => applyTile1Preset(p as Tile1Preset)}
+          onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
           onClearAll={handleClearTile1}
           getMuteWrap={getMuteWrap}
         />
         <PresetBar
           scope="tile0"
           buildCurrent={buildTile0Preset}
-          onLoad={(p) => applyTile0Preset(p as Tile0Preset)}
+          onLoad={(p) => { void applyTile0Preset(p as Tile0Preset).catch(e=>toast.error(String(e))); }}
           onClearAll={handleClearTile0}
           getMuteWrap={getMuteWrap}
         />

@@ -114,6 +114,11 @@ export function GainsMutesPanel({ send }: Props) {
     saveState(state);
   }, [state]);
 
+  useEffect(() => {
+    const listener=(event:Event)=>setState((event as CustomEvent<State>).detail);
+    window.addEventListener('xmos-io-sync',listener);
+    return ()=>window.removeEventListener('xmos-io-sync',listener);
+  },[]);
   const updateGain = (name: GainName, v: number) => {
     setState((s) => ({ ...s, gains: { ...s.gains, [name]: v } }));
     sendRef.current(cmdSetGain(name, v));
@@ -143,7 +148,7 @@ export function GainsMutesPanel({ send }: Props) {
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-1">
         <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-          Master Gain / Mute · cmd_xmos_set_gain_ctrl · cmd_xmos_set_mute_ctrl
+          Master Gain / Mute · AG02
         </span>
         <div className="ml-auto flex gap-2">
           <Button

@@ -20,6 +20,7 @@ import {
   BUS_SLOT_ALGOIDS,
   categoryForPage,
 } from "@/config/effects";
+import { buildTileScript } from '@/lib/protocol/refresh';
 import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
 export type PresetScope = "tile1" | "tile0";
@@ -34,6 +35,7 @@ export type Tile1Preset = {
   muteOutroCmd?: string;
   /** Replay script — rebuilt on import from the minimal hex JSON. */
   commands?: string[];
+  enabled?: boolean[];
 };
 
 export type Tile0Preset = {
@@ -44,6 +46,7 @@ export type Tile0Preset = {
   muteIntroCmd?: string;
   muteOutroCmd?: string;
   commands?: string[];
+  enabled?: boolean[];
 };
 
 export type Preset = Tile1Preset | Tile0Preset;
@@ -215,28 +218,12 @@ function rebuildScript(
   scope: PresetScope,
   algoPerSlot: number[],
   paramsPerSlot: Record<number, number[]>,
+  enabled?: boolean[],
 ): string[] {
   const tile = SCOPE_TILE[scope];
-  const out: string[] = [];
-  // Firmware standard refresh order:
-  // disable all -> clean all -> select algos -> write params -> enable used.
-  for (let i = 0; i < algoPerSlot.length; i++) {
-    out.push(cmdSetSlotEnable(tile, i, false));
-  }
-  for (let i = 0; i < algoPerSlot.length; i++) {
-    out.push(cmdSetSlotClean(tile, i));
-  }
-  out.push(cmdSetSlotAlgoSelect(tile, algoPerSlot));
-  for (let i = 0; i < algoPerSlot.length; i++) {
-    const algo = algoPerSlot[i];
-    if (algo === 0) continue;
-    const params = paramsPerSlot[i] ?? [];
-    out.push(cmdSetAlgoParams(tile, i, algo, params));
-  }
-  for (let i = 0; i < algoPerSlot.length; i++) {
-    out.push(cmdSetSlotEnable(tile, i, algoPerSlot[i] !== 0));
-  }
-  return out;
+  return buildTileScript({tile,slotCount:algoPerSlot.length,algoIds:algoPerSlot,
+    enables:algoPerSlot.map((algo,i)=>algo!==0 && (enabled?.[i] ?? true)),
+    params:algoPerSlot.flatMap((algo,slot)=>algo ? [{slot,algoId:algo,values:paramsPerSlot[slot] ?? []}] : [])});
 }
 
 // Reverse lookup: firmware algoId → chain page id (tile 0 pages only).
@@ -299,7 +286,7 @@ function rebuildPresetFromHex(
   const seenCats = new Set<number>();
   for (let i = 0; i < 5; i++) {
     const algo = algoPerSlot[i];
-    if (algo === 0) continue;
+    if (algo === 0) { tile1Order.push(0); continue; }
     const pageId = CHAIN_ALGO_TO_PAGE[algo];
     if (!pageId) {
       throw new Error(`slot ${i} unknown algoId 0x${algo.toString(16).toUpperCase()}`);
@@ -321,6 +308,7 @@ function rebuildPresetFromHex(
     }
     paramValues[pageId] = params;
   }
+  while(tile1Order.length && tile1Order[tile1Order.length-1]===0) tile1Order.pop();
   return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
@@ -374,7 +362,12 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
 
   const minimalPreset = (p: Preset) => ({
     name: p.name,
+    tile: SCOPE_TILE[scope],
     commands: buildHexCommands(p, scope),
+    enabled: Array.from({length:SCOPE_SLOTS[scope]},(_,i)=>{
+      const command=p.commands?.find(cmd=>cmd.startsWith(`cmd_xmos_set_slot_enable ${SCOPE_TILE[scope]} ${i} 1`));
+      return p.enabled?.[i] ?? !!command;
+    }),
   });
 
   const handleExportSelected = () => {
@@ -404,11 +397,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
       const text = await file.text();
       const data = JSON.parse(text);
 
-      const items: { name: string; commands: unknown }[] = [];
+      const items: { name: string; commands: unknown; tile?: number; enabled?: boolean[] }[] = [];
       if (data?.preset && typeof data.preset === "object") {
-        items.push({ name: data.preset.name, commands: data.preset.commands });
+        items.push({ name: data.preset.name, commands: data.preset.commands, tile:data.preset.tile, enabled:data.preset.enabled });
       } else if (Array.isArray(data?.presets)) {
-        for (const it of data.presets) items.push({ name: it?.name, commands: it?.commands });
+        for (const it of data.presets) items.push({ name: it?.name, commands: it?.commands, tile:it?.tile, enabled:it?.enabled });
       } else {
         toast.error("Unsupported preset format");
         return;
@@ -422,9 +415,11 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
         }
         try {
           const { algoPerSlot, paramsPerSlot } = parseHexCommands(it.commands, scope);
-          const script = rebuildScript(scope, algoPerSlot, paramsPerSlot);
+          if(it.tile !== undefined && it.tile !== SCOPE_TILE[scope]) throw new Error('预设Tile与当前导入目标不一致');
+          if(it.enabled && (!Array.isArray(it.enabled) || it.enabled.length!==algoPerSlot.length || it.enabled.some(v=>typeof v!=='boolean'))) throw new Error('enabled格式错误');
+          const script = rebuildScript(scope, algoPerSlot, paramsPerSlot,it.enabled);
           incoming.push(
-            rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script),
+            {...rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script), ...(it.enabled ? {enabled:it.enabled} : {})},
           );
         } catch (err) {
           console.error(err);

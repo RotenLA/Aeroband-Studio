@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ declare global {
 }
 
 export function SerialPortPicker() {
+  const nativeSelect = useRef<((id:string)=>void) | null>(null);
   const [ports, setPorts] = useState<ElectronPort[] | null>(null);
 
   useEffect(() => {
@@ -35,12 +36,22 @@ export function SerialPortPicker() {
     return off;
   }, []);
 
+  useEffect(() => {
+    const listener = (event:Event) => {
+      const detail = (event as CustomEvent<{ports:{path:string;name:string}[];select:(id:string)=>void}>).detail;
+      nativeSelect.current=detail.select; setPorts(detail.ports.map(p=>({portId:p.path,displayName:p.name})));
+    };
+    window.addEventListener('xmos-native-ports',listener);
+    return ()=>window.removeEventListener('xmos-native-ports',listener);
+  },[]);
   const choose = (id: string) => {
+    nativeSelect.current?.(id); nativeSelect.current=null;
     window.electronSerial?.select(id);
     setPorts(null);
   };
 
   const cancel = () => {
+    nativeSelect.current?.(""); nativeSelect.current=null;
     window.electronSerial?.select("");
     setPorts(null);
   };

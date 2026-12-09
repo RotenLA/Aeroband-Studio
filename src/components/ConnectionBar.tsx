@@ -21,13 +21,15 @@ import {
 } from "@/config/effects";
 import { isExclusiveAlgo } from "@/config/categories";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical, RefreshCw } from "lucide-react";
 
 type Props = {
   supported: boolean;
   connected: boolean;
   onConnect: (baud: number) => void;
   onDisconnect: () => void;
+  onSync: () => void;
+  syncing: boolean;
   onSend: (cmd: string) => void;
   tile1Order: number[];
   setTile1Order: (next: number[]) => void;
@@ -77,6 +79,8 @@ export function ConnectionBar({
   connected,
   onConnect,
   onDisconnect,
+  onSync,
+  syncing,
   onSend,
   tile1Order,
   setTile1Order,
@@ -91,12 +95,12 @@ export function ConnectionBar({
 
   const commitTile1 = (next: number[]) => {
     setTile1Order(next);
-    buildChainCmds(next, activeModel).forEach(onSend);
+
   };
 
   const commitTile0 = (next: [boolean, boolean, boolean]) => {
     setTile0Slots(next);
-    buildBusCmds(next).forEach(onSend);
+
   };
 
   const TILE1_MAX = 5;
@@ -231,8 +235,11 @@ export function ConnectionBar({
           </Button>
         )}
 
+        <Button size="sm" variant="outline" disabled={!connected || syncing} onClick={onSync} className="h-7 text-xs">
+          <RefreshCw className="h-3 w-3 mr-1" />{syncing ? "读取中…" : "从设备读取"}
+        </Button>
         <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          v0.7 · Web Serial
+          v1.0 · AG02 5A5A
         </div>
       </div>
 
@@ -317,7 +324,7 @@ export function ConnectionBar({
                     <span className="opacity-50 text-[9px] tabular-nums">
                       {idx + 1}
                     </span>
-                    <span className="font-semibold">{a?.name ?? `#${id}`}</span>
+                    <span className="font-semibold">{a?.name ?? (id === 0 ? "Bypass" : `#${id}`)}</span>
                     <button
                       type="button"
                       onClick={() => moveTile1(idx, -1)}
