@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import knobImg from "@/assets/hw/knob.webp";
 
 type Props = {
   value: number; // 0-255
@@ -92,18 +93,15 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
 
   // Geometry — thin ring stroke 3px
   const stroke = 3;
-  const r = size / 2 - stroke - 2;
+  const r = size / 2 - stroke - 9;
   const cx = size / 2;
   const cy = size / 2;
   const startA = (-ARC_DEG / 2 - 90) * (Math.PI / 180);
-  const endA = (-ARC_DEG / 2 + ARC_DEG - 90) * (Math.PI / 180);
   const fillEndA = (-ARC_DEG / 2 + pct * ARC_DEG - 90) * (Math.PI / 180);
 
   const polar = (a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
   const [bx1, by1] = polar(startA);
-  const [bx2, by2] = polar(endA);
   const [fx2, fy2] = polar(fillEndA);
-  const largeArcBg = ARC_DEG > 180 ? 1 : 0;
   const largeArcFill = pct * ARC_DEG > 180 ? 1 : 0;
 
   const showScale = hovered || dragging;
@@ -131,85 +129,27 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
         onMouseLeave={() => setHovered(false)}
         title={`${label}\nDrag • Wheel • Shift = fine • Double-click = reset`}
       >
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          {/* background thin ring */}
-          <path
-            d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcBg} 1 ${bx2} ${by2}`}
-            fill="none"
-            stroke="hsl(var(--knob-track))"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-          />
-          {/* glow halo when hot */}
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 overflow-visible" aria-hidden="true">
+          {Array.from({ length: 11 }, (_, t) => {
+            const a = (-ARC_DEG / 2 + (t / 10) * ARC_DEG - 90) * (Math.PI / 180);
+            const major = t % 5 === 0;
+            const r1 = r - (major ? 5 : 3);
+            return (
+              <g key={t}>
+                <line x1={cx + r1 * Math.cos(a)} y1={cy + r1 * Math.sin(a)} x2={cx + (r + 1) * Math.cos(a)} y2={cy + (r + 1) * Math.sin(a)} stroke="var(--knob-scale, #e8e2cf)" strokeOpacity={major ? 0.95 : 0.6} strokeWidth={major ? 1.6 : 1} />
+                {size >= 70 && (
+                  <text x={cx + (r + 8) * Math.cos(a)} y={cy + (r + 8) * Math.sin(a)} fill="var(--knob-scale, #e8e2cf)" fontSize={7} textAnchor="middle" dominantBaseline="central" opacity={0.85}>{t}</text>
+                )}
+              </g>
+            );
+          })}
           {pct > 0 && (
-            <path
-              d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcFill} 1 ${fx2} ${fy2}`}
-              fill="none"
-              stroke="hsl(var(--knob-glow))"
-              strokeWidth={stroke}
-              strokeLinecap="round"
-              style={{
-                filter: dragging
-                  ? "drop-shadow(0 0 6px hsl(var(--knob-glow) / 0.95))"
-                  : "drop-shadow(0 0 3px hsl(var(--knob-glow) / 0.7))",
-              }}
-            />
-          )}
-          {/* min/max ticks on hover */}
-          {showScale && (
-            <>
-              {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-                const a = (-ARC_DEG / 2 + t * ARC_DEG - 90) * (Math.PI / 180);
-                const r1 = r + 3;
-                const r2 = r + 6;
-                const x1 = cx + r1 * Math.cos(a);
-                const y1 = cy + r1 * Math.sin(a);
-                const x2 = cx + r2 * Math.cos(a);
-                const y2 = cy + r2 * Math.sin(a);
-                return (
-                  <line
-                    key={t}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="hsl(var(--knob-glow) / 0.55)"
-                    strokeWidth={1}
-                  />
-                );
-              })}
-            </>
+            <path d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcFill} 1 ${fx2} ${fy2}`} fill="none" stroke="hsl(var(--knob-glow))" strokeOpacity={dragging || showScale ? 0.9 : 0.45} strokeWidth={1.5} strokeLinecap="round" />
           )}
         </svg>
-        {/* knob body — flat with subtle gradient */}
-        <div
-          className="absolute inset-[15%] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle at 30% 25%, oklch(0.30 0.018 275), oklch(0.18 0.014 270) 70%)",
-            border: "1px solid var(--knob-rim)",
-            boxShadow:
-              "inset 0 -3px 6px rgba(0,0,0,0.55), inset 0 3px 6px rgba(255,255,255,0.05), 0 1px 3px rgba(0,0,0,0.5)",
-          }}
-        >
-          {/* pointer */}
-          <div
-            className="absolute left-1/2 top-1/2"
-            style={{
-              width: 2,
-              height: "40%",
-              transform: `translate(-50%, -100%) rotate(${angle}deg)`,
-              transformOrigin: "50% 100%",
-            }}
-          >
-            <div
-              className="w-[2px] h-full rounded-full"
-              style={{
-                background: "hsl(var(--knob-glow))",
-                boxShadow: "0 0 6px hsl(var(--knob-glow) / 0.9)",
-              }}
-            />
-          </div>
+        <div className="absolute inset-[17%] rounded-full" style={{ boxShadow: "0 6px 10px rgba(0,0,0,.65), 0 2px 3px rgba(0,0,0,.6)" }}>
+          <img src={knobImg} alt="" draggable={false} className="w-full h-full pointer-events-none" style={{ transform: `rotate(${angle}deg)` }} />
+          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle at 32% 22%, rgba(255,255,255,.18), transparent 45%)" }} />
         </div>
       </div>
       <div

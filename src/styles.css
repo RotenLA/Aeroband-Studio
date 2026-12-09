@@ -154,3 +154,54 @@
 @media(max-width:800px){.hardware-wide{width:100%}}
 
 .modulation-stage:has(.hardware-wide) .stage-model-label,.modulation-stage:has(.hardware-amp) .stage-model-label,.modulation-stage:has(.hardware-cab) .stage-model-label{display:none}
+
+/* ===== v3.1 photoreal hardware skin ===== */
+.mini-device,.mini-amp,.mini-cab,.mini-dist,.mini-mod,.mini-space,.mini-rack{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;width:auto;height:92px;margin:0!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.mini-device img{height:78px;width:auto;max-width:150px;object-fit:contain;filter:drop-shadow(0 6px 6px #000c)}
+.mini-amp img{height:56px;margin-bottom:10px}.mini-rack img{height:26px;width:140px;margin-bottom:24px}.mini-cab img{height:84px}
+.mini-device strong{font-size:9px;color:var(--muted-foreground);max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain-slot.is-selected .mini-device img{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--primary) 55%,transparent)) drop-shadow(0 6px 6px #000c)}
+.overview-item .mini-device{transform:scale(1.6)}
+
+.hardware-device{--knob-scale:#f1ece0;border-color:#0a0a0a;border-radius:16px;box-shadow:inset 0 2px 1px #ffffff40,inset 0 -6px 8px #0009,inset 0 0 0 1px #0006,0 30px 40px -10px #000e,0 10px 14px #0009}
+.paint-texture{opacity:.42;mix-blend-mode:overlay;border-radius:13px}
+.relic-wear{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:0;background:radial-gradient(ellipse 30px 18px at 6% 4%,#c9c4b8aa,transparent 70%),radial-gradient(ellipse 22px 34px at 97% 12%,#bfb9ab88,transparent 70%),radial-gradient(ellipse 40px 14px at 88% 98%,#c6c0b499,transparent 70%),radial-gradient(ellipse 18px 26px at 2% 80%,#b8b2a477,transparent 70%),linear-gradient(160deg,#ffffff22,transparent 35%,transparent 70%,#0005);mix-blend-mode:screen}
+.hardware-controls,.device-name,.foot-control{z-index:1}
+.chassis-screw{width:16px;height:16px;border:1px solid #000;background:radial-gradient(circle at 35% 30%,#f4f4f2,#9a9c9b 45%,#4d4f4f 80%);box-shadow:inset 0 -1px 2px #0008,0 1px 1px #fff3,0 2px 3px #000a}
+.chassis-screw::before,.chassis-screw::after{width:9px;height:2px;left:3px;top:6px;background:#2a2b2b;box-shadow:0 1px 0 #fff4}
+.jewel-led{width:22px;height:22px;top:14px;left:calc(50% - 11px);border:3px solid transparent;background:radial-gradient(circle at 40% 35%,#8a2a23,#3c0b08 70%) padding-box,radial-gradient(circle at 35% 30%,#fff,#8d8f8e 50%,#3b3c3c) border-box;box-shadow:0 2px 3px #000b}
+.jewel-led.lit{background:radial-gradient(circle at 38% 32%,#fff 0 8%,#ff6a55 22%,#d3180c 55%,#6d0703) padding-box,radial-gradient(circle at 35% 30%,#fff,#8d8f8e 50%,#3b3c3c) border-box;box-shadow:0 0 10px 2px #ff2a1499,0 0 34px 10px #ff2a1433,0 2px 3px #000b}
+.foot-switch{width:78px!important;height:78px!important;padding:0!important;border:none!important;border-radius:50%;background:none!important;box-shadow:none!important}
+.foot-switch img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 6px #000c);transition:transform .08s}
+.foot-switch:active img{transform:scale(.95) translateY(2px)}
+.jack{position:absolute;top:96px;width:16px;height:34px;border-radius:3px;background:linear-gradient(90deg,#3a3b3b,#e9e9e6 40%,#9b9d9c 60%,#3a3b3b);box-shadow:0 3px 4px #000b;z-index:-2}
+.jack::after{content:'';position:absolute;top:8px;width:8px;height:18px;border-radius:2px;background:#050505}
+.jack-l{left:-14px}.jack-l::after{left:2px}.jack-r{right:-14px}.jack-r::after{right:2px}
+.device-name h3{text-shadow:0 1px 0 #0008,0 -1px 0 #fff2;letter-spacing:.02em}
+.device-name::before,.device-name::after{opacity:.85;box-shadow:0 1px 0 #0006}
+.hardware-controls .group{--knob-glow:40 90% 65%}
+
+/* Amp head: tolex, chrome corners, gold brushed panel, basketweave grill */
+.hardware-amp,.hardware-cab{background:var(--tex-tolex) center/220px,#0b0b0b;border:2px solid #000;border-radius:14px;box-shadow:inset 0 3px 2px #ffffff1a,inset 0 -8px 12px #000c,0 34px 44px -12px #000,0 10px 16px #000a}
+.hardware-amp{padding:46px 30px 26px}
+.amp-handle{position:absolute;top:-16px;left:calc(50% - 90px);width:180px;height:22px;border-radius:12px 12px 4px 4px;background:var(--tex-tolex) center/120px,#111;border:2px solid #000;box-shadow:inset 0 2px 1px #fff2,0 4px 5px #000a;z-index:-1}
+.amp-grille{height:150px;border:none;border-radius:6px;background:var(--tex-grill) center/150px;box-shadow:inset 0 0 0 3px #d9cba0,inset 0 0 0 5px #1b1b1b,inset 0 0 30px #000c,0 2px 2px #fff1;margin-bottom:16px}
+.amp-grille strong{font-family:'Brush Script MT','Segoe Script',cursive;font-size:44px;font-weight:700;color:#f4e3a8;background:linear-gradient(#fff4c8,#c8a24c 60%,#8a6a22);background-clip:text;color:transparent;filter:drop-shadow(0 2px 1px #000c)}
+.hardware-amp .hardware-controls{position:relative;padding:22px 16px 14px 92px;border-radius:4px;border:1px solid #000;background:var(--tex-gold) center/cover,var(--studio-gold);box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 3px #0006,0 2px 3px #000a;--knob-scale:#1d1a12}
+.hardware-amp .hardware-controls .text-foreground\/85,.hardware-amp .hardware-controls .text-muted-foreground{color:#1d1a12!important;text-shadow:0 1px 0 #fff6}
+.amp-power{position:absolute;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:9px;font-weight:700;color:#1d1a12}
+.amp-power i{width:26px;height:40px;border-radius:4px;background:linear-gradient(#5a0a06,#a3150c 45%,#3a0503);border:2px solid #111;box-shadow:inset 0 2px 2px #fff3,0 2px 3px #000a}
+.amp-power i.on{background:linear-gradient(#ff7a5c,#e01d0e 40%,#7a0804);box-shadow:inset 0 2px 2px #fff6,0 0 12px #ff3a1a99,0 2px 3px #000a}
+.corner{position:absolute;width:30px;height:30px;z-index:2;background:radial-gradient(circle at 35% 35%,#fff,#b8bab9 35%,#5b5d5d 75%,#2a2b2b);box-shadow:0 2px 3px #000b}
+.c-tl{left:-3px;top:-3px;border-radius:12px 0 50% 0}.c-tr{right:-3px;top:-3px;border-radius:0 12px 0 50%}.c-bl{left:-3px;bottom:-3px;border-radius:0 50% 0 12px}.c-br{right:-3px;bottom:-3px;border-radius:50% 0 12px 0}
+.hardware-amp .chassis-screw,.hardware-cab .chassis-screw,.hardware-amp .jewel-led,.hardware-cab .jewel-led{display:none}
+
+/* Cab */
+.hardware-cab{width:560px;padding:34px 30px 24px}
+.cab-grille{height:340px;border:none;border-radius:4px;background:var(--tex-cab) center/120px;box-shadow:inset 0 0 0 3px #e9e7df,inset 0 0 0 5px #111,inset 0 0 40px #000d;margin-bottom:18px}
+.speaker-pair{inset:22px;display:grid;grid-template-columns:1fr 1fr;gap:18px;opacity:.55}
+.speaker-pair i{border:none;aspect-ratio:1;margin:auto;width:92%;background:radial-gradient(circle,#000 0 14%,#2b2b2b 16%,#0a0a0a 40%,#1a1a1a 62%,#000 66%,transparent 70%);mix-blend-mode:multiply}
+.cab-grille>strong,.cab-grille>span{background:none;font-family:'Brush Script MT','Segoe Script',cursive;color:#efece2;text-shadow:0 2px 2px #000}
+.cab-grille>strong{font-size:34px}.cab-grille>span{font-family:inherit;font-size:12px;letter-spacing:.2em}
+@media(max-width:800px){.cab-grille{height:220px}.hardware-amp .hardware-controls{padding-left:16px}.amp-power{display:none}.jack{display:none}}
+.mini-cab img{height:70px}.cab-grille{height:280px}.cab-grille>strong{font-size:40px;font-style:italic}
