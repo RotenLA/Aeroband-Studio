@@ -84,7 +84,16 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   const [storeSlot,setStoreSlot]=useState('1');
   const [nameZh,setNameZh]=useState('');
   const [nameEn,setNameEn]=useState('');
+  const timbreBtn=useRef<HTMLButtonElement>(null);
+  const [timbreAt,setTimbreAt]=useState<{top:number;left:number}|null>(null);
+  const openTimbre=()=>{
+    const r=timbreBtn.current?.getBoundingClientRect();
+    if(!r) return;
+    setStoreAt(null);
+    setTimbreAt(at=>at?null:{top:r.bottom+8,left:Math.max(8,r.left)});
+  };
   const openStore=()=>{
+    setTimbreAt(null);
     const r=storeBtn.current?.getBoundingClientRect();
     if(!r) return;
     setStoreAt(at=>at?null:{top:r.bottom+8,right:Math.max(8,window.innerWidth-r.right)});
@@ -94,10 +103,13 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     <div className="hw-warm" aria-hidden="true" style={{backgroundImage:HARDWARE_TEXTURES.map(u=>`url(${u})`).join(',')}}/>
     <section className="signal-chain" aria-label="五槽位效果链">
       <div className="chain-end chain-in">
-        <Select value={timbre ?? undefined} onValueChange={onTimbre}><SelectTrigger aria-label="音色" className="timbre-trigger"><SelectValue placeholder="选择音色"/></SelectTrigger>
-          <SelectContent>{TIMBRES.map(t=><SelectItem key={t.code} className="opt-item" value={t.code}><span className="opt-row"><span>{t.name}</span><span className="opt-num">{t.code}</span></span></SelectItem>)}</SelectContent></Select>
+        <button ref={timbreBtn} type="button" className="store-btn timbre-btn" aria-label="音色" aria-expanded={!!timbreAt} onClick={openTimbre}>{TIMBRES.find(t=>t.code===timbre)?.name ?? '选择音色'}</button>
         <span className="chain-end-label">TIMBRE</span>
       </div>
+      {timbreAt && <div className="float-card timbre-card" role="dialog" aria-label="选择音色" style={{top:timbreAt.top,left:timbreAt.left}} onKeyDown={e=>{if(e.key==='Escape')setTimbreAt(null);}}>
+        <div className="float-card-head"><span>选择音色</span><button className="float-close" aria-label="关闭音色" onClick={()=>setTimbreAt(null)}>×</button></div>
+        <div className="timbre-list">{TIMBRES.map(t=><button key={t.code} type="button" className={cn('pick-tile',t.code===timbre && 'on')} aria-pressed={t.code===timbre} onClick={()=>{onTimbre(t.code);setTimbreAt(null);}}>{t.name}</button>)}</div>
+      </div>}
       <div className="slot-track">
         {Array.from({length:5},(_,slot)=>{
           const p=pageOf(slot);
@@ -121,7 +133,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
       </div>
       {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
         <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
-        <label className="store-field"><span>音色槽</span><Select value={storeSlot} onValueChange={setStoreSlot}><SelectTrigger aria-label="音色槽"><SelectValue/></SelectTrigger><SelectContent>{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=><SelectItem key={i} value={String(i+1)}>槽位 {i+1}</SelectItem>)}</SelectContent></Select></label>
+        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v && 'on')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
         <Button size="sm" disabled title="写琴指令格式待确认">写入槽位 {storeSlot}</Button>
