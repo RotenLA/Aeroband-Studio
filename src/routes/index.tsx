@@ -131,7 +131,7 @@ function Index() {
   sendRef.current = sendStrict;
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
-  // Bypassed chain categories: switched off with the slot enable command, keyed by category so moves keep it.
+  // Bypassed physical chain slots (0..4): the slot keeps its bypass whatever effect is moved into it.
   const [bypassed, setBypassed] = useState<Record<number, boolean>>({});
   const bypassedRef = useRef(bypassed);
   bypassedRef.current = bypassed;
@@ -269,7 +269,7 @@ function Index() {
             await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
             const cmd = buildCommand(page, nextArr, slot);
             if (cmd) await sendRef.current(cmd);
-            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
+            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
           })().catch(e=>toast.error(String(e)));
           return;
         }
@@ -327,19 +327,18 @@ function Index() {
       const cmd = buildCommand(activePage, nextParams[active], slot);
       if (cmd) await sendRef.current(cmd);
       await sleep(20);
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, true));
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
     },
     [],
   );
 
   // Footswitch / power switch: real slot bypass via the slot enable command, for every effect.
-  const handleBypass = useCallback((category: number) => {
-    const slot = tile1OrderRef.current.indexOf(category);
-    if (slot < 0) return;
-    const next = { ...bypassedRef.current, [category]: !bypassedRef.current[category] };
+  const handleBypass = useCallback((slot: number) => {
+    if (slot < 0 || slot >= CHAIN_MAX_SLOTS) return;
+    const next = { ...bypassedRef.current, [slot]: !bypassedRef.current[slot] };
     bypassedRef.current = next;
     setBypassed(next);
-    send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[category]));
+    send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[slot]));
   }, [send]);
 
   // Chain order change wrapper.
@@ -355,7 +354,7 @@ function Index() {
         const page=pid ? PAGE_BY_ID.get(pid) : undefined;
         return page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id] ?? page.knobs.map(k=>k.initial)}] : [];
       });
-      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map((id,i)=>id!==0 && !bypassedRef.current[next[i] ?? 0]),params})).catch(e=>toast.error(String(e)));
+      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map((id,i)=>id!==0 && !bypassedRef.current[i]),params})).catch(e=>toast.error(String(e)));
     },
     [syncExclusiveAlgoModels],
   );
@@ -480,7 +479,7 @@ function Index() {
     const algoIds = chainSlotAlgoIds(order, activeMap);
     await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length && !bypassedRef.current[order[s] ?? 0]));
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length && !bypassedRef.current[s]));
     }
   };
 

@@ -15,5 +15,6 @@
 - Each Tile 1 model has one spec in src/config/deviceSkins.ts rendered by hardware/DeviceFace; the slot miniature is the same DOM scaled down, so chain and editor can never drift apart.
 - Hardware textures are local bundled files preloaded at start-up (no CDN pointers) so the offline JUCE build and model switching never wait on the network.
 - UI↔firmware value scaling lives only in cmdSetAlgoParams (toWireValues) and device readback (fromWireValues), so presets and UI state always hold 0..255 UI values.
-- Effect on/off is a per-category slot bypass (cmd_xmos_set_slot_enable), never the model ON/OFF byte, because many algorithms have no working ON/OFF parameter; the ON/OFF byte only selects the active exclusive model.
+- Effect on/off is a per-physical-slot bypass (cmd_xmos_set_slot_enable, state keyed by slot 0..4 so any effect moved into a bypassed slot stays bypassed), never the model ON/OFF byte, because many algorithms have no working ON/OFF parameter; the ON/OFF byte only selects the active exclusive model.
 - Knobs are drawn procedurally (CSS, opaque, one centre) instead of a bitmap so the cap can never wobble or show the panel colour.
+- Parameter labels go through prettyName (camelCase split) and wrap within the knob width; 2-picker pedals put the pickers left/right of the logo, so pedal faces never overflow.

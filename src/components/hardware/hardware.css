@@ -115,3 +115,14 @@
 .df-cab-ctrl .hw-knob-value,.df-cab-ctrl .hw-knob-label{color:#151515!important}
 .is-off .df-cab-ctrl{filter:none}
 .df-pedal>*,.df-pedal-wide>*{flex-shrink:0}
+
+/* v3.4: unified typography + layout fixes */
+.hw-knob-label,.df-ctl-label{font:700 10.5px/1.15 'Helvetica Neue','Segoe UI',Arial,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;white-space:normal;overflow-wrap:normal;word-break:normal}
+.hw-knob-label{height:2.4em;padding:0 2px}
+.df-picker .df-ctl-label{height:2.4em;max-width:130px}
+.hw-knob-value{font:600 11px/16px 'Helvetica Neue','Segoe UI',Arial,sans-serif!important;font-variant-numeric:tabular-nums;height:16px}
+.df-toggle{gap:9px;padding:2px 0}
+.df-toggle small{line-height:1;font-size:9px}
+.df-bottom{position:relative;z-index:2;margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;padding:0 18px}
+.df-bottom>.df-picker:first-child{justify-self:start}.df-bottom>.df-picker:last-child{justify-self:end}
+.df-bottom .df-label{margin-top:0}

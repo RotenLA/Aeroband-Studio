@@ -75,6 +75,11 @@ export function faceSize(skin: Skin) {
   return { w: skin.w + (cab ? CAB_CTRL_W + 24 : 0), h: skin.h };
 }
 
+/** Splits camelCase / underscore parameter names into words so labels can wrap instead of clipping. */
+export function prettyName(name: string): string {
+  return name.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+}
+
 export function DeviceFace({ page, values, enabled, interactive = false, onChange, onToggle }: Props) {
   const skin = getSkin(page.id);
   const onIndex = findOnOffKnobIndex(page);
@@ -85,7 +90,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
 
   const dial = ({ knob, index }: (typeof controls)[number], size = skin.knob) => {
     const value = values[index] ?? knob.initial;
-    return <Knob key={index} label={knob.name} value={value} initial={knob.initial} size={size} silk={skin.silk}
+    return <Knob key={index} label={prettyName(knob.name)} value={value} initial={knob.initial} size={size} silk={skin.silk}
       display={formatMapped(knob.name, value, knob.map)} format={v => formatMapped(knob.name, v, knob.map)} onChange={v => set(index, v)}/>;
   };
   const picker = ({ knob, index }: (typeof controls)[number]) => {
@@ -93,13 +98,13 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     const labels = toggleLabels(knob.map);
     if (labels) {
       const up = value < 128;
-      return <div className="df-picker" key={index}><span className="df-ctl-label">{knob.name}</span>
+      return <div className="df-picker" key={index}><span className="df-ctl-label">{prettyName(knob.name)}</span>
         <button type="button" role="switch" aria-checked={up} aria-label={knob.name} className={cn('df-toggle', up && 'on')} onClick={() => set(index, up ? 255 : 0)}>
           <small>{labels[0]}</small><i/><small>{labels[1]}</small></button></div>;
     }
     const opts = choices(knob.map);
     if (!opts) return null;
-    return <div className="df-picker" key={index}><span className="df-ctl-label">{knob.name}</span>
+    return <div className="df-picker" key={index}><span className="df-ctl-label">{prettyName(knob.name)}</span>
       <Select value={String(choiceValue(knob.map, opts, value))} onValueChange={v => set(index, Number(v))}><SelectTrigger aria-label={knob.name}><SelectValue/></SelectTrigger>
         <SelectContent>{opts.map(o => <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>)}</SelectContent></Select></div>;
   };
@@ -140,8 +145,9 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     <div className="df-paint"/><Screws/>
     <i className={cn('df-jewel', enabled && 'lit')}/>
     <div className="df-dials">{dials.map(c => dial(c))}</div>
-    {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}
-    <div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>
+    {pickers.length === 2 ? <div className="df-bottom">{picker(pickers[0]!)}<div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>{picker(pickers[1]!)}</div> : <>
+      {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}
+      <div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div></>}
     <button type="button" className="df-foot" aria-label="踩钉旁通" aria-pressed={!enabled} disabled={!toggleable} onClick={onToggle}><img src={footImg} alt="" draggable={false}/></button>
   </div>;
 }

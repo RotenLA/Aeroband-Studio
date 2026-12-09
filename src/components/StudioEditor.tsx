@@ -16,7 +16,7 @@ interface Props {
   onOrderChange: (order:number[]) => void;
   onModelChange: (category:number,page:string) => void;
   onChange: (page:string,index:number,value:number) => void;
-  onBypass: (category:number) => void;
+  onBypass: (slot:number) => void;
   onClearAll: () => void;
 }
 
@@ -31,8 +31,8 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   const modelIds=TILE1_ALGO_PAGES[category] ?? [];
   const page=EFFECT_PAGES.find(p=>p.id===(activeModel[category] ?? modelIds[0]));
   const params=page ? values[page.id] ?? page.knobs.map(k=>k.initial) : [];
-  const enabled=!!page && !bypassed[category];
-  const toggle=()=>{if(page) onBypass(category);};
+  const enabled=!!page && !bypassed[selected];
+  const toggle=()=>{if(page) onBypass(selected);};
   const changeCategory=(value:string)=>{
     const next=Array.from({length:Math.max(order.length,selected+1)},(_,i)=>order[i] ?? 0);
     next[selected]=Number(value);
@@ -56,7 +56,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
           const cat=order[slot] ?? 0;
           const id=activeModel[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
           const p=EFFECT_PAGES.find(p=>p.id===id);
-          const isOn=!!p && !bypassed[cat];
+          const isOn=!!p && !bypassed[slot];
           return <Button key={slot} variant="ghost" className={cn('chain-slot',slot===selected && 'is-selected',p && !isOn && 'is-bypassed')} aria-label={`Slot ${slot}${p ? ` ${p.title}`:' 空槽位'}`} aria-pressed={slot===selected} onClick={()=>setSelected(slot)}>
             {p?<MiniDevice page={p} values={values[p.id] ?? p.knobs.map(k=>k.initial)} enabled={isOn}/>:<div className="empty-slot"><Plus/><small>EMPTY</small></div>}
             <span className="slot-caption"><i className={cn('status-led',isOn && 'lit')}/>Slot {slot}</span>
