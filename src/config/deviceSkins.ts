@@ -53,8 +53,8 @@ export const SKINS: Record<string, Skin> = {
   compressor: pedal('#cf5a22', 'COMPRESSOR', { model: 'DYNA' }),
   reverb_t1: wide('#c9ccd0', 'REVERB', { model: 'HALL · PLATE · ROOM' }),
   reverb_t0: wide('#c9ccd0', 'REVERB', { model: 'HALL · PLATE · ROOM' }),
-  eq_t1: wide('#2a2b2e', 'PARAMETRIC EQ', { silk: '#e9e6dc', knob: 56, w: 760 }),
-  eq_t0: wide('#2a2b2e', 'PARAMETRIC EQ', { silk: '#e9e6dc', knob: 56, w: 760 }),
+  eq_t1: wide('#2a2b2e', 'PARAMETRIC EQ', { silk: '#e9e6dc', knob: 56, w: 940 }),
+  eq_t0: wide('#2a2b2e', 'PARAMETRIC EQ', { silk: '#e9e6dc', knob: 56, w: 940 }),
   comp_t0: wide('#cf5a22', 'MULTIBAND COMP', { silk: '#1a0d04', knob: 52, w: 900, h: 520 }),
 };
 

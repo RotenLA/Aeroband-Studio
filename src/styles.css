@@ -215,3 +215,8 @@
 .jack-plug{display:block;width:46px;height:12px;border-radius:2px 6px 6px 2px;background:linear-gradient(#e9eaec,#8a8e93 45%,#d0d2d5 55%,#55585c);box-shadow:0 2px 3px #000;position:relative}
 .jack-plug::before{content:'';position:absolute;right:-14px;top:3px;width:14px;height:6px;border-radius:0 3px 3px 0;background:linear-gradient(#f5f5f5,#9a9da1)}
 .jack-plug.out{transform:scaleX(-1)}
+/* v3.3: chain ends are plain engraved labels; editor stage stays empty for an empty slot */
+.jack-plug{display:none}
+.signal-end{font:700 15px/1 'Helvetica Neue','Segoe UI',Arial,sans-serif;letter-spacing:.32em;color:transparent;background:linear-gradient(#f3f4f5,#9ea3a9 55%,#d5d8db);background-clip:text;text-shadow:0 1px 0 rgba(0,0,0,.4);width:auto;min-width:96px}
+.signal-end:last-child{justify-content:flex-end}
+.clear-all{height:30px;font-size:11px;gap:6px}

@@ -417,7 +417,50 @@ export function cmdSetAlgoParams(
   algoId: number,
   values: number[],
 ): string {
-  return `cmd_xmos_set_algo_params ${tile} ${slot} ${algoId} ${values.join(" ")}`;
+  return `cmd_xmos_set_algo_params ${tile} ${slot} ${algoId} ${toWireValues(tile, algoId, values).join(" ")}`;
+}
+
+// ============================================================================
+// UI ↔ firmware value scaling. The UI always shows 0..255; some amp/cab/dist
+// parameters only accept a smaller real range on the DSP (input was too hot).
+// ============================================================================
+const AMP_ALGOS = new Set<number>([5, 6, 7, 8, 9]);
+const CAB_ALGOS = new Set<number>([11, 12, 13, 14, 15, 16]);
+const DIST_ALGOS = new Set<number>([10, 17, 18]);
+const LEVEL_NAMES = new Set(["mastervolume", "volume", "level"]);
+
+/** Real firmware max for one knob of a Tile 0 chain algo, or 255 when unscaled. */
+export function wireMax(tile: number, algoId: number, knobName: string): number {
+  if (tile !== 0) return 255;
+  const n = knobName.toLowerCase();
+  if (AMP_ALGOS.has(algoId) || DIST_ALGOS.has(algoId)) {
+    if (n === "gain" || n === "distortion") return 64;
+    if (LEVEL_NAMES.has(n)) return 127;
+  }
+  if (CAB_ALGOS.has(algoId) && n === "volume") return 127;
+  return 255;
+}
+
+function knobNames(tile: number, algoId: number): string[] {
+  return EFFECT_PAGES.find((p) => p.tile === tile && p.algoId === algoId)?.knobs.map((k) => k.name) ?? [];
+}
+
+/** UI values (0..255) → bytes sent to the firmware. */
+export function toWireValues(tile: number, algoId: number, values: number[]): number[] {
+  const names = knobNames(tile, algoId);
+  return values.map((v, i) => {
+    const max = wireMax(tile, algoId, names[i] ?? "");
+    return max === 255 ? v : Math.round((v * max) / 255);
+  });
+}
+
+/** Bytes read from the firmware → UI values (0..255). */
+export function fromWireValues(tile: number, algoId: number, values: number[]): number[] {
+  const names = knobNames(tile, algoId);
+  return values.map((v, i) => {
+    const max = wireMax(tile, algoId, names[i] ?? "");
+    return max === 255 ? v : Math.min(255, Math.round((v * 255) / max));
+  });
 }
 
 /** cmd_xmos_set_slot_enable <tile> <slot> <0|1> */

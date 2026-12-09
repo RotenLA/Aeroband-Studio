@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import knobImg from "@/assets/hw/knob.webp";
 
 type Props = {
   value: number; // 0-255
@@ -108,20 +107,13 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
   const showScale = hovered || dragging;
 
   return (
-    <div className="hw-knob flex flex-col items-center gap-1 select-none group" style={{ width: Math.max(size + 22, 64) }}>
-      <div
-        className="font-mono font-semibold text-foreground/85 text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full"
-        style={{ fontSize: Math.round(size / 7.5) - (label.length > 12 ? 2 : 0), color: silk, letterSpacing: ".04em", textTransform: "uppercase" }}
-        title={label}
-      >
+    <div className="hw-knob" style={{ width: Math.max(size + 22, 64) }}>
+      <div className="hw-knob-label" style={silk ? { color: silk } : undefined} title={label}>
         {label}
       </div>
       <div
         ref={wrapRef}
-        className={cn(
-          "relative cursor-ns-resize touch-none transition-transform",
-          dragging && "cursor-grabbing scale-[1.04]",
-        )}
+        className={cn("hw-knob-dial", dragging && "is-dragging")}
         style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
         onWheel={onWheel}
@@ -148,19 +140,13 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
             <path d={`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArcFill} 1 ${fx2} ${fy2}`} fill="none" stroke="hsl(var(--knob-glow))" strokeOpacity={dragging || showScale ? 0.9 : 0.45} strokeWidth={1.5} strokeLinecap="round" />
           )}
         </svg>
-        <div className="absolute inset-[17%] rounded-full" style={{ boxShadow: "0 6px 10px rgba(0,0,0,.65), 0 2px 3px rgba(0,0,0,.6)" }}>
-          <img src={knobImg} alt="" draggable={false} className="w-full h-full pointer-events-none" style={{ transform: `rotate(${angle}deg)` }} />
-          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle at 32% 22%, rgba(255,255,255,.18), transparent 45%)" }} />
+        {/* Opaque, strictly concentric knob: knurled skirt + brushed cap share one centre, so it never wobbles or takes on the panel colour. */}
+        <div className="hw-knob-body" style={{ transform: `rotate(${angle}deg)` }}>
+          <div className="hw-knob-cap"><i className="hw-knob-pointer" /></div>
         </div>
+        <div className="hw-knob-gloss" />
       </div>
-      <div
-        className={cn(
-          "text-[10px] font-mono text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full tabular-nums",
-          "hw-knob-value",
-          dragging && "is-dragging",
-        )}
-        title={text}
-      >
+      <div className={cn("hw-knob-value", dragging && "is-dragging")} title={text}>
         {text}
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
   cmdSetSlotClean,
   cmdSetGain,
   cmdSetAlgoParams,
+  fromWireValues,
   slotForPage,
   categoryForPage,
 } from "@/config/effects";
@@ -130,6 +131,10 @@ function Index() {
   sendRef.current = sendStrict;
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
+  // Bypassed chain categories: switched off with the slot enable command, keyed by category so moves keep it.
+  const [bypassed, setBypassed] = useState<Record<number, boolean>>({});
+  const bypassedRef = useRef(bypassed);
+  bypassedRef.current = bypassed;
   const tile1OrderRef = useRef(tile1Order);
   tile1OrderRef.current = tile1Order;
   const activeModelRef = useRef(activeModel);
@@ -139,7 +144,7 @@ function Index() {
     try {
       const raw = await readDevice();
       // 0x03 returns 20 fixed param bytes per slot; keep only the algorithm's own knobs.
-      const data = {...raw,tiles:raw.tiles.map(t=>({...t,slots:t.slots.map(row=>{const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);return row.algo===0?{...row,values:[]}:page?{...row,values:row.values.slice(0,page.knobs.length)}:row;})}))};
+      const data = {...raw,tiles:raw.tiles.map(t=>({...t,slots:t.slots.map(row=>{const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);return row.algo===0?{...row,values:[]}:page?{...row,values:fromWireValues(t.tile,row.algo,row.values.slice(0,page.knobs.length))}:row;})}))};
       // Validate before changing any UI state. Unknown algorithms remain available
       // in raw device exports, but must not be mapped to the wrong known model.
       setSnapshot(data);
@@ -327,6 +332,16 @@ function Index() {
     [],
   );
 
+  // Footswitch / power switch: real slot bypass via the slot enable command, for every effect.
+  const handleBypass = useCallback((category: number) => {
+    const slot = tile1OrderRef.current.indexOf(category);
+    if (slot < 0) return;
+    const next = { ...bypassedRef.current, [category]: !bypassedRef.current[category] };
+    bypassedRef.current = next;
+    setBypassed(next);
+    send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[category]));
+  }, [send]);
+
   // Chain order change wrapper.
   const handleSetTile1Order = useCallback(
     (next: number[]) => {
@@ -340,7 +355,7 @@ function Index() {
         const page=pid ? PAGE_BY_ID.get(pid) : undefined;
         return page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id] ?? page.knobs.map(k=>k.initial)}] : [];
       });
-      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map(id=>id!==0),params})).catch(e=>toast.error(String(e)));
+      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map((id,i)=>id!==0 && !bypassedRef.current[next[i] ?? 0]),params})).catch(e=>toast.error(String(e)));
     },
     [syncExclusiveAlgoModels],
   );
@@ -465,7 +480,7 @@ function Index() {
     const algoIds = chainSlotAlgoIds(order, activeMap);
     await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
     for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length));
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length && !bypassedRef.current[order[s] ?? 0]));
     }
   };
 
@@ -507,6 +522,7 @@ function Index() {
     // Sync UI state regardless of replay mode. Reset this tile's pages first so
     // the previous preset's AMP/CAB/DIST model can't stay "on" alongside the new one.
     const nextOrder = [...preset.tile1Order];
+    setBypassed({}); bypassedRef.current = {};
     const nextActive = { ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
     tile1OrderRef.current = nextOrder;
@@ -564,6 +580,7 @@ function Index() {
     await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
     setTile1Order([]);
     tile1OrderRef.current = [];
+    setBypassed({}); bypassedRef.current = {};
     setParamValues((prev) => {
       const next = { ...prev };
       ALL_PAGES.forEach((p) => {
@@ -604,7 +621,8 @@ function Index() {
           onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
       </ConnectionBar>
       <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
-        onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}/>
+        onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
+        bypassed={bypassed} onBypass={handleBypass} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
       <StudioFooter send={send} connected={connected} onLogs={()=>setLogsOpen(true)}/>
       <Dialog open={logsOpen} onOpenChange={setLogsOpen}><DialogContent className="log-dialog"><DialogHeader><DialogTitle>通讯日志</DialogTitle></DialogHeader><CommandLog logs={logs} onClear={clearLogs}/></DialogContent></Dialog>
     </div>
