@@ -51,6 +51,12 @@ export const TIMBRE_KID_FX_SLOT_0 = 3;
 export const refresh = (tile: 0|1, slot = 0): Command => tile === 1
   ? {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])}
   : {cmd:CMD.T0_REFRESH,payload:new Uint8Array([TIMBRE_KID_FX_SLOT_0 + slot])};
+/** 0x79 reply is inst_id + id + gain; a bare 1-byte status (e.g. 00) means the firmware has no value to report: null, not an error. */
+export function parseGainRead(id: number, row: number[]): number | null {
+  const g = row[2];
+  if (row.length === 3 && row[1] === id && g !== undefined && g <= 127) return g;
+  return null;
+}
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   const h = head(tile, slot);

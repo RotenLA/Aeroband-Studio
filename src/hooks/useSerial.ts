@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -212,13 +212,14 @@ export function useSerial() {
         }
         snapshot.tiles.push({tile,algos:slots.map(r=>r.algo),slots});
       }
+      const gainUnread:string[]=[];
       for (const [name,id] of Object.entries(GAIN_IDS)) {
         try {
-          const row=await read({cmd:CMD.GAIN_GET,payload:new Uint8Array([0,id]),read:true});
-          if(row.length!==3 || row[1]!==id || row[2]===undefined || row[2]>127) throw new Error('Gain回读格式错误');
-          snapshot.gains[name]=row[2];
-        } catch(e) { log('err',`${name}: ${String(e)}`); }
+          const gain=parseGainRead(id,await read({cmd:CMD.GAIN_GET,payload:new Uint8Array([0,id]),read:true}));
+          if (gain===null) gainUnread.push(name); else snapshot.gains[name]=gain;
+        } catch(e) { gainUnread.push(name); log('err',`${name}: ${String(e)}`); }
       }
+      if (gainUnread.length) log('info',`固件暂未返回这些增益，保留界面当前值: ${gainUnread.join(', ')}`);
       for (const name of Object.keys(MUTE_IDS)) snapshot.mutes[name]=false;
       try {
         const mode = await read(MUSIC_MODE_GET);

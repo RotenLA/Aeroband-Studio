@@ -141,8 +141,12 @@ function Index() {
       // Validate before changing any UI state. Unknown algorithms remain available
       // in raw device exports, but must not be mapped to the wrong known model.
       setSnapshot(data);
-      localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify({gains:data.gains,mutes:data.mutes}));
-      window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:{gains:data.gains,mutes:data.mutes}}));
+      // Firmware may not return every gain (and 0x03 has no mute read): keep current UI values for anything not read.
+      let prev:{gains?:Record<string,number>;mutes?:Record<string,boolean>}={};
+      try { prev=JSON.parse(localStorage.getItem('xmos.gainsMutes.v1') ?? '{}') as typeof prev; } catch { prev={}; }
+      const io={gains:{...(prev.gains ?? {}),...data.gains},mutes:prev.mutes ?? data.mutes};
+      localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify(io));
+      window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:io}));
       // Tiles the firmware did not fully return keep their current UI configuration.
       const readTiles = data.tiles.filter(t=>!t.slots.some(r=>r.unread));
       let nextParams = {...paramValuesRef.current};
@@ -477,8 +481,8 @@ function Index() {
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
     // Tile 0: send only slot data (no gain mute wrap) — extra 0x78 disturbed the firmware sequence.
-    // Tile 0: one transaction START → SET TONE → 0x22×N → END1 → END2 (no separate clean round).
-    const wrapped=tile===0 ? ['cmd_set_tone SN001',...commands.filter(cmd=>!cmd.startsWith('cmd_xmos_set_gain_ctrl'))] : commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
+    // Tile 0: one transaction START → 0x22×N → END1 → END2. No SET TONE: presets change only the FX, never the current tone.
+    const wrapped=tile===0 ? [...commands.filter(cmd=>!cmd.startsWith('cmd_xmos_set_gain_ctrl'))] : commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
     // If the device rejects a slot write (e.g. ACK=09 outside manual mode), still
     // restore the input gain so the guitar is not left muted.
     const restore=[...wrapped].reverse().find(cmd=>cmd?.startsWith('cmd_xmos_set_gain_ctrl'));

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
 import { crc8, encodeFrame, FrameDecoder, hex } from '../src/lib/protocol/frame';
-import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE, refresh } from '../src/lib/protocol/xmos';
+import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE, refresh, parseGainRead } from '../src/lib/protocol/xmos';
 import { ProtocolClient } from '../src/lib/protocol/client';
 const fromHex=(s:string)=>new Uint8Array(s.replace(/ /g,'').match(/../g)?.map(v=>parseInt(v,16)) ?? []);
 describe('AG02 workbook protocol',()=>{
@@ -105,13 +105,17 @@ test('Tile 0 sends only 0x22 (guard auto-refresh), no extra 0x24', () => {
   const out=m.flush(); expect(out.map(c=>c.cmd)).toEqual([0x22]); expect(out[0]?.payload[0]).toBe(2);
 });
 
-test('轻过载1 reference: SET TONE SN001 first, then 22-byte 0x22 slots', () => {
+test('轻过载1 reference: FX-only preset sends 22-byte 0x22 slots and no SET TONE', () => {
   const m=new SlotMirror();
-  m.apply('cmd_set_tone SN001');
   m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_algo_params 0 0 10 0 181 26 0');m.apply('cmd_xmos_set_slot_enable 0 0 1');
   const out=m.flush();
-  expect(out.map(c=>c.cmd)).toEqual([0x20,0x22]);
-  expect(Array.from(out[0]!.payload)).toEqual([0x01,0xFF,0x53,0x4E,0x30,0x30,0x31]);
-  expect(Array.from(out[1]!.payload.slice(0,6))).toEqual([0,0x0A,0x00,0xB5,0x1A,0x00]);
-  expect(out[1]!.payload.length).toBe(22);
+  expect(out.map(c=>c.cmd)).toEqual([0x22]);
+  expect(Array.from(out[0]!.payload.slice(0,6))).toEqual([0,0x0A,0x00,0xB5,0x1A,0x00]);
+  expect(out[0]!.payload.length).toBe(22);
+});
+
+test('gain readback: 3-byte reply parsed, bare 00 reply is unread (no error)', () => {
+  expect(parseGainRead(13,[0,13,100])).toBe(100);
+  expect(parseGainRead(13,[0])).toBeNull();
+  expect(parseGainRead(13,[0,12,100])).toBeNull();
 });
