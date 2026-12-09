@@ -10,16 +10,14 @@ import tolex from '@/assets/hw/tolex.webp';
 import gold from '@/assets/hw/gold.webp';
 import grill from '@/assets/hw/grill.webp';
 import cabGrill from '@/assets/hw/cabgrill.webp';
-import footImg from '@/assets/hw/foot.webp';
 import './hardware.css';
 
 /** Every texture used by any device: decoded once at start-up so switching models never waits. */
-export const HARDWARE_TEXTURES = [tolex, gold, grill, cabGrill, footImg];
+export const HARDWARE_TEXTURES = [tolex, gold, grill, cabGrill];
 export function usePreloadHardware() {
   useEffect(() => {
     for (const src of HARDWARE_TEXTURES) {
       const img = new Image();
-      img.decoding = 'async';
       img.src = src;
       void img.decode?.().catch(() => undefined);
     }
@@ -70,9 +68,13 @@ function choiceValue(m: MapKind, opts: Choice[], raw: number): number {
 }
 /** Outer size of a face in design px; cabinets carry a side controller outside the box. */
 export const CAB_CTRL_W = 150;
-export function faceSize(skin: Skin) {
+/** Height a footswitch takes; devices without their own on/off byte get no footswitch and a shorter case. */
+const FOOT_SPACE = 104;
+export function hasOwnSwitch(page: EffectPage) { return findOnOffKnobIndex(page) >= 0; }
+export function faceSize(skin: Skin, page: EffectPage) {
   const cab = skin.body === 'cab412' || skin.body === 'cab212';
-  return { w: skin.w + (cab ? CAB_CTRL_W + 24 : 0), h: skin.h };
+  const pedal = skin.body === 'pedal' || skin.body === 'pedal-wide';
+  return { w: skin.w + (cab ? CAB_CTRL_W + 24 : 0), h: skin.h - (pedal && !hasOwnSwitch(page) ? FOOT_SPACE : 0) };
 }
 
 /** Splits camelCase / underscore parameter names into words so labels can wrap instead of clipping. */
@@ -109,8 +111,9 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
         <SelectContent>{opts.map(o => <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>)}</SelectContent></Select></div>;
   };
   const toggleable = !!onToggle;
+  const ownSwitch = onIndex >= 0;
 
-  const style = { ...TEX, width: skin.w, height: skin.h, '--dev-color': skin.color ?? '#333', '--silk': skin.silk, '--piping': skin.piping ?? '#bfbfbf' } as React.CSSProperties;
+  const style = { ...TEX, width: skin.w, height: faceSize(skin, page).h, '--dev-color': skin.color ?? '#333', '--silk': skin.silk, '--piping': skin.piping ?? '#bfbfbf' } as React.CSSProperties;
   const cls = cn('device-face', `df-${skin.body}`, skin.panel && `panel-${skin.panel}`, skin.grill && `grill-${skin.grill}`, !enabled && 'is-off');
 
   if (skin.body === 'head') return <div className={cls} style={style} inert={!interactive}>
@@ -125,7 +128,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
 
   if (skin.body === 'cab412' || skin.body === 'cab212') {
     const cones = skin.body === 'cab412' ? 4 : 2;
-    const size = faceSize(skin);
+    const size = faceSize(skin, page);
     return <div className="df-cab-rig" style={{ ...style, width: size.w, height: size.h }} inert={!interactive}>
       <div className={cls} style={{ width: skin.w, height: skin.h }}>
         <div className="df-tolex"/><Corners/>
@@ -148,15 +151,15 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     {pickers.length === 2 ? <div className="df-bottom">{picker(pickers[0]!)}<div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>{picker(pickers[1]!)}</div> : <>
       {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}
       <div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div></>}
-    <button type="button" className="df-foot" aria-label="踩钉旁通" aria-pressed={!enabled} disabled={!toggleable} onClick={onToggle}><img src={footImg} alt="" draggable={false}/></button>
+    {ownSwitch && <button type="button" className="df-foot" aria-label="踩钉开关" aria-pressed={enabled} disabled={!toggleable} onClick={onToggle}><i className="df-foot-nut"/><i className="df-foot-cap"/></button>}
   </div>;
 }
 
 /** Renders a device at a uniform scale so it fits a box; slot miniatures and the editor share the same DOM. */
 export function ScaledDevice({ page, box, ...rest }: Props & { box: { w: number; h: number } | 'fit' }) {
-  const size = faceSize(getSkin(page.id));
+  const size = faceSize(getSkin(page.id), page);
   const ref = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(1);
+  const [fit, setFit] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (box !== 'fit') return;
     const el = ref.current?.parentElement;
@@ -166,8 +169,8 @@ export function ScaledDevice({ page, box, ...rest }: Props & { box: { w: number;
     const ro = new ResizeObserver(measure); ro.observe(el);
     return () => ro.disconnect();
   }, [box, size.w, size.h]);
-  const scale = box === 'fit' ? fit : Math.min(box.w / size.w, box.h / size.h);
-  return <div ref={ref} className="scaled-device" style={{ width: size.w * scale, height: size.h * scale }}>
+  const scale = box === 'fit' ? fit ?? 1 : Math.min(box.w / size.w, box.h / size.h);
+  return <div ref={ref} className="scaled-device" style={{ width: size.w * scale, height: size.h * scale, visibility: box === 'fit' && fit === null ? 'hidden' : undefined }}>
     <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}><DeviceFace page={page} {...rest}/></div>
   </div>;
 }

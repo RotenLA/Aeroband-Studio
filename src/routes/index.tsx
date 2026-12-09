@@ -332,13 +332,14 @@ function Index() {
     [],
   );
 
-  // Footswitch / power switch: real slot bypass via the slot enable command, for every effect.
+  // Slot switch under each chain slot: physical slot bypass via slot enable. A device's own
+  // footswitch/power switch is its ON/OFF parameter instead (sent through handleParamChange).
   const handleBypass = useCallback((slot: number) => {
     if (slot < 0 || slot >= CHAIN_MAX_SLOTS) return;
     const next = { ...bypassedRef.current, [slot]: !bypassedRef.current[slot] };
     bypassedRef.current = next;
     setBypassed(next);
-    send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[slot]));
+    if (tile1OrderRef.current[slot]) send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[slot]));
   }, [send]);
 
   // Chain order change wrapper.
@@ -348,6 +349,19 @@ function Index() {
       const added = next.filter((id) => !prev.includes(id));
       setTile1Order(next);
       tile1OrderRef.current = next;
+      // A device newly placed in the chain starts with its own switch ON.
+      let turnedOn = false;
+      const withOn = { ...paramValuesRef.current };
+      for (const cat of added) {
+        const pid = activeModelRef.current[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
+        const page = pid ? PAGE_BY_ID.get(pid) : undefined;
+        const idx = page ? findOnOffKnobIndex(page) : -1;
+        if (!page || idx < 0) continue;
+        const cur = withOn[page.id]?.slice() ?? page.knobs.map((k) => k.initial);
+        if (cur[idx] === 0) continue;
+        cur[idx] = 0; withOn[page.id] = cur; turnedOn = true;
+      }
+      if (turnedOn) { paramValuesRef.current = withOn; setParamValues(withOn); }
       const ids = chainSlotAlgoIds(next,activeModelRef.current);
       const params = next.flatMap((cat,slot) => {
         const pid=activeModelRef.current[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];

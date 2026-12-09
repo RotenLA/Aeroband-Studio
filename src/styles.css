@@ -220,3 +220,15 @@
 .signal-end{font:700 15px/1 'Helvetica Neue','Segoe UI',Arial,sans-serif;letter-spacing:.32em;color:transparent;background:linear-gradient(#f3f4f5,#9ea3a9 55%,#d5d8db);background-clip:text;text-shadow:0 1px 0 rgba(0,0,0,.4);width:auto;min-width:96px}
 .signal-end:last-child{justify-content:flex-end}
 .clear-all{height:30px;font-size:11px;gap:6px}
+/* v3.5 slot switch under each chain slot, grouped toolbar */
+.chain-cell{display:flex;flex-direction:column;align-items:center;gap:4px}
+.chain-cell.is-drop-target .chain-slot{outline:2px dashed var(--primary);outline-offset:2px}
+.chain-cell .chain-slot[draggable=true]{cursor:grab}
+.slot-switch{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:11px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:10px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.slot-switch.on{color:var(--foreground);border-color:color-mix(in srgb,var(--primary) 50%,var(--border))}
+.slot-switch:disabled{opacity:.4;cursor:default}
+.model-picker{display:flex;align-items:center;gap:0}
+.model-picker>[role=combobox]:first-child{border-top-right-radius:0;border-bottom-right-radius:0;border-color:var(--primary);font-weight:600}
+.model-picker>[role=combobox]+[role=combobox]{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0;background:var(--muted);color:var(--muted-foreground)}
+.model-picker>[role=combobox]:only-child{border-radius:var(--radius-md)}
+.hw-warm{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;background-size:2px}
