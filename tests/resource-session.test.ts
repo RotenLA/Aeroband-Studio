@@ -85,3 +85,10 @@ test('ProtocolClient matches OP as well as idx/cmd; ignores same CMD from wrong 
   },()=>{},50);
   expect(Array.from(await client.request(resourceSession(1,1)))).toEqual([0]);
 });
+test('a one-off ACK 09 on 0x22 is retried once and the transaction still commits', async () => {
+  let rejected = false;
+  const {transport,frames,errors} = simulatedDevice(f => f.cmd===0x22 && !rejected ? (rejected=true, 9) : 0);
+  await transport.batch([slotWrite(0,0,10,[1])]);
+  expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22],[3,0x22],[0x12,0x20],[0x12,0x20]]);
+  expect(errors.length).toBe(0);
+});

@@ -12,7 +12,19 @@ export class ResourceSessionTransport {
   private sessionId = 1;
   private closing = false;
 
-  constructor(private client: ProtocolClient, private onError: (error: Error) => void = () => {}) {}
+  constructor(
+    private client: ProtocolClient,
+    private onError: (error: Error) => void = () => {},
+    private pacing = { afterStart: 80, between: 20, beforeEnd2: 30, cooldown: 50, retry: 50 },
+  ) {}
+
+  private wait(ms: number) { return ms > 0 ? new Promise(r => setTimeout(r, ms)) : Promise.resolve(); }
+
+  /** One retry after a short back-off: the MCU may still be finishing its START backup. */
+  private async requestWithRetry(command: Command) {
+    try { return await this.client.request(command); }
+    catch { await this.wait(this.pacing.retry); return this.client.request(command); }
+  }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     const result = this.tail.then(task);
@@ -37,11 +49,17 @@ export class ResourceSessionTransport {
       await this.client.request(resourceSession(RES_ACTION.START, id));
       let failure: unknown = null;
       try {
-        for (const command of commands) responses.push(await this.client.request(command));
+        await this.wait(this.pacing.afterStart);
+        for (const [i, command] of commands.entries()) {
+          if (i > 0) await this.wait(this.pacing.between);
+          responses.push(await this.requestWithRetry(command));
+        }
         await this.client.request(resourceSession(RES_ACTION.END1, id));
       } catch (error) { failure = error; }
+      await this.wait(this.pacing.beforeEnd2);
       try { await this.client.request(resourceSession(RES_ACTION.END2, id)); }
       catch (error) { failure ??= error; }
+      await this.wait(this.pacing.cooldown);
       if (failure) {
         const error = failure instanceof Error ? failure : new Error(String(failure));
         this.onError(error);

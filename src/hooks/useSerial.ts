@@ -183,7 +183,7 @@ export function useSerial() {
       if (!transport) { log('info', '离线，未发送: ' + command); return; }
       if (now) { await flush(); await transport.request(now); return; }
       if (flushTimer.current) clearTimeout(flushTimer.current);
-      flushTimer.current = setTimeout(() => { flush().catch(e => { log('err', String(e)); toast.error(String(e), {id:'xmos-slot-write'}); }); }, 30);
+      flushTimer.current = setTimeout(() => { flush().catch(e => { log('err', String(e)); toast.error(String(e), {id:'xmos-resource-session'}); }); }, 30);
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
 
