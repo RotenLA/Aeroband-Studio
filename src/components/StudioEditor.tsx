@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,6 +32,14 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   const [selected,setSelected]=useState(0);
   const [dragFrom,setDragFrom]=useState<number|null>(null);
   const [dropAt,setDropAt]=useState<number|null>(null);
+  // While a slot is dragged, every spot counts as a move target so the browser never shows its no-drop cursor.
+  useEffect(()=>{
+    if(dragFrom===null) return;
+    const allow=(e:DragEvent)=>{e.preventDefault();if(e.dataTransfer) e.dataTransfer.dropEffect='move';};
+    const end=(e:DragEvent)=>{if(!(e.target as HTMLElement)?.closest?.('.chain-cell')) e.preventDefault();};
+    document.addEventListener('dragover',allow);document.addEventListener('drop',end);
+    return ()=>{document.removeEventListener('dragover',allow);document.removeEventListener('drop',end);};
+  },[dragFrom]);
   const category=order[selected] ?? 0;
   const modelIds=TILE1_ALGO_PAGES[category] ?? [];
   const page=EFFECT_PAGES.find(p=>p.id===(activeModel[category] ?? modelIds[0]));

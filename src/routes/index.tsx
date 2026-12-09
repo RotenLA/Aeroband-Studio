@@ -8,6 +8,7 @@ import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { MANUAL_MODE } from '@/lib/protocol/xmos';
 import { ConnectionBar } from "@/components/ConnectionBar";
 import { SerialPortPicker } from "@/components/SerialPortPicker";
+import { useBackgroundEgg, BackgroundCard } from "@/components/BackgroundEgg";
 import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { StudioEditor } from "@/components/StudioEditor";
@@ -624,8 +625,10 @@ function Index() {
     });
   }, []);
 
+  const egg = useBackgroundEgg();
   return (
-    <div className="studio-shell">
+    <div className={egg.bg ? "studio-shell has-bg" : "studio-shell"} style={egg.style} onClick={egg.onShellClick}>
+      {egg.open && <BackgroundCard bg={egg.bg} save={egg.save} onClose={()=>egg.setOpen(false)}/>}
       <SerialPortPicker />
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} musicMode={musicMode}>
         <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
