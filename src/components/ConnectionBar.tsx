@@ -21,7 +21,7 @@ import {
 } from "@/config/effects";
 import { isExclusiveAlgo } from "@/config/categories";
 import { cn } from "@/lib/utils";
-import { MUSIC_MODE_NAMES, MANUAL_MODE } from "@/lib/protocol/xmos";
+import { MUSIC_MODE_NAMES, MANUAL_MODE, TILE0_MODES, type Tile0Mode } from "@/lib/protocol/xmos";
 import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical, RefreshCw } from "lucide-react";
 
 type Props = {
@@ -33,6 +33,8 @@ type Props = {
   syncing: boolean;
   /** current device music mode (0=manual), null when unknown */
   musicMode: number | null;
+  tile0Mode: Tile0Mode;
+  onTile0Mode: (m: Tile0Mode) => void;
   onManualMode: () => void;
   onSend: (cmd: string) => void;
   tile1Order: number[];
@@ -86,6 +88,8 @@ export function ConnectionBar({
   onSync,
   syncing,
   musicMode,
+  tile0Mode,
+  onTile0Mode,
   onManualMode,
   onSend,
   tile1Order,
@@ -244,6 +248,12 @@ export function ConnectionBar({
         <Button size="sm" variant="outline" disabled={!connected || syncing} onClick={onSync} className="h-7 text-xs">
           <RefreshCw className="h-3 w-3 mr-1" />{syncing ? "读取中…" : "从设备读取"}
         </Button>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Tile 0 通道
+          <select aria-label="Tile 0 通道" value={tile0Mode} onChange={e=>onTile0Mode(e.target.value as Tile0Mode)} className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground">
+            {TILE0_MODES.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        </label>
         <Button size="sm" variant={musicMode === MANUAL_MODE ? "secondary" : "outline"} disabled={!connected || syncing || musicMode === MANUAL_MODE} onClick={onManualMode} className="h-7 text-xs">
           {musicMode === MANUAL_MODE ? "已在手动挡" : "切到手动挡"}
         </Button>

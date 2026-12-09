@@ -1,9 +1,10 @@
 import { describe, test, expect } from 'bun:test';
 import { crc8, encodeFrame, FrameDecoder, hex } from '../src/lib/protocol/frame';
-import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE } from '../src/lib/protocol/xmos';
+import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE, setTile0Mode, refresh } from '../src/lib/protocol/xmos';
 import { ProtocolClient } from '../src/lib/protocol/client';
 const fromHex=(s:string)=>new Uint8Array(s.replace(/ /g,'').match(/../g)?.map(v=>parseInt(v,16)) ?? []);
 describe('AG02 workbook protocol',()=>{
+  setTile0Mode('timbre25');
   test('SETON vector matches exactly',()=>{
     const f=encodeFrame({source:1,target:2,flags:64,op:3,cmd:16,idx:1,payload:new Uint8Array([0,1])});
     expect(hex(f)).toBe('5A 5A 86 01 02 40 03 10 01 02 00 07 00 01');
@@ -96,4 +97,21 @@ test('manual mode is music_mode 0 via 0x9C',()=>{
   expect(MANUAL_MODE).toBe(0);
   const c=musicModeSet(MANUAL_MODE); expect(c.cmd).toBe(0x9C); expect(Array.from(c.payload)).toEqual([0]);
   expect(()=>musicModeSet(3)).toThrow();
+});
+
+describe('Tile 0 transport modes',()=>{
+  test('A: 0x70 tilex=0, 0x71 read, 0x7C refresh',()=>{
+    setTile0Mode('acc70');
+    const c=slotWrite(0,4,10,[1]);expect(c.cmd).toBe(0x70);expect(Array.from(c.payload.slice(0,4))).toEqual([0,0,4,10]);expect(c.payload.length).toBe(27);
+    expect(Array.from(slotRead(0,4).payload)).toEqual([0,0,4]);expect(slotRead(0,4).cmd).toBe(0x71);expect(refresh(0).cmd).toBe(0x7C);
+    const m=new SlotMirror();m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_slot_enable 0 0 1');
+    m.apply('cmd_xmos_set_slot_algo_select 1 1 0 0');m.apply('cmd_xmos_set_slot_enable 1 0 1');
+    expect(m.flush().filter(x=>x.cmd===0x7C).length).toBe(1);
+  });
+  test('B: 0x22 with inst_id is 26 bytes',()=>{
+    setTile0Mode('timbre26');
+    const c=slotWrite(0,2,10,[]);expect(c.cmd).toBe(0x22);expect(c.payload.length).toBe(26);expect(Array.from(c.payload.slice(0,3))).toEqual([0,2,10]);
+    expect(Array.from(slotRead(0,2).payload)).toEqual([0,2]);
+    setTile0Mode('timbre25');
+  });
 });

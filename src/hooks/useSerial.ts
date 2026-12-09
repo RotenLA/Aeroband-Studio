@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTile0Mode as setT0, getTile0Mode, type Tile0Mode, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -224,6 +224,16 @@ export function useSerial() {
   },[log, flush]);
 
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
+  const [tile0Mode, setTile0ModeState] = useState<Tile0Mode>(getTile0Mode());
+  useEffect(() => {
+    const saved = localStorage.getItem('xmos-tile0-mode') as Tile0Mode | null;
+    if (saved === 'acc70' || saved === 'timbre26' || saved === 'timbre25') { setT0(saved); setTile0ModeState(saved); }
+  }, []);
+  const setTile0Mode = useCallback((m: Tile0Mode) => {
+    setT0(m); setTile0ModeState(m); localStorage.setItem('xmos-tile0-mode', m);
+    mirrorRef.current.reset();
+    log('info', `Tile 0 通道切换为 ${m}`);
+  }, [log]);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, tile0Mode, setTile0Mode };
 }

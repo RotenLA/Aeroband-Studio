@@ -17,18 +17,32 @@ export function slotData(algo: number, values: number[]): number[] {
   const data = Array<number>(PARAM_BYTES).fill(0); values.forEach((v,i)=>{data[i]=v;});
   return [algo & 255, (algo >> 8) & 255, (algo >> 16) & 255, (algo >>> 24) & 255, ...data];
 }
+/** Tile 0 transport under test: A=0x70/0x71/0x7C with tilex=0, B=0x22/0x23/0x24 with inst_id=0, C=0x22 raw 25B. */
+export type Tile0Mode = 'acc70' | 'timbre26' | 'timbre25';
+export const TILE0_MODES: {id: Tile0Mode; label: string}[] = [
+  {id:'acc70', label:'A · 0x70 (tilex=0)'},
+  {id:'timbre26', label:'B · 0x22 带inst_id'},
+  {id:'timbre25', label:'C · 0x22 原始25B'},
+];
+let tile0Mode: Tile0Mode = 'acc70';
+export const getTile0Mode = () => tile0Mode;
+export const setTile0Mode = (m: Tile0Mode) => { tile0Mode = m; };
+const t0Head = (slot: number) => tile0Mode === 'acc70' ? [0,0,slot] : tile0Mode === 'timbre26' ? [0,slot] : [slot];
+const head = (tile: 0|1, slot: number) => tile === 0 ? t0Head(slot) : [0,1,slot];
+const viaAcc = (tile: 0|1) => tile === 1 || tile0Mode === 'acc70';
 export function slotWrite(tile: 0|1, slot: number, algo: number, values: number[]): Command {
   if (slot < 0 || slot >= SLOT_COUNT[tile]) throw new Error('槽位非法');
-  const body = slotData(algo, values);
-  return tile === 0 ? {cmd:CMD.T0_SET,payload:new Uint8Array([slot,...body])} : {cmd:CMD.T1_SET,payload:new Uint8Array([0,1,slot,...body])};
+  return {cmd: viaAcc(tile) ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...slotData(algo, values)])};
 }
-export const slotRead = (tile: 0|1, slot: number): Command => tile === 0 ? {cmd:CMD.T0_GET,payload:new Uint8Array([slot]),read:true} : {cmd:CMD.T1_GET,payload:new Uint8Array([0,1,slot]),read:true};
-export const refresh = (tile: 0|1): Command => tile === 0 ? {cmd:CMD.T0_REFRESH,payload:new Uint8Array([0])} : {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])};
+export const slotRead = (tile: 0|1, slot: number): Command => ({cmd: viaAcc(tile) ? CMD.T1_GET : CMD.T0_GET, payload: new Uint8Array(head(tile,slot)), read: true});
+export const refresh = (tile: 0|1): Command => viaAcc(tile)
+  ? {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])}
+  : {cmd:CMD.T0_REFRESH,payload:new Uint8Array(tile0Mode === 'timbre26' ? [0,0] : [0])};
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
-  const head = tile === 0 ? [slot] : [0,1,slot];
-  if (row.length !== head.length + 4 + PARAM_BYTES || head.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
-  const b = row.slice(head.length);
+  const h = head(tile, slot);
+  if (row.length !== h.length + 4 + PARAM_BYTES || h.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
+  const b = row.slice(h.length);
   return {algo:(b[0]??0) | ((b[1]??0)<<8) | ((b[2]??0)<<16) | ((b[3]??0)*16777216), values:b.slice(4)};
 }
 
@@ -97,7 +111,8 @@ export class SlotMirror {
       this.sent[t]![s] = sig; out.push(c); touched.add(t);
     }
     this.dirty.clear();
-    for (const t of [0,1] as const) if (touched.has(t)) out.push(refresh(t));
+    const seen = new Set<string>();
+    for (const t of [0,1] as const) if (touched.has(t)) { const r = refresh(t); const k = r.cmd+':'+Array.from(r.payload).join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }
     return out;
   }
   /** Record device state read back so later writes diff against it. */

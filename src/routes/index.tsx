@@ -94,7 +94,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, tile0Mode, setTile0Mode } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -608,6 +608,8 @@ function Index() {
           onSync={() => void synchronize()}
           syncing={syncing}
           musicMode={musicMode}
+          tile0Mode={tile0Mode}
+          onTile0Mode={setTile0Mode}
           onManualMode={() => { void setMusicMode(MANUAL_MODE).then(()=>{ toast.success('已切到手动挡'); return synchronize(); }).catch(e=>toast.error(String(e))); }}
         />
         <div className="px-4 flex items-center gap-2">
