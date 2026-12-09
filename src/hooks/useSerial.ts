@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
@@ -167,7 +168,7 @@ export function useSerial() {
       if (!client) { log('info', '离线，未发送: ' + command); return; }
       if (now) { await flush(); await client.request(now); return; }
       if (flushTimer.current) clearTimeout(flushTimer.current);
-      flushTimer.current = setTimeout(() => { flush().catch(e => log('err', String(e))); }, 30);
+      flushTimer.current = setTimeout(() => { flush().catch(e => { log('err', String(e)); toast.error(String(e), {id:'xmos-slot-write'}); }); }, 30);
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
 
