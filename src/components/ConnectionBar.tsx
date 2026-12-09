@@ -21,6 +21,7 @@ import {
 } from "@/config/effects";
 import { isExclusiveAlgo } from "@/config/categories";
 import { cn } from "@/lib/utils";
+import { MUSIC_MODE_NAMES, MANUAL_MODE } from "@/lib/protocol/xmos";
 import { ArrowLeft, ArrowRight, Plug, Power, X, GripVertical, RefreshCw } from "lucide-react";
 
 type Props = {
@@ -30,6 +31,9 @@ type Props = {
   onDisconnect: () => void;
   onSync: () => void;
   syncing: boolean;
+  /** current device music mode (0=manual), null when unknown */
+  musicMode: number | null;
+  onManualMode: () => void;
   onSend: (cmd: string) => void;
   tile1Order: number[];
   setTile1Order: (next: number[]) => void;
@@ -81,6 +85,8 @@ export function ConnectionBar({
   onDisconnect,
   onSync,
   syncing,
+  musicMode,
+  onManualMode,
   onSend,
   tile1Order,
   setTile1Order,
@@ -238,6 +244,14 @@ export function ConnectionBar({
         <Button size="sm" variant="outline" disabled={!connected || syncing} onClick={onSync} className="h-7 text-xs">
           <RefreshCw className="h-3 w-3 mr-1" />{syncing ? "读取中…" : "从设备读取"}
         </Button>
+        <Button size="sm" variant={musicMode === MANUAL_MODE ? "secondary" : "outline"} disabled={!connected || syncing || musicMode === MANUAL_MODE} onClick={onManualMode} className="h-7 text-xs">
+          {musicMode === MANUAL_MODE ? "已在手动挡" : "切到手动挡"}
+        </Button>
+        {connected && (
+          <span className="text-[10px] font-mono text-muted-foreground">
+            模式：{musicMode === null ? "未知" : (MUSIC_MODE_NAMES[musicMode] ?? `#${musicMode}`)}
+          </span>
+        )}
         <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
           v1.1 · AG02 OP 0x03
         </div>

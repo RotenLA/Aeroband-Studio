@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProtocolClient } from '@/lib/protocol/client';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, parseSlotRead, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -32,6 +32,7 @@ export function useSerial() {
   const clientRef = useRef<ProtocolClient | null>(null);
   const nativeOpenRef = useRef(false);
   const [syncing, setSyncing] = useState(false);
+  const [musicMode, setMusicModeState] = useState<number | null>(null);
   const mirrorRef = useRef(new SlotMirror());
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -181,7 +182,15 @@ export function useSerial() {
       for (const tile of [0,1] as const) {
         const slots:DeviceSnapshot['tiles'][number]['slots'] = [];
         for (let slot=0;slot<SLOT_COUNT[tile];slot++) {
-          const {algo,values} = parseSlotRead(tile,slot,await read(slotRead(tile,slot)));
+          let parsed: ReturnType<typeof tryParseSlotRead> = null;
+          try { parsed = tryParseSlotRead(tile,slot,await read(slotRead(tile,slot))); }
+          catch(e) { log('err',`Tile ${tile} Slot ${slot}: ${String(e)}`); }
+          if (!parsed) {
+            log('info',`Tile ${tile} Slot ${slot}: 固件暂未返回槽位数据，保留界面当前配置`);
+            slots.push({slot,algo:0,values:[],enabled:false,unread:true});
+            continue;
+          }
+          const {algo,values} = parsed;
           mirrorRef.current.setFromDevice(tile,slot,algo,values);
           slots.push({slot,algo,values,enabled:algo!==0});
         }
@@ -195,10 +204,25 @@ export function useSerial() {
         } catch(e) { log('err',`${name}: ${String(e)}`); }
       }
       for (const name of Object.keys(MUTE_IDS)) snapshot.mutes[name]=false;
+      try {
+        const mode = await read(MUSIC_MODE_GET);
+        if (mode.length === 1 && mode[0] !== undefined) { snapshot.musicMode = mode[0]; setMusicModeState(mode[0]); log('info',`当前音乐模式 music_mode=${mode[0]}（${MUSIC_MODE_NAMES[mode[0]] ?? '未知'}）`); }
+      } catch(e) { log('err',`音乐模式读取失败: ${String(e)}`); }
       log('info','设备状态读取完成'); return snapshot;
     } catch(e) { log('err',String(e)); throw e; }
     finally {setSyncing(false);}
   },[log, flush]);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing };
+  const setMusicMode = useCallback(async (mode: number) => {
+    const client = clientRef.current;
+    if (!client) throw new Error('请先连接设备');
+    await flush();
+    await client.request(musicModeSet(mode));
+    setMusicModeState(mode);
+    log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
+  },[log, flush]);
+
+  useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
+
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode };
 }

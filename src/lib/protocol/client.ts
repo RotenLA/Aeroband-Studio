@@ -1,5 +1,5 @@
 import { encodeFrame, FrameDecoder, hex, type Frame } from './frame';
-import { type Command, OP_MUSIC, MCU_ID, APP_ID } from './xmos';
+import { type Command, OP_MUSIC, MCU_ID, APP_ID, ackMessage } from './xmos';
 export class ProtocolClient {
   private idx = 0;
   private closed = false;
@@ -27,7 +27,7 @@ export class ProtocolClient {
         this.pending = {cmd:command.cmd,idx,resolve:f=>{clearTimeout(timer);resolve(f);},reject:e=>{clearTimeout(timer);reject(e);}};
         this.log('tx',hex(bytes)); this.write(bytes).catch(e => this.pending?.reject(e));
       }).finally(() => { this.pending = null; });
-      if (!command.read && (response.payload.length !== 1 || response.payload[0] !== 0)) throw new Error('设备拒绝指令 ACK=' + hex(response.payload));
+      if (!command.read && (response.payload.length !== 1 || response.payload[0] !== 0)) throw new Error(ackMessage(response.payload));
       return response.payload;
     });
     this.tail = task.catch(() => {}); return task;

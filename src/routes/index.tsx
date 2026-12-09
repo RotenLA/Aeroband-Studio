@@ -5,6 +5,7 @@ import { RefreshCw, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
+import { MANUAL_MODE } from '@/lib/protocol/xmos';
 import { ConnectionBar } from "@/components/ConnectionBar";
 import { SerialPortPicker } from "@/components/SerialPortPicker";
 import { CommandLog } from "@/components/CommandLog";
@@ -93,7 +94,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -142,11 +143,14 @@ function Index() {
       setSnapshot(data);
       localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify({gains:data.gains,mutes:data.mutes}));
       window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:{gains:data.gains,mutes:data.mutes}}));
-      const nextParams = withTilePagesReset(withTilePagesReset(paramValuesRef.current,0),1);
+      // Tiles the firmware did not fully return keep their current UI configuration.
+      const readTiles = data.tiles.filter(t=>!t.slots.some(r=>r.unread));
+      let nextParams = {...paramValuesRef.current};
+      for (const t of readTiles) nextParams = withTilePagesReset(nextParams,t.tile);
       const order:number[]=[]; const active:Record<number,string>={};
       const bus:[boolean,boolean,boolean]=[false,false,false];
       const cats=new Set<number>();
-      for(const t of data.tiles) {
+      for(const t of readTiles) {
         for(const row of t.slots) {
           if (!row.algo) { if(t.tile===0) order.push(0); continue; }
           const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);
@@ -163,11 +167,16 @@ function Index() {
         }
       }
       while(order.length && order[order.length-1]===0) order.pop();
-      setTile1Order(order);tile1OrderRef.current=order;
-      setActiveModelState(active);activeModelRef.current=active;
-      setTile0Slots(bus);setParamValues(nextParams);paramValuesRef.current=nextParams;
+      if (readTiles.some(t=>t.tile===0)) {
+        setTile1Order(order);tile1OrderRef.current=order;
+        setActiveModelState(active);activeModelRef.current=active;
+      }
+      if (readTiles.some(t=>t.tile===1)) setTile0Slots(bus);
+      setParamValues(nextParams);paramValuesRef.current=nextParams;
 
-      toast.success('已从设备同步');
+      const skipped = data.tiles.filter(t=>!readTiles.includes(t)).map(t=>`Tile ${t.tile}`);
+      if (skipped.length) toast.warning(`${skipped.join('、')} 固件暂未返回槽位数据，已保留界面当前配置`);
+      else toast.success('已从设备同步');
     } catch(e) {toast.error(String(e));}
   },[readDevice]);
   useEffect(()=>{ if(connected) void synchronize(); else setSnapshot(null); },[connected,synchronize]);
@@ -175,6 +184,7 @@ function Index() {
   const exportDevice = () => {
     if(!snapshot) return;
     for(const t of snapshot.tiles) {
+      if (t.slots.some(r=>r.unread)) { toast.warning(`Tile ${t.tile} 未读到完整数据，跳过导出`); continue; }
       const commands=t.slots.map(row=>[row.slot,row.algo,...row.values].map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' '));
       const preset={name:`设备_Tile${t.tile}`,tile:t.tile,commands,enabled:t.slots.map(row=>row.enabled)};
       const url=URL.createObjectURL(new Blob([JSON.stringify({preset},null,2)],{type:'application/json'}));
@@ -467,10 +477,20 @@ function Index() {
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
     const wrapped=commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
-    for (const cmd of wrapped) {
-      if (!cmd) continue;
-      await sendRef.current(cmd);
-      await sleep(20);
+    // If the device rejects a slot write (e.g. ACK=09 outside manual mode), still
+    // restore the input gain so the guitar is not left muted.
+    const restore=[...wrapped].reverse().find(cmd=>cmd?.startsWith('cmd_xmos_set_gain_ctrl'));
+    let restored=false;
+    try {
+      for (const cmd of wrapped) {
+        if (!cmd) continue;
+        await sendRef.current(cmd);
+        if (cmd===restore) restored=true;
+        await sleep(20);
+      }
+    } catch(e) {
+      if (restore && !restored) await sendRef.current(restore).catch(()=>{});
+      throw e;
     }
   };
 
@@ -587,6 +607,8 @@ function Index() {
           activeModel={activeModel}
           onSync={() => void synchronize()}
           syncing={syncing}
+          musicMode={musicMode}
+          onManualMode={() => { void setMusicMode(MANUAL_MODE).then(()=>{ toast.success('已切到手动挡'); return synchronize(); }).catch(e=>toast.error(String(e))); }}
         />
         <div className="px-4 flex items-center gap-2">
           <Button variant="ghost" size="sm" disabled={!snapshot || syncing} onClick={exportDevice} title="导出最近一次完整反读的设备状态">

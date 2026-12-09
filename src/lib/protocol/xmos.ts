@@ -7,7 +7,7 @@ export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_G
 export const SLOT_COUNT = [5,3] as const;
 export const PARAM_BYTES = 20;
 export type Command = {cmd: number; payload: Uint8Array; read?: boolean};
-export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean> };
+export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number };
 
 const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
 /** xmos_slot_data_t: u32 LE algo id + 20 param bytes (zero padded). */
@@ -30,6 +30,26 @@ export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   if (row.length !== head.length + 4 + PARAM_BYTES || head.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
   const b = row.slice(head.length);
   return {algo:(b[0]??0) | ((b[1]??0)<<8) | ((b[2]??0)<<16) | ((b[3]??0)*16777216), values:b.slice(4)};
+}
+
+/** Lenient variant for device readback: null when the MCU has no slot data yet (e.g. replies a bare 00). */
+export function tryParseSlotRead(tile: 0|1, slot: number, row: number[]) {
+  try { return parseSlotRead(tile, slot, row); } catch { return null; }
+}
+export const MUSIC_MODE_GET: Command = {cmd:0x9D,payload:new Uint8Array([]),read:true};
+/** CMD_MUSIC_MODE_SET 0x9C: 0=manual, 1=semi-auto, 2=auto. FX slots only accept writes in manual mode. */
+export const MUSIC_MODE_NAMES = ['手动挡','半自动','自动挡'] as const;
+export const MANUAL_MODE = 0;
+export const musicModeSet = (mode: number): Command => {
+  if (!Number.isInteger(mode) || mode < 0 || mode > 2) throw new Error('音乐模式非法');
+  return {cmd:0x9C,payload:new Uint8Array([mode])};
+};
+const ACK_TEXT: Record<number,string> = {3:'参数错误',5:'长度非法',9:'状态错误：请先把琴切到手动挡再调效果器'};
+export function ackMessage(payload: Uint8Array): string {
+  const code = payload.length === 1 ? payload[0] : undefined;
+  const hexText = Array.from(payload).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+  const text = code === undefined ? undefined : ACK_TEXT[code];
+  return `设备拒绝指令 ACK=${hexText}` + (text ? `（${text}）` : '');
 }
 
 type Slot = {select:number; enabled:boolean; algo:number; values:number[]};

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
 import { crc8, encodeFrame, FrameDecoder, hex } from '../src/lib/protocol/frame';
-import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData } from '../src/lib/protocol/xmos';
+import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE } from '../src/lib/protocol/xmos';
 import { ProtocolClient } from '../src/lib/protocol/client';
 const fromHex=(s:string)=>new Uint8Array(s.replace(/ /g,'').match(/../g)?.map(v=>parseInt(v,16)) ?? []);
 describe('AG02 workbook protocol',()=>{
@@ -83,4 +83,17 @@ test('preset script: gain mute first, whole-slot writes + refresh, gain restore 
     const set=tile===0?0x22:0x70, ref=tile===0?0x24:0x7C;
     expect(sent).toEqual([0x78,...Array(count).fill(set),ref,0x78]);
   }
+});
+test('bare 00 slot reply is treated as no data, not an error',()=>{
+    expect(tryParseSlotRead(0,0,[0])).toBeNull();
+    expect(tryParseSlotRead(0,1,[1,...slotData(10,[5])])?.algo).toBe(10);
+  });
+test('ACK 09 explains manual mode',()=>{
+    expect(ackMessage(new Uint8Array([9]))).toContain('手动挡');
+    expect(ackMessage(new Uint8Array([3]))).toContain('参数错误');
+  });
+test('manual mode is music_mode 0 via 0x9C',()=>{
+  expect(MANUAL_MODE).toBe(0);
+  const c=musicModeSet(MANUAL_MODE); expect(c.cmd).toBe(0x9C); expect(Array.from(c.payload)).toEqual([0]);
+  expect(()=>musicModeSet(3)).toThrow();
 });
