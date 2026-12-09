@@ -260,7 +260,7 @@
 .float-card-head small{font-weight:400;color:var(--muted-foreground);font-size:10px}
 .float-close{width:22px;height:22px;border-radius:5px;color:var(--muted-foreground);cursor:pointer;font-size:16px;line-height:1}.float-close:hover{background:var(--muted);color:var(--foreground)}
 .port-card{top:58px;right:12px;width:300px;transform-origin:top right}
-.log-card{right:12px;bottom:52px;width:min(520px,calc(100vw - 24px));height:min(340px,60dvh);padding:8px;transform-origin:bottom right}
+.log-card{right:12px;bottom:52px;width:min(520px,calc(100vw - 24px));height:70dvh;padding:8px;transform-origin:bottom right}
 .log-card>div:last-child{flex:1;min-height:0;border-radius:6px;overflow:hidden}
 .port-row{text-align:left;padding:8px 10px;border-radius:6px;border:1px solid var(--border);cursor:pointer;font-family:var(--font-mono)}.port-row:hover{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 12%,transparent)}
 @keyframes float-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 
 type ElectronPort = {
@@ -57,9 +57,16 @@ export function SerialPortPicker() {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   });
+  const [pos, setPos] = useState<{top:number;right:number}|null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const btn = document.querySelector('.header-connection button');
+    const r = btn?.getBoundingClientRect();
+    setPos(r ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) } : null);
+  }, [open]);
   if (!open) return null;
   return (
-    <div className="float-card port-card" role="dialog" aria-label="选择串口">
+    <div className="float-card port-card" role="dialog" aria-label="选择串口" style={pos ?? undefined}>
       <div className="float-card-head"><span>选择串口</span><small>下次会自动连接同一个</small></div>
       <div className="flex flex-col gap-1.5 max-h-[50vh] overflow-y-auto">
         {ports?.map((p) => {

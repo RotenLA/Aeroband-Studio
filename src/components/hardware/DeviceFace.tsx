@@ -137,7 +137,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
         <div className="df-tolex"/><Corners/>
         <div className="df-grill"><div className="df-cones">{Array.from({ length: cones }, (_, i) => <i key={i}/>)}</div><Logo skin={skin}/></div>
       </div>
-      <div className="df-cab-ctrl" style={{ width: CAB_CTRL_W }}>
+      <div className={cn('df-cab-ctrl', !enabled && 'is-off')} style={{ width: CAB_CTRL_W }}>
         <Screws/>
         <span className="df-ctl-title">{skin.model ?? 'CAB'}</span>
         {dials.map(c => dial(c, 64))}

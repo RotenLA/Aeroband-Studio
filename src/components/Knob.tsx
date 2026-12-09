@@ -141,9 +141,10 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
           )}
         </svg>
         {/* Opaque, strictly concentric knob: knurled skirt + brushed cap share one centre, so it never wobbles or takes on the panel colour. */}
-        <div className="hw-knob-body" style={{ transform: `rotate(${angle}deg)` }}>
-          <div className="hw-knob-cap"><i className="hw-knob-pointer" /></div>
-        </div>
+        {/* Light and shadow stay fixed; only the pointer layer turns. */}
+        <div className="hw-knob-body" />
+        <div className="hw-knob-cap" />
+        <div className="hw-knob-rot" style={{ transform: `rotate(${angle}deg)` }}><i className="hw-knob-pointer" /></div>
         <div className="hw-knob-gloss" />
       </div>
       <div className={cn("hw-knob-value", dragging && "is-dragging")} title={text}>

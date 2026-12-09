@@ -3,7 +3,7 @@
 // accent is an HSL hue (0-360). subtitle is rendered as the device "model" label.
 
 export type DeviceKind =
-  | "amp" // guitar amp head (Vox/Marshall/Fender/Mesa/Diezel)
+  | "amp" // guitar amp head 
   | "cab" // speaker cabinet (1x12 / 2x12 / 4x12)
   | "stomp" // overdrive/distortion/fuzz pedal
   | "rack-eq" // rack EQ
@@ -37,25 +37,25 @@ export const DEVICE_META: Record<string, DeviceMeta> = {
   isp_ng: { kind: "gate", subtitle: "Noise gate · ISP-style", brand: "Decimator", accentHue: 0 },
 
   // ---- AMPS (Tile 1) ----
-  vox_ac30: { kind: "amp", subtitle: "British 30W class-A combo", brand: "Vox AC30", accentHue: 28 },
-  fender_twin_reverb: { kind: "amp", subtitle: "American clean · 2x12 combo", brand: "Fender Twin", accentHue: 12 },
-  marshall_jcm800: { kind: "amp", subtitle: "British high-gain head · 100W", brand: "Marshall JCM800", accentHue: 45 },
-  mesa_boogie: { kind: "amp", subtitle: "American boutique · Dual Rectifier", brand: "Mesa/Boogie", accentHue: 8 },
-  diezel_ch4: { kind: "amp", subtitle: "German modern metal · CH4", brand: "Diezel", accentHue: 0 },
-  marshall_super_l: { kind: "amp", subtitle: "Plexi Super Lead · 1959", brand: "Marshall", accentHue: 45 },
+  vox_ac30: { kind: "amp", subtitle: "British 30W class-A combo", brand: "Class A 30", accentHue: 28 },
+  fender_twin_reverb: { kind: "amp", subtitle: "American clean · 2x12 combo", brand: "US Clean 65", accentHue: 12 },
+  marshall_jcm800: { kind: "amp", subtitle: "British high-gain head · 100W", brand: "Brit 800", accentHue: 45 },
+  mesa_boogie: { kind: "amp", subtitle: "American boutique · Dual Recto", brand: "Cali Recto", accentHue: 8 },
+  diezel_ch4: { kind: "amp", subtitle: "German modern metal", brand: "German", accentHue: 0 },
+  marshall_super_l: { kind: "amp", subtitle: "Plexi Super Lead · 1959", brand: "Brit", accentHue: 45 },
 
   // ---- CABS (Tile 1) ----
-  vox212: { kind: "cab", subtitle: "Vox 2x12 · Celestion Blue", brand: "Vox", cabConfig: "2x12", accentHue: 28 },
-  mesa412: { kind: "cab", subtitle: "Mesa 4x12 · V30", brand: "Mesa", cabConfig: "4x12", accentHue: 8 },
-  marshall212: { kind: "cab", subtitle: "Marshall 2x12 · G12T-75", brand: "Marshall", cabConfig: "2x12", accentHue: 45 },
-  marshall412: { kind: "cab", subtitle: "Marshall 4x12 · 1960A", brand: "Marshall", cabConfig: "4x12", accentHue: 45 },
-  fender_twin_rev_212: { kind: "cab", subtitle: "Fender 2x12 · Jensen", brand: "Fender", cabConfig: "2x12", accentHue: 12 },
-  diezel412: { kind: "cab", subtitle: "Diezel 4x12 · V30", brand: "Diezel", cabConfig: "4x12", accentHue: 0 },
+  vox212: { kind: "cab", subtitle: "Class A 2x12 · Celestion Blue", brand: "Class A", cabConfig: "2x12", accentHue: 28 },
+  mesa412: { kind: "cab", subtitle: "Cali 4x12 · V30", brand: "Cali", cabConfig: "4x12", accentHue: 8 },
+  marshall212: { kind: "cab", subtitle: "Brit 2x12 · G12T-75", brand: "Brit", cabConfig: "2x12", accentHue: 45 },
+  marshall412: { kind: "cab", subtitle: "Brit 4x12 · 1960A", brand: "Brit", cabConfig: "4x12", accentHue: 45 },
+  fender_twin_rev_212: { kind: "cab", subtitle: "US Clean 2x12 · Jensen", brand: "US Clean", cabConfig: "2x12", accentHue: 12 },
+  diezel412: { kind: "cab", subtitle: "German 4x12 · V30", brand: "German", cabConfig: "4x12", accentHue: 0 },
 
   // ---- DIST / DRIVE (Tile 1) ----
-  ts808: { kind: "stomp", subtitle: "Tube Screamer · mid-hump OD", brand: "Ibanez TS808", accentHue: 50 },
-  mxr_dis_plus: { kind: "stomp", subtitle: "Hard-clip distortion", brand: "MXR Dist+", accentHue: 50 },
-  vintage_proco_rat: { kind: "stomp", subtitle: "LM308 fuzz/dist hybrid", brand: "ProCo RAT", accentHue: 0 },
+  ts808: { kind: "stomp", subtitle: "Green screamer · mid-hump OD", brand: "Green Drive", accentHue: 50 },
+  mxr_dis_plus: { kind: "stomp", subtitle: "Hard-clip distortion", brand: "Yellow Dist", accentHue: 50 },
+  vintage_proco_rat: { kind: "stomp", subtitle: "LM308 fuzz/dist hybrid", brand: "Black Rodent", accentHue: 0 },
   boss_bd2: { kind: "stomp", subtitle: "Blues Driver · transparent OD", brand: "Boss BD-2", accentHue: 220 },
   big_muff: { kind: "stomp", subtitle: "Sustained fuzz", brand: "EHX Big Muff", accentHue: 320 },
   fuzzface: { kind: "stomp", subtitle: "Germanium fuzz · 1966", brand: "Fuzz Face", accentHue: 0 },

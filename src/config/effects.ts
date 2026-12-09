@@ -280,7 +280,7 @@ export const EFFECT_PAGES: EffectPage[] = [
   ]),
 
   // Amp models (exclusive)
-  simple("vox_ac30", "VoxAC30", 0, XMOS_ALGO.VOX_AC30, [
+  simple("vox_ac30", "Class A 30", 0, XMOS_ALGO.VOX_AC30, [
     ["Gain", 25],
     ["Bass", 128],
     ["Treble", 128],
@@ -288,7 +288,7 @@ export const EFFECT_PAGES: EffectPage[] = [
     ["MasterVolume", 128],
     ["ON/OFF", 255],
   ]),
-  simple("fender_twin_reverb", "FenderTwinReverb", 0, XMOS_ALGO.FENDER_TWIN_REVERB, [
+  simple("fender_twin_reverb", "US Clean 65", 0, XMOS_ALGO.FENDER_TWIN_REVERB, [
     ["Gain", 128],
     ["Bass", 128],
     ["Mid", 128],
@@ -296,7 +296,7 @@ export const EFFECT_PAGES: EffectPage[] = [
     ["Level", 128],
     ["ON/OFF", 255],
   ]),
-  simple("marshall_jcm800", "MarshallJCM800", 0, XMOS_ALGO.JCM800, [
+  simple("marshall_jcm800", "Brit 800", 0, XMOS_ALGO.JCM800, [
     ["Gain", 128],
     ["Bass", 128],
     ["Mid", 128],
@@ -305,7 +305,7 @@ export const EFFECT_PAGES: EffectPage[] = [
     ["Presence", 128],
     ["ON/OFF", 255],
   ]),
-  simple("mesa_boogie", "MesaBoogie", 0, XMOS_ALGO.MESA_BOOGIE, [
+  simple("mesa_boogie", "Cali Recto", 0, XMOS_ALGO.MESA_BOOGIE, [
     ["Gain", 4],
     ["Bass", 128],
     ["Mid", 128],
@@ -314,7 +314,7 @@ export const EFFECT_PAGES: EffectPage[] = [
     ["Volume", 128],
     ["ON/OFF", 255],
   ]),
-  simple("diezel_ch4", "DiezelCH4", 0, XMOS_ALGO.DIEZEL_CH4, [
+  simple("diezel_ch4", "German Lead", 0, XMOS_ALGO.DIEZEL_CH4, [
     ["Gain", 128],
     ["Bass", 128],
     ["Mid", 128],
@@ -325,26 +325,26 @@ export const EFFECT_PAGES: EffectPage[] = [
   ]),
 
   // Cab models (exclusive)
-  simple("vox212", "Vox212", 0, XMOS_ALGO.VOX212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("mesa412", "Mesa412", 0, XMOS_ALGO.MESA412, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("marshall212", "Marshall212", 0, XMOS_ALGO.MARSHALL212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("marshall412", "Marshall412", 0, XMOS_ALGO.MARSHALL412, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("fender_twin_rev_212", "FenderTwinRev212", 0, XMOS_ALGO.FENDER_TWIN_REVERB212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("diezel412", "Diezel412", 0, XMOS_ALGO.DIEZEL412, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("vox212", "Class A 212", 0, XMOS_ALGO.VOX212, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("mesa412", "Cali 412", 0, XMOS_ALGO.MESA412, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("marshall212", "Brit 212", 0, XMOS_ALGO.MARSHALL212, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("marshall412", "Brit 412", 0, XMOS_ALGO.MARSHALL412, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("fender_twin_rev_212", "US Clean 212", 0, XMOS_ALGO.FENDER_TWIN_REVERB212, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("diezel412", "German 412", 0, XMOS_ALGO.DIEZEL412, [["ON/OFF", 255], ["Volume", 57]]),
 
   // Dist models (exclusive)
-  simple("ts808", "Ts808", 0, XMOS_ALGO.TS808, [
+  simple("ts808", "Green Drive", 0, XMOS_ALGO.TS808, [
     ["Gain", 128],
     ["Tone", 128],
     ["Level", 128],
     ["ON/OFF", 255],
   ]),
-  simple("mxr_dis_plus", "MxrDisPlus", 0, XMOS_ALGO.MXR_DIS_PLUS, [
+  simple("mxr_dis_plus", "Yellow Dist", 0, XMOS_ALGO.MXR_DIS_PLUS, [
     ["Distortion", 128],
     ["Level", 128],
     ["ON/OFF", 255],
   ]),
-  simple("vintage_proco_rat", "Vintage_ProcoRat", 0, XMOS_ALGO.VINTAGE_PROCO_RAT, [
+  simple("vintage_proco_rat", "Black Rodent", 0, XMOS_ALGO.VINTAGE_PROCO_RAT, [
     ["Distortion", 128],
     ["Filter", 128],
     ["Volume", 128],

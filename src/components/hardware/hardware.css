@@ -143,3 +143,8 @@
 .device-face,.device-face *{cursor:default}
 .device-face .hw-knob-dial{cursor:ns-resize}.device-face .hw-knob-dial.is-dragging{cursor:grabbing}
 .device-face button,.device-face [role=combobox],.device-face [role=switch]{cursor:pointer}
+
+/* v3.8: fixed lighting — body and cap never rotate, only the pointer layer does */
+.hw-knob-rot{position:absolute;inset:20%;border-radius:50%;pointer-events:none;z-index:1}
+.hw-knob-gloss{z-index:2}
+.df-cab-ctrl{transition:filter .2s}.df-cab-ctrl.is-off{filter:brightness(.62) saturate(.7)}
