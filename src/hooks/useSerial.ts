@@ -112,8 +112,8 @@ export function useSerial() {
         const client = clientRef.current;
         if (!client) throw new Error('串口初始化失败');
         transportRef.current = new ResourceSessionTransport(client, error => {
-          log('err',`资源会话保活失败: ${error.message}`);
-          toast.error(`资源会话保活失败: ${error.message}`, {id:'xmos-resource-session'});
+          log('err',`资源会话失败: ${error.message}`);
+          toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
         });
         mirrorRef.current.reset();
         setConnected(true);

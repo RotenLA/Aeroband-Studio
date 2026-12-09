@@ -2,19 +2,17 @@ import { ProtocolClient } from './client';
 import { CMD, OP_MUSIC, RES_ACTION, resourceSession, type Command } from './xmos';
 
 /**
- * One shared queue for edits and keepalive. START must ACK before a Tile 0 write;
- * reads never open a session (START puts the guitar screen into "loading"),
- * and the session is released with END1→END2 once writes go idle.
+ * Per the firmware "资源写入 APP 时序图" (USE scene): every batch that writes Tile 0
+ * runs as one transaction START → 0x22… → END1 → END2 with the same session_id.
+ * END2 commits the edit to the running state and releases the guitar screen; the ID
+ * then rotates. No KEEPALIVE, no RESTORE. Reads never open a session.
  */
 export class ResourceSessionTransport {
   private tail: Promise<unknown> = Promise.resolve();
   private sessionId = 1;
-  private active = false;
   private closing = false;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private releaseTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private client: ProtocolClient, private onError: (error: Error) => void, private keepaliveMs = 3000, private releaseMs = 400) {}
+  constructor(private client: ProtocolClient, private onError: (error: Error) => void = () => {}) {}
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     const result = this.tail.then(task);
@@ -22,62 +20,33 @@ export class ResourceSessionTransport {
     return result;
   }
 
-  private stopTimer() {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
-  private scheduleKeepalive() {
-    this.stopTimer();
-    if (!this.active || this.closing) return;
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      void this.enqueue(async () => {
-        if (!this.active || this.closing) return;
-        try {
-          await this.client.request(resourceSession(RES_ACTION.KEEPALIVE, this.sessionId));
-          this.scheduleKeepalive();
-        } catch (error) {
-          // Do not assume the session is still writable after a failed heartbeat.
-          this.active = false;
-          this.sessionId = this.sessionId % 255 + 1;
-          this.onError(error instanceof Error ? error : new Error(String(error)));
-        }
-      });
-    }, this.keepaliveMs);
-  }
-
-  private async ensureSession() {
-    if (this.active) return;
-    await this.client.request(resourceSession(RES_ACTION.START, this.sessionId));
-    this.active = true;
-    this.scheduleKeepalive();
-  }
-
-  private async endSession() {
-    if (!this.active) return;
-    this.stopTimer();
-    try {
-      await this.client.request(resourceSession(RES_ACTION.END1, this.sessionId));
-    } finally {
-      try { await this.client.request(resourceSession(RES_ACTION.END2, this.sessionId)); }
-      finally { this.active = false; this.sessionId = this.sessionId % 255 + 1; }
-    }
+  private needsSession(command: Command) {
+    return (command.op ?? OP_MUSIC) === OP_MUSIC && [CMD.T0_SET, CMD.T0_REFRESH].some(cmd => cmd === command.cmd);
   }
 
   batch(commands: Command[]): Promise<Uint8Array[]> {
     if (this.closing) return Promise.reject(new Error('串口正在断开'));
     return this.enqueue(async () => {
       const responses: Uint8Array[] = [];
-      for (const command of commands) {
-        const op = command.op ?? OP_MUSIC;
-        if (op === OP_MUSIC && [CMD.T0_SET, CMD.T0_REFRESH].some(cmd => cmd === command.cmd)) {
-          if (this.releaseTimer !== null) { clearTimeout(this.releaseTimer); this.releaseTimer = null; }
-          await this.ensureSession();
-        }
-        responses.push(await this.client.request(command));
+      if (!commands.some(c => this.needsSession(c))) {
+        for (const command of commands) responses.push(await this.client.request(command));
+        return responses;
       }
-      // Session stays open (KEEPALIVE) until disconnect: END2 would drop the edits.
+      const id = this.sessionId;
+      this.sessionId = id % 255 + 1;
+      await this.client.request(resourceSession(RES_ACTION.START, id));
+      let failure: unknown = null;
+      try {
+        for (const command of commands) responses.push(await this.client.request(command));
+        await this.client.request(resourceSession(RES_ACTION.END1, id));
+      } catch (error) { failure = error; }
+      try { await this.client.request(resourceSession(RES_ACTION.END2, id)); }
+      catch (error) { failure ??= error; }
+      if (failure) {
+        const error = failure instanceof Error ? failure : new Error(String(failure));
+        this.onError(error);
+        throw error;
+      }
       return responses;
     });
   }
@@ -88,14 +57,11 @@ export class ResourceSessionTransport {
     return response;
   }
 
-  /** USE scene: finish writes (END1), then final cleanup (END2); no RESTORE. */
+  /** Each transaction already ended with END2; just drain the queue. */
   close(): Promise<void> {
     this.closing = true;
-    this.stopTimer();
-    if (this.releaseTimer !== null) { clearTimeout(this.releaseTimer); this.releaseTimer = null; }
-    return this.enqueue(() => this.endSession());
+    return this.enqueue(async () => {});
   }
 
-  /** Physical disconnection cannot send cleanup; cancel all future heartbeats. */
-  abort() { this.closing = true; this.active = false; this.stopTimer(); if (this.releaseTimer !== null) clearTimeout(this.releaseTimer); this.releaseTimer = null; }
+  abort() { this.closing = true; }
 }

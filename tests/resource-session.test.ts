@@ -4,7 +4,7 @@ import { FrameDecoder, encodeFrame, type Frame } from '../src/lib/protocol/frame
 import { ResourceSessionTransport } from '../src/lib/protocol/resource-session';
 import { resourceSession, RESOURCE_SESSION_GET, RES_ACTION, slotWrite, slotRead, refresh } from '../src/lib/protocol/xmos';
 
-function simulatedDevice(ack: (frame: Frame) => number = () => 0, interval = 3000, release = 400) {
+function simulatedDevice(ack: (frame: Frame) => number = () => 0) {
   const frames: Frame[] = [];
   const errors: Error[] = [];
   let client: ProtocolClient;
@@ -14,7 +14,7 @@ function simulatedDevice(ack: (frame: Frame) => number = () => 0, interval = 300
     frames.push(frame);
     client.receive(encodeFrame({...frame,source:2,target:1,flags:0,payload:new Uint8Array([ack(frame)])}));
   }, () => {}, 50);
-  return {frames,errors,transport:new ResourceSessionTransport(client,error=>errors.push(error),interval,release)};
+  return {frames,errors,transport:new ResourceSessionTransport(client,error=>errors.push(error))};
 }
 
 test('0x12/0x20 session uses inst_id/action/USE/nonzero ID; query is 0x21', () => {
@@ -25,16 +25,14 @@ test('0x12/0x20 session uses inst_id/action/USE/nonzero ID; query is 0x21', () =
   expect(()=>resourceSession(1,0)).toThrow(); expect(()=>resourceSession(1,256)).toThrow();
 });
 
-test('START ACK precedes Tile 0 original 25B writes and one refresh; concurrent requests share the session', async () => {
+test('each Tile 0 batch is one USE transaction START → 0x22… → END1 → END2, same ID; ID rotates', async () => {
   const {transport,frames} = simulatedDevice();
-  try {
-    await Promise.all([transport.batch([slotWrite(0,4,10,[120,208,128,0]),refresh(0)]),transport.request(slotWrite(0,0,1,[80]))]);
-    expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22],[3,0x24],[3,0x22]]);
-    expect(Array.from(frames[0]?.payload ?? [])).toEqual([0,1,0,1]);
-    expect(frames[1]?.payload.length).toBe(25);
-    expect(Array.from(frames[1]?.payload.slice(0,9) ?? [])).toEqual([4,10,0,0,0,120,208,128,0]);
-    expect(Array.from(frames[2]?.payload ?? [])).toEqual([3]);
-  } finally { await transport.close(); }
+  await Promise.all([transport.batch([slotWrite(0,4,10,[120,208,128,0]),slotWrite(0,0,1,[80])]),transport.request(slotWrite(0,1,2,[1]))]);
+  await transport.close();
+  expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22],[3,0x22],[0x12,0x20],[0x12,0x20],[0x12,0x20],[3,0x22],[0x12,0x20],[0x12,0x20]]);
+  expect(frames.filter(f=>f.op===0x12).map(f=>Array.from(f.payload))).toEqual([[0,1,0,1],[0,3,0,1],[0,0,0,1],[0,1,0,2],[0,3,0,2],[0,0,0,2]]);
+  expect(frames[1]?.payload.length).toBe(25);
+  expect(Array.from(frames[1]?.payload.slice(0,9) ?? [])).toEqual([4,10,0,0,0,120,208,128,0]);
 });
 
 test('Tile 1 retains 0x70 tilex=1 and does not require a resource START', async () => {
@@ -52,41 +50,28 @@ test('readback on connect never sends START (guitar screen must not show loading
   expect(frames.map(f=>[f.op,f.cmd])).toEqual([[3,0x23]]);
 });
 
-test('session stays open after writes; END1 then END2 only on close', async () => {
-  const {transport,frames} = simulatedDevice(()=>0,3000,20);
-  await transport.request(slotWrite(0,3,1,[80]));
-  await new Promise(r=>setTimeout(r,80));
-  expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22]]);
-  await transport.close();
-  expect(Array.from(frames[2]?.payload ?? [])).toEqual([0,3,0,1]);
-  expect(Array.from(frames[3]?.payload ?? [])).toEqual([0,0,0,1]);
-});
-
-test('rejected START blocks all slot writes, without automatic retry', async () => {
-  const {transport,frames} = simulatedDevice(()=>9);
-  await expect(transport.batch([slotWrite(0,0,1,[80]),refresh(0)])).rejects.toThrow('ACK=09');
-  await transport.close();
+test('rejected START blocks slot writes, without retry or END', async () => {
+  const {transport,frames} = simulatedDevice(f=>f.op===0x12 ? 9 : 0);
+  await expect(transport.batch([slotWrite(0,0,1,[80])])).rejects.toThrow('ACK=09');
   expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20]]);
 });
 
-test('failed END1 still attempts final END2 cleanup', async () => {
+test('rejected 0x22 still sends END2 cleanup; no KEEPALIVE ever', async () => {
+  const {transport,frames} = simulatedDevice(f=>f.cmd===0x22 ? 9 : 0);
+  await expect(transport.request(slotWrite(0,0,1,[80]))).rejects.toThrow('ACK=09');
+  await new Promise(r=>setTimeout(r,50));
+  expect(frames.filter(f=>f.op===0x12).map(f=>f.payload[1])).toEqual([1,0]);
+});
+
+test('failed END1 still attempts END2', async () => {
   const {transport,frames} = simulatedDevice(f=>f.op===0x12 && f.payload[1]===3 ? 9 : 0);
-  await transport.request(slotWrite(0,0,1,[80]));
-  await expect(transport.close()).rejects.toThrow('ACK=09');
+  await expect(transport.request(slotWrite(0,0,1,[80]))).rejects.toThrow('ACK=09');
   expect(Array.from(frames.at(-1)?.payload ?? [])).toEqual([0,0,0,1]);
 });
 
-test('KEEPALIVE runs in session queue; abort cancels future heartbeats', async () => {
-  let heartbeatResolve: (()=>void) | undefined;
-  const heartbeat = new Promise<void>(resolve=>{heartbeatResolve=resolve;});
-  const {transport,frames} = simulatedDevice(frame=>{
-    if (frame.op===0x12 && frame.payload[1]===2) heartbeatResolve?.();
-    return 0;
-  },10,100000);
-  await transport.request(slotWrite(0,0,1,[80]));
-  await heartbeat;
+test('closed transport rejects writes', async () => {
+  const {transport} = simulatedDevice();
   transport.abort();
-  expect(Array.from(frames.at(-1)?.payload ?? [])).toEqual([0,2,0,1]);
   await expect(transport.request(slotWrite(0,0,1,[]))).rejects.toThrow('断开');
 });
 
