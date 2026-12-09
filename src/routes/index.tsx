@@ -134,7 +134,9 @@ function Index() {
 
   const synchronize = useCallback(async () => {
     try {
-      const data = await readDevice();
+      const raw = await readDevice();
+      // 0x03 returns 20 fixed param bytes per slot; keep only the algorithm's own knobs.
+      const data = {...raw,tiles:raw.tiles.map(t=>({...t,slots:t.slots.map(row=>{const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);return row.algo===0?{...row,values:[]}:page?{...row,values:row.values.slice(0,page.knobs.length)}:row;})}))};
       // Validate before changing any UI state. Unknown algorithms remain available
       // in raw device exports, but must not be mapped to the wrong known model.
       setSnapshot(data);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProtocolClient } from '@/lib/protocol/client';
-import { commandFromText, GAIN_IDS, MUTE_IDS, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, parseSlotRead, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -32,6 +32,8 @@ export function useSerial() {
   const clientRef = useRef<ProtocolClient | null>(null);
   const nativeOpenRef = useRef(false);
   const [syncing, setSyncing] = useState(false);
+  const mirrorRef = useRef(new SlotMirror());
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setSupported(typeof navigator !== "undefined" && !!webSerial() || !!window.__JUCE__);
@@ -102,8 +104,9 @@ export function useSerial() {
           },log);
           readLoopRef.current = startReadLoop();
         }
+        mirrorRef.current.reset();
         setConnected(true);
-        log('info', `Connected @ ${baudRate} baud · AG02 5A5A`);
+        log('info', `Connected @ ${baudRate} baud · AG02 0x03`);
       } catch (e) {
         log("err", `Connect failed: ${(e as Error).message}`);
       }
@@ -146,55 +149,56 @@ export function useSerial() {
     }
   }, [log]);
 
+  // Whole-slot writes: slot descriptors only update the mirror; a short debounce
+  // (or the next gain command) sends each changed slot's xmos_slot_data_t + refresh.
+  const flush = useCallback(async () => {
+    if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
+    const client = clientRef.current;
+    if (!client || !mirrorRef.current.hasPending()) return;
+    for (const c of mirrorRef.current.flush()) await client.request(c);
+  },[]);
+
   const send = useCallback(async (command: string) => {
     try {
-      const request = commandFromText(command);
+      if (command.startsWith('cmd_xmos_set_mute_ctrl')) { log('info','0x03 协议暂无 Mute 指令，已跳过: ' + command); return; }
+      const now = mirrorRef.current.apply(command);
       const client = clientRef.current;
       if (!client) { log('info', '离线，未发送: ' + command); return; }
-      await client.request(request);
+      if (now) { await flush(); await client.request(now); return; }
+      if (flushTimer.current) clearTimeout(flushTimer.current);
+      flushTimer.current = setTimeout(() => { flush().catch(e => log('err', String(e))); }, 30);
     } catch(e) { log('err',String(e)); throw e; }
-  },[log]);
+  },[log, flush]);
 
   const readDevice = useCallback(async ():Promise<DeviceSnapshot> => {
     const client = clientRef.current;
     if (!client) throw new Error('请先连接设备');
     setSyncing(true);
-    const read = async (cmd:number,values:number[]) => Array.from(await client.request({cmd,payload:new Uint8Array(values),read:true}));
+    const read = async (c:{cmd:number;payload:Uint8Array;read?:boolean}) => Array.from(await client.request(c));
     try {
+      await flush();
       const snapshot:DeviceSnapshot = {tiles:[],gains:{},mutes:{}};
       for (const tile of [0,1] as const) {
-        const map = await read(8,[tile]);
-        if (map.length !== 6 || map[0] !== tile) throw new Error('算法映射回读格式错误');
-        const algos = map.slice(1,tile === 0 ? 6 : 4);
         const slots:DeviceSnapshot['tiles'][number]['slots'] = [];
-        for (let slot=0;slot<algos.length;slot++) {
-          const state = await read(6,[tile,slot]);
-          if (state.length !== 3 || state[0] !== tile || state[1] !== slot || (state[2] !== 0 && state[2] !== 1)) throw new Error('使能回读格式错误');
-          const algo = algos[slot] ?? 0;
-          let values:number[] = [];
-          if (algo) {
-            const row = await read(2,[tile,slot]);
-            if (row.length < 3 || row[0] !== tile || row[1] !== slot || row[2] !== algo) throw new Error('参数回读格式错误');
-            values = row.slice(3);
-          }
-          slots.push({slot,algo,values,enabled:state[2]===1});
+        for (let slot=0;slot<SLOT_COUNT[tile];slot++) {
+          const {algo,values} = parseSlotRead(tile,slot,await read(slotRead(tile,slot)));
+          mirrorRef.current.setFromDevice(tile,slot,algo,values);
+          slots.push({slot,algo,values,enabled:algo!==0});
         }
-        snapshot.tiles.push({tile,algos,slots});
+        snapshot.tiles.push({tile,algos:slots.map(r=>r.algo),slots});
       }
       for (const [name,id] of Object.entries(GAIN_IDS)) {
-        const row=await read(10,[id]);
-        if(row.length!==2 || row[0]!==id || row[1]===undefined || row[1]>127) throw new Error('Gain回读格式错误');
-        snapshot.gains[name]=row[1];
+        try {
+          const row=await read({cmd:CMD.GAIN_GET,payload:new Uint8Array([0,id]),read:true});
+          if(row.length!==3 || row[1]!==id || row[2]===undefined || row[2]>127) throw new Error('Gain回读格式错误');
+          snapshot.gains[name]=row[2];
+        } catch(e) { log('err',`${name}: ${String(e)}`); }
       }
-      for(const [name,id] of Object.entries(MUTE_IDS)) {
-        const row=await read(12,[id]);
-        if(row.length!==2 || row[0]!==id || (row[1]!==0 && row[1]!==1)) throw new Error('Mute回读格式错误');
-        snapshot.mutes[name]=row[1]===1;
-      }
+      for (const name of Object.keys(MUTE_IDS)) snapshot.mutes[name]=false;
       log('info','设备状态读取完成'); return snapshot;
     } catch(e) { log('err',String(e)); throw e; }
     finally {setSyncing(false);}
-  },[log]);
+  },[log, flush]);
 
   return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing };
 }

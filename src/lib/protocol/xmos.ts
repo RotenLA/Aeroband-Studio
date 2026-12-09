@@ -1,30 +1,90 @@
+// AG02 OP_MUSIC (0x03) mapping. The app keeps its textual descriptors internally;
+// SlotMirror turns them into whole-slot writes (xmos_slot_data_t) to the MCU.
 export const GAIN_IDS: Record<string, number> = {gain_in_1:1,gain_in_2:2,gain_in_3:3,gain_in_4:4,gain_out_1:5,gain_out_2:6,gain_out_3:7,gain_out_4:8,gain_out_total:9,gain_usb_in:11,gain_link_out_1:12,gain_link_out_2:13};
 export const MUTE_IDS: Record<string, number> = {mute_1:14,mute_2:15,mute_3:16,mute_4:17};
+export const OP_MUSIC = 0x03, MCU_ID = 0x02, APP_ID = 0x01;
+export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_GET:0x71, GAIN_SET:0x78, GAIN_GET:0x79, T1_REFRESH:0x7C} as const;
+export const SLOT_COUNT = [5,3] as const;
+export const PARAM_BYTES = 20;
 export type Command = {cmd: number; payload: Uint8Array; read?: boolean};
-// Legacy textual descriptors are internal only; never sent as ASCII.
-export function commandFromText(text: string): Command {
-  const [name,...args] = text.trim().split(/\s+/);
-  let cmd: number; let values: number[];
-  if (name === 'cmd_xmos_set_gain_ctrl' || name === 'cmd_xmos_set_mute_ctrl') {
-    const ids = name === 'cmd_xmos_set_gain_ctrl' ? GAIN_IDS : MUTE_IDS;
-    const id = ids[args[0] ?? '']; if (id === undefined) throw new Error('未知Gain/Mute ID');
-    cmd = name === 'cmd_xmos_set_gain_ctrl' ? 9 : 11; values = [id,Number(args[1])];
-    if (values[1] === undefined || values[1] > (cmd === 9 ? 127 : 1)) throw new Error('Gain/Mute范围错误');
-  } else {
-    values = args.map(Number);
+export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean> };
+
+const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
+/** xmos_slot_data_t: u32 LE algo id + 20 param bytes (zero padded). */
+export function slotData(algo: number, values: number[]): number[] {
+  if (values.length > PARAM_BYTES) throw new Error(`参数超过${PARAM_BYTES}字节`);
+  u8(values);
+  const data = Array<number>(PARAM_BYTES).fill(0); values.forEach((v,i)=>{data[i]=v;});
+  return [algo & 255, (algo >> 8) & 255, (algo >> 16) & 255, (algo >>> 24) & 255, ...data];
+}
+export function slotWrite(tile: 0|1, slot: number, algo: number, values: number[]): Command {
+  if (slot < 0 || slot >= SLOT_COUNT[tile]) throw new Error('槽位非法');
+  const body = slotData(algo, values);
+  return tile === 0 ? {cmd:CMD.T0_SET,payload:new Uint8Array([slot,...body])} : {cmd:CMD.T1_SET,payload:new Uint8Array([0,1,slot,...body])};
+}
+export const slotRead = (tile: 0|1, slot: number): Command => tile === 0 ? {cmd:CMD.T0_GET,payload:new Uint8Array([slot]),read:true} : {cmd:CMD.T1_GET,payload:new Uint8Array([0,1,slot]),read:true};
+export const refresh = (tile: 0|1): Command => tile === 0 ? {cmd:CMD.T0_REFRESH,payload:new Uint8Array([0])} : {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])};
+/** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
+export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
+  const head = tile === 0 ? [slot] : [0,1,slot];
+  if (row.length !== head.length + 4 + PARAM_BYTES || head.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
+  const b = row.slice(head.length);
+  return {algo:(b[0]??0) | ((b[1]??0)<<8) | ((b[2]??0)<<16) | ((b[3]??0)*16777216), values:b.slice(4)};
+}
+
+type Slot = {select:number; enabled:boolean; algo:number; values:number[]};
+/**
+ * Mirrors the legacy select/enable/clean/params descriptors. Only slots whose
+ * effective xmos_slot_data_t changed are written, then one refresh per tile.
+ */
+export class SlotMirror {
+  tiles: Slot[][] = SLOT_COUNT.map(n => Array.from({length:n}, () => ({select:0,enabled:false,algo:0,values:[]})));
+  private sent: string[][] = SLOT_COUNT.map(n => Array<string>(n).fill(''));
+  private dirty = new Set<string>();
+  /** Returns a command to send now (gain), null when only the mirror changed. */
+  apply(text: string): Command | null {
+    const [name,...args] = text.trim().split(/\s+/);
+    if (name === 'cmd_xmos_set_gain_ctrl') {
+      const id = GAIN_IDS[args[0] ?? '']; const v = Number(args[1]);
+      if (id === undefined || !Number.isInteger(v) || v < 0 || v > 127) throw new Error('Gain参数错误');
+      return {cmd:CMD.GAIN_SET,payload:new Uint8Array([0,id,v])};
+    }
+    if (name === 'cmd_xmos_set_mute_ctrl') throw new Error('0x03协议暂无Mute指令，未发送');
+    const v = args.map(Number); const tile = v[0];
+    if (tile !== 0 && tile !== 1) throw new Error('Tile非法');
+    const slots = this.tiles[tile]!;
+    const at = (s: number | undefined) => { const r = s === undefined ? undefined : slots[s]; if (!r) throw new Error('槽位非法'); this.dirty.add(`${tile}:${s}`); return r; };
     switch (name) {
-      case 'cmd_xmos_set_algo_params': cmd=1; break;
-      case 'cmd_xmos_set_slot_clean': cmd=3; values.push(1); break;
-      case 'cmd_xmos_set_slot_enable': cmd=5; break;
-      case 'cmd_xmos_set_slot_algo_select': cmd=7; break;
+      case 'cmd_xmos_set_slot_algo_select': slots.forEach((r,s)=>{ const id=v[s+1]??0; if(r.select!==id){r.select=id;this.dirty.add(`${tile}:${s}`);} }); break;
+      case 'cmd_xmos_set_slot_enable': at(v[1]).enabled = v[2] === 1; break;
+      case 'cmd_xmos_set_slot_clean': { const r = at(v[1]); r.algo = 0; r.values = []; break; }
+      case 'cmd_xmos_set_algo_params': { const r = at(v[1]); r.algo = v[2] ?? 0; r.values = u8(v.slice(3)); if (r.values.length > PARAM_BYTES) throw new Error('参数超过20字节'); break; }
       default: throw new Error('不支持的指令: ' + name);
     }
-    if (values[0] !== 0 && values[0] !== 1) throw new Error('Tile非法');
-    if (cmd === 7 && values.length !== 6) throw new Error('映射必须是5字节');
-    if (cmd !== 7 && (values[1] === undefined || values[1] >= (values[0] === 0 ? 5 : 3))) throw new Error('槽位非法');
-    if (cmd === 1 && (!values[2] || values[2] > 28)) throw new Error('算法ID非法');
+    return null;
   }
-  if (values.some(v => !Number.isInteger(v) || v < 0 || v > 255)) throw new Error('参数必须为uint8');
-  return {cmd,payload:new Uint8Array(values)};
+  hasPending() { return this.dirty.size > 0; }
+  /** Whole-slot writes for changed slots, followed by one refresh per touched tile. */
+  flush(): Command[] {
+    const out: Command[] = []; const touched = new Set<0|1>();
+    for (const key of [...this.dirty].sort()) {
+      const [t,s] = key.split(':').map(Number) as [0|1,number];
+      const r = this.tiles[t]![s]!;
+      const algo = r.enabled && r.select ? r.select : 0;
+      const values = algo && r.algo === algo ? r.values : [];
+      const c = slotWrite(t, s, algo, values); const sig = Array.from(c.payload).join(',');
+      if (this.sent[t]![s] === sig) continue;
+      this.sent[t]![s] = sig; out.push(c); touched.add(t);
+    }
+    this.dirty.clear();
+    for (const t of [0,1] as const) if (touched.has(t)) out.push(refresh(t));
+    return out;
+  }
+  /** Record device state read back so later writes diff against it. */
+  setFromDevice(tile: 0|1, slot: number, algo: number, values: number[]) {
+    const r = this.tiles[tile]![slot]!; r.select = algo; r.enabled = algo !== 0; r.algo = algo; r.values = values;
+    this.sent[tile]![slot] = Array.from(slotWrite(tile, slot, algo, values).payload).join(',');
+  }
+  /** Forget what was sent (e.g. new connection) so the next flush rewrites everything. */
+  reset() { this.sent = SLOT_COUNT.map(n => Array<string>(n).fill('')); }
 }
-export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean> };

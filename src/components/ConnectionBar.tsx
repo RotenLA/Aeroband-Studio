@@ -239,7 +239,7 @@ export function ConnectionBar({
           <RefreshCw className="h-3 w-3 mr-1" />{syncing ? "读取中…" : "从设备读取"}
         </Button>
         <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          v1.0 · AG02 5A5A
+          v1.1 · AG02 OP 0x03
         </div>
       </div>
 
