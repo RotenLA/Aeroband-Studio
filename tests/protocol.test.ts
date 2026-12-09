@@ -17,9 +17,9 @@ describe('AG02 workbook protocol',()=>{
     const c=slotWrite(1,2,0x14,values);
     expect(hex(encodeFrame({source:1,target:2,flags:64,op:3,cmd:c.cmd,idx:0,payload:c.payload}))).toBe(hex(fromHex('5A5A550102400370001B004D00010214000000FFFFFF00FFFF0080800000000000000000000000')));
   });
-  test('Tile0 uses 0x22 with 25-byte payload, read uses 0x23/0x71',()=>{
+  test('Tile0 uses 0x22 with 22-byte payload (u8 algo), read uses 0x23/0x71',()=>{
     const c=slotWrite(0,0,10,[120,208,128,0]);
-    expect(c.cmd).toBe(0x22);expect(Array.from(c.payload.slice(0,9))).toEqual([0,10,0,0,0,120,208,128,0]);expect(c.payload.length).toBe(25);
+    expect(c.cmd).toBe(0x22);expect(Array.from(c.payload.slice(0,9))).toEqual([0,10,120,208,128,0,0,0,0]);expect(c.payload.length).toBe(22);
     expect(Array.from(slotRead(1,2).payload)).toEqual([0,1,2]);expect(slotRead(0,3).cmd).toBe(0x23);
     expect(()=>slotData(10,[256])).toThrow();expect(()=>slotData(10,Array(21).fill(0))).toThrow();
     expect(parseSlotRead(1,2,[0,1,2,...slotData(20,[1,2])])).toEqual({algo:20,values:[1,2,...Array(18).fill(0)]});
@@ -34,7 +34,7 @@ describe('AG02 workbook protocol',()=>{
     m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_algo_params 0 0 10 1 2');m.apply('cmd_xmos_set_slot_enable 0 0 1');
     expect(m.flush().map(c=>c.cmd)).toEqual([0x22]);
     m.apply('cmd_xmos_set_algo_params 0 0 10 1 3');
-    const out=m.flush();expect(out.map(c=>c.cmd)).toEqual([0x22]);expect(Array.from(out[0]?.payload.slice(5,7) ?? [])).toEqual([1,3]);
+    const out=m.flush();expect(out.map(c=>c.cmd)).toEqual([0x22]);expect(Array.from(out[0]?.payload.slice(2,4) ?? [])).toEqual([1,3]);
     m.apply('cmd_xmos_set_algo_params 0 0 10 1 3');expect(m.flush()).toEqual([]);
   });
   test('disabled slot is written as algo 0 (bypass)',()=>{
@@ -105,3 +105,13 @@ test('Tile 0 sends only 0x22 (guard auto-refresh), no extra 0x24', () => {
   const out=m.flush(); expect(out.map(c=>c.cmd)).toEqual([0x22]); expect(out[0]?.payload[0]).toBe(2);
 });
 
+test('轻过载1 reference: SET TONE SN001 first, then 22-byte 0x22 slots', () => {
+  const m=new SlotMirror();
+  m.apply('cmd_set_tone SN001');
+  m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_algo_params 0 0 10 0 181 26 0');m.apply('cmd_xmos_set_slot_enable 0 0 1');
+  const out=m.flush();
+  expect(out.map(c=>c.cmd)).toEqual([0x20,0x22]);
+  expect(Array.from(out[0]!.payload)).toEqual([0x01,0xFF,0x53,0x4E,0x30,0x30,0x31]);
+  expect(Array.from(out[1]!.payload.slice(0,6))).toEqual([0,0x0A,0x00,0xB5,0x1A,0x00]);
+  expect(out[1]!.payload.length).toBe(22);
+});

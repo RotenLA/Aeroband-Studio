@@ -31,8 +31,8 @@ test('each Tile 0 batch is one USE transaction START → 0x22… → END1 → EN
   await transport.close();
   expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22],[3,0x22],[0x12,0x20],[0x12,0x20],[0x12,0x20],[3,0x22],[0x12,0x20],[0x12,0x20]]);
   expect(frames.filter(f=>f.op===0x12).map(f=>Array.from(f.payload))).toEqual([[0,1,0,1],[0,3,0,1],[0,0,0,1],[0,1,0,2],[0,3,0,2],[0,0,0,2]]);
-  expect(frames[1]?.payload.length).toBe(25);
-  expect(Array.from(frames[1]?.payload.slice(0,9) ?? [])).toEqual([4,10,0,0,0,120,208,128,0]);
+  expect(frames[1]?.payload.length).toBe(22);
+  expect(Array.from(frames[1]?.payload.slice(0,9) ?? [])).toEqual([4,10,120,208,128,0,0,0,0]);
 });
 
 test('Tile 1 retains 0x70 tilex=1 and does not require a resource START', async () => {

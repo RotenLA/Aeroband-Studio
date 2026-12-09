@@ -477,7 +477,8 @@ function Index() {
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
     // Tile 0: send only slot data (no gain mute wrap) — extra 0x78 disturbed the firmware sequence.
-    const wrapped=tile===0 ? commands.filter(cmd=>!cmd.startsWith('cmd_xmos_set_gain_ctrl')) : commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
+    // Tile 0: one transaction START → SET TONE → 0x22×N → END1 → END2 (no separate clean round).
+    const wrapped=tile===0 ? ['cmd_set_tone SN001',...commands.filter(cmd=>!cmd.startsWith('cmd_xmos_set_gain_ctrl'))] : commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
     // If the device rejects a slot write (e.g. ACK=09 outside manual mode), still
     // restore the input gain so the guitar is not left muted.
     const restore=[...wrapped].reverse().find(cmd=>cmd?.startsWith('cmd_xmos_set_gain_ctrl'));
@@ -487,7 +488,8 @@ function Index() {
         if (!cmd) continue;
         await sendRef.current(cmd);
         if (cmd===restore) restored=true;
-        await sleep(20);
+        // Tile 0 descriptors only update the slot mirror; no gap so they coalesce into one flush.
+        if (tile!==0) await sleep(20);
       }
     } catch(e) {
       if (restore && !restored) await sendRef.current(restore).catch(()=>{});

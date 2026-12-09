@@ -4,7 +4,7 @@
 - Use a JUCE GUI host with embedded SPA resources and native serial I/O, without audio drivers, because this app controls external DSP only.
 - AG02 CRC-8 uses poly 0x07, init/xorout 0, no reflection; workbook example frames serve as regression vectors.
 
-- Talk to the MCU over OP 0x03 for FX and gain; use OP 0x12 only for resource sessions. Tile 0 uses original 25-byte 0x22 (no inst_id), 0x23/0x24; Tile 1 uses 0x70/0x71/0x7C. Never send OP 0x04 because it is MCU→XMOS internal.
+- Talk to the MCU over OP 0x03 for FX and gain; use OP 0x12 only for resource sessions. Tile 0 uses 22-byte 0x22 (slot + u8 algo + 20B, per firmware log) preceded by SET TONE 0x20 in the same transaction, 0x23/0x24; Tile 1 uses 0x70/0x71/0x7C. Never send OP 0x04 because it is MCU→XMOS internal.
 - Slot changes are sent as whole xmos_slot_data_t (u32 LE algo + 20 bytes) via SlotMirror, then one refresh per tile; disabled slots are written as algo 0.
 - Tile 0 writes go through ResourceSessionTransport: each batch is one USE-scene transaction START → 0x22… → END1 → END2 with one nonzero session ID, then the ID rotates; no KEEPALIVE/RESTORE. Per the firmware sequence doc, END2 commits the edit to the running state and releases the loading screen. Reads (0x23) never START.
 - Tile 0 sends only 0x22 (firmware guard auto-refreshes) and preset loads carry no gain 0x78 wrap, because extra codes disturbed the firmware sequence.

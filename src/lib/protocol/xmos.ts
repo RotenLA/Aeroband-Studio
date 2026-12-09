@@ -27,11 +27,23 @@ export function slotData(algo: number, values: number[]): number[] {
   const data = Array<number>(PARAM_BYTES).fill(0); values.forEach((v,i)=>{data[i]=v;});
   return [algo & 255, (algo >> 8) & 255, (algo >> 16) & 255, (algo >>> 24) & 255, ...data];
 }
+/** Tile 0 TIMBRE FX slot: u8 algo id + 20 param bytes (22-byte 0x22 payload incl. slot_idx), per firmware log. */
+export function timbreSlotData(algo: number, values: number[]): number[] {
+  if (values.length > PARAM_BYTES) throw new Error(`参数超过${PARAM_BYTES}字节`);
+  u8(values);
+  const data = Array<number>(PARAM_BYTES).fill(0); values.forEach((v,i)=>{data[i]=v;});
+  return [algo & 255, ...data];
+}
+/** CMD_TIMBRE_SET_TONE 0x20 (OP 0x03): payload 01 FF + ASCII tone name, e.g. SN001. */
+export const DEFAULT_TONE = 'SN001';
+export function setTone(name = DEFAULT_TONE): Command {
+  return {cmd:0x20,payload:new Uint8Array([0x01,0xFF,...Array.from(name).map(c=>c.charCodeAt(0)&255)])};
+}
 /** Tile 0 is always the original 25-byte TIMBRE command; Tile 1 uses ACC. */
 const head = (tile: 0|1, slot: number) => tile === 0 ? [slot] : [0,1,slot];
 export function slotWrite(tile: 0|1, slot: number, algo: number, values: number[]): Command {
   if (slot < 0 || slot >= SLOT_COUNT[tile]) throw new Error('槽位非法');
-  return {cmd: tile === 1 ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...slotData(algo, values)])};
+  return {cmd: tile === 1 ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...(tile===0?timbreSlotData(algo, values):slotData(algo, values))])};
 }
 export const slotRead = (tile: 0|1, slot: number): Command => ({cmd: tile === 1 ? CMD.T1_GET : CMD.T0_GET, payload: new Uint8Array(head(tile,slot)), read: true});
 /** TIMBRE_KID_FX_SLOT_0 = 3: firmware only pushes a Tile 0 slot to XMOS (params + enable) when refreshed with kid 3+slot. */
@@ -42,6 +54,7 @@ export const refresh = (tile: 0|1, slot = 0): Command => tile === 1
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   const h = head(tile, slot);
+  if (tile === 0 && row.length === h.length + 1 + PARAM_BYTES && row[0] === slot) return {algo:row[1] ?? 0, values:row.slice(2)};
   if (row.length !== h.length + 4 + PARAM_BYTES || h.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
   const b = row.slice(h.length);
   return {algo:(b[0]??0) | ((b[1]??0)<<8) | ((b[2]??0)<<16) | ((b[3]??0)*16777216), values:b.slice(4)};
@@ -76,6 +89,7 @@ export class SlotMirror {
   tiles: Slot[][] = SLOT_COUNT.map(n => Array.from({length:n}, () => ({select:0,enabled:false,algo:0,values:[]})));
   private sent: string[][] = SLOT_COUNT.map(n => Array<string>(n).fill(''));
   private dirty = new Set<string>();
+  private tone: string | null = null;
   /** Returns a command to send now (gain), null when only the mirror changed. */
   apply(text: string): Command | null {
     const [name,...args] = text.trim().split(/\s+/);
@@ -84,6 +98,7 @@ export class SlotMirror {
       if (id === undefined || !Number.isInteger(v) || v < 0 || v > 127) throw new Error('Gain参数错误');
       return {cmd:CMD.GAIN_SET,payload:new Uint8Array([0,id,v])};
     }
+    if (name === 'cmd_set_tone') { this.tone = args[0] || DEFAULT_TONE; return null; }
     if (name === 'cmd_xmos_set_mute_ctrl') throw new Error('0x03协议暂无Mute指令，未发送');
     const v = args.map(Number); const tile = v[0];
     if (tile !== 0 && tile !== 1) throw new Error('Tile非法');
@@ -99,7 +114,7 @@ export class SlotMirror {
     }
     return null;
   }
-  hasPending() { return this.dirty.size > 0; }
+  hasPending() { return this.dirty.size > 0 || this.tone !== null; }
   /** Whole-slot writes for changed slots, followed by one refresh per touched tile. */
   flush(): Command[] {
     const out: Command[] = []; const touched = new Set<0|1>(); 
@@ -115,6 +130,8 @@ export class SlotMirror {
       sent[s] = sig; out.push(c); touched.add(t);
     }
     this.dirty.clear();
+    // Preset loads: SET TONE goes first inside the same Tile 0 transaction, as in the firmware reference log.
+    if (this.tone !== null) { out.unshift(setTone(this.tone)); this.tone = null; }
     const seen = new Set<string>();
     // 0x22 is guard-auto-refreshed by firmware; no extra 0x24 for Tile 0.
     if (touched.has(1)) { const r = refresh(1); const k = r.cmd+':'+Array.from(r.payload).join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }

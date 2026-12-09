@@ -21,7 +21,7 @@ export class ResourceSessionTransport {
   }
 
   private needsSession(command: Command) {
-    return (command.op ?? OP_MUSIC) === OP_MUSIC && [CMD.T0_SET, CMD.T0_REFRESH].some(cmd => cmd === command.cmd);
+    return (command.op ?? OP_MUSIC) === OP_MUSIC && [CMD.T0_SET, CMD.T0_REFRESH, 0x20].some(cmd => cmd === command.cmd);
   }
 
   batch(commands: Command[]): Promise<Uint8Array[]> {
