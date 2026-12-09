@@ -1,10 +1,9 @@
 import { describe, test, expect } from 'bun:test';
 import { crc8, encodeFrame, FrameDecoder, hex } from '../src/lib/protocol/frame';
-import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE, setTile0Mode, refresh } from '../src/lib/protocol/xmos';
+import { SlotMirror, slotWrite, slotRead, parseSlotRead, slotData, tryParseSlotRead, ackMessage, musicModeSet, MANUAL_MODE, refresh } from '../src/lib/protocol/xmos';
 import { ProtocolClient } from '../src/lib/protocol/client';
 const fromHex=(s:string)=>new Uint8Array(s.replace(/ /g,'').match(/../g)?.map(v=>parseInt(v,16)) ?? []);
 describe('AG02 workbook protocol',()=>{
-  setTile0Mode('timbre25');
   test('SETON vector matches exactly',()=>{
     const f=encodeFrame({source:1,target:2,flags:64,op:3,cmd:16,idx:1,payload:new Uint8Array([0,1])});
     expect(hex(f)).toBe('5A 5A 86 01 02 40 03 10 01 02 00 07 00 01');
@@ -27,7 +26,7 @@ describe('AG02 workbook protocol',()=>{
   });
   test('gain uses 0x78 with inst id, mute is not available',()=>{
     const m=new SlotMirror();
-    expect(Array.from(m.apply('cmd_xmos_set_gain_ctrl gain_in_2 0')!.payload)).toEqual([0,2,0]);
+    expect(Array.from(m.apply('cmd_xmos_set_gain_ctrl gain_in_2 0')?.payload ?? [])).toEqual([0,2,0]);
     expect(()=>m.apply('cmd_xmos_set_mute_ctrl mute_4 1')).toThrow();
   });
   test('realtime knob sends the whole slot then one refresh; unchanged slots are skipped',()=>{
@@ -35,13 +34,13 @@ describe('AG02 workbook protocol',()=>{
     m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_algo_params 0 0 10 1 2');m.apply('cmd_xmos_set_slot_enable 0 0 1');
     expect(m.flush().map(c=>c.cmd)).toEqual([0x22,0x24]);
     m.apply('cmd_xmos_set_algo_params 0 0 10 1 3');
-    const out=m.flush();expect(out.map(c=>c.cmd)).toEqual([0x22,0x24]);expect(Array.from(out[0]!.payload.slice(5,7))).toEqual([1,3]);
+    const out=m.flush();expect(out.map(c=>c.cmd)).toEqual([0x22,0x24]);expect(Array.from(out[0]?.payload.slice(5,7) ?? [])).toEqual([1,3]);
     m.apply('cmd_xmos_set_algo_params 0 0 10 1 3');expect(m.flush()).toEqual([]);
   });
   test('disabled slot is written as algo 0 (bypass)',()=>{
     const m=new SlotMirror();
     m.apply('cmd_xmos_set_slot_algo_select 1 2 1 20 0 0');m.apply('cmd_xmos_set_algo_params 1 2 20 9');m.apply('cmd_xmos_set_slot_enable 1 2 0');
-    const w=m.flush().find(c=>c.cmd===0x70 && c.payload[2]===2)!;expect(Array.from(w.payload.slice(0,7))).toEqual([0,1,2,0,0,0,0]);
+    const w=m.flush().find(c=>c.cmd===0x70 && c.payload[2]===2);expect(Array.from(w?.payload.slice(0,7) ?? [])).toEqual([0,1,2,0,0,0,0]);
   });
   test('handles noise, fragmented and combined frames',()=>{
     const d=new FrameDecoder();const raw=fromHex('5A5A860102400310010200070001');
@@ -89,8 +88,9 @@ test('bare 00 slot reply is treated as no data, not an error',()=>{
     expect(tryParseSlotRead(0,0,[0])).toBeNull();
     expect(tryParseSlotRead(0,1,[1,...slotData(10,[5])])?.algo).toBe(10);
   });
-test('ACK 09 explains manual mode',()=>{
+test('ACK 09 explains both manual mode and resource session',()=>{
     expect(ackMessage(new Uint8Array([9]))).toContain('手动挡');
+    expect(ackMessage(new Uint8Array([9]))).toContain('资源会话');
     expect(ackMessage(new Uint8Array([3]))).toContain('参数错误');
   });
 test('manual mode is music_mode 0 via 0x9C',()=>{
@@ -99,19 +99,3 @@ test('manual mode is music_mode 0 via 0x9C',()=>{
   expect(()=>musicModeSet(3)).toThrow();
 });
 
-describe('Tile 0 transport modes',()=>{
-  test('A: 0x70 tilex=0, 0x71 read, 0x7C refresh',()=>{
-    setTile0Mode('acc70');
-    const c=slotWrite(0,4,10,[1]);expect(c.cmd).toBe(0x70);expect(Array.from(c.payload.slice(0,4))).toEqual([0,0,4,10]);expect(c.payload.length).toBe(27);
-    expect(Array.from(slotRead(0,4).payload)).toEqual([0,0,4]);expect(slotRead(0,4).cmd).toBe(0x71);expect(refresh(0).cmd).toBe(0x7C);
-    const m=new SlotMirror();m.apply('cmd_xmos_set_slot_algo_select 0 10 0 0 0 0');m.apply('cmd_xmos_set_slot_enable 0 0 1');
-    m.apply('cmd_xmos_set_slot_algo_select 1 1 0 0');m.apply('cmd_xmos_set_slot_enable 1 0 1');
-    expect(m.flush().filter(x=>x.cmd===0x7C).length).toBe(1);
-  });
-  test('B: 0x22 with inst_id is 26 bytes',()=>{
-    setTile0Mode('timbre26');
-    const c=slotWrite(0,2,10,[]);expect(c.cmd).toBe(0x22);expect(c.payload.length).toBe(26);expect(Array.from(c.payload.slice(0,3))).toEqual([0,2,10]);
-    expect(Array.from(slotRead(0,2).payload)).toEqual([0,2]);
-    setTile0Mode('timbre25');
-  });
-});

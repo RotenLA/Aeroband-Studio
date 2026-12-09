@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTile0Mode as setT0, getTile0Mode, type Tile0Mode, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -31,6 +32,7 @@ export function useSerial() {
   const readLoopRef = useRef<Promise<void> | null>(null);
   const idRef = useRef(0);
   const clientRef = useRef<ProtocolClient | null>(null);
+  const transportRef = useRef<ResourceSessionTransport | null>(null);
   const nativeOpenRef = useRef(false);
   const [syncing, setSyncing] = useState(false);
   const [musicMode, setMusicModeState] = useState<number | null>(null);
@@ -69,6 +71,7 @@ export function useSerial() {
       log("err", `Read error: ${(e as Error).message}`);
     } finally {
       setConnected(false);
+      transportRef.current?.abort();
       clientRef.current?.close();
       try {
         reader.releaseLock();
@@ -92,7 +95,7 @@ export function useSerial() {
               if (Array.isArray(result)) clientRef.current?.receive(new Uint8Array(result));
               await new Promise(r=>setTimeout(r,5));
             }
-          })().catch(e => { log('err',String(e)); setConnected(false); clientRef.current?.close(); });
+          })().catch(e => { log('err',String(e)); setConnected(false); transportRef.current?.abort(); clientRef.current?.close(); });
         } else {
           const serial = webSerial();
           if (!serial) throw new Error('请使用Chrome/Edge');
@@ -106,9 +109,15 @@ export function useSerial() {
           },log);
           readLoopRef.current = startReadLoop();
         }
+        const client = clientRef.current;
+        if (!client) throw new Error('串口初始化失败');
+        transportRef.current = new ResourceSessionTransport(client, error => {
+          log('err',`资源会话保活失败: ${error.message}`);
+          toast.error(`资源会话保活失败: ${error.message}`, {id:'xmos-resource-session'});
+        });
         mirrorRef.current.reset();
         setConnected(true);
-        log('info', `Connected @ ${baudRate} baud · AG02 0x03`);
+        log('info', `Connected @ ${baudRate} baud · AG02 0x03 + 0x12 会话 · Tile 0 原始25B`);
       } catch (e) {
         log("err", `Connect failed: ${(e as Error).message}`);
       }
@@ -117,6 +126,11 @@ export function useSerial() {
   );
 
   const disconnect = useCallback(async () => {
+    if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
+    try { await transportRef.current?.close(); }
+    catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
+    transportRef.current?.abort();
+    transportRef.current = null;
     clientRef.current?.close();
     clientRef.current = null;
     nativeOpenRef.current = false;
@@ -155,28 +169,29 @@ export function useSerial() {
   // (or the next gain command) sends each changed slot's xmos_slot_data_t + refresh.
   const flush = useCallback(async () => {
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
-    const client = clientRef.current;
-    if (!client || !mirrorRef.current.hasPending()) return;
-    for (const c of mirrorRef.current.flush()) await client.request(c);
+    const transport = transportRef.current;
+    if (!transport || !mirrorRef.current.hasPending()) return;
+    try { await transport.batch(mirrorRef.current.flush()); }
+    catch (error) { mirrorRef.current.reset(); throw error; }
   },[]);
 
   const send = useCallback(async (command: string) => {
     try {
       if (command.startsWith('cmd_xmos_set_mute_ctrl')) { log('info','0x03 协议暂无 Mute 指令，已跳过: ' + command); return; }
       const now = mirrorRef.current.apply(command);
-      const client = clientRef.current;
-      if (!client) { log('info', '离线，未发送: ' + command); return; }
-      if (now) { await flush(); await client.request(now); return; }
+      const transport = transportRef.current;
+      if (!transport) { log('info', '离线，未发送: ' + command); return; }
+      if (now) { await flush(); await transport.request(now); return; }
       if (flushTimer.current) clearTimeout(flushTimer.current);
       flushTimer.current = setTimeout(() => { flush().catch(e => { log('err', String(e)); toast.error(String(e), {id:'xmos-slot-write'}); }); }, 30);
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
 
   const readDevice = useCallback(async ():Promise<DeviceSnapshot> => {
-    const client = clientRef.current;
-    if (!client) throw new Error('请先连接设备');
+    const transport = transportRef.current;
+    if (!transport) throw new Error('请先连接设备');
     setSyncing(true);
-    const read = async (c:{cmd:number;payload:Uint8Array;read?:boolean}) => Array.from(await client.request(c));
+    const read = async (c:Command) => Array.from(await transport.request(c));
     try {
       await flush();
       const snapshot:DeviceSnapshot = {tiles:[],gains:{},mutes:{}};
@@ -215,25 +230,20 @@ export function useSerial() {
   },[log, flush]);
 
   const setMusicMode = useCallback(async (mode: number) => {
-    const client = clientRef.current;
-    if (!client) throw new Error('请先连接设备');
+    const transport = transportRef.current;
+    if (!transport) throw new Error('请先连接设备');
     await flush();
-    await client.request(musicModeSet(mode));
+    await transport.request(musicModeSet(mode));
     setMusicModeState(mode);
     log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
   },[log, flush]);
 
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
-  const [tile0Mode, setTile0ModeState] = useState<Tile0Mode>(getTile0Mode());
-  useEffect(() => {
-    const saved = localStorage.getItem('xmos-tile0-mode') as Tile0Mode | null;
-    if (saved === 'acc70' || saved === 'timbre26' || saved === 'timbre25') { setT0(saved); setTile0ModeState(saved); }
+  useEffect(() => () => {
+    if (flushTimer.current) clearTimeout(flushTimer.current);
+    transportRef.current?.abort();
+    clientRef.current?.close();
   }, []);
-  const setTile0Mode = useCallback((m: Tile0Mode) => {
-    setT0(m); setTile0ModeState(m); localStorage.setItem('xmos-tile0-mode', m);
-    mirrorRef.current.reset();
-    log('info', `Tile 0 通道切换为 ${m}`);
-  }, [log]);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, tile0Mode, setTile0Mode };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode };
 }

@@ -3,10 +3,20 @@
 export const GAIN_IDS: Record<string, number> = {gain_in_1:1,gain_in_2:2,gain_in_3:3,gain_in_4:4,gain_out_1:5,gain_out_2:6,gain_out_3:7,gain_out_4:8,gain_out_total:9,gain_usb_in:11,gain_link_out_1:12,gain_link_out_2:13};
 export const MUTE_IDS: Record<string, number> = {mute_1:14,mute_2:15,mute_3:16,mute_4:17};
 export const OP_MUSIC = 0x03, MCU_ID = 0x02, APP_ID = 0x01;
+export const OP_MUSIC_EXT = 0x12;
 export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_GET:0x71, GAIN_SET:0x78, GAIN_GET:0x79, T1_REFRESH:0x7C} as const;
 export const SLOT_COUNT = [5,3] as const;
 export const PARAM_BYTES = 20;
-export type Command = {cmd: number; payload: Uint8Array; read?: boolean};
+export type Command = {cmd: number; payload: Uint8Array; read?: boolean; op?: typeof OP_MUSIC | typeof OP_MUSIC_EXT};
+export const RES_ACTION = {END2:0, START:1, KEEPALIVE:2, END1:3, RESTORE:4} as const;
+export const RES_SCENE = {USE:0, AUDITION:1, IMPORT:2} as const;
+/** Resource session metadata is runtime-only, never stored in preset JSON. */
+export function resourceSession(action: number, sessionId: number): Command {
+  if (!Number.isInteger(action) || action < 0 || action > 4) throw new Error('资源会话动作非法');
+  if (!Number.isInteger(sessionId) || sessionId < 1 || sessionId > 255) throw new Error('资源会话ID必须为1~255');
+  return {op:OP_MUSIC_EXT,cmd:0x20,payload:new Uint8Array([0,action,RES_SCENE.USE,sessionId])};
+}
+export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
 export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number };
 
 const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
@@ -17,27 +27,16 @@ export function slotData(algo: number, values: number[]): number[] {
   const data = Array<number>(PARAM_BYTES).fill(0); values.forEach((v,i)=>{data[i]=v;});
   return [algo & 255, (algo >> 8) & 255, (algo >> 16) & 255, (algo >>> 24) & 255, ...data];
 }
-/** Tile 0 transport under test: A=0x70/0x71/0x7C with tilex=0, B=0x22/0x23/0x24 with inst_id=0, C=0x22 raw 25B. */
-export type Tile0Mode = 'acc70' | 'timbre26' | 'timbre25';
-export const TILE0_MODES: {id: Tile0Mode; label: string}[] = [
-  {id:'acc70', label:'A · 0x70 (tilex=0)'},
-  {id:'timbre26', label:'B · 0x22 带inst_id'},
-  {id:'timbre25', label:'C · 0x22 原始25B'},
-];
-let tile0Mode: Tile0Mode = 'acc70';
-export const getTile0Mode = () => tile0Mode;
-export const setTile0Mode = (m: Tile0Mode) => { tile0Mode = m; };
-const t0Head = (slot: number) => tile0Mode === 'acc70' ? [0,0,slot] : tile0Mode === 'timbre26' ? [0,slot] : [slot];
-const head = (tile: 0|1, slot: number) => tile === 0 ? t0Head(slot) : [0,1,slot];
-const viaAcc = (tile: 0|1) => tile === 1 || tile0Mode === 'acc70';
+/** Tile 0 is always the original 25-byte TIMBRE command; Tile 1 uses ACC. */
+const head = (tile: 0|1, slot: number) => tile === 0 ? [slot] : [0,1,slot];
 export function slotWrite(tile: 0|1, slot: number, algo: number, values: number[]): Command {
   if (slot < 0 || slot >= SLOT_COUNT[tile]) throw new Error('槽位非法');
-  return {cmd: viaAcc(tile) ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...slotData(algo, values)])};
+  return {cmd: tile === 1 ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...slotData(algo, values)])};
 }
-export const slotRead = (tile: 0|1, slot: number): Command => ({cmd: viaAcc(tile) ? CMD.T1_GET : CMD.T0_GET, payload: new Uint8Array(head(tile,slot)), read: true});
-export const refresh = (tile: 0|1): Command => viaAcc(tile)
+export const slotRead = (tile: 0|1, slot: number): Command => ({cmd: tile === 1 ? CMD.T1_GET : CMD.T0_GET, payload: new Uint8Array(head(tile,slot)), read: true});
+export const refresh = (tile: 0|1): Command => tile === 1
   ? {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])}
-  : {cmd:CMD.T0_REFRESH,payload:new Uint8Array(tile0Mode === 'timbre26' ? [0,0] : [0])};
+  : {cmd:CMD.T0_REFRESH,payload:new Uint8Array([0])};
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   const h = head(tile, slot);
@@ -58,7 +57,7 @@ export const musicModeSet = (mode: number): Command => {
   if (!Number.isInteger(mode) || mode < 0 || mode > 2) throw new Error('音乐模式非法');
   return {cmd:0x9C,payload:new Uint8Array([mode])};
 };
-const ACK_TEXT: Record<number,string> = {3:'参数错误',5:'长度非法',9:'状态错误：请先把琴切到手动挡再调效果器'};
+const ACK_TEXT: Record<number,string> = {3:'参数错误',5:'长度非法',9:'状态错误：请检查手动挡及资源会话是否已建立'};
 export function ackMessage(payload: Uint8Array): string {
   const code = payload.length === 1 ? payload[0] : undefined;
   const hexText = Array.from(payload).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
@@ -86,7 +85,8 @@ export class SlotMirror {
     if (name === 'cmd_xmos_set_mute_ctrl') throw new Error('0x03协议暂无Mute指令，未发送');
     const v = args.map(Number); const tile = v[0];
     if (tile !== 0 && tile !== 1) throw new Error('Tile非法');
-    const slots = this.tiles[tile]!;
+    const slots = this.tiles[tile];
+    if (!slots) throw new Error('Tile非法');
     const at = (s: number | undefined) => { const r = s === undefined ? undefined : slots[s]; if (!r) throw new Error('槽位非法'); this.dirty.add(`${tile}:${s}`); return r; };
     switch (name) {
       case 'cmd_xmos_set_slot_algo_select': slots.forEach((r,s)=>{ const id=v[s+1]??0; if(r.select!==id){r.select=id;this.dirty.add(`${tile}:${s}`);} }); break;
@@ -103,12 +103,14 @@ export class SlotMirror {
     const out: Command[] = []; const touched = new Set<0|1>();
     for (const key of [...this.dirty].sort()) {
       const [t,s] = key.split(':').map(Number) as [0|1,number];
-      const r = this.tiles[t]![s]!;
+      const r = this.tiles[t]?.[s];
+      const sent = this.sent[t];
+      if (!r || !sent) throw new Error('槽位非法');
       const algo = r.enabled && r.select ? r.select : 0;
       const values = algo && r.algo === algo ? r.values : [];
       const c = slotWrite(t, s, algo, values); const sig = Array.from(c.payload).join(',');
-      if (this.sent[t]![s] === sig) continue;
-      this.sent[t]![s] = sig; out.push(c); touched.add(t);
+      if (sent[s] === sig) continue;
+      sent[s] = sig; out.push(c); touched.add(t);
     }
     this.dirty.clear();
     const seen = new Set<string>();
@@ -117,8 +119,10 @@ export class SlotMirror {
   }
   /** Record device state read back so later writes diff against it. */
   setFromDevice(tile: 0|1, slot: number, algo: number, values: number[]) {
-    const r = this.tiles[tile]![slot]!; r.select = algo; r.enabled = algo !== 0; r.algo = algo; r.values = values;
-    this.sent[tile]![slot] = Array.from(slotWrite(tile, slot, algo, values).payload).join(',');
+    const r = this.tiles[tile]?.[slot]; const sent = this.sent[tile];
+    if (!r || !sent) throw new Error('槽位非法');
+    r.select = algo; r.enabled = algo !== 0; r.algo = algo; r.values = values;
+    sent[slot] = Array.from(slotWrite(tile, slot, algo, values).payload).join(',');
   }
   /** Forget what was sent (e.g. new connection) so the next flush rewrites everything. */
   reset() { this.sent = SLOT_COUNT.map(n => Array<string>(n).fill('')); }
