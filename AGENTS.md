@@ -8,3 +8,5 @@
 - Slot changes are sent as whole xmos_slot_data_t (u32 LE algo + 20 bytes) via SlotMirror, then one refresh per tile; disabled slots are written as algo 0.
 - Tile 0 access goes through ResourceSessionTransport: START ACK precedes access, USE scene uses a nonzero runtime session ID, serialized KEEPALIVE, and END1→END2 on disconnect; manual mode alone does not establish write permission.
 - Readback tolerates a bare 00 reply and keeps that tile's UI because unavailable firmware data must not erase the editor.
+
+- Delivery zips exclude only top-level build/ and dist/; third_party SDK folders (e.g. WebView2 build/native) must ship intact and are verified file-by-file against the official packages.
