@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { EFFECT_PAGES, TILE1_ALGOS, TILE1_ALGO_PAGES, type EffectPage } from '@/config/effects';
+import { EFFECT_PAGES, TILE1_ALGO_PAGES, type EffectPage } from '@/config/effects';
 import { findOnOffKnobIndex, algoDisplayName } from '@/config/categories';
 import { cn } from '@/lib/utils';
+import { PICKER_GROUPS, groupOptions, groupOfCategory } from '@/config/pickerGroups';
+import { TIMBRES, GUITAR_TONE_SLOTS } from '@/config/timbres';
 import { HARDWARE_TEXTURES, ScaledDevice, usePreloadHardware } from '@/components/hardware/DeviceFace';
 
 interface Props {
@@ -17,13 +19,15 @@ interface Props {
   onChange: (page:string,index:number,value:number) => void;
   onBypass: (slot:number) => void;
   onClearAll: () => void;
+  timbre: string | null;
+  onTimbre: (code:string) => void;
 }
 
 export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[];enabled:boolean}) {
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll}:Props) {
+export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre}:Props) {
   usePreloadHardware();
   const [selected,setSelected]=useState(0);
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -62,10 +66,38 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     const index=findOnOffKnobIndex(nextPage);
     if(index>=0) onChange(id,index,0);
   };
+  const group=category?groupOfCategory(category):undefined;
+  const usedElsewhere=(cat:number)=>order.some((c,i)=>c===cat && i!==selected);
+  const changeGroup=(value:string)=>{
+    if(value==='none'){changeCategory('0');return;}
+    const g=PICKER_GROUPS.find(x=>x.id===value);
+    const opt=g && groupOptions(g).find(o=>!usedElsewhere(o.category));
+    if(opt) changeCategory(String(opt.category));
+  };
+  const chooseOption=(pageId:string)=>{
+    const opt=group && groupOptions(group).find(o=>o.pageId===pageId);
+    if(!opt) return;
+    if(opt.category!==category) changeCategory(String(opt.category)); else chooseModel(pageId);
+  };
+  const storeBtn=useRef<HTMLButtonElement>(null);
+  const [storeAt,setStoreAt]=useState<{top:number;right:number}|null>(null);
+  const [storeSlot,setStoreSlot]=useState('1');
+  const [nameZh,setNameZh]=useState('');
+  const [nameEn,setNameEn]=useState('');
+  const openStore=()=>{
+    const r=storeBtn.current?.getBoundingClientRect();
+    if(!r) return;
+    setStoreAt(at=>at?null:{top:r.bottom+8,right:Math.max(8,window.innerWidth-r.right)});
+    if(!nameZh) setNameZh(TIMBRES.find(t=>t.code===timbre)?.name ?? '');
+  };
   return <div className="studio-editor">
     <div className="hw-warm" aria-hidden="true" style={{backgroundImage:HARDWARE_TEXTURES.map(u=>`url(${u})`).join(',')}}/>
     <section className="signal-chain" aria-label="五槽位效果链">
-      <span className="signal-end">INPUT</span>
+      <div className="chain-end chain-in">
+        <Select value={timbre ?? undefined} onValueChange={onTimbre}><SelectTrigger aria-label="音色" className="timbre-trigger"><SelectValue placeholder="选择音色"/></SelectTrigger>
+          <SelectContent>{TIMBRES.map(t=><SelectItem key={t.code} className="opt-item" value={t.code}><span className="opt-row"><span>{t.name}</span><span className="opt-num">{t.code}</span></span></SelectItem>)}</SelectContent></Select>
+        <span className="chain-end-label">TIMBRE</span>
+      </div>
       <div className="slot-track">
         {Array.from({length:5},(_,slot)=>{
           const p=pageOf(slot);
@@ -83,14 +115,25 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
             <button type="button" role="switch" aria-checked={slotOn} aria-label={`Slot ${slot} 开关`} className={cn('slot-switch',slotOn && 'on')} onClick={()=>onBypass(slot)}><i className={cn('status-led',slotOn && 'lit')}/>{slotOn?'ON':'BYPASS'}</button>
           </div>;
         })}
-      </div><span className="signal-end">OUTPUT</span>
+      </div><div className="chain-end chain-out">
+        <button ref={storeBtn} type="button" className="store-btn" aria-expanded={!!storeAt} onClick={openStore}>STORE</button>
+        <span className="chain-end-label">写入琴</span>
+      </div>
+      {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
+        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
+        <label className="store-field"><span>音色槽</span><Select value={storeSlot} onValueChange={setStoreSlot}><SelectTrigger aria-label="音色槽"><SelectValue/></SelectTrigger><SelectContent>{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=><SelectItem key={i} value={String(i+1)}>槽位 {i+1}</SelectItem>)}</SelectContent></Select></label>
+        <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
+        <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
+        <Button size="sm" disabled title="写琴指令格式待确认">写入槽位 {storeSlot}</Button>
+        <small className="store-note">写琴指令格式确认后即可发送。</small>
+      </div>}
     </section>
     <div className="editor-toolbar">
       <span className="toolbar-model">{page?.title ?? 'EMPTY'}<span> / {category?algoDisplayName(category):'空'} · SLOT {selected}</span></span>
       <div className="toolbar-actions">
         <div className="model-picker">
-          <Select value={String(category)} onValueChange={changeCategory}><SelectTrigger aria-label="效果类型"><SelectValue placeholder="添加效果"/></SelectTrigger><SelectContent><SelectItem value="0">空</SelectItem>{TILE1_ALGOS.map(a=><SelectItem key={a.id} value={String(a.id)} disabled={order.includes(a.id) && a.id!==category}>{a.name}</SelectItem>)}</SelectContent></Select>
-          {modelIds.length>1 && page && <Select value={page.id} onValueChange={chooseModel}><SelectTrigger aria-label="更换模型"><SelectValue/></SelectTrigger><SelectContent>{modelIds.map(id=>{const p=EFFECT_PAGES.find(p=>p.id===id);return p?<SelectItem key={id} value={id}>{p.title}</SelectItem>:null;})}</SelectContent></Select>}
+          <Select value={group?.id ?? 'none'} onValueChange={changeGroup}><SelectTrigger aria-label="效果类型"><SelectValue/></SelectTrigger><SelectContent className="group-menu"><SelectItem className="opt-item" value="none">空</SelectItem>{PICKER_GROUPS.map(g=>{const opts=groupOptions(g);return <SelectItem key={g.id} className="opt-item" value={g.id} disabled={g.id!==group?.id && opts.every(o=>usedElsewhere(o.category))}><span className="opt-row"><span>{g.name}</span><span className="opt-num">{opts.length}</span></span></SelectItem>;})}</SelectContent></Select>
+          {group && page && <Select value={page.id} onValueChange={chooseOption}><SelectTrigger aria-label="更换模型"><SelectValue/></SelectTrigger><SelectContent>{groupOptions(group).map(o=><SelectItem key={o.pageId} value={o.pageId} disabled={usedElsewhere(o.category)}>{o.label}</SelectItem>)}</SelectContent></Select>}
         </div>
         <Button variant="outline" size="sm" className="clear-all" onClick={()=>{onClearAll();setSelected(0);}} disabled={!order.some(Boolean)}><Trash2/>Clear All Slots</Button>
       </div>

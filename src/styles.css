@@ -269,3 +269,19 @@
 .studio-shell button,.studio-shell [role=button],.studio-shell [role=switch],.studio-shell [role=combobox],[role=option],[role=menuitem]{cursor:pointer}
 .studio-shell button:disabled,.studio-shell [aria-disabled=true]{cursor:default}
 .log-card .font-mono{user-select:text}
+
+/* v3.9: chain ends = timbre input and store-to-guitar output; picker rows with right-aligned counts */
+.chain-end{display:flex;flex-direction:column;align-items:center;gap:8px;width:132px;flex-shrink:0;align-self:flex-start;padding-top:34px}
+.chain-end-label{font:700 10px/16px 'Helvetica Neue','Segoe UI',Arial,sans-serif;letter-spacing:.24em;color:var(--muted-foreground)}
+.chain-in .timbre-trigger{width:124px;height:32px;font-size:12px}
+.store-btn{width:96px;height:32px;border-radius:6px;border:1px solid color-mix(in srgb,var(--foreground) 22%,var(--border));background:linear-gradient(#3a3d42,#1c1e21);color:var(--foreground);font:700 12px/1 'Helvetica Neue','Segoe UI',Arial,sans-serif;letter-spacing:.2em;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 4px rgba(0,0,0,.5);cursor:pointer}
+.store-btn:hover,.store-btn[aria-expanded=true]{border-color:color-mix(in srgb,var(--primary) 55%,var(--border))}
+.store-card{width:280px;transform-origin:top right}
+.store-field{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;font-size:11px;color:var(--muted-foreground)}
+.store-field [role=combobox]{height:30px}
+.store-input{height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--border);background:var(--background);color:var(--foreground);font-size:12px;user-select:text;cursor:text}
+.store-note{font-size:10px;color:var(--muted-foreground)}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+.opt-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted-foreground)}
+.opt-item{padding-left:12px!important;padding-right:12px!important}.opt-item>span:first-child{display:none}.opt-item>span:last-child{flex:1}.opt-item[data-state=checked]{color:var(--primary)}
+[role=combobox] .opt-num{display:none}

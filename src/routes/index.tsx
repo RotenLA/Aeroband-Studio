@@ -132,6 +132,8 @@ function Index() {
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
   // Bypassed physical chain slots (0..4): the slot keeps its bypass whatever effect is moved into it.
+  const [timbre, setTimbre] = useState<string | null>(null);
+  const handleTimbre = useCallback((code: string) => { setTimbre(code); send(`cmd_set_tone ${code}`); }, [send]);
   const [bypassed, setBypassed] = useState<Record<number, boolean>>({});
   const bypassedRef = useRef(bypassed);
   bypassedRef.current = bypassed;
@@ -632,7 +634,7 @@ function Index() {
       </ConnectionBar>
       <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
         onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
-        bypassed={bypassed} onBypass={handleBypass} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
+        bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
       <StudioFooter connected={connected} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)}/>
       {logsOpen && <div className="float-card log-card" role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
     </div>
