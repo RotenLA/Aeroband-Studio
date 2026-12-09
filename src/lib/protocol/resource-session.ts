@@ -54,14 +54,6 @@ export class ResourceSessionTransport {
     this.scheduleKeepalive();
   }
 
-  private scheduleRelease() {
-    if (this.releaseTimer !== null) clearTimeout(this.releaseTimer);
-    this.releaseTimer = setTimeout(() => {
-      this.releaseTimer = null;
-      void this.enqueue(() => this.endSession()).catch(error => this.onError(error instanceof Error ? error : new Error(String(error))));
-    }, this.releaseMs);
-  }
-
   private async endSession() {
     if (!this.active) return;
     this.stopTimer();
@@ -85,7 +77,7 @@ export class ResourceSessionTransport {
         }
         responses.push(await this.client.request(command));
       }
-      if (this.active) this.scheduleRelease();
+      // Session stays open (KEEPALIVE) until disconnect: END2 would drop the edits.
       return responses;
     });
   }

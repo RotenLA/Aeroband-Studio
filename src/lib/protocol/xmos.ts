@@ -102,7 +102,7 @@ export class SlotMirror {
   hasPending() { return this.dirty.size > 0; }
   /** Whole-slot writes for changed slots, followed by one refresh per touched tile. */
   flush(): Command[] {
-    const out: Command[] = []; const touched = new Set<0|1>(); const t0Slots: number[] = [];
+    const out: Command[] = []; const touched = new Set<0|1>(); 
     for (const key of [...this.dirty].sort()) {
       const [t,s] = key.split(':').map(Number) as [0|1,number];
       const r = this.tiles[t]?.[s];
@@ -112,11 +112,11 @@ export class SlotMirror {
       const values = algo && r.algo === algo ? r.values : [];
       const c = slotWrite(t, s, algo, values); const sig = Array.from(c.payload).join(',');
       if (sent[s] === sig) continue;
-      sent[s] = sig; out.push(c); touched.add(t); if (t === 0) t0Slots.push(s);
+      sent[s] = sig; out.push(c); touched.add(t);
     }
     this.dirty.clear();
     const seen = new Set<string>();
-    for (const s of t0Slots) out.push(refresh(0, s));
+    // 0x22 is guard-auto-refreshed by firmware; no extra 0x24 for Tile 0.
     if (touched.has(1)) { const r = refresh(1); const k = r.cmd+':'+Array.from(r.payload).join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }
     return out;
   }

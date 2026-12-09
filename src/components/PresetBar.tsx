@@ -77,6 +77,12 @@ export function savePresets(scope: PresetScope, list: Preset[]) {
   localStorage.setItem(STORAGE_KEYS[scope], JSON.stringify(list));
 }
 
+/** Built-in Tile 0 presets supplied by the user (minimal hex JSON rows). */
+const BUILTIN_TILE0_PRESETS: { name: string; commands: string[] }[] = [
+  { name: "现代失真4", commands: ["00 0A 78 D0 80 00", "01 06 80 60 BC BE 4C 80 00", "02 0C 00 19", "03 14 AA 20 80 00 CC 0C 00 60 80", "04 00"] },
+  { name: "轻过载1", commands: ["00 0A 00 B5 1A 00", "01 14 AA 20 80 00 FF 0C 00 60 80", "02 03 80 5E FF FF", "03 00", "04 00"] },
+];
+
 type Props = {
   scope: PresetScope;
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
@@ -319,6 +325,16 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    // Seed built-in Tile 0 presets once so they appear without importing a file.
+    if (scope === "tile1") {
+      const list = loadPresets(scope);
+      const names = new Set(list.map((p) => p.name));
+      const missing = BUILTIN_TILE0_PRESETS.filter((b) => !names.has(b.name)).map((b) => {
+        const { algoPerSlot, paramsPerSlot } = parseHexCommands(b.commands, scope);
+        return rebuildPresetFromHex(b.name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot));
+      });
+      if (missing.length) savePresets(scope, [...list, ...missing].sort((a, b) => a.name.localeCompare(b.name)));
+    }
     setPresets(loadPresets(scope));
   }, [scope]);
 

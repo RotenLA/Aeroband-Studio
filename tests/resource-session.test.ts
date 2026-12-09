@@ -52,13 +52,14 @@ test('readback on connect never sends START (guitar screen must not show loading
   expect(frames.map(f=>[f.op,f.cmd])).toEqual([[3,0x23]]);
 });
 
-test('writes release the session with END1 then END2 (same ID, no RESTORE) once idle', async () => {
+test('session stays open after writes; END1 then END2 only on close', async () => {
   const {transport,frames} = simulatedDevice(()=>0,3000,20);
-  await transport.batch([slotWrite(0,3,1,[80]),refresh(0)]);
+  await transport.request(slotWrite(0,3,1,[80]));
   await new Promise(r=>setTimeout(r,80));
-  expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22],[3,0x24],[0x12,0x20],[0x12,0x20]]);
-  expect(Array.from(frames[3]?.payload ?? [])).toEqual([0,3,0,1]);
-  expect(Array.from(frames[4]?.payload ?? [])).toEqual([0,0,0,1]);
+  expect(frames.map(f=>[f.op,f.cmd])).toEqual([[0x12,0x20],[3,0x22]]);
+  await transport.close();
+  expect(Array.from(frames[2]?.payload ?? [])).toEqual([0,3,0,1]);
+  expect(Array.from(frames[3]?.payload ?? [])).toEqual([0,0,0,1]);
 });
 
 test('rejected START blocks all slot writes, without automatic retry', async () => {

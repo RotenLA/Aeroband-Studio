@@ -476,7 +476,8 @@ function Index() {
     const first=commands.find(cmd=>cmd.startsWith('cmd_xmos_set_slot_') || cmd.startsWith('cmd_xmos_set_algo_params'));
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
-    const wrapped=commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
+    // Tile 0: send only slot data (no gain mute wrap) — extra 0x78 disturbed the firmware sequence.
+    const wrapped=tile===0 ? commands.filter(cmd=>!cmd.startsWith('cmd_xmos_set_gain_ctrl')) : commands.some(cmd=>cmd.startsWith('cmd_xmos_set_gain_ctrl')) ? commands : [wrap.introCmd,...commands,wrap.outroCmd];
     // If the device rejects a slot write (e.g. ACK=09 outside manual mode), still
     // restore the input gain so the guitar is not left muted.
     const restore=[...wrapped].reverse().find(cmd=>cmd?.startsWith('cmd_xmos_set_gain_ctrl'));
