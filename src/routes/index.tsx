@@ -10,7 +10,9 @@ import { ConnectionBar } from "@/components/ConnectionBar";
 import { SerialPortPicker } from "@/components/SerialPortPicker";
 import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
-import { EffectStack } from "@/components/EffectStack";
+import { StudioEditor } from "@/components/StudioEditor";
+import { StudioFooter } from "@/components/StudioFooter";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -41,15 +43,15 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "XMOS Console — AG02 效果器控制" },
-      { property: "og:title", content: "XMOS Console — AG02 效果器控制" },
-      { property: "og:description", content: "XMOS效果器参数控制、预设管理及设备状态反读。" },
+      { title: "AG02 Studio — 吉他效果器工作台" },
+      { property: "og:title", content: "AG02 Studio — 吉他效果器工作台" },
+      { property: "og:description", content: "AG02 五槽位吉他效果链、拟物调参、预设管理与设备同步。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         name: "description",
         content:
-          "Browser-based serial console for XMOS audio DSP boards. Tile 0 signal chain (5 slots), Tile 1 master bus (Comp/EQ/Reverb), master gains & mutes.",
+          "AG02 Studio 吉他效果器工作台，支持五槽位效果链、单块与箱头调参、预设管理及串口连接。",
       },
     ],
   }),
@@ -196,7 +198,7 @@ function Index() {
     }
   };
 
-  const [activeTile, setActiveTile] = useState<"0" | "1" | "io">("0");
+  const [logsOpen, setLogsOpen] = useState(false);
 
   const findExclusiveAlgoForPage = (pageId: string): number | null => {
     for (const aid of [1, 2, 8]) {
@@ -591,116 +593,20 @@ function Index() {
   }, []);
 
   return (
-    <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
+    <div className="studio-shell">
       <SerialPortPicker />
-      <div className="shrink-0 border-b border-border/60">
-        <ConnectionBar
-          supported={supported}
-          connected={connected}
-          onConnect={connect}
-          onDisconnect={disconnect}
-          onSend={send}
-          tile1Order={tile1Order}
-          setTile1Order={handleSetTile1Order}
-          tile0Slots={tile0Slots}
-          setTile0Slots={(next) => {
-            setTile0Slots(next);
-            const params=next.flatMap((enabled,slot)=>{
-              const page=PAGE_BY_ID.get(TILE0_SLOT_PAGES[slot+1]);
-              return enabled && page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id]}] : [];
-            });
-            void replayCommands(buildTileScript({tile:1,slotCount:3,algoIds:BUS_SLOT_ALGOIDS.map((id,i)=>next[i]?id:0),enables:next,params})).catch(e=>toast.error(String(e)));
-          }}
-          activeModel={activeModel}
-          onSync={() => void synchronize()}
-          syncing={syncing}
-          musicMode={musicMode}
-          onManualMode={() => { void setMusicMode(MANUAL_MODE).then(()=>{ toast.success('已切到手动挡'); return synchronize(); }).catch(e=>toast.error(String(e))); }}
-        />
-        <div className="px-4 flex items-center gap-2">
-          <Button variant="ghost" size="sm" disabled={!snapshot || syncing} onClick={exportDevice} title="导出最近一次完整反读的设备状态">
-            <FileDown className="h-3 w-3 mr-1" />导出设备预设
-          </Button>
-          {snapshot?.tiles.flatMap(t=>t.slots.filter(r=>r.algo && !r.enabled).map(r=><span key={`${t.tile}-${r.slot}`} className="text-xs text-muted-foreground">Tile {t.tile} · Slot {r.slot} Bypass</span>))}
-        </div>
-        <PresetBar
-          scope="tile1"
-          buildCurrent={buildTile1Preset}
+      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect}
+        onSync={() => void synchronize()} syncing={syncing} musicMode={musicMode}
+        onManualMode={() => { void setMusicMode(MANUAL_MODE).then(()=>{ toast.success('已切到手动挡'); return synchronize(); }).catch(e=>toast.error(String(e))); }}
+        onExport={exportDevice} canExport={!!snapshot}>
+        <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
           onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
-          onClearAll={handleClearTile1}
-          getMuteWrap={getMuteWrap}
-        />
-        <PresetBar
-          scope="tile0"
-          buildCurrent={buildTile0Preset}
-          onLoad={(p) => { void applyTile0Preset(p as Tile0Preset).catch(e=>toast.error(String(e))); }}
-          onClearAll={handleClearTile0}
-          getMuteWrap={getMuteWrap}
-        />
-      </div>
-
-      <div className="flex-1 min-h-0 flex">
-        <main className="flex-1 min-w-0 overflow-y-auto px-4 py-4">
-          <Tabs
-            value={activeTile}
-            onValueChange={(v) => setActiveTile(v as "0" | "1" | "io")}
-            className="w-full"
-          >
-            <TabsList className="bg-card/40 border border-border/60 h-auto p-1 mb-3 rounded-lg">
-              <TabsTrigger
-                value="0"
-                className="text-[11px] font-mono px-4 rounded-md data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
-              >
-                TILE 0 · Signal Chain
-                <span className="ml-2 text-[10px] opacity-70 tabular-nums">{tile1Count}</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="1"
-                className="text-[11px] font-mono px-4 rounded-md data-[state=active]:bg-[hsl(var(--knob-glow)/0.18)] data-[state=active]:text-[hsl(var(--knob-glow))] data-[state=active]:shadow-[0_0_0_1px_hsl(var(--knob-glow)/0.5)]"
-              >
-                TILE 1 · Master Bus
-                <span className="ml-2 text-[10px] opacity-70 tabular-nums">{tile0Count}</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="io"
-                className="text-[11px] font-mono px-4 rounded-md data-[state=active]:bg-[hsl(var(--signal)/0.18)] data-[state=active]:text-[hsl(var(--signal))] data-[state=active]:shadow-[0_0_0_1px_hsl(var(--signal)/0.5)]"
-              >
-                I/O · Gains & Mutes
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="0" className="mt-0">
-              <EffectStack
-                tile={1}
-                tile1Order={tile1Order}
-                tile0Slots={tile0Slots}
-                activeModel={activeModel}
-                setActiveModel={setActiveModel}
-                paramValues={paramValues}
-                onKnobChange={handleKnobChange}
-              />
-            </TabsContent>
-            <TabsContent value="1" className="mt-0">
-              <EffectStack
-                tile={0}
-                tile1Order={tile1Order}
-                tile0Slots={tile0Slots}
-                activeModel={activeModel}
-                setActiveModel={setActiveModel}
-                paramValues={paramValues}
-                onKnobChange={handleKnobChange}
-              />
-            </TabsContent>
-            <TabsContent value="io" className="mt-0">
-              <GainsMutesPanel send={send} />
-            </TabsContent>
-          </Tabs>
-        </main>
-
-        <aside className="w-[340px] shrink-0 border-l border-border/60 bg-card/40 backdrop-blur flex flex-col min-h-0">
-          <CommandLog logs={logs} onClear={clearLogs} />
-        </aside>
-      </div>
+          onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
+      </ConnectionBar>
+      <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
+        onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}/>
+      <StudioFooter send={send} connected={connected} onLogs={()=>setLogsOpen(true)}/>
+      <Dialog open={logsOpen} onOpenChange={setLogsOpen}><DialogContent className="log-dialog"><DialogHeader><DialogTitle>通讯日志</DialogTitle></DialogHeader><CommandLog logs={logs} onClear={clearLogs}/></DialogContent></Dialog>
     </div>
   );
 }

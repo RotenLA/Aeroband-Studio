@@ -8,7 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Power, FileDown, FileUp } from "lucide-react";
+import { Save, Trash2, Power, FileDown, FileUp, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
   cmdSetAlgoParams,
@@ -322,6 +324,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
+  const [saveOpen,setSaveOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -356,6 +359,7 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     setPresets(list);
     setSelected(trimmed);
     setName("");
+    setSaveOpen(false);
   };
 
   const handleSelect = (val: string) => {
@@ -461,115 +465,15 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     }
   };
 
-  return (
-    <div className="px-4 py-2 flex items-center gap-2 flex-wrap bg-card/30 border-t border-border/40">
-      <span className={`text-[10px] font-mono font-bold tracking-[0.2em] ${SCOPE_ACCENT[scope]}`}>
-        {SCOPE_LABEL[scope]}
-      </span>
-      <span className="text-[10px] font-mono text-muted-foreground/70">
-        {presets.length} saved
-      </span>
-
-      <div className="h-5 w-px bg-border/60 mx-1" />
-
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="New preset name…"
-        className="h-7 w-44 text-[11px] font-mono"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") handleSave();
-        }}
-      />
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={handleSave}
-        disabled={!name.trim()}
-        className="h-7 text-[11px] font-mono"
-      >
-        <Save className="h-3 w-3 mr-1" />
-        Save
-      </Button>
-
-      <div className="h-5 w-px bg-border/60 mx-1" />
-
-      <Select value={selected} onValueChange={handleSelect}>
-        <SelectTrigger className="h-7 w-48 text-[11px] font-mono">
-          <SelectValue placeholder={presets.length ? "Select preset to load…" : "No presets"} />
-        </SelectTrigger>
-        <SelectContent>
-          {presets.map((p) => (
-            <SelectItem key={p.name} value={p.name} className="text-xs font-mono">
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        size="sm"
-        variant="destructive"
-        onClick={handleDelete}
-        disabled={!selected}
-        className="h-7 px-2"
-      >
-        <Trash2 className="h-3 w-3" />
-      </Button>
-
-      <div className="h-5 w-px bg-border/60 mx-1" />
-
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={handleExportSelected}
-        disabled={!selected}
-        title="Export selected preset to a minimal hex JSON file"
-        className="h-7 text-[11px] font-mono"
-      >
-        <FileDown className="h-3 w-3 mr-1" />
-        Export
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={handleExportAll}
-        disabled={presets.length === 0}
-        title="Export ALL presets in this scope as one JSON file"
-        className="h-7 text-[11px] font-mono"
-      >
-        <FileDown className="h-3 w-3 mr-1" />
-        Export All
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={handleImportClick}
-        title="Import preset(s) from a minimal hex JSON file"
-        className="h-7 text-[11px] font-mono"
-      >
-        <FileUp className="h-3 w-3 mr-1" />
-        Import
-      </Button>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={handleImportFile}
-      />
-
-      <div className="h-5 w-px bg-border/60 mx-1" />
-
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={onClearAll}
-        title={`Disable all ${scope === "tile1" ? "Tile 0" : "Tile 1"} algos and reset their knobs`}
-        className="h-7 text-[11px] font-mono"
-      >
-        <Power className="h-3 w-3 mr-1" />
-        Clear {scope === "tile1" ? "Tile 0" : "Tile 1"}
-      </Button>
-    </div>
-  );
+  const stepPreset=(direction:number)=>{if(!presets.length)return;const i=presets.findIndex(p=>p.name===selected);const next=presets[(i+direction+presets.length)%presets.length];if(next)handleSelect(next.name);};
+  return <div className="studio-presets">
+    <Button variant="ghost" size="icon" aria-label="上一个预设" title="上一个预设" disabled={!presets.length} onClick={()=>stepPreset(-1)}><ChevronLeft/></Button>
+    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label="预设" className="preset-select"><SelectValue placeholder="选择预设"/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}>{String(i+1).padStart(2,'0')} {p.name}</SelectItem>)}</SelectContent></Select>
+    <Button variant="ghost" size="icon" aria-label="下一个预设" title="下一个预设" disabled={!presets.length} onClick={()=>stepPreset(1)}><ChevronRight/></Button>
+    <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title="保存预设"><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存预设</DialogTitle></DialogHeader><Input aria-label="预设名称" value={name} onChange={e=>setName(e.target.value)} placeholder="预设名称" onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>
+    <Button variant="ghost" size="sm" onClick={handleImportClick} title="导入预设" aria-label="导入预设"><FileUp/><span className="preset-action-label">导入</span></Button>
+    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleExportSelected} title="导出预设" aria-label="导出预设"><FileDown/><span className="preset-action-label">导出</span></Button>
+    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="预设选项" aria-label="预设选项"><MoreHorizontal/></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={handleExportAll} disabled={!presets.length}><FileDown/>导出全部预设</DropdownMenuItem><DropdownMenuItem onSelect={handleDelete} disabled={!selected}><Trash2/>删除当前预设</DropdownMenuItem><DropdownMenuItem onSelect={onClearAll}><Power/>清空效果链</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportFile}/>
+  </div>;
 }

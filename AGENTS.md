@@ -1,4 +1,5 @@
 # Architecture
+- StudioEditor owns the pinned five-slot presentation and model-specific editor; retain the existing index state callbacks and protocol engine so UI redesigns do not alter serial transactions.
 - Keep preset JSON as slot/algo/parameter hex rows; create AG02 frames at runtime so transaction IDs and CRCs are never persisted.
 - Route all Web Serial and JUCE serial traffic through the same browser protocol engine so native and web behavior stay identical.
 - Use a JUCE GUI host with embedded SPA resources and native serial I/O, without audio drivers, because this app controls external DSP only.

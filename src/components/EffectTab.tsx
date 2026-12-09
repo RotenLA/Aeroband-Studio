@@ -22,6 +22,7 @@ import { findOnOffKnobIndex } from "@/config/categories";
 import { cn } from "@/lib/utils";
 
 type Props = {
+  embedded?: boolean;
   page: EffectPage;
   values: number[];
   onChange: (idx: number, v: number) => void;
@@ -40,7 +41,7 @@ export function buildCommand(page: EffectPage, values: number[], slot: number | 
 // Pages that should render their groups as band-tabs (one band visible at a time)
 const BAND_TABBED_PAGES = new Set(["eq_t0", "eq_t1", "comp_t0"]);
 
-export function EffectTab({ page, values, onChange }: Props) {
+export function EffectTab({ page, values, onChange, embedded }: Props) {
   const handleChange = useCallback(
     (idx: number, v: number) => onChange(idx, v),
     [onChange],
@@ -271,6 +272,8 @@ export function EffectTab({ page, values, onChange }: Props) {
 
   const curve = renderCurve();
   const hasCurve = curve !== null;
+
+  if (embedded) return <div className="embedded-controls">{curve}{renderControlsBody()}</div>;
 
   return (
     <div
