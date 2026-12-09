@@ -13,7 +13,24 @@ type SerialPortLike = {
   writable: WritableStream<Uint8Array> | null;
 };
 
-const webSerial = () => (navigator as unknown as {serial?: {requestPort:()=>Promise<SerialPortLike>}}).serial;
+type PortInfo = { usbVendorId?: number; usbProductId?: number };
+type WebPort = SerialPortLike & { getInfo?: () => PortInfo };
+const webSerial = () => (navigator as unknown as {serial?: {requestPort:()=>Promise<WebPort>; getPorts?:()=>Promise<WebPort[]>}}).serial;
+const LAST_PORT_KEY = 'xmos.lastPort.v1';
+const sameInfo = (a: PortInfo, b: PortInfo) => a.usbVendorId === b.usbVendorId && a.usbProductId === b.usbProductId;
+/** Reuse the port chosen last time when it is plugged in; otherwise ask the user once more. */
+async function pickWebPort(serial: NonNullable<ReturnType<typeof webSerial>>): Promise<WebPort> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_PORT_KEY) ?? 'null') as PortInfo | null;
+    if (saved && serial.getPorts) {
+      const match = (await serial.getPorts()).find(p => sameInfo(p.getInfo?.() ?? {}, saved));
+      if (match) return match;
+    }
+  } catch { /* fall through to picker */ }
+  const port = await serial.requestPort();
+  localStorage.setItem(LAST_PORT_KEY, JSON.stringify(port.getInfo?.() ?? {}));
+  return port;
+}
 
 export type LogEntry = {
   id: number;
@@ -99,7 +116,7 @@ export function useSerial() {
         } else {
           const serial = webSerial();
           if (!serial) throw new Error('请使用Chrome/Edge');
-          const port = await serial.requestPort();
+          const port = await pickWebPort(serial);
           await port.open({ baudRate });
           portRef.current = port;
           if (!port.writable) throw new Error('串口不可写');

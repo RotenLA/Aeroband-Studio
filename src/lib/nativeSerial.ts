@@ -17,7 +17,10 @@ export async function nativeCall(name:string,...params:unknown[]):Promise<unknow
 export async function chooseNativePort():Promise<string> {
   const result = await nativeCall('serialList');
   if (!Array.isArray(result) || !result.length) throw new Error('没有找到串口');
+  // Same port as last time and still plugged in → connect without asking.
+  const last = localStorage.getItem('xmos.lastNativePort.v1');
+  if (last && result.some(p => (p as {path?:string}).path === last)) return last;
   return new Promise((resolve,reject)=>{
-    window.dispatchEvent(new CustomEvent('xmos-native-ports',{detail:{ports:result,select:(id:string)=>id ? resolve(id) : reject(new Error('已取消串口选择'))}}));
+    window.dispatchEvent(new CustomEvent('xmos-native-ports',{detail:{ports:result,select:(id:string)=>{ if(!id){reject(new Error('已取消串口选择'));return;} localStorage.setItem('xmos.lastNativePort.v1',id); resolve(id); }}}));
   });
 }

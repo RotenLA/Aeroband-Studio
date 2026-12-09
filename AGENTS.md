@@ -18,3 +18,6 @@
 - Two switches only: the chain slot switch (under each slot) sends cmd_xmos_set_slot_enable; a device's own footswitch/power switch exists only when its algo has an ON/OFF byte and sends that byte. Devices without one get no footswitch and follow the slot, because fake switches mislead and extra logic breeds errors.
 - Knobs are drawn procedurally (CSS, opaque, one centre) instead of a bitmap so the cap can never wobble or show the panel colour.
 - Parameter labels go through prettyName (camelCase split) and wrap within the knob width; 2-picker pedals put the pickers left/right of the logo, so pedal faces never overflow.
+- Serial connect reuses the last chosen port (Web: matching getPorts() VID/PID; JUCE: saved path) and only shows the picker when it is missing; baud is fixed because USB CDC ignores it.
+- Port picker and serial log are anchored floating cards without a backdrop so editing stays usable while they are open.
+- The device's own switch shows and toggles its own byte (switchOn) independent of the slot switch; the face only dims when not live.

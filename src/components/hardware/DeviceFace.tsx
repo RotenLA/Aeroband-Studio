@@ -33,6 +33,8 @@ type Props = {
   interactive?: boolean;
   onChange?: (index: number, value: number) => void;
   onToggle?: () => void;
+  /** The device's own switch position, independent of the slot switch. */
+  switchOn?: boolean;
 };
 
 function Screws() {
@@ -82,7 +84,8 @@ export function prettyName(name: string): string {
   return name.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
 }
 
-export function DeviceFace({ page, values, enabled, interactive = false, onChange, onToggle }: Props) {
+export function DeviceFace({ page, values, enabled, interactive = false, onChange, onToggle, switchOn }: Props) {
+  const own = switchOn ?? enabled;
   const skin = getSkin(page.id);
   const onIndex = findOnOffKnobIndex(page);
   const controls = page.knobs.map((knob, index) => ({ knob, index })).filter(c => c.index !== onIndex);
@@ -121,7 +124,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     <div className="df-panel">
       <i className="df-panel-screw l"/><i className="df-panel-screw r"/>
       <div className="df-dials">{dials.map(c => dial(c))}{pickers.map(picker)}</div>
-      <button type="button" className={cn('df-rocker', enabled && 'on')} aria-label="电源 / 旁通" aria-pressed={enabled} disabled={!toggleable} onClick={onToggle}><i/></button>
+      <button type="button" className={cn('df-rocker', own && 'on')} aria-label="电源 / 旁通" aria-pressed={own} disabled={!toggleable} onClick={onToggle}><i/></button>
     </div>
     <div className="df-grill"><Logo skin={skin}/>{skin.model && <span className="df-badge">{skin.model}</span>}</div>
   </div>;
@@ -138,7 +141,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
         <Screws/>
         <span className="df-ctl-title">{skin.model ?? 'CAB'}</span>
         {dials.map(c => dial(c, 64))}
-        <button type="button" className={cn('df-rocker small', enabled && 'on')} aria-label="启用箱体" aria-pressed={enabled} disabled={!toggleable} onClick={onToggle}><i/></button>
+        <button type="button" className={cn('df-rocker small', own && 'on')} aria-label="启用箱体" aria-pressed={own} disabled={!toggleable} onClick={onToggle}><i/></button>
         <span className="df-ctl-label">POWER</span>
       </div>
     </div>;
@@ -151,7 +154,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     {pickers.length === 2 ? <div className="df-bottom">{picker(pickers[0]!)}<div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>{picker(pickers[1]!)}</div> : <>
       {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}
       <div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div></>}
-    {ownSwitch && <button type="button" className="df-foot" aria-label="踩钉开关" aria-pressed={enabled} disabled={!toggleable} onClick={onToggle}><i className="df-foot-nut"/><i className="df-foot-cap"/></button>}
+    {ownSwitch && <button type="button" className="df-foot" aria-label="踩钉开关" aria-pressed={own} disabled={!toggleable} onClick={onToggle}><i className="df-foot-nut"/><i className="df-foot-cap"/></button>}
   </div>;
 }
 

@@ -625,10 +625,7 @@ function Index() {
   return (
     <div className="studio-shell">
       <SerialPortPicker />
-      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect}
-        onSync={() => void synchronize()} syncing={syncing} musicMode={musicMode}
-        onManualMode={() => { void setMusicMode(MANUAL_MODE).then(()=>{ toast.success('已切到手动挡'); return synchronize(); }).catch(e=>toast.error(String(e))); }}
-        onExport={exportDevice} canExport={!!snapshot}>
+      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} musicMode={musicMode}>
         <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
           onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
           onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
@@ -636,8 +633,8 @@ function Index() {
       <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
         onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
         bypassed={bypassed} onBypass={handleBypass} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
-      <StudioFooter send={send} connected={connected} onLogs={()=>setLogsOpen(true)}/>
-      <Dialog open={logsOpen} onOpenChange={setLogsOpen}><DialogContent className="log-dialog"><DialogHeader><DialogTitle>通讯日志</DialogTitle></DialogHeader><CommandLog logs={logs} onClear={clearLogs}/></DialogContent></Dialog>
+      <StudioFooter connected={connected} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)}/>
+      {logsOpen && <div className="float-card log-card" role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
     </div>
   );
 }

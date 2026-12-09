@@ -8,9 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2, Power, FileDown, FileUp, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { Save, Trash2, FileDown, FileUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
   cmdSetAlgoParams,
@@ -89,7 +88,7 @@ type Props = {
   scope: PresetScope;
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
-  onClearAll: () => void;
+  onClearAll?: () => void;
   getMuteWrap?: (scope: PresetScope) => { introCmd: string; outroCmd: string } | null;
 };
 
@@ -320,7 +319,7 @@ function rebuildPresetFromHex(
   return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
-export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap }: Props) {
+export function PresetBar({ scope, buildCurrent, onLoad, getMuteWrap }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
@@ -471,9 +470,10 @@ export function PresetBar({ scope, buildCurrent, onLoad, onClearAll, getMuteWrap
     <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label="预设" className="preset-select"><SelectValue placeholder="选择预设"/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}>{String(i+1).padStart(2,'0')} {p.name}</SelectItem>)}</SelectContent></Select>
     <Button variant="ghost" size="icon" aria-label="下一个预设" title="下一个预设" disabled={!presets.length} onClick={()=>stepPreset(1)}><ChevronRight/></Button>
     <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title="保存预设"><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存预设</DialogTitle></DialogHeader><Input aria-label="预设名称" value={name} onChange={e=>setName(e.target.value)} placeholder="预设名称" onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>
+    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleDelete} title="删除预设" aria-label="删除预设"><Trash2/><span className="preset-action-label">删除</span></Button>
     <Button variant="ghost" size="sm" onClick={handleImportClick} title="导入预设" aria-label="导入预设"><FileUp/><span className="preset-action-label">导入</span></Button>
-    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleExportSelected} title="导出预设" aria-label="导出预设"><FileDown/><span className="preset-action-label">导出</span></Button>
-    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="预设选项" aria-label="预设选项"><MoreHorizontal/></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={handleExportAll} disabled={!presets.length}><FileDown/>导出全部预设</DropdownMenuItem><DropdownMenuItem onSelect={handleDelete} disabled={!selected}><Trash2/>删除当前预设</DropdownMenuItem><DropdownMenuItem onSelect={onClearAll}><Power/>清空效果链</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleExportSelected} title="导出当前预设" aria-label="导出当前预设"><FileDown/><span className="preset-action-label">导出当前</span></Button>
+    <Button variant="ghost" size="sm" disabled={!presets.length} onClick={handleExportAll} title="导出全部预设" aria-label="导出全部预设"><FileDown/><span className="preset-action-label">导出全部</span></Button>
     <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportFile}/>
   </div>;
 }

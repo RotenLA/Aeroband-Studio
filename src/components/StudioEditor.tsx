@@ -96,7 +96,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
       </div>
     </div>
     <main className="modulation-stage">
-      {page && <ScaledDevice key={page.id} page={page} values={params} enabled={enabled} interactive box="fit" onChange={(i,v)=>onChange(page.id,i,v)} {...(ownIndex>=0 ? {onToggle:toggleOwn} : {})}/>}
+      {page && <ScaledDevice key={page.id} page={page} values={params} enabled={enabled} interactive box="fit" onChange={(i,v)=>onChange(page.id,i,v)} {...(ownIndex>=0 ? {onToggle:toggleOwn,switchOn:(params[ownIndex] ?? 0)<128} : {})}/>}
     </main>
   </div>;
 }

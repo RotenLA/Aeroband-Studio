@@ -1,11 +1,4 @@
 import { useEffect, useState, useRef } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
 type ElectronPort = {
@@ -58,43 +51,28 @@ export function SerialPortPicker() {
 
   const open = !!ports && ports.length > 0;
 
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') cancel(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  });
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && cancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>选择串口</DialogTitle>
-          <DialogDescription>检测到多个串口，请选择要连接的设备。</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2 max-h-[50vh] overflow-y-auto">
-          {ports?.map((p) => {
-            const label =
-              p.displayName ||
-              p.portName ||
-              [p.vendorId && `VID:${p.vendorId}`, p.productId && `PID:${p.productId}`]
-                .filter(Boolean)
-                .join(" ") ||
-              p.portId;
-            return (
-              <button
-                key={p.portId}
-                onClick={() => choose(p.portId)}
-                className="text-left px-3 py-2 rounded-md border border-border hover:border-primary hover:bg-primary/10 transition-all font-mono text-xs"
-              >
-                <div className="font-semibold text-sm">{label}</div>
-                <div className="text-muted-foreground text-[10px] mt-0.5">
-                  portId: {p.portId}
-                  {p.serialNumber ? ` · SN: ${p.serialNumber}` : ""}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex justify-end">
-          <Button variant="ghost" size="sm" onClick={cancel}>
-            取消
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div className="float-card port-card" role="dialog" aria-label="选择串口">
+      <div className="float-card-head"><span>选择串口</span><small>下次会自动连接同一个</small></div>
+      <div className="flex flex-col gap-1.5 max-h-[50vh] overflow-y-auto">
+        {ports?.map((p) => {
+          const label = p.displayName || p.portName || [p.vendorId && `VID:${p.vendorId}`, p.productId && `PID:${p.productId}`].filter(Boolean).join(" ") || p.portId;
+          return (
+            <button key={p.portId} onClick={() => choose(p.portId)} className="port-row">
+              <div className="font-semibold text-sm">{label}</div>
+              <div className="text-muted-foreground text-[10px] mt-0.5">{p.portId}{p.serialNumber ? ` · SN: ${p.serialNumber}` : ""}</div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={cancel}>取消</Button></div>
+    </div>
   );
 }
