@@ -10,13 +10,14 @@ type Props = {
   label: string;
   display: string; // pre-formatted display text
   format?: (v: number) => string; // live text while dragging
+  silk?: string; // printed label colour on hardware faces
 };
 
 const MIN = 0;
 const MAX = 255;
 const ARC_DEG = 270; // -135deg .. +135deg sweep
 
-export function Knob({ value, initial, onChange, size = 76, label, display, format }: Props) {
+export function Knob({ value, initial, onChange, size = 76, label, display, format, silk }: Props) {
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
   // While dragging, only the UI moves; the value is committed (sent) on release.
@@ -107,10 +108,10 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
   const showScale = hovered || dragging;
 
   return (
-    <div className="flex flex-col items-center gap-1 select-none group w-[104px]">
+    <div className="hw-knob flex flex-col items-center gap-1 select-none group" style={{ width: Math.max(size + 22, 64) }}>
       <div
         className="font-mono font-semibold text-foreground/85 text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full"
-        style={{ fontSize: label.length > 12 ? 9 : 10 }}
+        style={{ fontSize: Math.round(size / 7.5) - (label.length > 12 ? 2 : 0), color: silk, letterSpacing: ".04em", textTransform: "uppercase" }}
         title={label}
       >
         {label}
@@ -155,7 +156,8 @@ export function Knob({ value, initial, onChange, size = 76, label, display, form
       <div
         className={cn(
           "text-[10px] font-mono text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full tabular-nums",
-          dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
+          "hw-knob-value",
+          dragging && "is-dragging",
         )}
         title={text}
       >

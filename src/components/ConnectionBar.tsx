@@ -22,7 +22,7 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,onSync
       <div className="settings-row"><span>音乐模式</span><Button variant="outline" size="sm" disabled={!connected || syncing || musicMode===MANUAL_MODE} onClick={onManualMode}>{musicMode===MANUAL_MODE?'已在手动挡':'切到手动挡'}</Button></div>
       <Button variant="outline" disabled={!connected || syncing} onClick={onSync}><RefreshCw/>{syncing?'读取中…':'从设备读取'}</Button>
       <Button variant="outline" disabled={!canExport || syncing} onClick={onExport}>导出设备预设</Button>
-      <small className="text-muted-foreground">v3.1 · AG02 0x03 + 0x12</small>
+      <small className="text-muted-foreground">v3.2 · AG02 0x03 + 0x12</small>
       </DialogContent></Dialog>
     </div>
   </header>;

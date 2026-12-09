@@ -1,0 +1,74 @@
+/* Photoreal hardware faces. All sizes are design px; ScaledDevice scales the whole face. */
+.hw-knob-value{color:var(--muted-foreground)}.hw-knob-value.is-dragging{color:hsl(var(--knob-glow))}
+.scaled-device{position:relative;flex-shrink:0}
+.device-face{position:relative;box-sizing:border-box;font-family:'Helvetica Neue',Arial,sans-serif;color:var(--silk);--knob-scale:var(--silk);filter:drop-shadow(0 26px 22px rgba(0,0,0,.7)) drop-shadow(0 6px 6px rgba(0,0,0,.55));transition:filter .2s}
+.device-face.is-off{filter:drop-shadow(0 26px 22px rgba(0,0,0,.7)) brightness(.62) saturate(.7)}
+.device-face .hw-knob-value{width:auto!important;margin-top:3px;padding:1px 7px;min-width:38px;border-radius:3px;background:linear-gradient(#050505,#1a1a1a);color:#e8e4d8;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.18);font-size:11px}
+.device-face .hw-knob-value.is-dragging{color:hsl(var(--knob-glow))}
+
+/* ---------- shared hardware ---------- */
+.df-tolex{position:absolute;inset:0;border-radius:14px;background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.1),transparent 55%),var(--tex-tolex) 0 0/220px,#141414;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.8),inset 0 0 0 3px #0a0a0a}
+.df-corner{position:absolute;width:46px;height:46px;z-index:3;background:radial-gradient(circle at 34% 30%,#fafafa,#b9bcc0 30%,#55595e 62%,#d6d8db 78%,#3b3e42);box-shadow:0 3px 5px rgba(0,0,0,.7),inset 0 -2px 3px rgba(0,0,0,.5)}
+.df-corner::after{content:'';position:absolute;width:9px;height:9px;border-radius:50%;left:50%;top:50%;margin:-4.5px;background:radial-gradient(circle at 35% 30%,#fff,#777 60%,#222);box-shadow:0 1px 1px #000}
+.c-tl{left:-4px;top:-4px;border-radius:14px 4px 22px 4px}.c-tr{right:-4px;top:-4px;border-radius:4px 14px 4px 22px}.c-bl{left:-4px;bottom:-4px;border-radius:4px 22px 4px 14px}.c-br{right:-4px;bottom:-4px;border-radius:22px 4px 14px 4px}
+.df-screw{position:absolute;width:16px;height:16px;border-radius:50%;z-index:2;background:radial-gradient(circle at 35% 30%,#fff,#a9acb0 35%,#4d5156 75%,#2a2c2f);box-shadow:0 1px 2px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.4)}
+.df-screw::before,.df-screw::after{content:'';position:absolute;left:3px;right:3px;top:7px;height:2px;background:#2a2b2d;border-radius:1px;box-shadow:0 1px 0 rgba(255,255,255,.35)}.df-screw::after{transform:rotate(90deg)}
+.s-tl{left:12px;top:12px}.s-tr{right:12px;top:12px}.s-bl{left:12px;bottom:12px}.s-br{right:12px;bottom:12px}
+.df-logo{position:relative;z-index:2;white-space:nowrap;line-height:1}
+.logo-script{font-family:'Brush Script MT','Segoe Script','Lucida Handwriting',cursive;font-style:italic;font-weight:700;color:#f2ede0;text-shadow:0 2px 0 #8d8778,0 4px 6px rgba(0,0,0,.8),0 -1px 0 #fff}
+.logo-block{font-family:'Arial Black','Helvetica Neue',sans-serif;font-weight:900;letter-spacing:.06em}
+.logo-plate{font-family:'Times New Roman',serif;font-weight:900;letter-spacing:.08em;color:#1a1a1a;padding:6px 16px;border-radius:4px;background:linear-gradient(#f3f3f3,#9fa3a8 48%,#e1e3e6 52%,#7d8186);box-shadow:0 2px 4px rgba(0,0,0,.8),inset 0 0 0 2px #2b2d30,inset 0 0 0 4px #c7c9cc}
+.logo-badge{font-family:'Arial Black',sans-serif;font-weight:900;color:#f4ede0;letter-spacing:.05em;padding:6px 18px;border:3px solid #c8b998;border-radius:4px;background:linear-gradient(#2a1d12,#0f0905);transform:skewX(-6deg);box-shadow:0 3px 6px rgba(0,0,0,.8)}
+.df-rocker{position:relative;width:42px;height:58px;border-radius:6px;border:3px solid #111;background:#060606;box-shadow:0 2px 0 rgba(255,255,255,.25),inset 0 2px 4px #000;cursor:pointer;flex-shrink:0;padding:3px}
+.df-rocker i{display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(#4a0c08,#2b0503);box-shadow:inset 0 -14px 10px rgba(0,0,0,.55)}
+.df-rocker.on i{background:radial-gradient(circle at 50% 35%,#ff9a7c,#f2321f 35%,#9a1309 80%);box-shadow:0 0 18px 4px rgba(255,60,30,.55),inset 0 10px 8px rgba(255,255,255,.25)}
+.df-rocker.small{width:30px;height:42px}.df-rocker:disabled{cursor:default}
+
+/* ---------- amp head (2.6 : 1) ---------- */
+.df-head{padding:22px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.df-head .df-panel{position:relative;z-index:1;flex:0 0 150px;display:flex;align-items:center;gap:18px;padding:10px 34px 10px 40px;border-radius:5px;box-shadow:0 0 0 2px #0b0b0b,0 0 0 4px rgba(255,255,255,.1),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,0,0,.45)}
+.df-head .df-dials{flex:1;display:flex;justify-content:space-around;align-items:center}
+.df-panel-screw{position:absolute;top:50%;width:11px;height:11px;margin-top:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eee,#666 70%,#222)}.df-panel-screw.l{left:12px}.df-panel-screw.r{right:12px}
+.panel-gold .df-panel{background:linear-gradient(180deg,rgba(255,250,220,.35),transparent 30%,rgba(0,0,0,.12)),var(--tex-gold) center/cover,#b9a062}
+.panel-copper .df-panel{background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(#d39a69,#9d5b30 55%,#7b4220)}
+.panel-silver .df-panel{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,rgba(0,0,0,.04) 1px 3px),linear-gradient(#eef0f2,#b9bdc2 55%,#9a9fa5)}
+.panel-diamond .df-panel{background:radial-gradient(ellipse 5px 2px at 50% 50%,rgba(255,255,255,.9),transparent 70%) 0 0/18px 18px,radial-gradient(ellipse 2px 5px at 50% 50%,rgba(255,255,255,.75),transparent 70%) 9px 9px/18px 18px,linear-gradient(160deg,#f4f5f6,#9ea2a7 45%,#dadde0 60%,#83878c)}
+.panel-slate .df-panel{background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#4a5563,#2d343e)}
+.df-head .df-grill{position:relative;z-index:1;flex:1;display:grid;place-items:center;border-radius:4px;box-shadow:0 0 0 3px var(--piping),0 0 0 5px #0a0a0a,inset 0 6px 14px rgba(0,0,0,.85)}
+.df-head .logo-script{font-size:96px}.df-head .logo-block{font-size:62px;color:#e6eaee;text-shadow:0 3px 0 #555,0 5px 8px #000}.df-head .logo-plate{font-size:44px}.df-head .logo-badge{font-size:50px}
+.df-badge{position:absolute;right:22px;bottom:16px;padding:4px 14px;font:italic 600 24px 'Helvetica Neue',Arial,sans-serif;color:#e9e6dc;border:2px solid #9b9b9b;border-radius:3px;background:#0d0d0d;box-shadow:0 2px 3px #000}
+.grill-black .df-grill{background:linear-gradient(rgba(255,255,255,.04),rgba(0,0,0,.35)),var(--tex-cab) 0 0/120px,#0b0b0b}
+.grill-basket .df-grill{background:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.4)),var(--tex-grill) 0 0/150px,#2a261e}
+.grill-diamond .df-grill{background:repeating-linear-gradient(45deg,rgba(210,170,120,.55) 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,rgba(210,170,120,.55) 0 2px,transparent 2px 9px),linear-gradient(#3a2414,#22140a)}
+.grill-silver .df-grill{background:repeating-linear-gradient(90deg,rgba(220,220,220,.4) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(150,150,150,.35) 0 1px,transparent 1px 3px),linear-gradient(#5a5d61,#3a3c40)}
+.grill-diamond .logo-script,.grill-silver .logo-script{color:#f4f1e8}
+
+/* ---------- speaker cabinets (4x12 = 1:1, 2x12 = 1.5:1) ---------- */
+.df-cab412,.df-cab212{padding:34px}
+.df-cab412 .df-grill,.df-cab212 .df-grill{position:absolute;inset:34px 34px 108px;border-radius:5px;box-shadow:0 0 0 4px var(--piping),0 0 0 7px #080808,inset 0 8px 18px rgba(0,0,0,.85);display:grid;place-items:center;overflow:hidden}
+.df-cones{position:absolute;inset:6%;display:grid;grid-template-columns:1fr 1fr;gap:6%}.df-cab212 .df-cones{inset:10% 6%;grid-template-rows:1fr}
+.df-cones i{border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.55) 0 12%,rgba(255,255,255,.05) 14% 16%,rgba(0,0,0,.35) 40%,rgba(0,0,0,.08) 66%,rgba(0,0,0,.4) 70%,transparent 74%);aspect-ratio:1;align-self:center;justify-self:center;width:100%;max-height:100%}
+.df-cab412 .df-logo,.df-cab212 .df-logo{position:absolute;top:22px}
+.df-cab412 .logo-plate,.df-cab212 .logo-plate{font-size:30px}.df-cab412 .logo-script,.df-cab212 .logo-script{font-size:60px;top:auto;bottom:14px;right:26px}.df-cab412 .logo-block,.df-cab212 .logo-block{font-size:32px;color:#e6eaee}.df-cab412 .logo-badge,.df-cab212 .logo-badge{font-size:30px}
+.df-cab-plate{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:2px 16px;border-radius:5px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px),linear-gradient(#bfc3c8,#7d8287);box-shadow:0 2px 4px #000,inset 0 1px 0 #fff;--knob-scale:#151515}
+.df-cab-plate .hw-knob>div:first-child{color:#151515!important}
+
+/* ---------- stompbox (1 : 1.6) ---------- */
+.df-pedal,.df-pedal-wide{display:flex;flex-direction:column;align-items:center;padding:56px 22px 26px}
+.df-paint{position:absolute;inset:0;border-radius:18px;background:radial-gradient(120% 70% at 25% 0%,rgba(255,255,255,.35),transparent 50%),linear-gradient(160deg,rgba(255,255,255,.12),rgba(0,0,0,.35)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/160px,var(--dev-color);background-blend-mode:normal,normal,overlay,normal;box-shadow:inset 0 3px 1px rgba(255,255,255,.45),inset 0 -6px 10px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 2px #0c0c0c}
+.df-paint::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 5px rgba(190,190,190,.18);pointer-events:none}
+.df-jack{position:absolute;top:70px;width:22px;height:46px;z-index:0;border-radius:4px;background:linear-gradient(90deg,#3b3d40,#d9dbde 40%,#7d8085 70%,#2e3033);box-shadow:0 2px 4px #000}.df-jack.l{left:-18px}.df-jack.r{right:-18px}
+.df-jewel{position:relative;z-index:2;width:22px;height:22px;border-radius:50%;margin-bottom:10px;background:radial-gradient(circle at 40% 35%,#8b2a22,#3c0b07 70%);box-shadow:0 0 0 4px #b9bcc0,0 0 0 5px #4a4c50,0 2px 3px 5px rgba(0,0,0,.5)}
+.df-jewel.lit{background:radial-gradient(circle at 38% 32%,#fff3e8 0 10%,#ff5a3c 30%,#c01408 75%);box-shadow:0 0 0 4px #b9bcc0,0 0 0 5px #4a4c50,0 0 22px 8px rgba(255,60,30,.55)}
+.df-pedal .df-dials,.df-pedal-wide .df-dials{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px}
+.df-pedal-wide .df-dials{max-width:calc(100% - 20px)}
+.df-pickers{position:relative;z-index:2;display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.df-picker{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.df-picker [role=combobox]{height:28px;min-width:96px;font-size:12px;background:#0d0d0d;color:#eee;border:1px solid #555;box-shadow:inset 0 1px 3px #000}
+.df-toggle{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--silk)}.df-toggle i{width:14px;height:26px;border-radius:7px;background:linear-gradient(90deg,#666,#eee,#777);box-shadow:0 2px 2px #000;transform:translateY(5px)}.df-toggle.on i{transform:translateY(-5px)}
+.df-label{position:relative;z-index:2;margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px;text-align:center}
+.df-pedal .logo-block{font-size:30px}.df-pedal-wide .logo-block{font-size:34px}.df-label small{font-size:10px;font-weight:700;letter-spacing:.22em;opacity:.85}
+.df-foot{position:relative;z-index:2;width:92px;height:92px;margin-top:10px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 6px 5px rgba(0,0,0,.7))}.df-foot img{width:100%;height:100%;object-fit:contain}.df-foot:active{transform:translateY(2px)}
+
+/* ---------- signal chain miniatures ---------- */
+.chain-slot .scaled-device{pointer-events:none}

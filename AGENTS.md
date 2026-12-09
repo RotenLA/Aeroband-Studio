@@ -12,3 +12,5 @@
 - Readback tolerates a bare 00 reply and keeps that tile's UI because unavailable firmware data must not erase the editor.
 
 - Delivery zips exclude only top-level build/ and dist/; third_party SDK folders (e.g. WebView2 build/native) must ship intact and are verified file-by-file against the official packages.
+- Each Tile 1 model has one spec in src/config/deviceSkins.ts rendered by hardware/DeviceFace; the slot miniature is the same DOM scaled down, so chain and editor can never drift apart.
+- Hardware textures are local bundled files preloaded at start-up (no CDN pointers) so the offline JUCE build and model switching never wait on the network.
