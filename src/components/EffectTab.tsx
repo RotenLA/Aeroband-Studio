@@ -137,6 +137,7 @@ export function EffectTab({ page, values, onChange }: Props) {
           onChange={(v) => handleChange(idx, v)}
           label={k.name}
           display={display}
+          format={(v) => formatMapped(k.name, v, k.map)}
         />
       </div>
     );

@@ -33,7 +33,7 @@ test('START ACK precedes Tile 0 original 25B writes and one refresh; concurrent 
     expect(Array.from(frames[0]?.payload ?? [])).toEqual([0,1,0,1]);
     expect(frames[1]?.payload.length).toBe(25);
     expect(Array.from(frames[1]?.payload.slice(0,9) ?? [])).toEqual([4,10,0,0,0,120,208,128,0]);
-    expect(Array.from(frames[2]?.payload ?? [])).toEqual([0]);
+    expect(Array.from(frames[2]?.payload ?? [])).toEqual([3]);
   } finally { await transport.close(); }
 });
 

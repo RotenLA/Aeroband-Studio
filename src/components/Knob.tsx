@@ -8,15 +8,19 @@ type Props = {
   size?: number;
   label: string;
   display: string; // pre-formatted display text
+  format?: (v: number) => string; // live text while dragging
 };
 
 const MIN = 0;
 const MAX = 255;
 const ARC_DEG = 270; // -135deg .. +135deg sweep
 
-export function Knob({ value, initial, onChange, size = 76, label, display }: Props) {
+export function Knob({ value, initial, onChange, size = 76, label, display, format }: Props) {
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
+  // While dragging, only the UI moves; the value is committed (sent) on release.
+  const [dragVal, setDragVal] = useState<number | null>(null);
+  const dragValRef = useRef<number | null>(null);
   const startY = useRef(0);
   const startVal = useRef(0);
   const valueRef = useRef(value);
@@ -40,10 +44,15 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
       const dy = startY.current - ev.clientY;
       const sensitivity = ev.shiftKey ? 0.3 : 1.2;
       const next = clamp(startVal.current + dy * sensitivity);
-      if (next !== valueRef.current) onChangeRef.current(next);
+      dragValRef.current = next;
+      setDragVal(next);
     };
     const handleUp = () => {
       setDragging(false);
+      const final = dragValRef.current;
+      dragValRef.current = null;
+      setDragVal(null);
+      if (final !== null && final !== valueRef.current) onChangeRef.current(final);
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleUp);
@@ -76,7 +85,9 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
 
   const onDoubleClick = useCallback(() => onChange(initial), [initial, onChange]);
 
-  const pct = (value - MIN) / (MAX - MIN);
+  const shown = dragVal ?? value;
+  const text = dragVal !== null && format ? format(dragVal) : display;
+  const pct = (shown - MIN) / (MAX - MIN);
   const angle = -ARC_DEG / 2 + pct * ARC_DEG;
 
   // Geometry — thin ring stroke 3px
@@ -206,9 +217,9 @@ export function Knob({ value, initial, onChange, size = 76, label, display }: Pr
           "text-[10px] font-mono text-center leading-tight whitespace-nowrap overflow-hidden text-ellipsis w-full tabular-nums",
           dragging ? "text-[hsl(var(--knob-glow))]" : "text-muted-foreground",
         )}
-        title={display}
+        title={text}
       >
-        {display}
+        {text}
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ test('preset script: gain mute first, whole-slot writes + refresh, gain restore 
     const m=new SlotMirror();const sent:number[]=[];
     for(const c of commands){const now=m.apply(c);if(now){sent.push(...m.flush().map(x=>x.cmd),now.cmd);}}
     const set=tile===0?0x22:0x70, ref=tile===0?0x24:0x7C;
-    expect(sent).toEqual([0x78,...Array(count).fill(set),ref,0x78]);
+    expect(sent).toEqual([0x78,...Array(count).fill(set),...Array(tile===0?count:1).fill(ref),0x78]);
   }
 });
 test('bare 00 slot reply is treated as no data, not an error',()=>{
@@ -97,5 +97,11 @@ test('manual mode is music_mode 0 via 0x9C',()=>{
   expect(MANUAL_MODE).toBe(0);
   const c=musicModeSet(MANUAL_MODE); expect(c.cmd).toBe(0x9C); expect(Array.from(c.payload)).toEqual([0]);
   expect(()=>musicModeSet(3)).toThrow();
+});
+
+test('Tile 0 refresh uses TIMBRE_KID_FX_SLOT_0 + slot so firmware pushes params to XMOS', () => {
+  const m=new SlotMirror();
+  m.apply('cmd_xmos_set_slot_algo_select 0 0 0 10 0 0'); m.apply('cmd_xmos_set_slot_enable 0 2 1'); m.apply('cmd_xmos_set_algo_params 0 2 10 1 2');
+  const out=m.flush(); expect(out.map(c=>c.cmd)).toEqual([0x22,0x24]); expect(Array.from(out[1]?.payload ?? [])).toEqual([5]);
 });
 

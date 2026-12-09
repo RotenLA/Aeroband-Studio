@@ -34,9 +34,11 @@ export function slotWrite(tile: 0|1, slot: number, algo: number, values: number[
   return {cmd: tile === 1 ? CMD.T1_SET : CMD.T0_SET, payload: new Uint8Array([...head(tile,slot), ...slotData(algo, values)])};
 }
 export const slotRead = (tile: 0|1, slot: number): Command => ({cmd: tile === 1 ? CMD.T1_GET : CMD.T0_GET, payload: new Uint8Array(head(tile,slot)), read: true});
-export const refresh = (tile: 0|1): Command => tile === 1
+/** TIMBRE_KID_FX_SLOT_0 = 3: firmware only pushes a Tile 0 slot to XMOS (params + enable) when refreshed with kid 3+slot. */
+export const TIMBRE_KID_FX_SLOT_0 = 3;
+export const refresh = (tile: 0|1, slot = 0): Command => tile === 1
   ? {cmd:CMD.T1_REFRESH,payload:new Uint8Array([0,0])}
-  : {cmd:CMD.T0_REFRESH,payload:new Uint8Array([0])};
+  : {cmd:CMD.T0_REFRESH,payload:new Uint8Array([TIMBRE_KID_FX_SLOT_0 + slot])};
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   const h = head(tile, slot);
@@ -100,7 +102,7 @@ export class SlotMirror {
   hasPending() { return this.dirty.size > 0; }
   /** Whole-slot writes for changed slots, followed by one refresh per touched tile. */
   flush(): Command[] {
-    const out: Command[] = []; const touched = new Set<0|1>();
+    const out: Command[] = []; const touched = new Set<0|1>(); const t0Slots: number[] = [];
     for (const key of [...this.dirty].sort()) {
       const [t,s] = key.split(':').map(Number) as [0|1,number];
       const r = this.tiles[t]?.[s];
@@ -110,11 +112,12 @@ export class SlotMirror {
       const values = algo && r.algo === algo ? r.values : [];
       const c = slotWrite(t, s, algo, values); const sig = Array.from(c.payload).join(',');
       if (sent[s] === sig) continue;
-      sent[s] = sig; out.push(c); touched.add(t);
+      sent[s] = sig; out.push(c); touched.add(t); if (t === 0) t0Slots.push(s);
     }
     this.dirty.clear();
     const seen = new Set<string>();
-    for (const t of [0,1] as const) if (touched.has(t)) { const r = refresh(t); const k = r.cmd+':'+Array.from(r.payload).join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }
+    for (const s of t0Slots) out.push(refresh(0, s));
+    if (touched.has(1)) { const r = refresh(1); const k = r.cmd+':'+Array.from(r.payload).join(','); if (!seen.has(k)) { seen.add(k); out.push(r); } }
     return out;
   }
   /** Record device state read back so later writes diff against it. */

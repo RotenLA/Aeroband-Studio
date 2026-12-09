@@ -253,7 +253,7 @@ export function ConnectionBar({
           </span>
         )}
         <div className="ml-auto text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
-          v1.6 · AG02 0x03 + 0x12
+          v1.7 · AG02 0x03 + 0x12
         </div>
       </div>
 
