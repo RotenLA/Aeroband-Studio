@@ -13,7 +13,7 @@ import {
   tapMidiEnable, tapMidiTrigger, tapMidiNote, midiOutputChannel, midiLocalControl, mpeMode, pitchBendRange,
 } from '@/lib/protocol/guitarControls';
 import { CurvePanel } from './CurvePanel';
-import { WallDecor } from './WallDecor';
+import studioWall from '@/assets/home/studio-wall.webp';
 import { usePresence } from '@/hooks/usePresence';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
@@ -35,19 +35,18 @@ interface Props {
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = (n: number) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
-// Layout frame copied from the approved render (08-home-overview): 1536 × 840 px, origin at render (128, 130).
-// The line art is the approved clean drawing (07), so every overlay keeps its place at any window size.
-const FW = 1536, FH = 945; // frame extended below the drawing so the pedal console fits inside it
-const fx = (x: number) => `${((x - 128) / FW) * 100}%`;
-const fy = (y: number) => `${((y - 130) / FH) * 100}%`;
+// Layout frame = the approved wall render (W2d), 1672 × 941 px; every overlay is placed in its pixels so nothing drifts at any size.
+const FW = 1672, FH = 941;
+const fx = (x: number) => `${(x / FW) * 100}%`;
+const fy = (y: number) => `${(y / FH) * 100}%`;
 // Physical rings left → right carry labels 3, 2, 1 (zone index 2, 1, 0).
 const RINGS = [{ zone: 2, x: 459 }, { zone: 1, x: 569 }, { zone: 0, x: 680 }];
 const RING_Y = 425, RING_R = 43;
 const area = (x1: number, y1: number, x2: number, y2: number): CSSProperties => ({ left: fx(x1), top: fy(y1), width: `${((x2 - x1) / FW) * 100}%`, height: `${((y2 - y1) / FH) * 100}%` });
-// The guitar (line art + its hotspots) is drawn at G of its original size, moved by (GX, GY), so it clears the pedal console.
-const G = 0.88, GX = 40, GY = -40;
-const gX = (x: number) => 128 + GX + (x - 128) * G;
-const gY = (y: number) => 268 + GY + (y - 268) * G;
+// The line art keeps its own drawing coordinates (origin 128, 268; 1536 × 548), drawn at G and placed where the render shows it.
+const G = 0.677, GX = 187, GY = 233;
+const gX = (x: number) => GX + (x - 128) * G;
+const gY = (y: number) => GY + (y - 268) * G;
 const gArea = (x1: number, y1: number, x2: number, y2: number) => area(gX(x1), gY(y1), gX(x2), gY(y2));
 
 function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
@@ -95,7 +94,7 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
-      <WallDecor style={{ left: 0, top: 0, width: '100%', height: '100%' }} />
+      <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grain" />
@@ -120,7 +119,7 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ left: fx(gX(128)), top: fy(gY(268)), width: `${G * 100}%`, height: `${((548 * G) / FH) * 100}%` }} />
+      <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` }} />
 
       {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />
@@ -157,14 +156,14 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
         <div className="hp-locked"><Lock size={16} /><span>该功能暂未开放</span></div>
       </Panel>}
 
-      <div className="fx-preview" data-expand-from style={area(940, 150, 1540, 430)}>
+      <div className="fx-preview" data-expand-from style={area(874, 86, 1416, 338)}>
         <div className="fx-preview-head"><span>效果器</span><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
         <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={`旁通效果器槽位 ${i}`} aria-pressed={c.page ? !c.on : undefined} onClick={() => c.page ? onBypassSlot(i) : onOpenEffects()}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      {renderPedal(area(694, 786, 1540, 1068))}
+      {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
       {shown === 'strings' && <CurvePanel closing={closing} value={curve} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}

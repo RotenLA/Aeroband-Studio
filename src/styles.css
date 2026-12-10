@@ -324,9 +324,9 @@
 /* ── Guitar home (1.0.5): approved line art + overlays placed in the render's own frame ── */
 .home-view{flex:1;min-height:0;display:flex}.home-view[hidden]{display:none}
 /* Home accents follow the render: brand orange instead of the editor's cyan. */
-.home-stage{--primary:var(--brand-orange);--ring:var(--brand-orange);flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:20px 36px;background:var(--stage-surface);overflow:hidden}
+.home-stage{--primary:var(--brand-orange);--ring:var(--brand-orange);flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0;background:var(--stage-surface);overflow:hidden}
 .has-bg .home-stage{background:transparent}
-.guitar-wrap{position:relative;container-type:inline-size;width:min(100%,calc((100dvh - 96px) * 1536 / 945));aspect-ratio:1536/945;pointer-events:none}
+.guitar-wrap{position:relative;container-type:inline-size;width:min(100%,calc((100dvh - 56px) * 1672 / 941));aspect-ratio:1672/941;pointer-events:none}
 .guitar-wrap>*,.hp-col>*{pointer-events:auto}.hp-col{display:contents}
 .guitar-line{position:absolute;left:0;width:100%;object-fit:contain;pointer-events:none!important;user-select:none}
 .hp-btn{position:absolute;transform:translate(-50%,-50%);display:flex;justify-content:center;align-items:center;gap:8px;border-radius:6px;border:1px solid var(--border);background:linear-gradient(var(--panel-top),var(--panel-bottom));box-shadow:inset 0 1px 0 var(--panel-highlight),0 2px 4px var(--panel-shadow);color:var(--foreground);font-size:12px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
@@ -511,8 +511,14 @@ html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;t
 .pdl-exp-value{text-shadow:0 0 2px color-mix(in srgb,var(--led,#ff7a1a) 70%,transparent)}
 
 /* wall boards + in-place expansion */
-.wall-decor{position:absolute;pointer-events:none!important;overflow:visible;z-index:0}
-.wd-board{stroke:#000000a0;stroke-width:1.5;paint-order:stroke}
+/* Wall: the approved render as one bundled plate; the stage around it continues the same charcoal. */
+.home-stage{background:linear-gradient(#0000002e,#0000002e),url(./assets/home/studio-wall.webp) center/cover #17140f}
+.wall-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none!important;z-index:0;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(transparent,#000 4%,#000 96%,transparent);mask-composite:intersect}
 .guitar-wrap>.guitar-line,.guitar-wrap>.hp-zone{z-index:1}
-.float-card,.fx-window{animation:none!important}
-.fx-window{transform:none;translate:-50% 0}
+.fx-window{animation:none!important;transform:none;translate:-50% 0}
+.fx-window.pdl-window{translate:-50% -50%;top:50%;bottom:auto;max-height:calc(100% - 24px)}
+.pdl-window .pdl-window-body{min-height:0;overflow:auto}
+/* The card that opened a window is the window: hide it while expanded so there is never a second copy. */
+body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pdl-window) .pdl-preview{visibility:hidden}
+/* Guitar-part windows sit on the same wall material instead of a flat card. */
+.hp-panel,.float-card{background:linear-gradient(#2a2621e6,#17140fef),url(./assets/home/studio-wall.webp) center/1600px;border-color:#4a4239;box-shadow:inset 0 1px 0 #ffffff1a,inset 0 0 0 1px #0006,0 18px 44px #000a}

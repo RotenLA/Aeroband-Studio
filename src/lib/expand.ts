@@ -2,7 +2,8 @@
  * In-place expansion: every floating card / window grows out of the element that opened it
  * and shrinks back into it on close (FLIP with transform only, so it stays on the compositor).
  */
-const SELECTOR = '.float-card, .fx-window';
+// Only the effects rack and pedal board expand in place; other windows just fade.
+const SELECTOR = '.fx-window';
 let origin: DOMRect | null = null;
 const done = new WeakSet<Element>();
 
@@ -19,7 +20,7 @@ function grow(el: HTMLElement) {
   el.dataset['from'] = o ? JSON.stringify({ l: o.left, t: o.top, w: o.width, h: o.height }) : '';
   if (!o) return;
   el.style.transformOrigin = '0 0';
-  el.animate([{ transform: fromTransform(el, o), opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  el.animate([{ transform: fromTransform(el, o) }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
 }
 
 function shrink(el: HTMLElement) {
@@ -27,13 +28,13 @@ function shrink(el: HTMLElement) {
   if (!raw) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); return; }
   const v = JSON.parse(raw) as { l: number; t: number; w: number; h: number };
   el.style.transformOrigin = '0 0';
-  el.animate([{ transform: 'none', opacity: 1 }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)), opacity: 0 }], { duration: 190, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  el.animate([{ transform: 'none' }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)) }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
 }
 
 export function installExpand(): () => void {
   const down = (e: PointerEvent) => {
     const t = e.target instanceof Element ? e.target : null;
-    const src = t?.closest('[data-expand-from]') ?? t?.closest('button');
+    const src = t?.closest('[data-expand-from]');
     if (src && !src.closest(SELECTOR)) origin = src.getBoundingClientRect();
   };
   const scan = (n: Node) => {
