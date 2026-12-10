@@ -35,8 +35,8 @@ export function CurvePanel({ value, onChange, connected, onWrite, onClose }: { v
     else { const y = [...cur.y] as StringCurve['y']; y[i - 1] = Math.round(Math.max(0, Math.min(127, d.y))); patch({ y, custom: true }); }
   };
 
-  return <div className="float-card hp-panel hp-curve" role="dialog" aria-label="琴弦力度">
-    <div className="float-card-head"><span>琴弦力度</span><button className="float-close" aria-label="关闭琴弦力度" onClick={onClose}>×</button></div>
+  return <div className="float-card hp-panel hp-curve" role="dialog" aria-label="琴弦调整">
+    <div className="float-card-head"><span>琴弦调整</span><button className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</button></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{value.midiDelay} ms</b></span><Slider label="MIDI 延时" min={0} max={30} value={value.midiDelay} onCommit={v => onChange({ ...value, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{value.pluck}</b></span><Slider label="拍弦灵敏度" min={0} max={100} value={value.pluck} onCommit={v => onChange({ ...value, pluck: v })} /></label>

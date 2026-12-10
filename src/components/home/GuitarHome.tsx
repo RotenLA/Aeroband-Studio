@@ -88,8 +88,8 @@ export function GuitarHome({ connected, onSend, onWriteCurve, chain, onOpenEffec
     <div className="guitar-wrap">
       <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ top: fy(268), height: `${(548 / FH) * 100}%` }} />
 
-      <span className="hp-rowlabel" style={{ left: fx(410), top: fy(190) }}>to AG</span>
-      <span className="hp-rowlabel" style={{ left: fx(410), top: fy(245) }}>to MIDI</span>
+      <span className="hp-rowlabel" style={{ left: fx(398), top: fy(190) }}>to AG</span>
+      <span className="hp-rowlabel" style={{ left: fx(398), top: fy(245) }}>to MIDI</span>
       {RINGS.map(({ zone: zi, x }) => {
         const z = zones[zi]!;
         return <div key={zi} className="hp-col">
@@ -133,8 +133,6 @@ export function GuitarHome({ connected, onSend, onWriteCurve, chain, onOpenEffec
         <div className="hp-locked"><Lock size={16} /><span>该功能暂未开放</span></div>
       </Panel>}
 
-      {open === 'strings' && <CurvePanel value={curve} onChange={setCurve} connected={connected} onWrite={() => onWriteCurve(curve)} onClose={() => setOpen(null)} />}
-
       <div className="fx-preview" style={{ left: fx(1053), top: fy(679), width: `${(513 / FW) * 100}%`, height: `${(288 / FH) * 100}%` }}>
         <div className="fx-preview-head"><span>效果器</span><button type="button" className="fx-open" onClick={onOpenEffects}>↗ 展开</button></div>
         <div className="fx-preview-chain">{chain.map((c, i) => <button type="button" key={i} className={cn('fx-chip', !c.page && 'empty', i === shown && c.page && 'on')} title={c.name || '空槽位'} onClick={() => setPick(i)}>{c.label}</button>)}</div>
@@ -144,5 +142,7 @@ export function GuitarHome({ connected, onSend, onWriteCurve, chain, onOpenEffec
         <div className="fx-preview-chain fx-states">{chain.map((c, i) => <span key={i} className={cn(!c.on && 'off')}>{c.page ? (c.on ? 'ON' : 'BYPASS') : '—'}</span>)}</div>
       </div>
     </div>
+    {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
+      {open === 'strings' && <CurvePanel value={curve} onChange={setCurve} connected={connected} onWrite={() => onWriteCurve(curve)} onClose={() => setOpen(null)} />}
   </div>;
 }

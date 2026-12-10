@@ -26,4 +26,5 @@
 - STORE to guitar is one IMPORT-scene (2) session START → SET TONE 0x20 → five 0x22 → name 0x03/0xED → name_en 0x12/0x54 → save 0x03/0xEA (slot 1~20 as-is; 0 is reserved and ACKs 03) → END1 → RESTORE → END2, per the firmware log; cfg_id 0x12/0x10 and category 0x12/0x24 are not sent until their values are defined.
 - EQ shows only the controls its band type uses (CUT: cut freq + roll off; SHELF: shelf gain + freq); hidden bytes keep their values.
 - Choosing a model in Amp/Cab/Dist turns every sibling ON/OFF byte OFF and the chosen one ON in the route, then refreshes the slot, because only one model per category may be on.
+- Home overlays sit in the approved render's 1536×840 frame over the bundled line art (src/assets/home/guitar-line.webp) so they match the render at any size; the effects editor is a window over home, never a full-screen view.
 - Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg is keyed per view. Protocol notes: src/components/home/AGENTS.md.

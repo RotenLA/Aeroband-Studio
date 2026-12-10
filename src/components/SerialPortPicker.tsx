@@ -60,7 +60,7 @@ export function SerialPortPicker() {
   const [pos, setPos] = useState<{top:number;right:number}|null>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const btn = document.querySelector('.header-connection button');
+    const btn = document.querySelector('.header-connection .connect-btn');
     const r = btn?.getBoundingClientRect();
     setPos(r ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) } : null);
   }, [open]);
