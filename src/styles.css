@@ -398,3 +398,11 @@
 .fx-window-head .studio-presets{justify-content:center;flex-wrap:wrap}
 .fx-window-head .fx-window-title{display:none}
 @media(max-width:800px){.home-stage{padding:16px 12px}.fx-preview{padding:8px;gap:6px}.fx-preview-head{font-size:11px}.fx-preview-chain{gap:3px}.fx-mini-label{font-size:9px}.hp-cell{min-width:54px;font-size:10px}.hp-tag{width:84px;font-size:10px;gap:4px;padding:0 6px}.hp-rowlabel{font-size:10px}.fx-window{width:calc(100% - 24px);top:12px;bottom:12px}.curve-presets{gap:4px}.curve-preset{height:42px;padding:0 4px;gap:4px;font-size:10px}.curve-preset svg{width:22px}.curve-globals{gap:12px}}
+
+/* Home hotspots: no resting text; hover lights the area and shows what it opens. */
+.hp-area{position:absolute;border-radius:10px;border:1.5px dashed transparent;background:transparent;cursor:pointer;transition:border-color .15s,background .15s}
+.hp-area:hover,.hp-area.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.hp-zone::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.hp-zone:hover::after{opacity:1}
+.hp-panel .hp-seg{margin-bottom:2px}
+.hp-ring.hp-zone{height:auto;padding:0}

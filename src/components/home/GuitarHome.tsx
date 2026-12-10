@@ -5,8 +5,7 @@ import { Seg, Slider, Toggle } from './Controls';
 import guitarLine from '@/assets/home/guitar-line.webp';
 import { ScaledDevice } from '@/components/hardware/DeviceFace';
 import type { EffectPage } from '@/config/effects';
-import { Lock, SlidersHorizontal, Guitar, Maximize2 } from 'lucide-react';
-import { MidiDin } from './icons';
+import { Lock, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Command } from '@/lib/protocol/xmos';
 import {
@@ -40,6 +39,7 @@ const fy = (y: number) => `${((y - 130) / FH) * 100}%`;
 // Physical rings left → right carry labels 3, 2, 1 (zone index 2, 1, 0).
 const RINGS = [{ zone: 2, x: 459 }, { zone: 1, x: 569 }, { zone: 0, x: 680 }];
 const RING_Y = 425, RING_R = 43;
+const area = (x1: number, y1: number, x2: number, y2: number): CSSProperties => ({ left: fx(x1), top: fy(y1), width: `${((x2 - x1) / FW) * 100}%`, height: `${((y2 - y1) / FH) * 100}%` });
 
 function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
   return <label className="hp-field"><span className="hp-label">{label}{value !== undefined && <b className="hp-value">{value}</b>}</span>{children}</label>;
@@ -72,7 +72,7 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
     setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top: r.bottom + h + 20 <= window.innerHeight ? r.bottom + 8 : Math.max(72, r.top - h - 8), width: w, maxHeight: window.innerHeight - 92 });
   };
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
-    place(e, 340, tab === 'ag' ? 210 : 390);
+    place(e, 340, 430);
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
@@ -82,31 +82,18 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
   const setZone = (patch: Partial<Zone>, cmds: Command[]) => {
     setZones(zs => zs.map((z, i) => i === zoneIdx ? { ...z, ...patch } : z)); onSend(cmds);
   };
-  const agText = (z: Zone) => z.mode === 1 ? PLATE_SOUNDS[z.sound] ?? '' : TAP_MODES[z.mode] ?? '';
 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
       <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ top: fy(268), height: `${(548 / FH) * 100}%` }} />
 
-      <span className="hp-rowlabel" style={{ left: fx(398), top: fy(190) }}>to AG</span>
-      <span className="hp-rowlabel" style={{ left: fx(398), top: fy(245) }}>to MIDI</span>
-      {RINGS.map(({ zone: zi, x }) => {
-        const z = zones[zi];
-        if (!z) return null;
-        return <div key={zi} className="hp-col">
-          <span className="hp-colnum" style={{ left: fx(x), top: fy(150) }}>{zi + 1}</span>
-          <Button variant="ghost" type="button" className={cn('hp-btn hp-cell', open === `tap${zi}` && tapTab === 'ag' && 'on')} style={{ left: fx(x), top: fy(190) }} aria-label={`敲击区 ${zi + 1} to AG`} onClick={e => openTap(zi, 'ag', e)}>{agText(z)}</Button>
-          <Button variant="ghost" type="button" className={cn('hp-btn hp-cell', open === `tap${zi}` && tapTab === 'midi' && 'on', !z.midiOn && 'dim')} style={{ left: fx(x), top: fy(245) }} aria-label={`敲击区 ${zi + 1} to MIDI`} onClick={e => openTap(zi, 'midi', e)}>{z.midiOn ? `Note ${z.note}` : 'OFF'}</Button>
-          <i className="hp-lead" style={{ left: fx(x), top: fy(266), height: `${((RING_Y - RING_R - 4 - 266) / FH) * 100}%` }} />
-          <Button variant="ghost" type="button" className={cn('hp-ring', open === `tap${zi}` && 'on')} style={{ left: fx(x), top: fy(RING_Y), width: `${((RING_R * 2) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, 'ag', e)} />
-        </div>;
-      })}
-
-      <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'midi' && 'on')} style={{ left: fx(258), top: fy(551) }} onClick={e => toggle('midi', e)}><MidiDin />MIDI 模式</Button>
-      <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'strings' && 'on')} style={{ left: fx(572), top: fy(629) }} onClick={e => toggle('strings', e)}><SlidersHorizontal />琴弦调整</Button>
-      <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'neck' && 'on')} style={{ left: fx(1178), top: fy(464) }} onClick={e => toggle('neck', e)}><Guitar />指板调整</Button>
+      {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(x), top: fy(RING_Y), width: `${((RING_R * 2) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={area(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={area(398, 488, 741, 595)} onClick={e => toggle('strings', e)} />
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'neck' && 'on')} data-tip="指板调整" aria-label="指板调整" style={area(857, 498, 1514, 581)} onClick={e => toggle('neck', e)} />
 
       {zone && <Panel title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
+        <Seg label="输出目标" items={[{ v: 'ag', t: 'to AG' }, { v: 'midi', t: 'to MIDI' }] as const} value={tapTab} onChange={v => setTapTab(v)} />
         {tapTab === 'ag' ? <>
           <Field label="模式"><select className="hp-select" value={zone.mode} onChange={e => setZone({ mode: +e.target.value }, [tapZoneMode(zoneIdx, +e.target.value), tapRefresh])}>{TAP_MODE_ORDER.map(i => <option key={i} value={i}>{TAP_MODES[i]}</option>)}</select></Field>
           {zone.mode === 1 && <Field label="音色"><select className="hp-select" value={zone.sound} onChange={e => setZone({ sound: +e.target.value }, [tapZoneSound(zoneIdx, +e.target.value), tapRefresh])}>{PLATE_SOUNDS.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></Field>}
@@ -136,7 +123,7 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
         <div className="hp-locked"><Lock size={16} /><span>该功能暂未开放</span></div>
       </Panel>}
 
-      <div className="fx-preview" style={{ left: fx(1053), top: fy(729), width: `${(513 / FW) * 100}%`, height: `${(218 / FH) * 100}%` }}>
+      <div className="fx-preview" style={area(940, 150, 1540, 430)}>
         <div className="fx-preview-head"><span>效果器</span><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
         <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty')} title={c.name || '空槽位'} aria-label={`展开效果器槽位 ${i + 1}`} onClick={onOpenEffects}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
