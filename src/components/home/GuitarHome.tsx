@@ -123,11 +123,11 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
         <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="41" result="speck" />
         <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  18 0 0 0 -12.4" result="speckA" />
         <feComposite in="speckA" in2="near" operator="in" result="crumbA" />
-        <feFlood floodColor="#ff6ad5" floodOpacity="0.55" />
+        <feFlood floodColor="#ffffff" floodOpacity="0.55" />
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` }} />
+      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
       {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />

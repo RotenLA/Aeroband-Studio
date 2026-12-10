@@ -564,5 +564,7 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .guitar-wrap{--gw:min(max(100cqw,177.7cqh),125cqw,202cqh);width:var(--gw);
   translate:0 calc(-1 * min(var(--gw) * .0141, max(0px, (var(--gw) * .5628 - 100cqh) / 2)))}
 
-/* ---- 1.2.0: neon chalk guitar (colour only; same line art, filter and hotspots) ---- */
-.guitar-line{filter:url(#chalk-line) hue-rotate(-65deg) saturate(1.8) brightness(1.08) drop-shadow(0 0 2px #ff4fd8aa) drop-shadow(0 0 6px #b14dff55)}
+/* ---- 1.2.0: guitar line coloured with the app icon's spectrum (same line art, chalk filter and hotspots) ---- */
+.guitar-line{filter:url(#chalk-line) drop-shadow(0 0 2px #ffffff40)}
+.guitar-line-ink{position:absolute;inset:0;background:linear-gradient(100deg,#ff3b3b 0%,#ff9f1a 16%,#ffe14a 30%,#4ade54 46%,#19d3c5 60%,#2f8bff 74%,#6a4cff 86%,#d23cff 100%);
+  mask:var(--line) center/100% 100% no-repeat}
