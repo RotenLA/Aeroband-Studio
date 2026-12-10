@@ -44,3 +44,12 @@ describe('1.1.1 pedal', () => {
     expect(loadPedalConfig().actions.F[0]?.type).toBe('tapTempo');
   });
 });
+
+import { PEDAL_CMD as BPM_CMD, actionColor as ledColor } from '../src/lib/pedal';
+it('BPM set is 0x90 with uint16 LE bpm; tap LED is white', () => {
+  const c = BPM_CMD.bpm(120);
+  expect(c.cmd).toBe(0x90);
+  expect([...c.payload]).toEqual([120, 0]);
+  expect([...BPM_CMD.bpm(260).payload]).toEqual([4, 1]);
+  expect(ledColor('tapTempo')).toBe('#ffffff');
+});

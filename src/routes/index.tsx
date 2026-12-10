@@ -714,7 +714,7 @@ function Index() {
   const pedalState = useRef({ capo: 0, mode: 0, drum: false, dual: false, slot: 1 });
   const [latch, setLatch] = useState({ drum: false, dual: false });
   const taps = useRef<number[]>([]);
-  const [bpm, setBpm] = useState<number | null>(null);
+  const [bpm, setBpm] = useState<number | null>(120);
   const sendPedal = useCallback((cmds: Command[]) => {
     if (!connected) { toast.info('未连接，踏板动作未发送到琴', { id: 'guitar-offline' }); return; }
     void request(cmds).catch(e => toast.error(String(e)));
@@ -731,7 +731,7 @@ function Index() {
         case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); toast(`音色槽位 ${st.slot}`, { id: 'pedal' }); break;
         case 'timbreSlot': st.slot = a.number ?? 1; sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
         case 'fxBypass': handleBypass(a.number ?? 0); break;
-        case 'tapTempo': { const now = performance.now(); taps.current = [...taps.current, now].slice(-5); const b = tapBpm(taps.current); if (b) setBpm(b); break; }
+        case 'tapTempo': { const now = performance.now(); taps.current = [...taps.current, now].slice(-5); const b = tapBpm(taps.current); if (b) { setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
         case 'none': break;
       }
     }

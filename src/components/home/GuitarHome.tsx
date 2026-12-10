@@ -130,7 +130,6 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
           <div className="hp-row"><span className="hp-label">发送 MIDI</span><Toggle label="发送 MIDI" on={zone.midiOn} onChange={v => setZone({ midiOn: v }, [tapMidiEnable(zoneIdx, v)])} /></div>
           <Field label="触发方式"><Seg label="触发方式" items={TAP_TRIGGERS.map((t, i) => ({ v: i, t }))} value={zone.trigger} onChange={v => setZone({ trigger: v }, [tapMidiTrigger(zoneIdx, v)])} /></Field>
           <Field label="音符编号" value={`${zone.note} · ${noteName(zone.note)}`}><Slider label="音符编号" min={0} max={127} value={zone.note} onCommit={v => setZone({ note: v }, [tapMidiNote(zoneIdx, v)])} /></Field>
-          <Field label="MIDI 通道（共用）"><select className="hp-select" value={midi.channel} onChange={e => { const ch = +e.target.value; setMidi(m => ({ ...m, channel: ch })); onSend([midiOutputChannel(ch)]); }}><option value={0}>分弦多通道</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>通道 {i + 1}</option>)}</select></Field>
           <Field label="最大力度限制（三区共用）" value={velMax}><Slider label="最大力度限制" min={0} max={127} value={velMax} onCommit={v => { setVelMax(v); onSend([tapVelocityMax(v), tapRefresh]); }} /></Field>
         </>}
       </Panel>}

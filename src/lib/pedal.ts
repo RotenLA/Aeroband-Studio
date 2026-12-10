@@ -64,7 +64,7 @@ export function actionColor(t: ActionType): string {
     case 'drumToggle': return '#ff6a2a';
     case 'dualToggle': case 'expDual': return '#f2c230';
     case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return '#4a8cff';
-    case 'tapTempo': return '#ff4d6d';
+    case 'tapTempo': return '#ffffff';
     case 'none': return '#6b7280';
   }
 }
@@ -132,6 +132,8 @@ export const PEDAL_CMD = {
   playMode: (m: number): Command => ({ cmd: 0x9c, payload: new Uint8Array([Math.max(0, Math.min(2, m))]) }),
   drum: (on: boolean): Command => ({ cmd: 0x10, payload: new Uint8Array([0, on ? 1 : 0]) }),
   dual: (on: boolean): Command[] => [{ cmd: 0xb0, payload: new Uint8Array([0, on ? 1 : 0]) }, { cmd: 0xbe, payload: new Uint8Array([0]) }],
+  /** CMD_BPM_SET 0x90: uint16 LE bpm. */
+  bpm: (b: number): Command => { const v = Math.max(20, Math.min(300, Math.round(b))); return { cmd: 0x90, payload: new Uint8Array([v & 0xff, v >> 8]) }; },
   timbreSlot: (s: number): Command => ({ cmd: 0xeb, payload: new Uint8Array([Math.max(TIMBRE_SLOT_MIN, Math.min(TIMBRE_SLOT_MAX, s))]) }),
 };
 

@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EFFECT_PAGES, TILE1_ALGO_PAGES, type EffectPage } from '@/config/effects';
-import { findOnOffKnobIndex, algoDisplayName } from '@/config/categories';
+import { findOnOffKnobIndex } from '@/config/categories';
 import { cn } from '@/lib/utils';
 import { PICKER_GROUPS, groupOptions, groupOfCategory } from '@/config/pickerGroups';
 import { TIMBRES, GUITAR_TONE_SLOTS } from '@/config/timbres';
@@ -159,7 +159,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
       </div>}
     </section>
     <div className="editor-toolbar">
-      <span className="toolbar-model">{page?.title ?? 'EMPTY'}<span> / {category?algoDisplayName(category):'空'} · SLOT {selected}</span></span>
+      <span className="toolbar-model">{page?.title ?? 'EMPTY'}</span>
       <div className="toolbar-actions">
         <div className="model-picker">
           <Select value={group?.id ?? 'none'} onValueChange={changeGroup}><SelectTrigger aria-label="效果类型"><SelectValue/></SelectTrigger><SelectContent className="group-menu"><SelectItem className="opt-item" value="none">空</SelectItem>{PICKER_GROUPS.map(g=>{const opts=groupOptions(g);return <SelectItem key={g.id} className="opt-item" value={g.id} disabled={g.id!==group?.id && opts.every(o=>usedElsewhere(o.category))}><span className="opt-row"><span>{g.name}</span><span className="opt-num">{opts.length}</span></span></SelectItem>;})}</SelectContent></Select>

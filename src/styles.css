@@ -501,3 +501,11 @@
 .pdl-locked{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:6px;background:var(--muted);font-size:12px;color:var(--muted-foreground)}
 .pdl-exp-plate{inset:12% 16% 22%}
 .pdl-window-rig{padding-bottom:20px}
+
+/* BPM footswitch: white ring pulses once per beat (opacity only, compositor-friendly). */
+.pdl-unit.beat .pdl-led,.pdl-unit.beat .pdl-led-core{animation:pdl-beat var(--beat,500ms) linear infinite}
+@keyframes pdl-beat{0%{opacity:1;filter:drop-shadow(0 0 10px #fff)}18%{opacity:1}35%,100%{opacity:.35;filter:none}}
+/* Crisper text on dark surfaces; tighter dot-matrix glow. */
+html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.pdl-display-fn{text-shadow:0 0 2px color-mix(in srgb,var(--led,#ff7a1a) 70%,transparent)}
+.pdl-exp-value{text-shadow:0 0 2px color-mix(in srgb,var(--led,#ff7a1a) 70%,transparent)}
