@@ -80,6 +80,16 @@ export function faceSize(skin: Skin, page: EffectPage) {
   return { w: skin.w + (cab ? CAB_CTRL_W + 24 : 0), h: skin.h - (pedal && !hasOwnSwitch(page) ? FOOT_SPACE : 0) };
 }
 
+/** EQ bands: CUT shows only cut freq + roll off, SHELF only shelf gain + freq (type byte < 128 = CUT). */
+function eqHidden(page: EffectPage, values: number[], name: string): boolean {
+  const band = (type: string) => { const i = page.knobs.findIndex(k => k.name === type); return i < 0 ? null : (values[i] ?? page.knobs[i]?.initial ?? 0) < 128 ? 'cut' : 'shelf'; };
+  const m = /^(Low|Hi) (cut roll off|cut freq|shelf gain|shelf freq)$/.exec(name);
+  if (!m) return false;
+  const mode = band(`${m[1]} type`);
+  if (!mode) return false;
+  return m[2]!.startsWith('cut') ? mode === 'shelf' : mode === 'cut';
+}
+
 /** Splits camelCase / underscore parameter names into words so labels can wrap instead of clipping. */
 export function prettyName(name: string): string {
   return name.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
@@ -89,7 +99,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
   const own = switchOn ?? enabled;
   const skin = getSkin(page.id);
   const onIndex = findOnOffKnobIndex(page);
-  const controls = page.knobs.map((knob, index) => ({ knob, index })).filter(c => c.index !== onIndex);
+  const controls = page.knobs.map((knob, index) => ({ knob, index })).filter(c => c.index !== onIndex && !eqHidden(page, values, c.knob.name));
   const dials = controls.filter(c => !toggleLabels(c.knob.map) && !choices(c.knob.map));
   const pickers = controls.filter(c => toggleLabels(c.knob.map) || choices(c.knob.map));
   const set = (i: number, v: number) => onChange?.(i, v);

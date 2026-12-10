@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -247,6 +247,16 @@ export function useSerial() {
     finally {setSyncing(false);}
   },[log, flush]);
 
+  /** Writes the current timbre + Tile 0 chain + names into a guitar preset slot (1~20). */
+  const storeToGuitar = useCallback(async (o: {slot: number; tone: string; nameZh: string; nameEn: string}) => {
+    const transport = transportRef.current;
+    if (!transport) throw new Error('请先连接设备');
+    await flush();
+    const commands = [setTone(o.tone), ...mirrorRef.current.tile0Writes(), presetNameZh(o.nameZh), presetNameEn(o.nameEn), saveToFlash(o.slot)];
+    await transport.store(commands);
+    log('info',`已写入琴音色槽 ${o.slot}：${o.nameZh} / ${o.nameEn}`);
+  },[log, flush]);
+
   const setMusicMode = useCallback(async (mode: number) => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
@@ -263,5 +273,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar };
 }

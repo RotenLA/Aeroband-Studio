@@ -98,7 +98,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -637,7 +637,7 @@ function Index() {
       </ConnectionBar>
       <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
         onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
-        bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
+        bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
       <StudioFooter connected={connected} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)}/>
       {logsOpen && <div className="float-card log-card" role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
     </div>

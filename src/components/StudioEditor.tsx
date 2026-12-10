@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -21,13 +22,15 @@ interface Props {
   onClearAll: () => void;
   timbre: string | null;
   onTimbre: (code:string) => void;
+  /** Present only while connected: writes timbre + chain + names to guitar slot 1~20. */
+  onStore?: (slot:number,nameZh:string,nameEn:string) => Promise<void>;
 }
 
 export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[];enabled:boolean}) {
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre}:Props) {
+export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore}:Props) {
   usePreloadHardware();
   const [selected,setSelected]=useState(0);
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -92,6 +95,15 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   const [storeSlot,setStoreSlot]=useState('1');
   const [nameZh,setNameZh]=useState('');
   const [nameEn,setNameEn]=useState('');
+  const [storing,setStoring]=useState(false);
+  const storeBlock=!onStore?'请先连接设备':!timbre?'请先选择音色':!nameZh.trim()||!nameEn.trim()?'请填写中英文名':new TextEncoder().encode(nameZh.trim()).length>32?'中文名过长（最多约10个汉字）':nameEn.trim().length>32||/[^\x20-\x7e]/.test(nameEn.trim())?'英文名只能是32个以内英文字符':null;
+  const doStore=async()=>{
+    if(!onStore||storeBlock) return;
+    setStoring(true);
+    try { await onStore(Number(storeSlot),nameZh.trim(),nameEn.trim()); toast.success(`已写入槽位 ${storeSlot}`); setStoreAt(null); }
+    catch(e){ toast.error(`写入失败：${e instanceof Error?e.message:String(e)}`); }
+    finally { setStoring(false); }
+  };
   const timbreBtn=useRef<HTMLButtonElement>(null);
   const [timbreAt,setTimbreAt]=useState<{top:number;left:number}|null>(null);
   const openTimbre=()=>{
@@ -144,8 +156,8 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
         <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v && 'on')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
-        <Button size="sm" disabled title="写琴指令格式待确认">写入槽位 {storeSlot}</Button>
-        <small className="store-note">写琴指令格式确认后即可发送。</small>
+        <Button size="sm" disabled={!!storeBlock||storing} onClick={()=>{void doStore();}}>{storing?'写入中…':`写入槽位 ${storeSlot}`}</Button>
+        {storeBlock && <small className="store-note">{storeBlock}</small>}
       </div>}
     </section>
     <div className="editor-toolbar">

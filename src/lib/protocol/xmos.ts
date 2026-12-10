@@ -11,10 +11,27 @@ export type Command = {cmd: number; payload: Uint8Array; read?: boolean; op?: ty
 export const RES_ACTION = {END2:0, START:1, KEEPALIVE:2, END1:3, RESTORE:4} as const;
 export const RES_SCENE = {USE:0, AUDITION:1, IMPORT:2} as const;
 /** Resource session metadata is runtime-only, never stored in preset JSON. */
-export function resourceSession(action: number, sessionId: number): Command {
+export function resourceSession(action: number, sessionId: number, scene: number = RES_SCENE.USE): Command {
   if (!Number.isInteger(action) || action < 0 || action > 4) throw new Error('资源会话动作非法');
   if (!Number.isInteger(sessionId) || sessionId < 1 || sessionId > 255) throw new Error('资源会话ID必须为1~255');
-  return {op:OP_MUSIC_EXT,cmd:0x20,payload:new Uint8Array([0,action,RES_SCENE.USE,sessionId])};
+  return {op:OP_MUSIC_EXT,cmd:0x20,payload:new Uint8Array([0,action,scene,sessionId])};
+}
+/** Fixed 32-byte, zero-padded name field after inst 0, as in the firmware STORE log. */
+function nameField(text: string, ascii: boolean): Uint8Array {
+  const bytes = ascii ? Uint8Array.from(text, c => c.charCodeAt(0) & 0x7f) : new TextEncoder().encode(text);
+  if (bytes.length > 32) throw new Error('名称超过32字节');
+  const out = new Uint8Array(33); out.set(bytes, 1); return out;
+}
+/** STORE to guitar (IMPORT scene): Chinese name 0x03/0xED, English name 0x12/0x54, save 0x03/0xEA with 0-based preset id. */
+export const presetNameZh = (name: string): Command => ({cmd:0xED,payload:nameField(name,false)});
+export const presetNameEn = (name: string): Command => {
+  if (/[^\x20-\x7e]/.test(name)) throw new Error('英文名只能包含英文字符');
+  return {op:OP_MUSIC_EXT,cmd:0x54,payload:nameField(name,true)};
+};
+export const STORE_SLOT_COUNT = 20;
+export function saveToFlash(slot: number): Command {
+  if (!Number.isInteger(slot) || slot < 1 || slot > STORE_SLOT_COUNT) throw new Error('音色槽必须为1~20');
+  return {cmd:0xEA,payload:new Uint8Array([slot - 1])};
 }
 export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
 export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number };
@@ -149,6 +166,10 @@ export class SlotMirror {
     if (!r || !sent) throw new Error('槽位非法');
     r.select = algo; r.enabled = algo !== 0; r.algo = algo; r.values = values;
     sent[slot] = Array.from(slotWrite(tile, slot, algo, values).payload).join(',');
+  }
+  /** Current Tile 0 slots as whole-slot writes (disabled slots as algo 0), for STORE. */
+  tile0Writes(): Command[] {
+    return (this.tiles[0] ?? []).map((r, s) => { const algo = r.enabled && r.select ? r.select : 0; return slotWrite(0, s, algo, algo && r.algo === algo ? r.values : []); });
   }
   /** Forget what was sent (e.g. new connection) so the next flush rewrites everything. */
   reset() { this.sent = SLOT_COUNT.map(n => Array<string>(n).fill('')); }

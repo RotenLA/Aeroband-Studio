@@ -1,5 +1,5 @@
 import { ProtocolClient } from './client';
-import { CMD, OP_MUSIC, RES_ACTION, resourceSession, type Command } from './xmos';
+import { CMD, OP_MUSIC, RES_ACTION, RES_SCENE, resourceSession, type Command } from './xmos';
 
 /**
  * Per the firmware "资源写入 APP 时序图" (USE scene): every batch that writes Tile 0
@@ -65,6 +65,36 @@ export class ResourceSessionTransport {
         this.onError(error);
         throw error;
       }
+      return responses;
+    });
+  }
+
+  /**
+   * STORE to guitar, per the firmware log: one IMPORT-scene session
+   * START → tone, slots, names, save… → END1 → RESTORE → END2. Several saves may share one session.
+   */
+  store(commands: Command[]): Promise<Uint8Array[]> {
+    if (this.closing) return Promise.reject(new Error('串口正在断开'));
+    return this.enqueue(async () => {
+      const id = this.sessionId; this.sessionId = id % 255 + 1;
+      const S = RES_SCENE.IMPORT; const responses: Uint8Array[] = [];
+      await this.client.request(resourceSession(RES_ACTION.START, id, S));
+      let failure: unknown = null;
+      try {
+        await this.wait(this.pacing.afterStart);
+        for (const [i, command] of commands.entries()) {
+          if (i > 0) await this.wait(this.pacing.between);
+          responses.push(await this.requestWithRetry(command));
+        }
+        await this.client.request(resourceSession(RES_ACTION.END1, id, S));
+        await this.wait(this.pacing.beforeEnd2);
+        await this.client.request(resourceSession(RES_ACTION.RESTORE, id, S));
+      } catch (error) { failure = error; }
+      await this.wait(this.pacing.beforeEnd2);
+      try { await this.client.request(resourceSession(RES_ACTION.END2, id, S)); }
+      catch (error) { failure ??= error; }
+      await this.wait(this.pacing.cooldown);
+      if (failure) { const error = failure instanceof Error ? failure : new Error(String(failure)); this.onError(error); throw error; }
       return responses;
     });
   }

@@ -23,3 +23,5 @@
 - Port picker and serial log are anchored floating cards without a backdrop so editing stays usable while they are open.
 - The device's own switch shows and toggles its own byte (switchOn) independent of the slot switch; the face only dims when not live.
 - Preset files hold real firmware bytes; import converts them to UI values once in parseHexCommands, and fromWireValues treats bytes above the real max as legacy 0..255 values, so old files never pin at 255.
+- STORE to guitar is one IMPORT-scene (2) session START → SET TONE 0x20 → five 0x22 → name 0x03/0xED → name_en 0x12/0x54 → save 0x03/0xEA (0-based slot) → END1 → RESTORE → END2, per the firmware log; cfg_id 0x12/0x10 and category 0x12/0x24 are not sent until their values are defined.
+- EQ shows only the controls its band type uses (CUT: cut freq + roll off; SHELF: shelf gain + freq); hidden bytes keep their values.
