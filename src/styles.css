@@ -488,3 +488,16 @@
 .pdl-window{top:50%;bottom:auto;transform:translate(-50%,-50%);max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
 .pdl-window-body{flex:0 1 auto}
 .pdl-window-rig{height:clamp(190px,24vh,240px)}
+
+/* ---- 1.1.1 pedal: bigger LED halo outside the nut, scrolling readout, locked F, EXP clearance ---- */
+.pdl-foot img{max-height:76%;max-width:58%}
+.pdl-led,.pdl-led-core{height:100%;max-width:100%}
+.pdl-led{background:radial-gradient(circle closest-side,transparent 70%,color-mix(in srgb,var(--led) 45%,#000) 76%,color-mix(in srgb,var(--led) 70%,#111) 84%,color-mix(in srgb,var(--led) 40%,#000) 92%,transparent 100%);opacity:.7}
+.pdl-led-core{background:radial-gradient(circle closest-side,transparent 70%,color-mix(in srgb,var(--led) 80%,#fff) 80%,var(--led) 86%,transparent 100%);box-shadow:0 0 18px color-mix(in srgb,var(--led) 60%,transparent)}
+.pdl-display-fn{flex:1;min-width:0;overflow:hidden;text-overflow:clip}
+.pdl-marquee{display:inline-block;white-space:nowrap}
+.pdl-marquee.run{animation:pdl-pingpong var(--dur,4s) ease-in-out infinite alternate;will-change:transform}
+@keyframes pdl-pingpong{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--shift))}}
+.pdl-locked{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:6px;background:var(--muted);font-size:12px;color:var(--muted-foreground)}
+.pdl-exp-plate{inset:12% 16% 22%}
+.pdl-window-rig{padding-bottom:20px}

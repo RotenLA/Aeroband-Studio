@@ -24,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
 import { useMidiIn } from "@/hooks/useMidiIn";
 import { PedalPreview, PedalWindow, type LedState } from "@/components/pedal/PedalBoard";
-import { CONTROL_IDS, PEDAL_CMD, dualPedalOn, isLatch, learnFrom, loadPedalConfig, matchMidi, midiText, savePedalConfig, stepCapo, stepSlot, type ControlId, type PedalConfig } from "@/lib/pedal";
+import { CONTROL_IDS, PEDAL_CMD, dualPedalOn, isLatch, learnFrom, loadPedalConfig, matchMidi, midiText, savePedalConfig, stepCapo, tapBpm, stepSlot, type ControlId, type PedalConfig } from "@/lib/pedal";
 import {
   TILE0_SLOT_PAGES,
   TILE1_ALGO_PAGES,
@@ -713,6 +713,8 @@ function Index() {
   const [flash, setFlash] = useState<Partial<Record<ControlId, boolean>>>({});
   const pedalState = useRef({ capo: 0, mode: 0, drum: false, dual: false, slot: 1 });
   const [latch, setLatch] = useState({ drum: false, dual: false });
+  const taps = useRef<number[]>([]);
+  const [bpm, setBpm] = useState<number | null>(null);
   const sendPedal = useCallback((cmds: Command[]) => {
     if (!connected) { toast.info('未连接，踏板动作未发送到琴', { id: 'guitar-offline' }); return; }
     void request(cmds).catch(e => toast.error(String(e)));
@@ -729,6 +731,7 @@ function Index() {
         case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); toast(`音色槽位 ${st.slot}`, { id: 'pedal' }); break;
         case 'timbreSlot': st.slot = a.number ?? 1; sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
         case 'fxBypass': handleBypass(a.number ?? 0); break;
+        case 'tapTempo': { const now = performance.now(); taps.current = [...taps.current, now].slice(-5); const b = tapBpm(taps.current); if (b) setBpm(b); break; }
         case 'none': break;
       }
     }
@@ -770,8 +773,8 @@ function Index() {
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
       <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
-          renderPedal={style => pedalReady ? <PedalPreview style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => setPedalOpen(true)} /> : null} />
-        {pedalPresence.shown && pedalReady && <PedalWindow closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
+          renderPedal={style => pedalReady ? <PedalPreview bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => setPedalOpen(true)} /> : null} />
+        {pedalPresence.shown && pedalReady && <PedalWindow bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>

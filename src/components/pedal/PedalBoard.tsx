@@ -1,19 +1,36 @@
-import { Maximize2 } from 'lucide-react';
+import { Lock, Maximize2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import footImg from '@/assets/hw/foot.webp';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   ACTION_LABELS, CONTROL_IDS, CONTROL_NAMES, PEDAL_ACTIONS, PLAY_MODES, SWITCH_ACTIONS, SWITCH_IDS, TIMBRE_SLOT_MAX, TIMBRE_SLOT_MIN,
-  actionColor, actionShort, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
+  actionColor, actionShort, actionsText, isLocked, leadAction, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
 } from '@/lib/pedal';
 
 export type LedState = 'off' | 'on' | 'flash';
-type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void };
+type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void; bpm?: number | null };
+
+/** Readout text that ping-pongs left/right only when it is wider than the window. */
+function Marquee({ text }: { text: string }) {
+  const box = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const b = box.current, t = inner.current;
+    if (!b || !t) return;
+    const measure = () => setShift(Math.max(0, Math.ceil(t.scrollWidth - b.clientWidth)));
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(b);
+    return () => ro.disconnect();
+  }, [text]);
+  return <span ref={box} className="pdl-display-fn"><span ref={inner} className={cn('pdl-marquee', shift > 0 && 'run')}
+    style={{ '--shift': `-${shift}px`, '--dur': `${Math.max(3, shift / 12 + 2)}s` } as React.CSSProperties}>{text}</span></span>;
+}
 
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
 function Foot({ id, label, color, led, selected, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; onPress: () => void }) {
   return <div className={cn('pdl-unit', selected && 'sel')} style={{ '--led': color } as React.CSSProperties}>
-    <div className="pdl-display"><span className="pdl-display-id">{id}</span><span className="pdl-display-fn">{label}</span></div>
+    <div className="pdl-display"><span className="pdl-display-id">{id}</span><Marquee text={label} /></div>
     <button type="button" className={cn('pdl-foot', `led-${led}`)} aria-label={`${CONTROL_NAMES[id]}：${label}`} onClick={onPress}>
       <span className="pdl-led" /><span className="pdl-led-core" />
       <img src={footImg} alt="" draggable={false} decoding="sync" />
@@ -32,10 +49,10 @@ function Exp({ value, label, color, onChange }: { value: number; label: string; 
   </div>;
 }
 
-export function PedalRig({ config, leds, exp, selected, onPress, onExp }: BoardProps) {
-  const first = (id: ControlId) => config.actions[id][0] ?? { type: 'none' as const };
+export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm }: BoardProps) {
+  const first = (id: ControlId) => leadAction(config.actions[id]);
   return <div className="pdl-rig">
-    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionShort(first(id))} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} onPress={() => onPress(id)} />)}</div>
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} onPress={() => onPress(id)} />)}</div>
     <Exp value={exp} label={actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
   </div>;
 }
@@ -50,7 +67,7 @@ export function PedalPreview(props: BoardProps & { style: React.CSSProperties; o
 
 const inputLabel = (m: InputMap) => `${m.type === 'cc' ? 'CC' : 'Note'} ${m.number}`;
 
-export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing }: BoardProps & {
+export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing }: BoardProps & {
   closing?: boolean; onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
 }) {
   const sel = selected ?? 'A';
@@ -78,7 +95,7 @@ export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selec
       </section>
       <section className="pdl-card">
         <div className="pdl-card-title">功能分配 · {CONTROL_NAMES[sel]}<small>按顺序依次执行</small></div>
-        {config.actions[sel].map((a, i) => <div key={i} className="pdl-action">
+        {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].map((a, i) => <div key={i} className="pdl-action">
           <span className="pdl-action-no">{i + 1}</span>
           <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; setAction(i, t === 'fxBypass' ? { type: t, number: 0 } : t === 'timbreSlot' ? { type: t, number: TIMBRE_SLOT_MIN } : { type: t }); }}>
             {choices.map(t => <option key={t} value={t}>{ACTION_LABELS[t]}</option>)}</select>
@@ -89,6 +106,6 @@ export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selec
         <p className="pdl-hint">点击下方踏板上的部件选择要编辑的对象；主页上点击即直接使用。</p>
       </section>
     </div>
-    <div className="pdl-window-rig"><PedalRig config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
+    <div className="pdl-window-rig"><PedalRig bpm={bpm} config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
   </div>;
 }

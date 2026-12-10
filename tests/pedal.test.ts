@@ -29,3 +29,18 @@ describe('pedal mapping', () => {
     expect(Array.from(PEDAL_CMD.capo(-1).payload)).toEqual([0xff]);
   });
 });
+
+import { actionsText, tapBpm, loadPedalConfig } from '../src/lib/pedal';
+describe('1.1.1 pedal', () => {
+  it('taps 500 ms apart give 120 BPM; a gap over 2 s restarts', () => {
+    expect(tapBpm([0, 500, 1000, 1500])).toBe(120);
+    expect(tapBpm([0, 3000])).toBeNull();
+  });
+  it('display joins non-empty actions', () => {
+    expect(actionsText([{ type: 'fxBypass', number: 0 }, { type: 'none' }, { type: 'capoDown' }])).toBe('FX 0 | 移调 -');
+    expect(actionsText([{ type: 'none' }])).toBe('无');
+  });
+  it('footswitch F stays tap tempo even if storage says otherwise', () => {
+    expect(loadPedalConfig().actions.F[0]?.type).toBe('tapTempo');
+  });
+});

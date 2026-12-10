@@ -15,11 +15,11 @@ export function defaultInputs(): Record<ControlId, InputMap> {
   return out;
 }
 
-export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual';
+export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual' | 'tapTempo';
 export type Action = { type: ActionType; number?: number };
 export const ACTION_LABELS: Record<ActionType, string> = {
   none: '无', capoDown: '移调 -1', capoUp: '移调 +1', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机 开/关', dualToggle: '双音色 开/关',
-  timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）',
+  timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）', tapTempo: 'BPM 测速（锁定）',
 };
 export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capoZero', 'playMode', 'drumToggle', 'dualToggle', 'timbreNext', 'timbrePrev', 'timbreSlot', 'fxBypass'];
 export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
@@ -30,7 +30,7 @@ export const SLOTS_PER_CONTROL = 3;
 export function defaultActions(): Record<ControlId, Action[]> {
   const first: Record<ControlId, Action> = {
     A: { type: 'fxBypass', number: 0 }, B: { type: 'fxBypass', number: 1 }, L: { type: 'capoDown' }, R: { type: 'capoUp' },
-    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbrePrev' }, F: { type: 'timbreNext' }, EXP: { type: 'expDual' },
+    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbrePrev' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
   };
   const out = {} as Record<ControlId, Action[]>;
   for (const id of CONTROL_IDS) out[id] = [first[id], { type: 'none' }, { type: 'none' }];
@@ -52,6 +52,7 @@ export function actionShort(a: Action): string {
     case 'timbreSlot': return `音色 ${a.number ?? TIMBRE_SLOT_MIN}`;
     case 'fxBypass': return `FX ${a.number ?? 0}`;
     case 'expDual': return '双音色';
+    case 'tapTempo': return 'BPM';
   }
 }
 /** LED ring and display colour per function family; the display follows the ring. */
@@ -63,9 +64,35 @@ export function actionColor(t: ActionType): string {
     case 'drumToggle': return '#ff6a2a';
     case 'dualToggle': case 'expDual': return '#f2c230';
     case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return '#4a8cff';
+    case 'tapTempo': return '#ff4d6d';
     case 'none': return '#6b7280';
   }
 }
+/** Footswitch F is fixed to tap tempo and cannot be reassigned. */
+export const LOCKED_IDS: ControlId[] = ['F'];
+export const isLocked = (id: ControlId) => LOCKED_IDS.includes(id);
+
+/** Display text for up to three actions: skip empty ones, join with " | ". */
+export function actionsText(list: Action[], bpm?: number | null): string {
+  const parts = list.filter(a => a.type !== 'none').map(a => a.type === 'tapTempo' && bpm ? `${bpm} BPM` : actionShort(a));
+  return parts.length ? parts.join(' | ') : '无';
+}
+/** First real action decides the LED colour. */
+export const leadAction = (list: Action[]): Action => list.find(a => a.type !== 'none') ?? { type: 'none' };
+
+/** Tap tempo: average the last taps (max 4 intervals); a gap over 2 s starts over. 30–300 BPM. */
+export function tapBpm(times: number[]): number | null {
+  const iv: number[] = [];
+  for (let i = times.length - 1; i > 0 && iv.length < 4; i--) {
+    const d = (times[i] ?? 0) - (times[i - 1] ?? 0);
+    if (d <= 0 || d > 2000) break;
+    iv.push(d);
+  }
+  if (!iv.length) return null;
+  const avg = iv.reduce((a, b) => a + b, 0) / iv.length;
+  return Math.max(30, Math.min(300, Math.round(60000 / avg)));
+}
+
 /** Latching actions keep their LED lit while their state is on; the rest flash. */
 export const isLatch = (t: ActionType) => t === 'drumToggle' || t === 'dualToggle' || t === 'fxBypass';
 
@@ -116,7 +143,7 @@ export function loadPedalConfig(): PedalConfig {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
     const p = JSON.parse(raw) as Partial<PedalConfig>;
-    return { inputs: { ...base.inputs, ...p.inputs }, actions: { ...base.actions, ...p.actions } };
+    return { inputs: { ...base.inputs, ...p.inputs }, actions: { ...base.actions, ...p.actions, F: base.actions.F } };
   } catch { return base; }
 }
 export const savePedalConfig = (c: PedalConfig) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* storage full */ } };
