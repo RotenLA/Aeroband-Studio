@@ -1,0 +1,2 @@
+- Guitar settings frames live in src/lib/protocol/guitarControls.ts (inst 0; tap MIDI enable and MPE bytes are inverted, 0=on) because the firmware table defines them that way.
+- The AG2 string curve is a raw 108-byte RAPR…RPAR packet from src/lib/ag2Curve.ts sent via writeRaw, not an AG02 frame; curve endpoints are fixed at 0 and 127 by firmware.

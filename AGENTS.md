@@ -26,6 +26,4 @@
 - STORE to guitar is one IMPORT-scene (2) session START → SET TONE 0x20 → five 0x22 → name 0x03/0xED → name_en 0x12/0x54 → save 0x03/0xEA (slot 1~20 as-is; 0 is reserved and ACKs 03) → END1 → RESTORE → END2, per the firmware log; cfg_id 0x12/0x10 and category 0x12/0x24 are not sent until their values are defined.
 - EQ shows only the controls its band type uses (CUT: cut freq + roll off; SHELF: shelf gain + freq); hidden bytes keep their values.
 - Choosing a model in Amp/Cab/Dist turns every sibling ON/OFF byte OFF and the chosen one ON in the route, then refreshes the slot, because only one model per category may be on.
-- Home (src/components/home) is the guitar line-art console; it stays mounted (hidden) while the effects view is open so its unsent settings survive. Entering effects always sends 0x03/0x9C 00 first because timbre, FX and STORE need manual mode.
-- Guitar settings frames live in src/lib/protocol/guitarControls.ts (inst 0; tap MIDI enable and MPE bytes are inverted 0=on); the AG2 string curve is a raw 108-byte RAPR…RPAR packet built in src/lib/ag2Curve.ts, sent via writeRaw, not an AG02 frame.
-- Wallpaper egg is keyed per view (home vs effects) so each keeps its own picture.
+- Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg is keyed per view. Protocol notes: src/components/home/AGENTS.md.
