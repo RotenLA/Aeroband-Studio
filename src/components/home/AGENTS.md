@@ -10,4 +10,7 @@
 - Windows/panels mount through usePresence (src/hooks/usePresence.ts) so close plays the same fade as open; footswitch LED colour comes from actionColor in pedal.ts and the display follows it.
 - Footswitch F is locked to tap tempo (LOCKED_IDS in pedal.ts, forced on load) because the hardware fixes it; displays join non-empty actions and ping-pong scroll only when they overflow.
 - The home frame is the approved wall render (src/assets/home/studio-wall.webp, 1672×941, bundled locally); guitar art and hotspots are placed in its pixels via gX/gY/gArea so everything stays aligned at any size.
-- Only the effects and pedal windows grow from / shrink into their card (the card hides while open); guitar-part panels just fade on the wall material. Growth lives in src/lib/expand.ts (FLIP, transform only); centre them with `translate`, never `transform`, or the animation fights the layout.
+- Only the effects and pedal windows grow from / shrink into their card (the card hides while open); guitar-part panels just fade as frosted glass over the live wall. Growth lives in src/lib/expand.ts (FLIP, transform only); centre them with `translate`, never `transform`, or the animation fights the layout.
+
+- The home wall is one approved render that covers the stage edge to edge (guitar-wrap sized by container units, capped so key props never crop); never blend a second copy or fade its edges, because seams duplicated the ceiling lights.
+- Guitar-part panels are translucent frosted glass over the live wall (no pasted texture); only the rack and pedal windows grow from and collapse back into their cards via expand.ts.
