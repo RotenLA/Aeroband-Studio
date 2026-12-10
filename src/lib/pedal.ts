@@ -80,18 +80,18 @@ export function actionsText(list: Action[], bpm?: number | null): string {
 /** First real action decides the LED colour. */
 export const leadAction = (list: Action[]): Action => list.find(a => a.type !== 'none') ?? { type: 'none' };
 
-/** Tap tempo: average the last taps (max 4 intervals); a gap over 2 s starts over. 30–300 BPM. */
+/** Tap tempo: three taps → two intervals → BPM; slides on with every tap; a gap over 1.5 s starts over. 40–300 BPM. */
+export const TAP_TIMEOUT_MS = 1500;
 export function tapBpm(times: number[]): number | null {
-  const iv: number[] = [];
-  for (let i = times.length - 1; i > 0 && iv.length < 4; i--) {
-    const d = (times[i] ?? 0) - (times[i - 1] ?? 0);
-    if (d <= 0 || d > 2000) break;
-    iv.push(d);
-  }
-  if (!iv.length) return null;
-  const avg = iv.reduce((a, b) => a + b, 0) / iv.length;
-  return Math.max(30, Math.min(300, Math.round(60000 / avg)));
+  if (times.length < 3) return null;
+  const a = times[times.length - 3] ?? 0, b = times[times.length - 2] ?? 0, c = times[times.length - 1] ?? 0;
+  const d1 = b - a, d2 = c - b;
+  if (d1 <= 0 || d2 <= 0 || d1 > TAP_TIMEOUT_MS || d2 > TAP_TIMEOUT_MS) return null;
+  return Math.max(40, Math.min(300, Math.round(120000 / (d1 + d2))));
 }
+
+/** Is this action already used by another row of the same control? Prevents identical duplicates. */
+export const sameAction = (x: Action, y: Action) => x.type !== 'none' && x.type === y.type && (x.number ?? null) === (y.number ?? null);
 
 /** Latching actions keep their LED lit while their state is on; the rest flash. */
 export const isLatch = (t: ActionType) => t === 'drumToggle' || t === 'dualToggle' || t === 'fxBypass';

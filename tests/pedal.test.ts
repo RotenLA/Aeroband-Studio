@@ -33,8 +33,12 @@ describe('pedal mapping', () => {
 import { actionsText, tapBpm, loadPedalConfig } from '../src/lib/pedal';
 describe('1.1.1 pedal', () => {
   it('taps 500 ms apart give 120 BPM; a gap over 2 s restarts', () => {
-    expect(tapBpm([0, 500, 1000, 1500])).toBe(120);
-    expect(tapBpm([0, 3000])).toBeNull();
+    expect(tapBpm([0, 500, 1000])).toBe(120);
+    expect(tapBpm([0, 500])).toBeNull();
+    expect(tapBpm([0, 1000, 2000])).toBe(60);
+    expect(tapBpm([0, 1000, 2600])).toBeNull();
+    expect(tapBpm([0, 100, 200])).toBe(300);
+    expect(tapBpm([0, 1500, 3000])).toBe(40);
   });
   it('display joins non-empty actions', () => {
     expect(actionsText([{ type: 'fxBypass', number: 0 }, { type: 'none' }, { type: 'capoDown' }])).toBe('FX 0 | 移调 -');

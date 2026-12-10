@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   ACTION_LABELS, CONTROL_IDS, CONTROL_NAMES, PEDAL_ACTIONS, PLAY_MODES, SWITCH_ACTIONS, SWITCH_IDS, TIMBRE_SLOT_MAX, TIMBRE_SLOT_MIN,
-  actionColor, actionShort, actionsText, isLocked, leadAction, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
+  actionColor, actionShort, sameAction, actionsText, isLocked, leadAction, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
 } from '@/lib/pedal';
 
 export type LedState = 'off' | 'on' | 'flash';
@@ -43,7 +43,7 @@ function Exp({ value, label, color, onChange }: { value: number; label: string; 
     <div className="pdl-display"><span className="pdl-display-id">EXP</span><span className="pdl-display-fn">{label}</span></div>
     <div className="pdl-exp-body">
       <input type="range" min={0} max={127} value={value} aria-label="表情踏板" onChange={e => onChange(Number(e.target.value))} />
-      <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${-12 + (value / 127) * 30}deg)` }} />
+      <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${(value / 127) * 22}deg)` }} />
       <span className="pdl-exp-value">{value}</span>
     </div>
   </div>;
@@ -97,10 +97,10 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         <div className="pdl-card-title">功能分配 · {CONTROL_NAMES[sel]}</div>
         {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].map((a, i) => <div key={i} className="pdl-action">
           <span className="pdl-action-no">{i + 1}</span>
-          <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; setAction(i, t === 'fxBypass' ? { type: t, number: 0 } : t === 'timbreSlot' ? { type: t, number: TIMBRE_SLOT_MIN } : { type: t }); }}>
-            {choices.map(t => <option key={t} value={t}>{ACTION_LABELS[t]}</option>)}</select>
-          {a.type === 'fxBypass' && <select aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => <option key={s} value={s}>Slot {s}</option>)}</select>}
-          {a.type === 'timbreSlot' && <select aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => <option key={s} value={s + 1}>槽位 {s + 1}</option>)}</select>}
+          <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; const others = config.actions[sel].filter((_, j) => j !== i); const free = (from: number, to: number) => { for (let n = from; n <= to; n++) if (!others.some(o => sameAction(o, { type: t, number: n }))) return n; return from; }; setAction(i, t === 'fxBypass' ? { type: t, number: free(0, 4) } : t === 'timbreSlot' ? { type: t, number: free(TIMBRE_SLOT_MIN, TIMBRE_SLOT_MAX) } : { type: t }); }}>
+            {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{ACTION_LABELS[t]}{taken ? '（已使用）' : ''}</option>; })}</select>
+          {a.type === 'fxBypass' && <select aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'fxBypass', number: s })); return <option key={s} value={s} disabled={taken}>Slot {s}{taken ? '（已使用）' : ''}</option>; })}</select>}
+          {a.type === 'timbreSlot' && <select aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'timbreSlot', number: s + 1 })); return <option key={s} value={s + 1} disabled={taken}>槽位 {s + 1}{taken ? '（已使用）' : ''}</option>; })}</select>}
           {a.type === 'playMode' && <span className="pdl-muted">{PLAY_MODES.join(' → ')}</span>}
         </div>)}
       </section>
