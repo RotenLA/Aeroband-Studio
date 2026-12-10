@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Seg, Slider, Toggle } from './Controls';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/protocol/guitarControls';
 import { CurvePanel } from './CurvePanel';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
+import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | null;
 type Zone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
@@ -22,6 +23,7 @@ export type ChainChip = { label: string; name: string; on: boolean; page?: Effec
 
 interface Props {
   connected: boolean;
+  settings: GuitarSettings | null;
   onSend: (commands: Command[]) => void;
   onWriteCurve: (p: Ag2Params) => void;
   chain: ChainChip[];
@@ -49,7 +51,7 @@ function Panel({ title, sub, onClose, className, style, children }: { title: str
   </div>, document.body);
 }
 
-export function GuitarHome({ onSend, onWriteCurve, chain, onOpenEffects }: Props) {
+export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffects }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
   const [zones, setZones] = useState<Zone[]>(() => [0, 1, 2].map(() => ({ mode: 1, sound: 2, midiOn: true, trigger: 0, note: 36 })));
   const [velMax, setVelMax] = useState(127);
@@ -57,6 +59,12 @@ export function GuitarHome({ onSend, onWriteCurve, chain, onOpenEffects }: Props
   const [midi, setMidi] = useState({ mpe: false, channel: 0, local: true, bend: 12 as 12 | 24, clock: 1, clockOn: false });
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
   const [anchor, setAnchor] = useState<CSSProperties>({});
+  useEffect(() => {
+    if (!settings) return;
+    setZones(current => current.map((zone, index) => ({ ...zone, ...settings.zones[index] })));
+    setMidi(current => ({ ...current, ...settings.midi }));
+    if (settings.velMax !== undefined) setVelMax(settings.velMax);
+  }, [settings]);
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);

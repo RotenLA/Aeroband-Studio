@@ -18,9 +18,9 @@ export const tapVelocityMax = (v: number): Command => ({ cmd: 0xAD, payload: new
 export const tapRefresh: Command = { cmd: 0xAF, payload: new Uint8Array([0]) };
 
 /** Tap zone MIDI Out (OP 0x12). Firmware enable byte is inverted: 0 = on, 1 = off. */
-export const TAP_TRIGGERS = ['Gate', 'Trigger', 'Toggle'] as const;
+export const TAP_TRIGGERS = ['瞬时（Gate）', '开关（Switch）'] as const;
 export const tapMidiEnable = (zone: number, on: boolean): Command => ({ op: OP_MUSIC_EXT, cmd: 0x40, payload: new Uint8Array([0, zoneCheck(zone), on ? 0 : 1]) });
-export const tapMidiTrigger = (zone: number, t: number): Command => ({ op: OP_MUSIC_EXT, cmd: 0x42, payload: new Uint8Array([0, zoneCheck(zone), u8(t, 2, '触发方式')]) });
+export const tapMidiTrigger = (zone: number, t: number): Command => ({ op: OP_MUSIC_EXT, cmd: 0x42, payload: new Uint8Array([0, zoneCheck(zone), u8(t, 1, '触发方式')]) });
 export const tapMidiNote = (zone: number, note: number): Command => ({ op: OP_MUSIC_EXT, cmd: 0x44, payload: new Uint8Array([0, zoneCheck(zone), u8(note, 127, '音符')]) });
 
 /** MIDI output: 0 = per-string channels, 1~16 = fixed channel. */

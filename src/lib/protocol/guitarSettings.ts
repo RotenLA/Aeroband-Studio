@@ -1,0 +1,57 @@
+import type { Command } from './xmos';
+
+export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
+export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
+export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number };
+
+type Query = { command: Command; max: number; zone?: number; key: keyof GuitarZone | keyof GuitarMidi | 'velMax' };
+/** Workbook GET packets echo inst_id and (for zone reads) zone before the value. */
+export function guitarSettingsQueries(): Query[] {
+  const queries: Query[] = [];
+  for (const zone of [0, 1, 2]) {
+    for (const [op, cmd, key, max] of [
+      [3, 0xAA, 'mode', 4], [3, 0xAC, 'sound', 9],
+      [0x12, 0x41, 'midiOn', 1], [0x12, 0x43, 'trigger', 1], [0x12, 0x45, 'note', 127],
+    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true }, zone, key, max });
+  }
+  for (const [op, cmd, key, max] of [
+    [3, 0xAE, 'velMax', 127], [3, 0xC9, 'local', 1], [3, 0xDF, 'channel', 16],
+    [0x12, 0x33, 'mpe', 1], [0x12, 0x35, 'bend', 1], [0x12, 0x39, 'clock', 3],
+  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true }, key, max });
+  return queries;
+}
+
+export async function readGuitarSettings(
+  request: (command: Command) => Promise<Uint8Array>,
+  report: (message: string) => void,
+  active: () => boolean = () => true,
+): Promise<GuitarSettings> {
+  const settings: GuitarSettings = { zones: [{}, {}, {}], midi: {} };
+  for (const query of guitarSettingsQueries()) {
+    if (!active()) break;
+    const label = `主页 OP${query.command.op?.toString(16)} CMD${query.command.cmd.toString(16)}${query.zone === undefined ? '' : ` 区域${query.zone + 1}`}`;
+    try {
+      const data = await request(query.command);
+      if (!active()) break;
+      const expected = query.zone === undefined ? 2 : 3;
+      const value = data[expected - 1];
+      if (data.length !== expected || data[0] !== 0 || (query.zone !== undefined && data[1] !== query.zone) || value === undefined || value > query.max) {
+        report(`${label}: 返回数据无效，未同步该项`); continue;
+      }
+      if (query.zone !== undefined) {
+        const zone = settings.zones[query.zone];
+        if (!zone) continue;
+        if (query.key === 'midiOn') zone.midiOn = value === 0;
+        else if (query.key === 'mode' || query.key === 'sound' || query.key === 'trigger' || query.key === 'note') zone[query.key] = value;
+      } else {
+        if (query.key === 'velMax') settings.velMax = value;
+        else if (query.key === 'local') settings.midi.local = value === 1;
+        else if (query.key === 'mpe') settings.midi.mpe = value === 0;
+        else if (query.key === 'bend') settings.midi.bend = value === 0 ? 12 : 24;
+        else if (query.key === 'channel') settings.midi.channel = value;
+        else if (query.key === 'clock') { settings.midi.clockOn = value !== 0; if (value !== 0) settings.midi.clock = value; }
+      }
+    } catch (error) { report(`${label}: 读取失败，未同步该项 (${String(error)})`); }
+  }
+  return settings;
+}

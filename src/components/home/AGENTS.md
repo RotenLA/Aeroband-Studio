@@ -4,3 +4,4 @@
 - Shared controls live in Controls.tsx; panels portal to body coordinates captured on the opening click without transform animation, avoiding first-frame jumps.
 - Curve drafts use curveEditing.ts and send the latest raw packet only on release; simple presets affect ALL and advanced edits affect the chosen string or ALL.
 - Tap display order is independent of firmware IDs; plate sounds remain sound IDs, and channel/velocity are explicitly shared since the workbook has no per-zone setters.
+- Connection reads are defined and validated in guitarSettings.ts before enabling editing; GuitarHome merges only valid read fields without sending writes, so unavailable responses cannot reset the guitar.

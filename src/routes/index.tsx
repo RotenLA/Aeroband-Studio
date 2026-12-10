@@ -102,7 +102,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -701,7 +701,7 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome connected={connected} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} />
+      <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} />
         {view === 'fx' && <div className={fxEgg.bg ? "fx-window has-bg" : "fx-window"} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>

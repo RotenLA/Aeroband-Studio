@@ -4,6 +4,7 @@ import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
+import { readGuitarSettings, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -42,6 +43,9 @@ export type LogEntry = {
 export function useSerial() {
   const [supported, setSupported] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [guitarSettings, setGuitarSettings] = useState<GuitarSettings | null>(null);
+  const connectingRef = useRef(false);
+  const connectionEpoch = useRef(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const portRef = useRef<SerialPortLike | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
@@ -87,6 +91,7 @@ export function useSerial() {
     } catch (e) {
       log("err", `Read error: ${(e as Error).message}`);
     } finally {
+      connectionEpoch.current++;
       setConnected(false);
       transportRef.current?.abort();
       clientRef.current?.close();
@@ -100,6 +105,9 @@ export function useSerial() {
 
   const connect = useCallback(
     async (baudRate: number) => {
+      if (connectingRef.current) return;
+      connectingRef.current = true;
+      const epoch = ++connectionEpoch.current;
       try {
         if (window.__JUCE__) {
           const path = await chooseNativePort();
@@ -112,7 +120,7 @@ export function useSerial() {
               if (Array.isArray(result)) clientRef.current?.receive(new Uint8Array(result));
               await new Promise(r=>setTimeout(r,5));
             }
-          })().catch(e => { log('err',String(e)); setConnected(false); transportRef.current?.abort(); clientRef.current?.close(); });
+          })().catch(e => { connectionEpoch.current++; log('err',String(e)); setConnected(false); transportRef.current?.abort(); clientRef.current?.close(); });
         } else {
           const serial = webSerial();
           if (!serial) throw new Error('请使用Chrome/Edge');
@@ -133,21 +141,28 @@ export function useSerial() {
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
         });
         mirrorRef.current.reset();
+        const transport = transportRef.current;
+        log('info', '正在读取主页敲击区与 MIDI 设置（只读，不改变琴当前配置）');
+        const settings = await readGuitarSettings(c => transport.request(c), message => log('err', message), () => connectionEpoch.current === epoch && transportRef.current === transport && clientRef.current === client);
+        if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
+        setGuitarSettings(settings);
         setConnected(true);
         log('info', `Connected @ ${baudRate} baud · AG02 0x03 + 0x12 会话 · Tile 0 原始25B`);
       } catch (e) {
         log("err", `Connect failed: ${(e as Error).message}`);
-      }
+      } finally { connectingRef.current = false; }
     },
     [log, startReadLoop],
   );
 
   const disconnect = useCallback(async () => {
+    connectionEpoch.current++;
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
     try { await transportRef.current?.close(); }
     catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
     transportRef.current?.abort();
     transportRef.current = null;
+    setGuitarSettings(null);
     clientRef.current?.close();
     clientRef.current = null;
     nativeOpenRef.current = false;
@@ -290,5 +305,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings };
 }
