@@ -5,7 +5,8 @@ import { Seg, Slider, Toggle } from './Controls';
 import guitarLine from '@/assets/home/guitar-line.webp';
 import { ScaledDevice } from '@/components/hardware/DeviceFace';
 import type { EffectPage } from '@/config/effects';
-import { Lock, Music2, SlidersHorizontal, Guitar, Maximize2 } from 'lucide-react';
+import { Lock, SlidersHorizontal, Guitar, Maximize2 } from 'lucide-react';
+import { MidiDin } from './icons';
 import { cn } from '@/lib/utils';
 import type { Command } from '@/lib/protocol/xmos';
 import {
@@ -93,7 +94,7 @@ export function GuitarHome({ onSend, onWriteCurve, chain, onOpenEffects }: Props
         </div>;
       })}
 
-      <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'midi' && 'on')} style={{ left: fx(258), top: fy(551) }} onClick={e => toggle('midi', e)}><Music2 />MIDI 模式</Button>
+      <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'midi' && 'on')} style={{ left: fx(258), top: fy(551) }} onClick={e => toggle('midi', e)}><MidiDin />MIDI 模式</Button>
       <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'strings' && 'on')} style={{ left: fx(572), top: fy(629) }} onClick={e => toggle('strings', e)}><SlidersHorizontal />琴弦调整</Button>
       <Button variant="ghost" type="button" className={cn('hp-btn hp-tag', open === 'neck' && 'on')} style={{ left: fx(1178), top: fy(464) }} onClick={e => toggle('neck', e)}><Guitar />指板调整</Button>
 
