@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { usePresence } from '@/hooks/usePresence';
+import { installExpand } from '@/lib/expand';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from '@/components/ui/button';
 import { RefreshCw, FileDown } from 'lucide-react';
@@ -703,6 +704,7 @@ function Index() {
   const [pedalCfg, setPedalCfg] = useState<PedalConfig>(() => ({ inputs: {} as PedalConfig['inputs'], actions: {} as PedalConfig['actions'] }));
   const [pedalReady, setPedalReady] = useState(false);
   useEffect(() => { setPedalCfg(loadPedalConfig()); setPedalReady(true); }, []);
+  useEffect(() => installExpand(), []);
   const updatePedal = useCallback((c: PedalConfig) => { setPedalCfg(c); savePedalConfig(c); }, []);
   const [pedalOpen, setPedalOpen] = useState(false);
   const pedalPresence = usePresence(pedalOpen);

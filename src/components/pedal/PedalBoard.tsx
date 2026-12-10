@@ -59,7 +59,7 @@ export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm }: B
 
 /** Home preview: press to use; editing happens only in the expanded window. */
 export function PedalPreview(props: BoardProps & { style: React.CSSProperties; onOpen: () => void }) {
-  return <div className="fx-preview pdl-preview" style={props.style}>
+  return <div className="fx-preview pdl-preview" data-expand-from style={props.style}>
     <div className="fx-preview-head"><span>踏板</span><Button variant="ghost" className="fx-open" onClick={props.onOpen}><Maximize2 />展开</Button></div>
     <PedalRig {...props} selected={null} />
   </div>;

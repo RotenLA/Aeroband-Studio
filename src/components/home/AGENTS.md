@@ -9,3 +9,5 @@
 - Guitar line art gets its chalk/erased look from an SVG filter in GuitarHome, never a redrawn bitmap, so hotspot geometry stays the same.
 - Windows/panels mount through usePresence (src/hooks/usePresence.ts) so close plays the same fade as open; footswitch LED colour comes from actionColor in pedal.ts and the display follows it.
 - Footswitch F is locked to tap tempo (LOCKED_IDS in pedal.ts, forced on load) because the hardware fixes it; displays join non-empty actions and ping-pong scroll only when they overflow.
+- The guitar and its hotspots are drawn at G=0.88 through gX/gY/gArea in GuitarHome; wall boards and decorations live in WallDecor (SVG in frame coordinates), so they all stay aligned at any size.
+- Floating cards and windows grow from / shrink into their opener via src/lib/expand.ts (FLIP, transform only); centre them with `translate`, never `transform`, or the animation fights the layout.

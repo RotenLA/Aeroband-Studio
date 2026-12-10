@@ -78,7 +78,7 @@
   --chart-1: #72d0dc; --chart-2: #d3b579; --chart-3: #85b598; --chart-4: #d98b82; --chart-5: #ac9cbd;
   --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground); --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground); --sidebar-border: var(--border); --sidebar-ring: var(--ring);
-  --brand-orange: #eb5e14; --panel-top: #303335; --panel-bottom: #1b1d1e; --panel-highlight: #ffffff24; --panel-shadow: #00000070; --stage-surface: radial-gradient(ellipse 70% 60% at 30% 35%,#ffffff08,transparent 70%),radial-gradient(ellipse 50% 40% at 75% 70%,#ffffff06,transparent 70%),repeating-linear-gradient(8deg,transparent 0 41px,#ffffff04 41px 43px,transparent 43px 97px),repeating-linear-gradient(-14deg,transparent 0 63px,#ffffff03 63px 66px,transparent 66px 131px),radial-gradient(ellipse at 50% 45%,#1e2321,#121514 60%,#0b0d0c);
+  --brand-orange: #eb5e14; --panel-top: #303335; --panel-bottom: #1b1d1e; --panel-highlight: #ffffff24; --panel-shadow: #00000070; --stage-surface: radial-gradient(ellipse 22% 38% at 22% -6%,#ffd9a838,transparent 70%),radial-gradient(ellipse 22% 38% at 50% -6%,#ffd9a830,transparent 70%),radial-gradient(ellipse 22% 38% at 80% -6%,#ffd9a838,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .48 0 0 0 0 .45 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(90deg,transparent 0 318px,#0009 318px 320px,#ffffff0d 320px 321px),repeating-linear-gradient(0deg,transparent 0 278px,#0009 278px 280px,#ffffff0d 280px 281px),radial-gradient(ellipse at 50% 40%,#2c2b29,#1c1b1a 70%,#121211);
   --studio-black: #080909; --studio-highlight: #777f7a; --studio-shadow: #000000b3;
   --studio-light: #f1f0d9; --studio-metal: #b8b8b0; --studio-metal-dark: #555b57;
   --studio-green: #25603b; --studio-green-light: #47815b; --studio-blue: #315d6c; --studio-blue-light: #528592;
@@ -485,7 +485,7 @@
 .pdl-foot img{z-index:1;transition:transform .07s ease-out;will-change:transform}
 .pdl-exp-plate{transform-origin:50% 100%;transition:transform .06s linear;will-change:transform}
 .pdl-exp-value{color:color-mix(in srgb,var(--led) 70%,#fff);text-shadow:0 0 4px var(--led)}
-.pdl-window{top:50%;bottom:auto;transform:translate(-50%,-50%);max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
+.pdl-window{top:50%;bottom:auto;transform:none;translate:-50% -50%;max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
 .pdl-window-body{flex:0 1 auto}
 .pdl-window-rig{height:clamp(190px,24vh,240px)}
 
@@ -509,3 +509,10 @@
 html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 .pdl-display-fn{text-shadow:0 0 2px color-mix(in srgb,var(--led,#ff7a1a) 70%,transparent)}
 .pdl-exp-value{text-shadow:0 0 2px color-mix(in srgb,var(--led,#ff7a1a) 70%,transparent)}
+
+/* wall boards + in-place expansion */
+.wall-decor{position:absolute;pointer-events:none!important;overflow:visible;z-index:0}
+.wd-board{stroke:#000000a0;stroke-width:1.5;paint-order:stroke}
+.guitar-wrap>.guitar-line,.guitar-wrap>.hp-zone{z-index:1}
+.float-card,.fx-window{animation:none!important}
+.fx-window{transform:none;translate:-50% 0}
