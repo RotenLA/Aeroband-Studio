@@ -4,29 +4,29 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   ACTION_LABELS, CONTROL_IDS, CONTROL_NAMES, PEDAL_ACTIONS, PLAY_MODES, SWITCH_ACTIONS, SWITCH_IDS, TIMBRE_SLOT_MAX, TIMBRE_SLOT_MIN,
-  actionShort, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
+  actionColor, actionShort, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
 } from '@/lib/pedal';
 
 export type LedState = 'off' | 'on' | 'flash';
 type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void };
 
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
-function Foot({ id, label, led, selected, onPress }: { id: ControlId; label: string; led: LedState; selected: boolean; onPress: () => void }) {
-  return <div className={cn('pdl-unit', selected && 'sel')}>
+function Foot({ id, label, color, led, selected, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; onPress: () => void }) {
+  return <div className={cn('pdl-unit', selected && 'sel')} style={{ '--led': color } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">{id}</span><span className="pdl-display-fn">{label}</span></div>
     <button type="button" className={cn('pdl-foot', `led-${led}`)} aria-label={`${CONTROL_NAMES[id]}：${label}`} onClick={onPress}>
-      <span className="pdl-led" />
+      <span className="pdl-led" /><span className="pdl-led-core" />
       <img src={footImg} alt="" draggable={false} decoding="sync" />
     </button>
   </div>;
 }
 
-function Exp({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
-  return <div className="pdl-exp">
+function Exp({ value, label, color, onChange }: { value: number; label: string; color: string; onChange: (v: number) => void }) {
+  return <div className="pdl-exp" style={{ '--led': color } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">EXP</span><span className="pdl-display-fn">{label}</span></div>
     <div className="pdl-exp-body">
       <input type="range" min={0} max={127} value={value} aria-label="表情踏板" onChange={e => onChange(Number(e.target.value))} />
-      <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${18 - (value / 127) * 30}deg)` }} />
+      <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${-12 + (value / 127) * 30}deg)` }} />
       <span className="pdl-exp-value">{value}</span>
     </div>
   </div>;
@@ -35,8 +35,8 @@ function Exp({ value, label, onChange }: { value: number; label: string; onChang
 export function PedalRig({ config, leds, exp, selected, onPress, onExp }: BoardProps) {
   const first = (id: ControlId) => config.actions[id][0] ?? { type: 'none' as const };
   return <div className="pdl-rig">
-    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionShort(first(id))} led={leds[id]} selected={selected === id} onPress={() => onPress(id)} />)}</div>
-    <Exp value={exp} label={actionShort(first('EXP'))} onChange={onExp} />
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionShort(first(id))} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} onPress={() => onPress(id)} />)}</div>
+    <Exp value={exp} label={actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
   </div>;
 }
 
@@ -50,8 +50,8 @@ export function PedalPreview(props: BoardProps & { style: React.CSSProperties; o
 
 const inputLabel = (m: InputMap) => `${m.type === 'cc' ? 'CC' : 'Note'} ${m.number}`;
 
-export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose }: BoardProps & {
-  onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
+export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing }: BoardProps & {
+  closing?: boolean; onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
 }) {
   const sel = selected ?? 'A';
   const setInput = (id: ControlId, patch: Partial<InputMap>) => onConfig({ ...config, inputs: { ...config.inputs, [id]: { ...config.inputs[id], ...patch } } });
@@ -60,7 +60,7 @@ export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selec
     onConfig({ ...config, actions: { ...config.actions, [sel]: list } });
   };
   const choices = sel === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
-  return <div className="fx-window pdl-window" role="dialog" aria-label="踏板">
+  return <div className={cn('fx-window pdl-window', closing && 'closing')} role="dialog" aria-label="踏板">
     <div className="pdl-window-head"><span className="fx-window-title">踏板<small className={cn('fx-manual', midiActive && 'on')}>● MIDI IN</small></span>
       <button type="button" className="float-close fx-window-close" aria-label="关闭踏板" onClick={onClose}>×</button></div>
     <div className="pdl-window-body">

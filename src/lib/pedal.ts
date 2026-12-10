@@ -54,6 +54,18 @@ export function actionShort(a: Action): string {
     case 'expDual': return '双音色';
   }
 }
+/** LED ring and display colour per function family; the display follows the ring. */
+export function actionColor(t: ActionType): string {
+  switch (t) {
+    case 'fxBypass': return '#22e39a';
+    case 'capoDown': case 'capoUp': case 'capoZero': return '#b06cff';
+    case 'playMode': return '#22c8e0';
+    case 'drumToggle': return '#ff6a2a';
+    case 'dualToggle': case 'expDual': return '#f2c230';
+    case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return '#4a8cff';
+    case 'none': return '#6b7280';
+  }
+}
 /** Latching actions keep their LED lit while their state is on; the rest flash. */
 export const isLatch = (t: ActionType) => t === 'drumToggle' || t === 'dualToggle' || t === 'fxBypass';
 

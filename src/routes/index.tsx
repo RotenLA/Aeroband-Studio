@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { usePresence } from '@/hooks/usePresence';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from '@/components/ui/button';
 import { RefreshCw, FileDown } from 'lucide-react';
@@ -667,6 +668,7 @@ function Index() {
   }, []);
 
   const [view, setView] = useState<'home' | 'fx'>('home');
+  const fxPresence = usePresence(view === 'fx');
   const fxEgg = useBackgroundEgg();
   const homeEgg = useBackgroundEgg('aeroband.homeBg.v1', 'home-stage');
   // The app is a control surface: the browser's right-click menu (reload, back…) stays hidden except in text fields.
@@ -703,6 +705,8 @@ function Index() {
   useEffect(() => { setPedalCfg(loadPedalConfig()); setPedalReady(true); }, []);
   const updatePedal = useCallback((c: PedalConfig) => { setPedalCfg(c); savePedalConfig(c); }, []);
   const [pedalOpen, setPedalOpen] = useState(false);
+  const pedalPresence = usePresence(pedalOpen);
+  const logsPresence = usePresence(logsOpen);
   const [pedalSel, setPedalSel] = useState<ControlId | null>('A');
   const [learning, setLearning] = useState<ControlId | null>(null);
   const [expValue, setExpValue] = useState(0);
@@ -767,8 +771,8 @@ function Index() {
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
       <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
           renderPedal={style => pedalReady ? <PedalPreview style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => setPedalOpen(true)} /> : null} />
-        {pedalOpen && pedalReady && <PedalWindow config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
-        {view === 'fx' && <div className={fxEgg.bg ? "fx-window has-bg" : "fx-window"} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
+        {pedalPresence.shown && pedalReady && <PedalWindow closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
+        {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>
             <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
@@ -781,7 +785,7 @@ function Index() {
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}
       </div>
-      {logsOpen && <div className="float-card log-card" role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
+      {logsPresence.shown && <div className={cn('float-card log-card', logsPresence.closing && 'closing')} role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
     </div>
   );
 }

@@ -264,7 +264,11 @@
 .log-card{right:12px;top:60px;width:min(520px,calc(100vw - 24px));height:70dvh;padding:8px;transform-origin:top right}
 .log-card>div:last-child{flex:1;min-height:0;border-radius:6px;overflow:hidden}
 .port-row{text-align:left;padding:8px 10px;border-radius:6px;border:1px solid var(--border);cursor:pointer;font-family:var(--font-mono)}.port-row:hover{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 12%,transparent)}
-@keyframes panel-reveal{from{opacity:0}to{opacity:1}}
+@keyframes panel-reveal{from{opacity:0;scale:.985}to{opacity:1;scale:1}}
+@keyframes panel-hide{from{opacity:1;scale:1}to{opacity:0;scale:.985}}
+/* Open and close share one curve and length; opacity/scale stay on the compositor for 60fps. */
+.float-card,.fx-window{will-change:opacity,scale;animation-duration:.14s!important;animation-timing-function:cubic-bezier(.2,.7,.3,1)!important}
+.float-card.closing,.fx-window.closing{animation-name:panel-hide!important;animation-fill-mode:forwards!important;pointer-events:none}
 .studio-shell{user-select:none;cursor:default}
 .studio-shell input,.studio-shell textarea,[role=dialog] input{user-select:text;cursor:text}
 .studio-shell button,.studio-shell [role=button],.studio-shell [role=switch],.studio-shell [role=combobox],[role=option],[role=menuitem]{cursor:pointer}
@@ -322,7 +326,7 @@
 /* Home accents follow the render: brand orange instead of the editor's cyan. */
 .home-stage{--primary:var(--brand-orange);--ring:var(--brand-orange);flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:20px 36px;background:var(--stage-surface);overflow:hidden}
 .has-bg .home-stage{background:transparent}
-.guitar-wrap{position:relative;container-type:inline-size;width:min(100%,calc((100dvh - 110px) * 1536 / 840));aspect-ratio:1536/840;pointer-events:none}
+.guitar-wrap{position:relative;container-type:inline-size;width:min(100%,calc((100dvh - 96px) * 1536 / 945));aspect-ratio:1536/945;pointer-events:none}
 .guitar-wrap>*,.hp-col>*{pointer-events:auto}.hp-col{display:contents}
 .guitar-line{position:absolute;left:0;width:100%;object-fit:contain;pointer-events:none!important;user-select:none}
 .hp-btn{position:absolute;transform:translate(-50%,-50%);display:flex;justify-content:center;align-items:center;gap:8px;border-radius:6px;border:1px solid var(--border);background:linear-gradient(var(--panel-top),var(--panel-bottom));box-shadow:inset 0 1px 0 var(--panel-highlight),0 2px 4px var(--panel-shadow);color:var(--foreground);font-size:12px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
@@ -468,3 +472,19 @@
 .pdl-action-no{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--muted);color:var(--muted-foreground);flex-shrink:0}
 .pdl-muted{font-size:11px;color:var(--muted-foreground)}.pdl-hint{margin-top:auto;font-size:11px;color:var(--muted-foreground)}
 .pdl-window-rig{height:clamp(200px,30vh,280px);padding:0 16px 16px;display:flex;flex-shrink:0}.pdl-window-rig .pdl-rig{width:100%}
+
+/* ---- 1.1.0 pedal: per-function LED ring (display follows the ring), heel/toe pedal, compact window ---- */
+.pdl-unit,.pdl-exp{--led:#6b7280}
+.pdl-display-fn{color:color-mix(in srgb,var(--led) 70%,#fff);text-shadow:0 0 4px var(--led),0 0 1px color-mix(in srgb,var(--led) 60%,#fff)}
+.pdl-display-id{color:color-mix(in srgb,var(--led) 55%,transparent)}
+.pdl-led{height:100%;max-width:94%;background:radial-gradient(circle,transparent 50%,color-mix(in srgb,var(--led) 35%,#000) 54%,color-mix(in srgb,var(--led) 55%,#111) 58%,color-mix(in srgb,var(--led) 30%,#000) 62%,transparent 66%);opacity:.55;filter:none;transition:opacity .12s ease-out}
+.pdl-led-core{position:absolute;top:50%;left:50%;height:100%;aspect-ratio:1;max-width:94%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,transparent 49%,color-mix(in srgb,var(--led) 85%,#fff) 56%,var(--led) 59%,transparent 70%);box-shadow:0 0 14px color-mix(in srgb,var(--led) 55%,transparent);opacity:0;transition:opacity .12s ease-out;will-change:opacity}
+.pdl-foot.led-on .pdl-led,.pdl-foot.led-flash .pdl-led{--led:inherit;opacity:1;filter:none}
+.pdl-foot.led-on .pdl-led-core{opacity:.9}.pdl-foot.led-flash .pdl-led-core{opacity:1}
+.pdl-foot img{z-index:1;transition:transform .07s ease-out;will-change:transform}
+.pdl-exp-plate{transform-origin:50% 100%;transition:transform .06s linear;will-change:transform}
+.pdl-exp-value{color:color-mix(in srgb,var(--led) 70%,#fff);text-shadow:0 0 4px var(--led)}
+.pdl-window{top:50%;bottom:auto;transform:translate(-50%,-50%);max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
+.pdl-window-body{flex:0 1 auto}
+.pdl-window-rig{height:clamp(190px,24vh,240px)}

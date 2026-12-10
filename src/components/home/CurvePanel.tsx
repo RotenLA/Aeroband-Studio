@@ -10,7 +10,7 @@ const W = 720, H = 330, PL = 44, PR = 16, PT = 14, PB = 30;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
-export function CurvePanel({ value, onChange, onCommit, onClose, style }: { value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
+export function CurvePanel({ value, onChange, onCommit, onClose, style, closing }: { closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
   const [str, setStr] = useState<number | 'all'>('all');
   const [advanced, setAdvanced] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
@@ -36,7 +36,7 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style }: { valu
   };
   const release = () => { if (drag.current === null) return; drag.current = null; onCommit(latest.current); };
 
-  return createPortal(<div className="float-card hp-panel hp-curve" style={style} role="dialog" aria-label="琴弦调整">
+  return createPortal(<div className={closing ? "float-card hp-panel hp-curve closing" : "float-card hp-panel hp-curve"} style={style} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{value.midiDelay} ms</b></span><Slider label="MIDI 延时" min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>

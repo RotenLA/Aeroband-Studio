@@ -7,3 +7,4 @@
 - Connection reads are defined and validated in guitarSettings.ts before enabling editing; GuitarHome merges only valid read fields without sending writes, so unavailable responses cannot reset the guitar.
 - Foot controller logic lives in src/lib/pedal.ts (MIDI IN matching, actions, OP 0x03 commands); the home preview only triggers and editing happens in PedalWindow, so the home card stays a status surface.
 - Guitar line art gets its chalk/erased look from an SVG filter in GuitarHome, never a redrawn bitmap, so hotspot geometry stays the same.
+- Windows/panels mount through usePresence (src/hooks/usePresence.ts) so close plays the same fade as open; footswitch LED colour comes from actionColor in pedal.ts and the display follows it.
