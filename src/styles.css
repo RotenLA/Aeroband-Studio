@@ -563,3 +563,6 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .fx-window.pdl-window{top:16px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100% - 32px)}
 .guitar-wrap{--gw:min(max(100cqw,177.7cqh),125cqw,202cqh);width:var(--gw);
   translate:0 calc(-1 * min(var(--gw) * .0141, max(0px, (var(--gw) * .5628 - 100cqh) / 2)))}
+
+/* ---- 1.2.0: neon chalk guitar (colour only; same line art, filter and hotspots) ---- */
+.guitar-line{filter:url(#chalk-line) hue-rotate(-65deg) saturate(1.8) brightness(1.08) drop-shadow(0 0 2px #ff4fd8aa) drop-shadow(0 0 6px #b14dff55)}

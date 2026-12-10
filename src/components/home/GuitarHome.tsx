@@ -123,7 +123,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
         <feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="41" result="speck" />
         <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  18 0 0 0 -12.4" result="speckA" />
         <feComposite in="speckA" in2="near" operator="in" result="crumbA" />
-        <feFlood floodColor="#e9b27a" floodOpacity="0.55" />
+        <feFlood floodColor="#ff6ad5" floodOpacity="0.55" />
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
