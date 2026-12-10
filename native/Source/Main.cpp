@@ -55,7 +55,7 @@ public:
           },std::move(done));})
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
-        auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("AeroStudio/WebView2");data.createDirectory();
+        auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
         options=options.withBackend(O::Backend::webview2).withWinWebView2Options(O::WinWebView2{}.withUserDataFolder(data));
 #endif
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
@@ -66,15 +66,15 @@ public:
 };
 class Application : public JUCEApplication {
     class Window : public DocumentWindow {
-    public: Window():DocumentWindow("AeroStudio",LookAndFeel::getDefaultLookAndFeel().findColour(ResizableWindow::backgroundColourId),allButtons) {
+    public: Window():DocumentWindow("Aeroband Studio",LookAndFeel::getDefaultLookAndFeel().findColour(ResizableWindow::backgroundColourId),allButtons) {
       setUsingNativeTitleBar(true);setContentOwned(new Console(),true);setResizable(true,true);centreWithSize(getWidth(),getHeight());setVisible(true);
     }
     void closeButtonPressed() override {JUCEApplication::getInstance()->systemRequestedQuit();}
     };
     std::unique_ptr<Window> window;
 public:
-    const String getApplicationName() override {return "AeroStudio";}
-    const String getApplicationVersion() override {return "1.0.2";}
+    const String getApplicationName() override {return "Aeroband Studio";}
+    const String getApplicationVersion() override {return "1.0.3";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

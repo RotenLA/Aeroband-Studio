@@ -45,15 +45,15 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "AeroStudio — 吉他效果器工作台" },
-      { property: "og:title", content: "AeroStudio — 吉他效果器工作台" },
+      { title: "Aeroband Studio — 吉他效果器工作台" },
+      { property: "og:title", content: "Aeroband Studio — 吉他效果器工作台" },
       { property: "og:description", content: "AG02 五槽位吉他效果链、拟物调参、预设管理与设备同步。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         name: "description",
         content:
-          "AeroStudio 吉他效果器工作台，支持五槽位效果链、单块与箱头调参、预设管理及串口连接。",
+          "Aeroband Studio 吉他效果器工作台，支持五槽位效果链、单块与箱头调参、预设管理及串口连接。",
       },
     ],
   }),

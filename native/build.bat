@@ -9,5 +9,5 @@ if not exist "third_party\JUCE\CMakeLists.txt" (echo Missing third_party\JUCE - 
 if exist build\CMakeCache.txt del /f /q build\CMakeCache.txt
 cmake -S . -B build -A x64 && cmake --build build --config Release
 if errorlevel 1 (echo Build failed. & pause & exit /b 1)
-echo Output: %~dp0dist\AeroStudio.exe
+echo Output: "%~dp0dist\Aeroband Studio.exe"
 pause
