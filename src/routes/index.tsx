@@ -13,6 +13,9 @@ import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { StudioEditor } from "@/components/StudioEditor";
 import { StudioFooter } from "@/components/StudioFooter";
+import { GuitarHome, type ChainChip } from "@/components/home/GuitarHome";
+import { buildPacket, type Ag2Params } from "@/lib/ag2Curve";
+import type { Command } from "@/lib/protocol/xmos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
@@ -98,7 +101,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -659,19 +662,49 @@ function Index() {
     });
   }, []);
 
-  const egg = useBackgroundEgg();
+  const [view, setView] = useState<'home' | 'fx'>('home');
+  const fxEgg = useBackgroundEgg();
+  const homeEgg = useBackgroundEgg('aeroband.homeBg.v1', 'home-stage');
+  const egg = view === 'home' ? homeEgg : fxEgg;
+  // The app is a control surface: the browser's right-click menu (reload, back…) stays hidden except in text fields.
+  useEffect(() => {
+    const block = (e: MouseEvent) => { if (!(e.target as HTMLElement | null)?.closest?.('input[type=text],input:not([type]),textarea')) e.preventDefault(); };
+    document.addEventListener('contextmenu', block);
+    return () => document.removeEventListener('contextmenu', block);
+  }, []);
+  const chain: ChainChip[] = Array.from({ length: CHAIN_MAX_SLOTS }, (_, slot) => tile1Order[slot] ?? 0).map((cat, slot) => {
+    const ids = TILE1_ALGO_PAGES[cat] ?? [];
+    const page = cat ? PAGE_BY_ID.get(activeModel[cat] ?? ids[0] ?? '') : undefined;
+    return { name: page?.title ?? '', on: !bypassed[slot] };
+  });
+  const sendGuitar = useCallback((commands: Command[]) => {
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    void request(commands).catch(e => toast.error(String(e)));
+  }, [connected, request]);
+  const writeCurve = useCallback((p: Ag2Params) => {
+    try { const bytes = buildPacket(p); void writeRaw(bytes).then(() => toast.success('力度曲线已写入琴体')).catch(e => toast.error(String(e))); }
+    catch (e) { toast.error(String(e)); }
+  }, [writeRaw]);
+  // Timbre, effects and STORE all need manual mode, so entering the effects view switches the guitar to it first.
+  const openEffects = useCallback(async () => {
+    if (connected) {
+      try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换手动挡失败: ${String(e)}`); }
+    }
+    setView('fx');
+  }, [connected, setMusicMode]);
   return (
     <div className={egg.bg ? "studio-shell has-bg" : "studio-shell"} style={egg.style} onClick={egg.onShellClick}>
       {egg.open && <BackgroundCard bg={egg.bg} save={egg.save} onClose={()=>egg.setOpen(false)}/>}
       <SerialPortPicker />
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} musicMode={musicMode}>
-        <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
+        {view === 'fx' && <><button type="button" className="back-home" onClick={() => setView('home')}>← 主页</button><PresetBar scope="tile1" buildCurrent={buildTile1Preset}
           onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
-          onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
+          onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/></>}
       </ConnectionBar>
-      <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
+      <div className="home-view" hidden={view !== 'home'}><GuitarHome connected={connected} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} /></div>
+      {view === 'fx' && <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
         onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
-        bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
+        bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>}
       <StudioFooter connected={connected} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)}/>
       {logsOpen && <div className="float-card log-card" role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
     </div>

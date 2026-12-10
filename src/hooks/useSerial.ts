@@ -266,6 +266,23 @@ export function useSerial() {
     log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
   },[log, flush]);
 
+  /** One guitar-settings command (tap plate, MIDI, MPE); waits for its ACK. */
+  const request = useCallback(async (commands: Command[]) => {
+    const transport = transportRef.current;
+    if (!transport) throw new Error('请先连接设备');
+    await flush();
+    for (const c of commands) await transport.request(c);
+  },[flush]);
+
+  /** AG2 string-curve packet goes out as raw bytes, not an AG02 frame. */
+  const writeRaw = useCallback(async (bytes: Uint8Array) => {
+    if (!transportRef.current) throw new Error('请先连接设备');
+    await flush();
+    log('tx', Array.from(bytes, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
+    if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
+    else { const w = writerRef.current; if (!w) throw new Error('串口已断开'); await w.write(bytes); }
+  },[flush, log]);
+
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
   useEffect(() => () => {
     if (flushTimer.current) clearTimeout(flushTimer.current);
@@ -273,5 +290,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw };
 }

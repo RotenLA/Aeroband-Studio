@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
-const KEY = 'xmos.userBg.v1';
 type Bg = { src: string; dim: number };
 
-function load(): Bg | null {
-  try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) as Bg : null; } catch { return null; }
+function load(key: string): Bg | null {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) as Bg : null; } catch { return null; }
 }
 
 /** Downscale so the picture fits browser storage and stays fast to paint. */
@@ -25,19 +24,20 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-/** Hidden extra: ten quick clicks on empty stage space open the wallpaper card. */
-export function useBackgroundEgg() {
+/** Hidden extra: ten quick clicks on empty stage space open the wallpaper card.
+ *  Home and effects keep separate pictures under their own storage keys. */
+export function useBackgroundEgg(key = 'xmos.userBg.v1', stageClass = 'modulation-stage') {
   const [bg, setBg] = useState<Bg | null>(null);
   const [open, setOpen] = useState(false);
   const taps = useRef<number[]>([]);
-  useEffect(() => { setBg(load()); }, []);
+  useEffect(() => { setBg(load(key)); }, [key]);
   const save = (v: Bg | null) => {
     setBg(v);
-    try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* storage full */ }
+    try { v ? localStorage.setItem(key, JSON.stringify(v)) : localStorage.removeItem(key); } catch { /* storage full */ }
   };
   const onShellClick = (e: React.MouseEvent) => {
     const t = e.target as HTMLElement;
-    if (!t.classList.contains('modulation-stage')) return;
+    if (!t.classList.contains(stageClass)) return;
     const now = Date.now();
     taps.current = [...taps.current.filter(x => now - x < 2500), now];
     if (taps.current.length >= 10) { taps.current = []; setOpen(true); }
