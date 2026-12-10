@@ -1,73 +1,62 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CURVE_PRESETS, STRING_COUNT, X1_MAX, XMAX_MIN, XMAX_MAX, curveXs, curveYs, defaultParams, hermite, type Ag2Params, type StringCurve } from '@/lib/ag2Curve';
-import { Seg, Slider, Toggle } from './GuitarHome';
+import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
+import { applyCurvePreset, dragCurvePoint, patchStrings } from '@/lib/curveEditing';
+import { Seg, Slider } from './Controls';
 
-// Plot area inside the SVG: x 0..180 (hit strength), y 0..127 (velocity).
 const W = 720, H = 330, PL = 44, PR = 16, PT = 14, PB = 30;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
-const presetOf = (c: StringCurve) => c.custom ? CURVE_PRESETS.find(p => p.y.every((y, i) => y === c.y[i])) : undefined;
-
-export function CurvePanel({ value, onChange, connected, onWrite, onClose }: { value: Ag2Params; onChange: (p: Ag2Params) => void; connected: boolean; onWrite: () => void; onClose: () => void }) {
-  const [str, setStr] = useState(0);
-  const [link, setLink] = useState(false);
+export function CurvePanel({ value, onChange, onCommit, onClose, style }: { value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
+  const [str, setStr] = useState<number | 'all'>('all');
+  const [advanced, setAdvanced] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<number | null>(null);
-  const cur = value.strings[str] ?? value.strings[0]!;
-  const patch = (p: Partial<StringCurve>) => onChange({ ...value, strings: value.strings.map((c, i) => (link || i === str) ? { ...c, ...p } : c) });
+  const latest = useRef(value);
+  latest.current = value;
+  const cur = value.strings[typeof str === 'number' ? str : 0] ?? defaultCurve();
+  const selected = advanced ? str : 'all';
+  const update = (p: Ag2Params, send = true) => { latest.current = p; onChange(p); if (send) onCommit(p); };
   const xs = curveXs(cur), ys = curveYs(cur);
   const pts = xs.map((x, i) => [x, ys[i] ?? 0] as [number, number]);
   const path = hermite(pts).map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)} ${sy(Math.max(0, Math.min(127, y))).toFixed(1)}`).join(' ');
-  const preset = presetOf(cur);
-
-  const toData = (e: React.PointerEvent) => {
-    const r = svg.current!.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
-    return { x: (px - PL) / (W - PL - PR) * XMAX_MAX, y: (H - PB - py) / (H - PT - PB) * 127 };
-  };
+  const preset = cur.custom ? CURVE_PRESETS.find(p => p.y.every((y, i) => y === cur.y[i])) : undefined;
+  const presets = advanced ? CURVE_PRESETS : CURVE_PRESETS.filter(p => ['line', 'soft', 'hard'].includes(p.id));
   const move = (e: React.PointerEvent) => {
-    const i = drag.current; if (i === null) return;
-    const d = toData(e);
-    if (i === 0) patch({ x1: Math.round(Math.max(0, Math.min(X1_MAX, d.x * 127 / Math.max(cur.xmax, XMAX_MIN)))), custom: true });
-    else { const y = [...cur.y] as StringCurve['y']; y[i - 1] = Math.round(Math.max(0, Math.min(127, d.y))); patch({ y, custom: true }); }
+    const i = drag.current, element = svg.current;
+    if (i === null || !element) return;
+    const r = element.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+    const x = (px - PL) / (W - PL - PR) * XMAX_MAX, y = (H - PB - py) / (H - PT - PB) * 127;
+    const current = latest.current.strings[typeof str === 'number' ? str : 0] ?? defaultCurve();
+    update(patchStrings(latest.current, selected, dragCurvePoint(current, i, x, y)), false);
   };
+  const release = () => { if (drag.current === null) return; drag.current = null; onCommit(latest.current); };
 
-  return <div className="float-card hp-panel hp-curve" role="dialog" aria-label="琴弦调整">
-    <div className="float-card-head"><span>琴弦调整</span><button className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</button></div>
+  return createPortal(<div className="float-card hp-panel hp-curve" style={style} role="dialog" aria-label="琴弦调整">
+    <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
     <div className="curve-globals">
-      <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{value.midiDelay} ms</b></span><Slider label="MIDI 延时" min={0} max={30} value={value.midiDelay} onCommit={v => onChange({ ...value, midiDelay: v })} /></label>
-      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{value.pluck}</b></span><Slider label="拍弦灵敏度" min={0} max={100} value={value.pluck} onCommit={v => onChange({ ...value, pluck: v })} /></label>
-      <div className="hp-row"><span className="hp-label">拍弦杂音屏蔽</span><Toggle label="拍弦杂音屏蔽" on={value.noiseMask} onChange={v => onChange({ ...value, noiseMask: v })} /></div>
+      <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{value.midiDelay} ms</b></span><Slider label="MIDI 延时" min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
+      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{value.pluck === 0 ? '关' : value.pluck}</b></span><Slider label="拍弦灵敏度" min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
-    <div className="curve-bar">
-      <div className="hp-seg" role="tablist" aria-label="琴弦">{Array.from({ length: STRING_COUNT }, (_, i) =>
-        <button key={i} type="button" role="tab" aria-selected={i === str} className={cn(i === str && !link && 'on', link && 'on')} onClick={() => { setStr(i); setLink(false); }}>{i + 1} 弦</button>)}</div>
-      <div className="hp-row"><span className="hp-label">六弦联动</span><Toggle label="六弦联动" on={link} onChange={setLink} /></div>
-      <Seg label="曲线模式" items={[{ v: 0, t: '三挡力度' }, { v: 1, t: '自定义' }]} value={cur.custom ? 1 : 0} onChange={v => patch({ custom: v === 1 })} />
-    </div>
-    <div className="curve-presets">{CURVE_PRESETS.map(p =>
-      <button key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => patch({ y: [...p.y] as StringCurve['y'], x1: 0, custom: true })}>
+    <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => setAdvanced(v === 1)} />
+    {advanced && <Seg label="琴弦" items={[...Array.from({ length: STRING_COUNT }, (_, i) => ({ v: i as number | 'all', t: String(i + 1) })), { v: 'all' as const, t: 'ALL' }]} value={str} onChange={setStr} />}
+    <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
+      <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => update(applyCurvePreset(latest.current, selected, p.id))}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
-        <span>{p.label}</span></button>)}</div>
-    <svg ref={svg} className={cn('curve-canvas', !cur.custom && 'muted')} viewBox={`0 0 ${W} ${H}`} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}>
+        <span>{p.label}</span></Button>)}</div>
+    {advanced && <svg ref={svg} className="curve-canvas" viewBox={`0 0 ${W} ${H}`} onPointerMove={move} onPointerUp={release} onPointerCancel={() => { drag.current = null; }}>
       {[0, 32, 64, 96, 127].map(y => <g key={y}><line className="cg" x1={PL} x2={W - PR} y1={sy(y)} y2={sy(y)} /><text className="ct" x={PL - 8} y={sy(y) + 3} textAnchor="end">{y}</text></g>)}
       {[0, 30, 60, 90, 120, 150, 180].map(x => <g key={x}><line className="cg" y1={PT} y2={H - PB} x1={sx(x)} x2={sx(x)} />{x > 0 && <text className="ct" x={sx(x)} y={H - PB + 16} textAnchor="middle">{x}</text>}</g>)}
       <line className="cx" x1={sx(cur.xmax)} x2={sx(cur.xmax)} y1={PT} y2={H - PB} />
       <path className="cl" d={path} />
-      {pts.map(([x, y], i) => {
-        const fixed = i === 4;
-        return <circle key={i} className={cn('cp', fixed && 'fixed')} cx={sx(x)} cy={sy(y)} r={fixed ? 5 : 7}
-          onPointerDown={e => { if (fixed || !cur.custom) return; (e.target as Element).setPointerCapture(e.pointerId); drag.current = i; }} />;
-      })}
-    </svg>
-    <div className="curve-foot">
-      <label className="hp-field curve-xmax"><span className="hp-label">满力度点 Xmax<b className="hp-value">{cur.xmax}</b></span><Slider label="满力度点 Xmax" min={XMAX_MIN} max={XMAX_MAX} value={cur.xmax} onCommit={v => patch({ xmax: v })} /></label>
-      <div className="curve-values">{[['X1', cur.x1], ['Y2', cur.y[0]], ['Y3', cur.y[1]], ['Y4', cur.y[2]], ['Xmax', cur.xmax]].map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
-      <div className="curve-actions"><Button size="sm" variant="outline" onClick={() => onChange(defaultParams())}>恢复默认</Button><Button size="sm" disabled={!connected} title={connected ? '写入琴体' : '请先连接'} onClick={onWrite}>写入琴体</Button></div>
-    </div>
-    <p className="curve-note">{!cur.custom ? '三挡力度：琴体按内置三挡力度工作，曲线仅供参考。' : preset ? preset.note : '自定义：拖动控制点调整，末点固定在 (Xmax, 127)。'}</p>
-  </div>;
+      {pts.map(([x, y], i) => <circle key={i} role="slider" aria-label={i === 4 ? '传感器灵敏度' : `曲线点 ${i + 1}`} aria-valuemin={0} aria-valuemax={i === 4 ? 180 : 127} aria-valuenow={i === 4 ? cur.xmax : y} tabIndex={0} className={cn('cp', i === 4 && 'endpoint')} cx={sx(x)} cy={sy(y)} r={7}
+        onKeyDown={e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1; update(patchStrings(latest.current, selected, dragCurvePoint(cur, i, x + step, y + step))); }}
+        onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = i; }} />)}
+    </svg>}
+    <div className="curve-foot"><Button size="sm" variant="outline" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}>恢复默认</Button></div>
+  </div>, document.body);
 }

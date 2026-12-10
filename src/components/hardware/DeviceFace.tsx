@@ -170,7 +170,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
 }
 
 /** Renders a device at a uniform scale so it fits a box; slot miniatures and the editor share the same DOM. */
-export function ScaledDevice({ page, box, ...rest }: Props & { box: { w: number; h: number } | 'fit' }) {
+export function ScaledDevice({ page, box, fitPadding = 48, ...rest }: Props & { box: { w: number; h: number } | 'fit'; fitPadding?: number }) {
   const size = faceSize(getSkin(page.id), page);
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<number | null>(null);
@@ -178,11 +178,11 @@ export function ScaledDevice({ page, box, ...rest }: Props & { box: { w: number;
     if (box !== 'fit') return;
     const el = ref.current?.parentElement;
     if (!el) return;
-    const measure = () => { const r = el.getBoundingClientRect(); setFit(Math.max(0.3, Math.min(1.15, (r.width - 48) / size.w, (r.height - 48) / size.h))); };
+    const measure = () => { const r = el.getBoundingClientRect(); setFit(Math.max(0.01, Math.min(1.15, (r.width - fitPadding) / size.w, (r.height - fitPadding) / size.h))); };
     measure();
     const ro = new ResizeObserver(measure); ro.observe(el);
     return () => ro.disconnect();
-  }, [box, size.w, size.h]);
+  }, [box, size.w, size.h, fitPadding]);
   const scale = box === 'fit' ? fit ?? 1 : Math.min(box.w / size.w, box.h / size.h);
   return <div ref={ref} className="scaled-device" style={{ width: size.w * scale, height: size.h * scale, visibility: box === 'fit' && fit === null ? 'hidden' : undefined }}>
     <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}><DeviceFace page={page} {...rest}/></div>

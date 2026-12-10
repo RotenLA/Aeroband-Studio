@@ -683,9 +683,10 @@ function Index() {
     void request(commands).catch(e => toast.error(String(e)));
   }, [connected, request]);
   const writeCurve = useCallback((p: Ag2Params) => {
-    try { const bytes = buildPacket(p); void writeRaw(bytes).then(() => toast.success('力度曲线已写入琴体')).catch(e => toast.error(String(e))); }
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    try { const bytes = buildPacket(p); void writeRaw(bytes).catch(e => toast.error(String(e))); }
     catch (e) { toast.error(String(e)); }
-  }, [writeRaw]);
+  }, [writeRaw, connected]);
   // Timbre, effects and STORE all need manual mode, so entering the effects view switches the guitar to it first.
   const openEffects = useCallback(async () => {
     if (connected) {

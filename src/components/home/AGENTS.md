@@ -1,3 +1,6 @@
 - Guitar settings frames live in src/lib/protocol/guitarControls.ts (inst 0; tap MIDI enable and MPE bytes are inverted, 0=on) because the firmware table defines them that way.
 - The AG2 string curve is a raw 108-byte RAPR…RPAR packet from src/lib/ag2Curve.ts sent via writeRaw, not an AG02 frame; curve endpoints are fixed at 0 and 127 by firmware.
 - Home overlays sit in the approved render's 1536×840 frame (fx/fy in GuitarHome) over the bundled line art src/assets/home/guitar-line.webp, so they keep the render's positions at any size.
+- Shared controls live in Controls.tsx; panels portal to body coordinates captured on the opening click without transform animation, avoiding first-frame jumps.
+- Curve drafts use curveEditing.ts and send the latest raw packet only on release; simple presets affect ALL and advanced edits affect the chosen string or ALL.
+- Tap display order is independent of firmware IDs; plate sounds remain sound IDs, and channel/velocity are explicitly shared since the workbook has no per-zone setters.
