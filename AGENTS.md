@@ -28,3 +28,6 @@
 - Choosing a model in Amp/Cab/Dist turns every sibling ON/OFF byte OFF and the chosen one ON in the route, then refreshes the slot, because only one model per category may be on.
 - The effects editor is a window over home, never a full-screen view.
 - Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg is keyed per view. Protocol notes: src/components/home/AGENTS.md.
+
+- Foot controller logic lives in src/lib/pedal.ts (MIDI IN matching, actions, OP 0x03 commands); the home preview only triggers and editing happens in PedalWindow, so the home card stays a status surface.
+- Guitar line art gets its chalk/erased look from an SVG filter in GuitarHome, never a redrawn bitmap, so hotspot geometry stays the same.

@@ -1,0 +1,94 @@
+import { Maximize2 } from 'lucide-react';
+import footImg from '@/assets/hw/foot.webp';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import {
+  ACTION_LABELS, CONTROL_IDS, CONTROL_NAMES, PEDAL_ACTIONS, PLAY_MODES, SWITCH_ACTIONS, SWITCH_IDS, TIMBRE_SLOT_MAX, TIMBRE_SLOT_MIN,
+  actionShort, type Action, type ActionType, type ControlId, type InputMap, type PedalConfig,
+} from '@/lib/pedal';
+
+export type LedState = 'off' | 'on' | 'flash';
+type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void };
+
+/** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
+function Foot({ id, label, led, selected, onPress }: { id: ControlId; label: string; led: LedState; selected: boolean; onPress: () => void }) {
+  return <div className={cn('pdl-unit', selected && 'sel')}>
+    <div className="pdl-display"><span className="pdl-display-id">{id}</span><span className="pdl-display-fn">{label}</span></div>
+    <button type="button" className={cn('pdl-foot', `led-${led}`)} aria-label={`${CONTROL_NAMES[id]}：${label}`} onClick={onPress}>
+      <span className="pdl-led" />
+      <img src={footImg} alt="" draggable={false} decoding="sync" />
+    </button>
+  </div>;
+}
+
+function Exp({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
+  return <div className="pdl-exp">
+    <div className="pdl-display"><span className="pdl-display-id">EXP</span><span className="pdl-display-fn">{label}</span></div>
+    <div className="pdl-exp-body">
+      <input type="range" min={0} max={127} value={value} aria-label="表情踏板" onChange={e => onChange(Number(e.target.value))} />
+      <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${18 - (value / 127) * 30}deg)` }} />
+      <span className="pdl-exp-value">{value}</span>
+    </div>
+  </div>;
+}
+
+export function PedalRig({ config, leds, exp, selected, onPress, onExp }: BoardProps) {
+  const first = (id: ControlId) => config.actions[id][0] ?? { type: 'none' as const };
+  return <div className="pdl-rig">
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionShort(first(id))} led={leds[id]} selected={selected === id} onPress={() => onPress(id)} />)}</div>
+    <Exp value={exp} label={actionShort(first('EXP'))} onChange={onExp} />
+  </div>;
+}
+
+/** Home preview: press to use; editing happens only in the expanded window. */
+export function PedalPreview(props: BoardProps & { style: React.CSSProperties; onOpen: () => void }) {
+  return <div className="fx-preview pdl-preview" style={props.style}>
+    <div className="fx-preview-head"><span>踏板</span><Button variant="ghost" className="fx-open" onClick={props.onOpen}><Maximize2 />展开</Button></div>
+    <PedalRig {...props} selected={null} />
+  </div>;
+}
+
+const inputLabel = (m: InputMap) => `${m.type === 'cc' ? 'CC' : 'Note'} ${m.number}`;
+
+export function PedalWindow({ config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose }: BoardProps & {
+  onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
+}) {
+  const sel = selected ?? 'A';
+  const setInput = (id: ControlId, patch: Partial<InputMap>) => onConfig({ ...config, inputs: { ...config.inputs, [id]: { ...config.inputs[id], ...patch } } });
+  const setAction = (i: number, a: Action) => {
+    const list = [...config.actions[sel]]; list[i] = a;
+    onConfig({ ...config, actions: { ...config.actions, [sel]: list } });
+  };
+  const choices = sel === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
+  return <div className="fx-window pdl-window" role="dialog" aria-label="踏板">
+    <div className="pdl-window-head"><span className="fx-window-title">踏板<small className={cn('fx-manual', midiActive && 'on')}>● MIDI IN</small></span>
+      <button type="button" className="float-close fx-window-close" aria-label="关闭踏板" onClick={onClose}>×</button></div>
+    <div className="pdl-window-body">
+      <section className="pdl-card">
+        <div className="pdl-card-title">MIDI 输入映射<small>指定每个部件响应的 MIDI 消息</small></div>
+        <table className="pdl-table"><thead><tr><th>部件</th><th>类型</th><th>通道</th><th>编号</th><th>触发</th><th /></tr></thead>
+          <tbody>{CONTROL_IDS.map(id => { const m = config.inputs[id]; return <tr key={id} className={cn(sel === id && 'sel')} onClick={() => onSelect(id)}>
+            <td>{CONTROL_NAMES[id]}</td>
+            <td><select aria-label={`${CONTROL_NAMES[id]} 类型`} value={m.type} onChange={e => setInput(id, { type: e.target.value as InputMap['type'] })}><option value="cc">CC</option><option value="note">Note</option></select></td>
+            <td><select aria-label={`${CONTROL_NAMES[id]} 通道`} value={m.channel} onChange={e => setInput(id, { channel: Number(e.target.value) })}><option value={0}>全部</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></td>
+            <td><input aria-label={`${CONTROL_NAMES[id]} 编号`} type="number" min={0} max={127} value={m.number} onChange={e => setInput(id, { number: Math.max(0, Math.min(127, Number(e.target.value) || 0)) })} /></td>
+            <td>{id === 'EXP' ? <span className="pdl-muted">连续</span> : <select aria-label={`${CONTROL_NAMES[id]} 触发`} value={m.release ? 1 : 0} onChange={e => setInput(id, { release: e.target.value === '1' })}><option value={1}>值 0</option><option value={0}>值 &gt; 0</option></select>}</td>
+            <td><button type="button" className={cn('pdl-learn', learning === id && 'on')} title={inputLabel(m)} onClick={e => { e.stopPropagation(); onLearn(learning === id ? null : id); }}>{learning === id ? '等待…' : '学习'}</button></td>
+          </tr>; })}</tbody></table>
+      </section>
+      <section className="pdl-card">
+        <div className="pdl-card-title">功能分配 · {CONTROL_NAMES[sel]}<small>按顺序依次执行</small></div>
+        {config.actions[sel].map((a, i) => <div key={i} className="pdl-action">
+          <span className="pdl-action-no">{i + 1}</span>
+          <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; setAction(i, t === 'fxBypass' ? { type: t, number: 0 } : t === 'timbreSlot' ? { type: t, number: TIMBRE_SLOT_MIN } : { type: t }); }}>
+            {choices.map(t => <option key={t} value={t}>{ACTION_LABELS[t]}</option>)}</select>
+          {a.type === 'fxBypass' && <select aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => <option key={s} value={s}>Slot {s}</option>)}</select>}
+          {a.type === 'timbreSlot' && <select aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => <option key={s} value={s + 1}>槽位 {s + 1}</option>)}</select>}
+          {a.type === 'playMode' && <span className="pdl-muted">{PLAY_MODES.join(' → ')}</span>}
+        </div>)}
+        <p className="pdl-hint">点击下方踏板上的部件选择要编辑的对象；主页上点击即直接使用。</p>
+      </section>
+    </div>
+    <div className="pdl-window-rig"><PedalRig config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
+  </div>;
+}

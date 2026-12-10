@@ -21,6 +21,9 @@ import { GainsMutesPanel } from "@/components/GainsMutesPanel";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
+import { useMidiIn } from "@/hooks/useMidiIn";
+import { PedalPreview, PedalWindow, type LedState } from "@/components/pedal/PedalBoard";
+import { CONTROL_IDS, PEDAL_CMD, dualPedalOn, isLatch, learnFrom, loadPedalConfig, matchMidi, midiText, savePedalConfig, stepCapo, stepSlot, type ControlId, type PedalConfig } from "@/lib/pedal";
 import {
   TILE0_SLOT_PAGES,
   TILE1_ALGO_PAGES,
@@ -102,7 +105,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -694,14 +697,77 @@ function Index() {
     }
     setView('fx');
   }, [connected, setMusicMode]);
+  // ---- Foot controller: MIDI IN → mapped actions → guitar over serial ----
+  const [pedalCfg, setPedalCfg] = useState<PedalConfig>(() => ({ inputs: {} as PedalConfig['inputs'], actions: {} as PedalConfig['actions'] }));
+  const [pedalReady, setPedalReady] = useState(false);
+  useEffect(() => { setPedalCfg(loadPedalConfig()); setPedalReady(true); }, []);
+  const updatePedal = useCallback((c: PedalConfig) => { setPedalCfg(c); savePedalConfig(c); }, []);
+  const [pedalOpen, setPedalOpen] = useState(false);
+  const [pedalSel, setPedalSel] = useState<ControlId | null>('A');
+  const [learning, setLearning] = useState<ControlId | null>(null);
+  const [expValue, setExpValue] = useState(0);
+  const [flash, setFlash] = useState<Partial<Record<ControlId, boolean>>>({});
+  const pedalState = useRef({ capo: 0, mode: 0, drum: false, dual: false, slot: 1 });
+  const [latch, setLatch] = useState({ drum: false, dual: false });
+  const sendPedal = useCallback((cmds: Command[]) => {
+    if (!connected) { toast.info('未连接，踏板动作未发送到琴', { id: 'guitar-offline' }); return; }
+    void request(cmds).catch(e => toast.error(String(e)));
+  }, [connected, request]);
+  const runControl = useCallback((id: ControlId, value?: number) => {
+    const st = pedalState.current;
+    for (const a of pedalCfg.actions[id] ?? []) {
+      switch (a.type) {
+        case 'capoDown': case 'capoUp': case 'capoZero': st.capo = a.type === 'capoZero' ? 0 : stepCapo(st.capo, a.type === 'capoUp' ? 1 : -1); sendPedal([PEDAL_CMD.capo(st.capo)]); toast(`移调 ${st.capo > 0 ? '+' : ''}${st.capo}`, { id: 'pedal' }); break;
+        case 'playMode': st.mode = (st.mode + 1) % 3; sendPedal([PEDAL_CMD.playMode(st.mode)]); break;
+        case 'drumToggle': st.drum = !st.drum; sendPedal([PEDAL_CMD.drum(st.drum)]); break;
+        case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
+        case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
+        case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); toast(`音色槽位 ${st.slot}`, { id: 'pedal' }); break;
+        case 'timbreSlot': st.slot = a.number ?? 1; sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
+        case 'fxBypass': handleBypass(a.number ?? 0); break;
+        case 'none': break;
+      }
+    }
+    setLatch({ drum: st.drum, dual: st.dual });
+    const first = pedalCfg.actions[id]?.[0];
+    if (id !== 'EXP' && first && !isLatch(first.type) && first.type !== 'none') {
+      setFlash(f => ({ ...f, [id]: true }));
+      setTimeout(() => setFlash(f => ({ ...f, [id]: false })), 180);
+    }
+  }, [pedalCfg, sendPedal, handleBypass]);
+  const onMidi = useCallback((data: Uint8Array) => {
+    log('rx', midiText(data));
+    if (learning) {
+      const next = learnFrom(data, pedalCfg.inputs[learning]);
+      if (next) { updatePedal({ ...pedalCfg, inputs: { ...pedalCfg.inputs, [learning]: next } }); setLearning(null); }
+      return;
+    }
+    const hit = matchMidi(pedalCfg.inputs, data);
+    if (!hit) return;
+    if (hit.id === 'EXP') { setExpValue(hit.value); runControl('EXP', hit.value); }
+    else if (hit.trigger) runControl(hit.id);
+  }, [log, learning, pedalCfg, updatePedal, runControl]);
+  const midi = useMidiIn(onMidi);
+  const leds = useMemo(() => {
+    const out = {} as Record<ControlId, LedState>;
+    for (const id of CONTROL_IDS) {
+      const a = pedalCfg.actions[id]?.[0];
+      const on = a?.type === 'fxBypass' ? !!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0] : a?.type === 'drumToggle' ? latch.drum : a?.type === 'dualToggle' ? latch.dual : false;
+      out[id] = flash[id] ? 'flash' : on ? 'on' : 'off';
+    }
+    return out;
+  }, [pedalCfg, tile1Order, bypassed, latch, flash]);
+  const onExp = useCallback((v: number) => { setExpValue(v); runControl('EXP', v); }, [runControl]);
   return (
     <div className={homeEgg.bg ? "studio-shell has-bg" : "studio-shell"} style={homeEgg.style} onClick={homeEgg.onShellClick}>
       {homeEgg.open && <BackgroundCard bg={homeEgg.bg} save={homeEgg.save} onClose={()=>homeEgg.setOpen(false)}/>}
       {fxEgg.open && <BackgroundCard bg={fxEgg.bg} save={fxEgg.save} onClose={()=>fxEgg.setOpen(false)}/>}
       <SerialPortPicker />
-      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} />
+      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} />
+      <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
+          renderPedal={style => pedalReady ? <PedalPreview style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => setPedalOpen(true)} /> : null} />
+        {pedalOpen && pedalReady && <PedalWindow config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {view === 'fx' && <div className={fxEgg.bg ? "fx-window has-bg" : "fx-window"} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>

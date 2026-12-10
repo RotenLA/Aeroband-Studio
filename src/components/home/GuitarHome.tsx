@@ -27,6 +27,8 @@ interface Props {
   onWriteCurve: (p: Ag2Params) => void;
   chain: ChainChip[];
   onOpenEffects: () => void;
+  onBypassSlot: (slot: number) => void;
+  renderPedal: (style: CSSProperties) => ReactNode;
 }
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -51,7 +53,7 @@ function Panel({ title, sub, onClose, className, style, children }: { title: str
   </div>, document.body);
 }
 
-export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffects }: Props) {
+export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
   const [zones, setZones] = useState<Zone[]>(() => [0, 1, 2].map(() => ({ mode: 1, sound: 2, midiOn: true, trigger: 0, note: 36 })));
   const [velMax, setVelMax] = useState(127);
@@ -85,6 +87,16 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
+      {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
+      <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk-line" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 0 0 -1.4" result="grainA" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="2" seed="11" result="patch" />
+        <feColorMatrix in="patch" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 0 0 0 -1.85" result="patchA" />
+        <feComposite in="grainA" in2="patchA" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="mask" />
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="wobble" />
+        <feComposite in="wobble" in2="mask" operator="in" />
+      </filter></svg>
       <img className="guitar-line" src={guitarLine} alt="" draggable={false} decoding="sync" fetchPriority="high" style={{ top: fy(268), height: `${(548 / FH) * 100}%` }} />
 
       {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(x), top: fy(RING_Y), width: `${((RING_R * 2) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
@@ -125,11 +137,12 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
 
       <div className="fx-preview" style={area(940, 150, 1540, 430)}>
         <div className="fx-preview-head"><span>效果器</span><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
-        <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty')} title={c.name || '空槽位'} aria-label={`展开效果器槽位 ${i + 1}`} onClick={onOpenEffects}>
+        <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={`旁通效果器槽位 ${i}`} aria-pressed={c.page ? !c.on : undefined} onClick={() => c.page ? onBypassSlot(i) : onOpenEffects()}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
+      {renderPedal(area(600, 760, 1540, 1060))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
       {open === 'strings' && <CurvePanel value={curve} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}

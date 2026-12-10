@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { defaultInputs, matchMidi, learnFrom, stepSlot, stepCapo, dualPedalOn, PEDAL_CMD } from '../src/lib/pedal';
+
+describe('pedal mapping', () => {
+  const inputs = defaultInputs();
+  it('factory switches fire on CC value 0 (release)', () => {
+    expect(matchMidi(inputs, [0xb0, 1, 127])).toEqual({ id: 'A', value: 127, trigger: false });
+    expect(matchMidi(inputs, [0xb0, 1, 0])?.trigger).toBe(true);
+  });
+  it('expression pedal is CC9 and always passes its value', () => {
+    expect(matchMidi(inputs, [0xb3, 9, 84])).toEqual({ id: 'EXP', value: 84, trigger: true });
+  });
+  it('a fixed channel ignores other channels', () => {
+    const m = { ...inputs, A: { type: 'cc' as const, channel: 2, number: 1, release: true } };
+    expect(matchMidi(m, [0xb0, 1, 0])).toBeNull();
+    expect(matchMidi(m, [0xb1, 1, 0])?.id).toBe('A');
+  });
+  it('MIDI learn takes type, channel and number', () => {
+    expect(learnFrom([0x92, 40, 100], inputs.A)).toEqual({ type: 'note', channel: 3, number: 40, release: true });
+  });
+  it('timbre slots wrap within 1~20 and capo clamps to ±12', () => {
+    expect(stepSlot(20, 1)).toBe(1); expect(stepSlot(1, -1)).toBe(20);
+    expect(stepCapo(12, 1)).toBe(12); expect(stepCapo(-12, -1)).toBe(-12);
+  });
+  it('dual pedal threshold: >10 on, <10 off, 10 keeps', () => {
+    expect(dualPedalOn(false, 11)).toBe(true); expect(dualPedalOn(true, 9)).toBe(false); expect(dualPedalOn(true, 10)).toBe(true);
+  });
+  it('capo -1 is sent as signed byte 0xFF', () => {
+    expect(Array.from(PEDAL_CMD.capo(-1).payload)).toEqual([0xff]);
+  });
+});

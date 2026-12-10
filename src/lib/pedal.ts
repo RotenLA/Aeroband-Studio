@@ -1,0 +1,117 @@
+// Foot controller: 8 footswitches + 1 expression pedal. Inputs arrive on MIDI IN; actions go to the guitar over serial.
+import type { Command } from './protocol/xmos';
+
+export type ControlId = 'A' | 'B' | 'L' | 'R' | 'C' | 'D' | 'E' | 'F' | 'EXP';
+export const SWITCH_IDS: ControlId[] = ['A', 'B', 'L', 'R', 'C', 'D', 'E', 'F'];
+export const CONTROL_IDS: ControlId[] = [...SWITCH_IDS, 'EXP'];
+export const CONTROL_NAMES: Record<ControlId, string> = { A: '踩钉 A', B: '踩钉 B', L: '左踩钉', R: '右踩钉', C: '踩钉 C', D: '踩钉 D', E: '踩钉 E', F: '踩钉 F', EXP: '表情踏板' };
+
+/** Which MIDI message a control listens to. channel 0 = any channel. */
+export type InputMap = { type: 'cc' | 'note'; channel: number; number: number; release: boolean };
+export function defaultInputs(): Record<ControlId, InputMap> {
+  const out = {} as Record<ControlId, InputMap>;
+  // Factory pedal: CC1..8 for switches (fires on value 0, i.e. release), CC9 for the pedal.
+  CONTROL_IDS.forEach((id, i) => { out[id] = { type: 'cc', channel: 0, number: i + 1, release: true }; });
+  return out;
+}
+
+export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual';
+export type Action = { type: ActionType; number?: number };
+export const ACTION_LABELS: Record<ActionType, string> = {
+  none: '无', capoDown: '移调 -1', capoUp: '移调 +1', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机 开/关', dualToggle: '双音色 开/关',
+  timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）',
+};
+export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capoZero', 'playMode', 'drumToggle', 'dualToggle', 'timbreNext', 'timbrePrev', 'timbreSlot', 'fxBypass'];
+export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
+export const PLAY_MODES = ['手动', '半自动', '全自动'] as const;
+export const TIMBRE_SLOT_MIN = 1, TIMBRE_SLOT_MAX = 20;
+export const SLOTS_PER_CONTROL = 3;
+
+export function defaultActions(): Record<ControlId, Action[]> {
+  const first: Record<ControlId, Action> = {
+    A: { type: 'fxBypass', number: 0 }, B: { type: 'fxBypass', number: 1 }, L: { type: 'capoDown' }, R: { type: 'capoUp' },
+    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbrePrev' }, F: { type: 'timbreNext' }, EXP: { type: 'expDual' },
+  };
+  const out = {} as Record<ControlId, Action[]>;
+  for (const id of CONTROL_IDS) out[id] = [first[id], { type: 'none' }, { type: 'none' }];
+  return out;
+}
+
+/** Short text for the footswitch display. */
+export function actionShort(a: Action): string {
+  switch (a.type) {
+    case 'none': return '未分配';
+    case 'capoDown': return '移调 -';
+    case 'capoUp': return '移调 +';
+    case 'capoZero': return '移调 0';
+    case 'playMode': return '模式';
+    case 'drumToggle': return '鼓机';
+    case 'dualToggle': return '双音色';
+    case 'timbreNext': return '音色 +';
+    case 'timbrePrev': return '音色 -';
+    case 'timbreSlot': return `音色 ${a.number ?? TIMBRE_SLOT_MIN}`;
+    case 'fxBypass': return `FX ${a.number ?? 0}`;
+    case 'expDual': return '双音色';
+  }
+}
+/** Latching actions keep their LED lit while their state is on; the rest flash. */
+export const isLatch = (t: ActionType) => t === 'drumToggle' || t === 'dualToggle' || t === 'fxBypass';
+
+/** Match an incoming MIDI message; returns the control and, for the pedal, its value. */
+export function matchMidi(inputs: Record<ControlId, InputMap>, data: ArrayLike<number>): { id: ControlId; value: number; trigger: boolean } | null {
+  const status = data[0] ?? 0, num = data[1] ?? 0, val = data[2] ?? 0;
+  const kind = status & 0xf0, ch = (status & 0x0f) + 1;
+  const type = kind === 0xb0 ? 'cc' : kind === 0x90 || kind === 0x80 ? 'note' : null;
+  if (!type) return null;
+  const velocity = kind === 0x80 ? 0 : val;
+  for (const id of CONTROL_IDS) {
+    const m = inputs[id];
+    if (m.type !== type || m.number !== num || (m.channel !== 0 && m.channel !== ch)) continue;
+    if (id === 'EXP') return { id, value: velocity, trigger: true };
+    return { id, value: velocity, trigger: m.release ? velocity === 0 : velocity > 0 };
+  }
+  return null;
+}
+/** Turn an incoming message into an input mapping (MIDI learn). */
+export function learnFrom(data: ArrayLike<number>, prev: InputMap): InputMap | null {
+  const kind = (data[0] ?? 0) & 0xf0;
+  if (kind !== 0xb0 && kind !== 0x90) return null;
+  return { ...prev, type: kind === 0xb0 ? 'cc' : 'note', channel: ((data[0] ?? 0) & 0x0f) + 1, number: data[1] ?? 0 };
+}
+
+export const stepCapo = (cur: number, d: number) => Math.max(-12, Math.min(12, cur + d));
+export function stepSlot(cur: number, d: number) {
+  const n = TIMBRE_SLOT_MAX - TIMBRE_SLOT_MIN + 1;
+  return ((((cur - TIMBRE_SLOT_MIN + d) % n) + n) % n) + TIMBRE_SLOT_MIN;
+}
+/** >10 on, <10 off, =10 keep. */
+export const dualPedalOn = (on: boolean, v: number) => (v > 10 ? true : v < 10 ? false : on);
+
+/** Serial commands (OP 0x03), per the AG02 protocol table. */
+export const PEDAL_CMD = {
+  capo: (v: number): Command => ({ cmd: 0x93, payload: new Uint8Array([Math.max(-12, Math.min(12, v)) & 0xff]) }),
+  playMode: (m: number): Command => ({ cmd: 0x9c, payload: new Uint8Array([Math.max(0, Math.min(2, m))]) }),
+  drum: (on: boolean): Command => ({ cmd: 0x10, payload: new Uint8Array([0, on ? 1 : 0]) }),
+  dual: (on: boolean): Command[] => [{ cmd: 0xb0, payload: new Uint8Array([0, on ? 1 : 0]) }, { cmd: 0xbe, payload: new Uint8Array([0]) }],
+  timbreSlot: (s: number): Command => ({ cmd: 0xeb, payload: new Uint8Array([Math.max(TIMBRE_SLOT_MIN, Math.min(TIMBRE_SLOT_MAX, s))]) }),
+};
+
+export type PedalConfig = { inputs: Record<ControlId, InputMap>; actions: Record<ControlId, Action[]> };
+const KEY = 'aeroband.pedal.v1';
+export function loadPedalConfig(): PedalConfig {
+  const base = { inputs: defaultInputs(), actions: defaultActions() };
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const p = JSON.parse(raw) as Partial<PedalConfig>;
+    return { inputs: { ...base.inputs, ...p.inputs }, actions: { ...base.actions, ...p.actions } };
+  } catch { return base; }
+}
+export const savePedalConfig = (c: PedalConfig) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* storage full */ } };
+
+export function midiText(d: ArrayLike<number>) {
+  const hex = Array.from(d, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  const k = (d[0] ?? 0) & 0xf0, ch = ((d[0] ?? 0) & 0x0f) + 1;
+  const desc = k === 0xb0 ? `CC${d[1]}=${d[2]}` : k === 0x90 ? `Note On ${d[1]} v${d[2]}` : k === 0x80 ? `Note Off ${d[1]}` : '';
+  return `MIDI IN  ${hex}${desc ? `  · ch${ch} ${desc}` : ''}`;
+}
