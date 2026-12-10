@@ -65,18 +65,18 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
     setMidi(current => ({ ...current, ...settings.midi }));
     if (settings.velMax !== undefined) setVelMax(settings.velMax);
   }, [settings]);
-  const place = (e: MouseEvent<HTMLElement>, width: number, height: number) => {
+  const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
     const h = Math.min(height, window.innerHeight - 92);
-    setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top: r.bottom + h + 20 <= window.innerHeight ? r.bottom + 8 : Math.max(72, r.top - h - 8), width: w, maxHeight: window.innerHeight - 92 });
+    setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top: below || r.bottom + h + 20 <= window.innerHeight ? r.bottom + 8 : Math.max(72, r.top - h - 8), width: w, maxHeight: below ? Math.max(240, window.innerHeight - r.bottom - 20) : window.innerHeight - 92 });
   };
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
     place(e, 340, 430);
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 780 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 780 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
   const zoneIdx = open?.startsWith('tap') ? Number(open.slice(3)) : -1;
   const zone = zones[zoneIdx];
   const setZone = (patch: Partial<Zone>, cmds: Command[]) => {
