@@ -29,4 +29,3 @@
 - The effects editor is a window over home, never a full-screen view.
 - Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg is keyed per view. Protocol notes: src/components/home/AGENTS.md.
 
-- Window animation and MIDI permission rules are in src/components/home/AGENTS.md.
