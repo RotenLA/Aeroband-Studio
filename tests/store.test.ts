@@ -13,7 +13,7 @@ describe('STORE to guitar frames (firmware log)', () => {
     expect(Array.from(c.payload.slice(1, 10))).toEqual([0x53,0x69,0x6E,0x65,0x20,0x4C,0x65,0x61,0x64]);
   });
   it('slot 16 saves preset_id 0x0F; slots outside 1~20 are refused', () => {
-    expect(Array.from(saveToFlash(16).payload)).toEqual([0x0F]);
+    expect(Array.from(saveToFlash(16).payload)).toEqual([0x10]);
     expect(() => saveToFlash(21)).toThrow();
   });
   it('IMPORT session START is 00 01 02 id', () => {

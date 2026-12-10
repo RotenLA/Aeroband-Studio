@@ -289,8 +289,42 @@ function Index() {
   );
 
   // Tab change in EffectStack — purely UI, no serial.
+  // Explicit model choice: within an exclusive category all siblings go OFF and the
+  // chosen model goes ON, then the slot is refreshed — even if its switch byte was already ON.
   const setActiveModel = useCallback((algoId: number, newPageId: string) => {
-    setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
+    const page = PAGE_BY_ID.get(newPageId);
+    if (!page || !isExclusiveAlgo(algoId)) {
+      setActiveModelState((s) => ({ ...s, [algoId]: newPageId }));
+      activeModelRef.current = { ...activeModelRef.current, [algoId]: newPageId };
+      return;
+    }
+    const updates: Record<string, number[]> = {};
+    for (const sid of getAlgoModelPageIds(algoId)) {
+      const sPage = PAGE_BY_ID.get(sid);
+      if (!sPage) continue;
+      const offIdx = findOnOffKnobIndex(sPage);
+      if (offIdx < 0) continue;
+      const cur = paramValuesRef.current[sid]?.slice() ?? sPage.knobs.map((k) => k.initial);
+      cur[offIdx] = sid === newPageId ? 0 : 255;
+      updates[sid] = cur;
+    }
+    paramValuesRef.current = { ...paramValuesRef.current, ...updates };
+    setParamValues(paramValuesRef.current);
+    const nextActive = { ...activeModelRef.current, [algoId]: newPageId };
+    activeModelRef.current = nextActive;
+    setActiveModelState(nextActive);
+    const slot = slotForPageNow(newPageId);
+    if (slot === null || slot < 0) return;
+    const vals = paramValuesRef.current[newPageId] ?? page.knobs.map((k) => k.initial);
+    const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
+    void (async () => {
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
+      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
+      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
+      const cmd = buildCommand(page, vals, slot);
+      if (cmd) await sendRef.current(cmd);
+      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
+    })().catch((e) => toast.error(String(e)));
   }, []);
 
   // Push every model's ON/OFF state for an exclusive category (used on chain add / preset load).

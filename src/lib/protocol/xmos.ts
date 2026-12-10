@@ -31,7 +31,7 @@ export const presetNameEn = (name: string): Command => {
 export const STORE_SLOT_COUNT = 20;
 export function saveToFlash(slot: number): Command {
   if (!Number.isInteger(slot) || slot < 1 || slot > STORE_SLOT_COUNT) throw new Error('音色槽必须为1~20');
-  return {cmd:0xEA,payload:new Uint8Array([slot - 1])};
+  return {cmd:0xEA,payload:new Uint8Array([slot])};
 }
 export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
 export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number };

@@ -74,8 +74,6 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     const nextPage=EFFECT_PAGES.find(p=>p.id===id);
     if(!nextPage)return;
     onModelChange(category,id);
-    const index=findOnOffKnobIndex(nextPage);
-    if(index>=0) onChange(id,index,0);
   };
   const group=category?groupOfCategory(category):undefined;
   const usedElsewhere=(cat:number)=>order.some((c,i)=>c===cat && i!==selected);
