@@ -556,3 +556,10 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 
 /* Guitar-part sliders and curve points keep the normal pointer, like the effects editor (no hand, no arrows). */
 .hp-panel input[type=range],.hp-range,.hp-range::-webkit-slider-thumb,.hp-range:active,.curve-canvas,.curve-canvas .cp,.curve-canvas .cp.endpoint,.curve-canvas .cp:active{cursor:default!important}
+
+/* ---- 1.1.9: windows centred by auto margins (no translate stacked under the FLIP transform); the wall
+   shifts up slightly when it must crop, so the pedal card never runs off the bottom on wide screens ---- */
+.fx-window,.fx-window.pdl-window{translate:none;left:0;right:0;margin-inline:auto}
+.fx-window.pdl-window{top:16px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100% - 32px)}
+.guitar-wrap{--gw:min(max(100cqw,177.7cqh),125cqw,202cqh);width:var(--gw);
+  translate:0 calc(-1 * min(var(--gw) * .0141, max(0px, (var(--gw) * .5628 - 100cqh) / 2)))}
