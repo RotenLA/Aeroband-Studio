@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { toast } from "sonner";
 import {
   cmdSetAlgoParams,
+  fromWireValues,
   cmdSetSlotAlgoSelect,
   cmdSetSlotClean,
   cmdSetSlotEnable,
@@ -215,7 +216,9 @@ function parseHexCommands(lines: unknown, scope: PresetScope): {
     const algo = bytes[1];
     if (slot !== i) throw new Error(`line ${i} slot mismatch (got ${slot})`);
     algoPerSlot[i] = algo;
-    if (algo !== 0) paramsPerSlot[i] = bytes.slice(2);
+    // Files hold real firmware bytes; convert to 0..255 UI values once here so
+    // editor state and the replay script (which scales again) stay consistent.
+    if (algo !== 0) paramsPerSlot[i] = fromWireValues(SCOPE_TILE[scope], algo, bytes.slice(2));
   }
   return { algoPerSlot, paramsPerSlot };
 }

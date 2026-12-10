@@ -22,3 +22,4 @@
 - Serial connect reuses the last chosen port (Web: matching getPorts() VID/PID; JUCE: saved path) and only shows the picker when it is missing; baud is fixed because USB CDC ignores it.
 - Port picker and serial log are anchored floating cards without a backdrop so editing stays usable while they are open.
 - The device's own switch shows and toggles its own byte (switchOn) independent of the slot switch; the face only dims when not live.
+- Preset files hold real firmware bytes; import converts them to UI values once in parseHexCommands, and fromWireValues treats bytes above the real max as legacy 0..255 values, so old files never pin at 255.

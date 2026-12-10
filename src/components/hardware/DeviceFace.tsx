@@ -10,10 +10,11 @@ import tolex from '@/assets/hw/tolex.webp';
 import gold from '@/assets/hw/gold.webp';
 import grill from '@/assets/hw/grill.webp';
 import cabGrill from '@/assets/hw/cabgrill.webp';
+import footImg from '@/assets/hw/foot.webp';
 import './hardware.css';
 
 /** Every texture used by any device: decoded once at start-up so switching models never waits. */
-export const HARDWARE_TEXTURES = [tolex, gold, grill, cabGrill];
+export const HARDWARE_TEXTURES = [tolex, gold, grill, cabGrill, footImg];
 export function usePreloadHardware() {
   useEffect(() => {
     for (const src of HARDWARE_TEXTURES) {
@@ -154,7 +155,7 @@ export function DeviceFace({ page, values, enabled, interactive = false, onChang
     {pickers.length === 2 ? <div className="df-bottom">{picker(pickers[0]!)}<div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div>{picker(pickers[1]!)}</div> : <>
       {pickers.length > 0 && <div className="df-pickers">{pickers.map(picker)}</div>}
       <div className="df-label"><Logo skin={skin}/>{skin.model && <small>{skin.model}</small>}</div></>}
-    {ownSwitch && <button type="button" className="df-foot" aria-label="踩钉开关" aria-pressed={own} disabled={!toggleable} onClick={onToggle}><i className="df-foot-nut"/><i className="df-foot-cap"/></button>}
+    {ownSwitch && <button type="button" className="df-foot" aria-label="踩钉开关" aria-pressed={own} disabled={!toggleable} onClick={onToggle}><img src={footImg} alt="" draggable={false} decoding="sync"/></button>}
   </div>;
 }
 

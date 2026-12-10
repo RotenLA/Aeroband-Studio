@@ -25,3 +25,18 @@ describe('UI 0..255 → firmware real ranges', () => {
     expect(fromWireValues(0, XMOS_ALGO.TS808, [64, 128, 127, 0])).toEqual([255, 128, 255, 0]);
   });
 });
+
+describe('preset import keeps old full-scale files safe', () => {
+  it('a value inside the real range is a firmware value and scales up', () => {
+    expect(fromWireValues(0, XMOS_ALGO.TS808, [32, 128, 64, 0])).toEqual([128, 128, 129, 0]);
+  });
+  it('a value above the real range is an old 0..255 value and is kept, not pinned to 255', () => {
+    expect(fromWireValues(0, XMOS_ALGO.TS808, [128, 128, 200, 0])).toEqual([128, 128, 200, 0]);
+    expect(toWireValues(0, XMOS_ALGO.TS808, fromWireValues(0, XMOS_ALGO.TS808, [128, 128, 200, 0]))).toEqual([32, 128, 100, 0]);
+  });
+  it('export then import round-trips UI values', () => {
+    const ui = [200, 90, 180, 0];
+    const back = fromWireValues(0, XMOS_ALGO.TS808, toWireValues(0, XMOS_ALGO.TS808, ui));
+    back.forEach((v, i) => expect(Math.abs(v - (ui[i] ?? 0))).toBeLessThanOrEqual(2));
+  });
+});

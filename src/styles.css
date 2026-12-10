@@ -308,3 +308,7 @@
 .has-bg .editor-toolbar{background:color-mix(in srgb,var(--card) 55%,transparent);backdrop-filter:blur(6px)}
 .bg-card{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:280px;display:flex;flex-direction:column;gap:12px;z-index:60}
 .bg-card input[type=range]{width:100%;cursor:pointer}
+/* 1.0.0 AeroStudio brand */
+.brand-and-status h1{display:flex;align-items:center;gap:8px}
+.brand-icon{width:22px;height:22px;border-radius:5px}
+.brand-ver{font-size:10px;font-weight:500;opacity:.55;letter-spacing:.05em;margin-left:2px}

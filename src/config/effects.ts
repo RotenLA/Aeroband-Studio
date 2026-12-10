@@ -281,7 +281,7 @@ export const EFFECT_PAGES: EffectPage[] = [
 
   // Amp models (exclusive)
   simple("vox_ac30", "Class A 30", 0, XMOS_ALGO.VOX_AC30, [
-    ["Gain", 25],
+    ["Gain", 100],
     ["Bass", 128],
     ["Treble", 128],
     ["Cut", 0],
@@ -306,7 +306,7 @@ export const EFFECT_PAGES: EffectPage[] = [
     ["ON/OFF", 255],
   ]),
   simple("mesa_boogie", "Cali Recto", 0, XMOS_ALGO.MESA_BOOGIE, [
-    ["Gain", 4],
+    ["Gain", 16],
     ["Bass", 128],
     ["Mid", 128],
     ["Treble", 128],
@@ -325,12 +325,12 @@ export const EFFECT_PAGES: EffectPage[] = [
   ]),
 
   // Cab models (exclusive)
-  simple("vox212", "Class A 212", 0, XMOS_ALGO.VOX212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("mesa412", "Cali 412", 0, XMOS_ALGO.MESA412, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("marshall212", "Brit 212", 0, XMOS_ALGO.MARSHALL212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("marshall412", "Brit 412", 0, XMOS_ALGO.MARSHALL412, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("fender_twin_rev_212", "US Clean 212", 0, XMOS_ALGO.FENDER_TWIN_REVERB212, [["ON/OFF", 255], ["Volume", 57]]),
-  simple("diezel412", "German 412", 0, XMOS_ALGO.DIEZEL412, [["ON/OFF", 255], ["Volume", 57]]),
+  simple("vox212", "Class A 212", 0, XMOS_ALGO.VOX212, [["ON/OFF", 255], ["Volume", 114]]),
+  simple("mesa412", "Cali 412", 0, XMOS_ALGO.MESA412, [["ON/OFF", 255], ["Volume", 114]]),
+  simple("marshall212", "Brit 212", 0, XMOS_ALGO.MARSHALL212, [["ON/OFF", 255], ["Volume", 114]]),
+  simple("marshall412", "Brit 412", 0, XMOS_ALGO.MARSHALL412, [["ON/OFF", 255], ["Volume", 114]]),
+  simple("fender_twin_rev_212", "US Clean 212", 0, XMOS_ALGO.FENDER_TWIN_REVERB212, [["ON/OFF", 255], ["Volume", 114]]),
+  simple("diezel412", "German 412", 0, XMOS_ALGO.DIEZEL412, [["ON/OFF", 255], ["Volume", 114]]),
 
   // Dist models (exclusive)
   simple("ts808", "Green Drive", 0, XMOS_ALGO.TS808, [
@@ -459,7 +459,10 @@ export function fromWireValues(tile: number, algoId: number, values: number[]): 
   const names = knobNames(tile, algoId);
   return values.map((v, i) => {
     const max = wireMax(tile, algoId, names[i] ?? "");
-    return max === 255 ? v : Math.min(255, Math.round((v * 255) / max));
+    // In range: a real firmware value, scale up. Above range: an old file saved
+    // at full 0..255 scale, so it already is a UI value; keep it (never pin 255).
+    if (max === 255) return Math.max(0, Math.min(255, v));
+    return v <= max ? Math.round((v * 255) / max) : Math.min(255, v);
   });
 }
 
