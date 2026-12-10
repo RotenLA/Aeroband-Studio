@@ -14,6 +14,8 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
   const [str, setStr] = useState<number | 'all'>('all');
   const [advanced, setAdvanced] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
+  const [dDelay, setDDelay] = useState<number | null>(null);
+  const [dPluck, setDPluck] = useState<number | null>(null);
   const drag = useRef<number | null>(null);
   const latest = useRef(value);
   latest.current = value;
@@ -28,8 +30,11 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
   const move = (e: React.PointerEvent) => {
     const i = drag.current, element = svg.current;
     if (i === null || !element) return;
-    const r = element.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+    // Map through the SVG's own screen matrix so the point stays under the cursor at any zoom or letterbox.
+    const m = element.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const px = pt.x, py = pt.y;
     const x = (px - PL) / (W - PL - PR) * XMAX_MAX, y = (H - PB - py) / (H - PT - PB) * 127;
     const current = latest.current.strings[typeof str === 'number' ? str : 0] ?? defaultCurve();
     update(patchStrings(latest.current, selected, dragCurvePoint(current, i, x, y)), false);
@@ -39,8 +44,8 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
   return createPortal(<div className={closing ? "float-card hp-panel hp-curve closing" : "float-card hp-panel hp-curve"} style={style} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
     <div className="curve-globals">
-      <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{value.midiDelay} ms</b></span><Slider label="MIDI 延时" min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
-      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{value.pluck === 0 ? '关' : value.pluck}</b></span><Slider label="拍弦灵敏度" min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
+      <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
+      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => setAdvanced(v === 1)} />
     {advanced && <Seg label="琴弦" items={[...Array.from({ length: STRING_COUNT }, (_, i) => ({ v: i as number | 'all', t: String(i + 1) })), { v: 'all' as const, t: 'ALL' }]} value={str} onChange={setStr} />}

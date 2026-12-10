@@ -23,6 +23,10 @@ type Zone = { mode: number; sound: number; midiOn: boolean; trigger: number; not
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
+  /** Changing this closes any open guitar-part window (another window opened). */
+  closeSignal?: number;
+  /** Called when a guitar-part window opens, so other windows can close first. */
+  onPanelOpen?: () => void;
   connected: boolean;
   settings: GuitarSettings | null;
   onSend: (commands: Command[]) => void;
@@ -59,10 +63,12 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
+export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWriteCurve, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
   const [zones, setZones] = useState<Zone[]>(() => [0, 1, 2].map(() => ({ mode: 1, sound: 2, midiOn: true, trigger: 0, note: 36 })));
   const [velMax, setVelMax] = useState(127);
+  const [noteDraft, setNoteDraft] = useState<number | null>(null);
+  const [velDraft, setVelDraft] = useState<number | null>(null);
   const [tapTab, setTapTab] = useState<'ag' | 'midi'>('ag');
   const [midi, setMidi] = useState({ mpe: false, channel: 0, local: true, bend: 12 as 12 | 24, clock: 1, clockOn: false });
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
@@ -85,6 +91,8 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
   const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 780 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
+  useEffect(() => { setOpen(null); }, [closeSignal]);
+  useEffect(() => { if (open) onPanelOpen?.(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const { shown, closing } = usePresence(open);
   const zoneIdx = shown?.startsWith('tap') ? Number(shown.slice(3)) : -1;
   const zone = zones[zoneIdx];
@@ -135,8 +143,8 @@ export function GuitarHome({ settings, onSend, onWriteCurve, chain, onOpenEffect
         </> : <>
           <div className="hp-row"><span className="hp-label">发送 MIDI</span><Toggle label="发送 MIDI" on={zone.midiOn} onChange={v => setZone({ midiOn: v }, [tapMidiEnable(zoneIdx, v)])} /></div>
           <Field label="触发方式"><Seg label="触发方式" items={TAP_TRIGGERS.map((t, i) => ({ v: i, t }))} value={zone.trigger} onChange={v => setZone({ trigger: v }, [tapMidiTrigger(zoneIdx, v)])} /></Field>
-          <Field label="音符编号" value={`${zone.note} · ${noteName(zone.note)}`}><Slider label="音符编号" min={0} max={127} value={zone.note} onCommit={v => setZone({ note: v }, [tapMidiNote(zoneIdx, v)])} /></Field>
-          <Field label="最大力度限制（三区共用）" value={velMax}><Slider label="最大力度限制" min={0} max={127} value={velMax} onCommit={v => { setVelMax(v); onSend([tapVelocityMax(v), tapRefresh]); }} /></Field>
+          <Field label="音符编号" value={`${noteDraft ?? zone.note} · ${noteName(noteDraft ?? zone.note)}`}><Slider label="音符编号" onDraft={setNoteDraft} min={0} max={127} value={zone.note} onCommit={v => setZone({ note: v }, [tapMidiNote(zoneIdx, v)])} /></Field>
+          <Field label="最大力度限制（三区共用）" value={velDraft ?? velMax}><Slider label="最大力度限制" onDraft={setVelDraft} min={0} max={127} value={velMax} onCommit={v => { setVelMax(v); onSend([tapVelocityMax(v), tapRefresh]); }} /></Field>
         </>}
       </Panel>}
 

@@ -9,7 +9,7 @@ export function Seg<T extends string | number>({ items, value, onChange, label }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <Button variant="ghost" type="button" role="switch" aria-checked={on} aria-label={label} className={cn('hp-toggle', on && 'on')} onClick={() => onChange(!on)}><i /></Button>;
 }
-export function Slider({ min, max, value, onCommit, label }: { min: number; max: number; value: number; onCommit: (v: number) => void; label: string }) {
+export function Slider({ min, max, value, onCommit, onDraft, label }: { min: number; max: number; value: number; onCommit: (v: number) => void; onDraft?: (v: number | null) => void; label: string }) {
   const [draft, setDraft] = useState<number | null>(null);
   const pending = useRef<number | null>(null);
   const shown = draft ?? value;
@@ -17,12 +17,12 @@ export function Slider({ min, max, value, onCommit, label }: { min: number; max:
     const next = pending.current;
     pending.current = null;
     if (next !== null) onCommit(next);
-    setDraft(null);
+    setDraft(null); onDraft?.(null);
   };
   return <input className="hp-range" type="range" aria-label={label} min={min} max={max} value={shown}
     style={{ ['--fill' as string]: `${((shown - min) / (max - min)) * 100}%` }}
     onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-    onChange={e => { pending.current = +e.target.value; setDraft(pending.current); }}
+    onChange={e => { pending.current = +e.target.value; setDraft(pending.current); onDraft?.(pending.current); }}
     onPointerUp={commit} onKeyUp={commit} onBlur={commit}
-    onPointerCancel={() => { pending.current = null; setDraft(null); }} />;
+    onPointerCancel={() => { pending.current = null; setDraft(null); onDraft?.(null); }} />;
 }

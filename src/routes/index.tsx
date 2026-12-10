@@ -669,6 +669,9 @@ function Index() {
   }, []);
 
   const [view, setView] = useState<'home' | 'fx'>('home');
+  // Only one window at a time: opening any window closes or collapses the others first.
+  const [homeClose, setHomeClose] = useState(0);
+  const [pedalOpen, setPedalOpen] = useState(false);
   const fxPresence = usePresence(view === 'fx');
   const fxEgg = useBackgroundEgg();
   const homeEgg = useBackgroundEgg('aeroband.homeBg.v1', 'home-stage');
@@ -698,6 +701,7 @@ function Index() {
     if (connected) {
       try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换手动挡失败: ${String(e)}`); }
     }
+    setPedalOpen(false); setHomeClose(n => n + 1);
     setView('fx');
   }, [connected, setMusicMode]);
   // ---- Foot controller: MIDI IN → mapped actions → guitar over serial ----
@@ -706,7 +710,6 @@ function Index() {
   useEffect(() => { setPedalCfg(loadPedalConfig()); setPedalReady(true); }, []);
   useEffect(() => installExpand(), []);
   const updatePedal = useCallback((c: PedalConfig) => { setPedalCfg(c); savePedalConfig(c); }, []);
-  const [pedalOpen, setPedalOpen] = useState(false);
   const pedalPresence = usePresence(pedalOpen);
   const logsPresence = usePresence(logsOpen);
   const [pedalSel, setPedalSel] = useState<ControlId | null>('A');
@@ -774,8 +777,8 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
-          renderPedal={style => pedalReady ? <PedalPreview bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => setPedalOpen(true)} /> : null} />
+      <div className="home-view"><GuitarHome closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} settings={guitarSettings} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
+          renderPedal={style => pedalReady ? <PedalPreview bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">

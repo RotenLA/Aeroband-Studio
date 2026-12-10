@@ -20,7 +20,11 @@ function grow(el: HTMLElement) {
   el.dataset['from'] = o ? JSON.stringify({ l: o.left, t: o.top, w: o.width, h: o.height }) : '';
   if (!o) return;
   el.style.transformOrigin = '0 0';
-  el.animate([{ transform: fromTransform(el, o) }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  el.animate([{ transform: fromTransform(el, o) }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  // Contents slide out of the card after the shell starts growing, instead of appearing stretched.
+  Array.from(el.children).forEach((c, i) => (c as HTMLElement).animate(
+    [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 220, delay: 90 + i * 50, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
 }
 
 function shrink(el: HTMLElement) {
@@ -28,7 +32,11 @@ function shrink(el: HTMLElement) {
   if (!raw) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); return; }
   const v = JSON.parse(raw) as { l: number; t: number; w: number; h: number };
   el.style.transformOrigin = '0 0';
-  el.animate([{ transform: 'none' }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)) }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  // Contents retract first, then the shell folds back into its card.
+  Array.from(el.children).reverse().forEach((c, i) => (c as HTMLElement).animate(
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }],
+    { duration: 110, delay: i * 25, easing: 'ease-in', fill: 'forwards' }));
+  el.animate([{ transform: 'none' }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)) }], { duration: 230, delay: 50, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
 }
 
 export function installExpand(): () => void {
