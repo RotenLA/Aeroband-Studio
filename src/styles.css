@@ -554,6 +554,5 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .hp-panel .hp-range{background:linear-gradient(90deg,var(--primary) var(--fill),#ffffff1f var(--fill))}
 .hp-panel .hp-toggle{background:#ffffff1f}.hp-panel .hp-toggle.on{background:var(--primary)}
 
-/* 1.1.7: hand cursor on every slider and curve point (grab / grabbing while dragging). */
-.hp-range,.hp-range::-webkit-slider-thumb{cursor:grab}.hp-range:active,.hp-range:active::-webkit-slider-thumb{cursor:grabbing}
-.curve-canvas .cp,.curve-canvas .cp.endpoint{cursor:grab}.curve-canvas .cp:active{cursor:grabbing}
+/* Guitar-part sliders and curve points keep the normal pointer, like the effects editor (no hand, no arrows). */
+.hp-panel input[type=range],.hp-range,.hp-range::-webkit-slider-thumb,.hp-range:active,.curve-canvas,.curve-canvas .cp,.curve-canvas .cp.endpoint,.curve-canvas .cp:active{cursor:default!important}
