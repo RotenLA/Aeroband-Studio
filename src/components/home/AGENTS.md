@@ -14,3 +14,6 @@
 
 - The home wall is one approved render that covers the stage edge to edge (guitar-wrap sized by container units, capped and shifted up slightly when cropping so the rack top and pedal bottom stay on screen); never blend a second copy or fade its edges, because seams duplicated the ceiling lights.
 - Guitar-part panels are translucent frosted glass over the live wall (no pasted texture); only the rack and pedal windows grow from and collapse back into their cards via expand.ts.
+
+- Never use CSS translate to position effects/pedal windows: production compatibility transforms can survive animation teardown. Centre with auto margins; keep transform available to WAAPI (no important overrides).
+- Opening connection settings must not request MIDI permission; only the explicit MIDI scan control may request it, so USB-only use never prompts.

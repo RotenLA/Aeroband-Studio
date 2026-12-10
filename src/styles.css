@@ -267,8 +267,8 @@
 @keyframes panel-reveal{from{opacity:0;scale:.985}to{opacity:1;scale:1}}
 @keyframes panel-hide{from{opacity:1;scale:1}to{opacity:0;scale:.985}}
 /* Open and close share one curve and length; opacity/scale stay on the compositor for 60fps. */
-.float-card,.fx-window{will-change:opacity,scale;animation-duration:.14s!important;animation-timing-function:cubic-bezier(.2,.7,.3,1)!important}
-.float-card.closing,.fx-window.closing{animation-name:panel-hide!important;animation-fill-mode:forwards!important;pointer-events:none}
+.float-card{will-change:opacity,scale;animation-duration:.14s!important;animation-timing-function:cubic-bezier(.2,.7,.3,1)!important}
+.float-card.closing{animation-name:panel-hide!important;animation-fill-mode:forwards!important;pointer-events:none}
 .studio-shell{user-select:none;cursor:default}
 .studio-shell input,.studio-shell textarea,[role=dialog] input{user-select:text;cursor:text}
 .studio-shell button,.studio-shell [role=button],.studio-shell [role=switch],.studio-shell [role=combobox],[role=option],[role=menuitem]{cursor:pointer}
@@ -389,7 +389,7 @@
 .curve-note{font-size:12px;color:var(--muted-foreground);line-height:1.5;margin:0}
 /* Effects editor opens as a window over the home page, not a full-screen takeover. */
 .home-view{position:relative}
-.fx-window{position:absolute;z-index:50;left:50%;top:24px;bottom:24px;transform:translateX(-50%);width:min(1560px,calc(100% - 72px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--background);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:panel-reveal .12s ease-out}
+.fx-window{position:absolute;z-index:50;left:0;right:0;margin-inline:auto;top:24px;bottom:24px;width:min(1560px,calc(100% - 72px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--background);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:panel-reveal .12s ease-out}
 .fx-window.has-bg{background:var(--user-bg) center/cover no-repeat}
 .fx-window-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:8px 14px 8px 20px;border-bottom:1px solid var(--border);background:linear-gradient(var(--card),var(--background));flex-shrink:0}
 .fx-window-title{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:600}
@@ -485,7 +485,7 @@
 .pdl-foot img{z-index:1;transition:transform .07s ease-out;will-change:transform}
 .pdl-exp-plate{transform-origin:50% 100%;transition:transform .06s linear;will-change:transform}
 .pdl-exp-value{color:color-mix(in srgb,var(--led) 70%,#fff);text-shadow:0 0 4px var(--led)}
-.pdl-window{top:50%;bottom:auto;transform:none;translate:-50% -50%;max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
+.pdl-window{max-height:calc(100% - 32px);width:min(1100px,calc(100% - 72px))}
 .pdl-window-body{flex:0 1 auto}
 .pdl-window-rig{height:clamp(190px,24vh,240px)}
 
@@ -513,8 +513,8 @@ html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;t
 /* wall boards + in-place expansion */
 /* Wall: the approved render as one bundled plate; the stage around it continues the same charcoal. */
 .guitar-wrap>.guitar-line,.guitar-wrap>.hp-zone{z-index:1}
-.fx-window{animation:none!important;transform:none;translate:-50% 0}
-.fx-window.pdl-window{translate:-50% -50%;top:50%;bottom:auto;max-height:calc(100% - 24px)}
+.fx-window{animation:none!important;transform:none}
+
 .pdl-window .pdl-window-body{min-height:0;overflow:auto}
 /* The card that opened a window is the window: hide it while expanded so there is never a second copy. */
 body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pdl-window) .pdl-preview{visibility:hidden}
@@ -559,7 +559,7 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 
 /* ---- 1.1.9: windows centred by auto margins (no translate stacked under the FLIP transform); the wall
    shifts up slightly when it must crop, so the pedal card never runs off the bottom on wide screens ---- */
-.fx-window,.fx-window.pdl-window{translate:none;left:0;right:0;margin-inline:auto}
+.fx-window,.fx-window.pdl-window{left:0;right:0;margin-inline:auto}
 .fx-window.pdl-window{top:16px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100% - 32px)}
 .guitar-wrap{--gw:min(max(100cqw,177.7cqh),125cqw,202cqh);width:var(--gw);
   translate:0 calc(-1 * min(var(--gw) * .0141, max(0px, (var(--gw) * .5628 - 100cqh) / 2)))}

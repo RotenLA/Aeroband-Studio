@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Plug, Terminal, Usb, Cable } from 'lucide-react';
+import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
 interface Props { supported:boolean; connected:boolean; onConnect:(baud:number)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; children?:ReactNode }
@@ -13,7 +14,6 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
     if (pos) { setPos(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
     setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
-    midi.onScan();
   };
   const any = connected || !!midi.active;
   return <header className="studio-header">
@@ -31,6 +31,7 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
       </div>
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
+        {midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
         {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}
       </div>
       {midi.supported && <select className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
