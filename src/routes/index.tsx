@@ -3,7 +3,7 @@ import { usePresence } from '@/hooks/usePresence';
 import { installExpand } from '@/lib/expand';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from '@/components/ui/button';
-import { RefreshCw, FileDown } from 'lucide-react';
+import { RefreshCw, FileDown, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
@@ -783,7 +783,7 @@ function Index() {
             <PresetBar scope="tile1" buildCurrent={buildTile1Preset}
               onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
-            <button type="button" className="float-close fx-window-close" aria-label="关闭效果器" onClick={() => setView('home')}>×</button>
+            <button type="button" className="fx-window-close fx-collapse" aria-label="收回效果器" onClick={() => setView('home')}><Minimize2 />收回</button>
           </div>
           <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}

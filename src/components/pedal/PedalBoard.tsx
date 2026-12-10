@@ -1,4 +1,4 @@
-import { Lock, Maximize2 } from 'lucide-react';
+import { Lock, Maximize2, Minimize2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import footImg from '@/assets/hw/foot.webp';
 import { Button } from '@/components/ui/button';
@@ -79,7 +79,7 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
   const choices = sel === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
   return <div className={cn('fx-window pdl-window', closing && 'closing')} role="dialog" aria-label="踏板">
     <div className="pdl-window-head"><span className="fx-window-title">踏板</span>
-      <button type="button" className="float-close fx-window-close" aria-label="关闭踏板" onClick={onClose}>×</button></div>
+      <button type="button" className="fx-window-close fx-collapse" aria-label="收回踏板" onClick={onClose}><Minimize2 />收回</button></div>
     <div className="pdl-window-body">
       <section className="pdl-card">
         <div className="pdl-card-title">MIDI 输入映射<small>指定每个部件响应的 MIDI 消息</small></div>

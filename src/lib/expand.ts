@@ -28,7 +28,7 @@ function shrink(el: HTMLElement) {
   if (!raw) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); return; }
   const v = JSON.parse(raw) as { l: number; t: number; w: number; h: number };
   el.style.transformOrigin = '0 0';
-  el.animate([{ transform: 'none' }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)) }], { duration: 220, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  el.animate([{ transform: 'none' }, { transform: fromTransform(el, new DOMRect(v.l, v.t, v.w, v.h)) }], { duration: 200, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
 }
 
 export function installExpand(): () => void {

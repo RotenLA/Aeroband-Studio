@@ -28,3 +28,5 @@
 - Choosing a model in Amp/Cab/Dist turns every sibling ON/OFF byte OFF and the chosen one ON in the route, then refreshes the slot, because only one model per category may be on.
 - The effects editor is a window over home, never a full-screen view.
 - Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg is keyed per view. Protocol notes: src/components/home/AGENTS.md.
+- The home wall is one approved render that covers the stage edge to edge (guitar-wrap sized by container units, capped so key props never crop); never blend a second copy or fade its edges, because seams duplicated the ceiling lights.
+- Guitar-part panels are translucent frosted glass over the live wall (no pasted texture); only the rack and pedal windows grow from and collapse back into their cards via expand.ts.
