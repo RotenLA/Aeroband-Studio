@@ -82,6 +82,13 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
   const [ready,setReady] = useState(false);
   const loadScene = (s: GuitarScene) => { setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); };
   useEffect(() => { loadScene(loadCurrentScene()); setReady(true); }, []);
+  // Values the guitar actually returned override the stored UI; fields it did not return stay as they are.
+  useEffect(() => {
+    if (!settings) return;
+    setZones(z => z.map((zone, i) => ({ ...zone, ...(settings.zones[i] ?? {}) })));
+    setMidi(m => ({ ...m, ...settings.midi }));
+    if (settings.velMax !== undefined) setVelMax(settings.velMax);
+  }, [settings]);
   const scene: GuitarScene = {zones,velMax,midi,curve,advanced};
   useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,ready]);
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {

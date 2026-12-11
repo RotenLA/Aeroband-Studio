@@ -7,7 +7,8 @@ export const OP_MUSIC_EXT = 0x12;
 export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_GET:0x71, GAIN_SET:0x78, GAIN_GET:0x79, T1_REFRESH:0x7C} as const;
 export const SLOT_COUNT = [5,3] as const;
 export const PARAM_BYTES = 20;
-export type Command = {cmd: number; payload: Uint8Array; read?: boolean; op?: typeof OP_MUSIC | typeof OP_MUSIC_EXT};
+/** flags: request frame flags; GET examples in the workbook use 0x00, everything else defaults to 0x40. */
+export type Command = {cmd: number; payload: Uint8Array; read?: boolean; flags?: number; op?: typeof OP_MUSIC | typeof OP_MUSIC_EXT};
 export const RES_ACTION = {END2:0, START:1, KEEPALIVE:2, END1:3, RESTORE:4} as const;
 export const RES_SCENE = {USE:0, AUDITION:1, IMPORT:2} as const;
 /** Resource session metadata is runtime-only, never stored in preset JSON. */

@@ -589,15 +589,23 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .hp-curve{overflow:hidden}.curve-reset svg{width:16px;height:16px;fill:none}
 
 /* Scene and pedal template strips share the control surface's dark metal tokens. */
-.template-bar{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;color:var(--foreground)}
-.template-bar .hp-select{flex:1;min-width:80px;max-width:180px}
-.template-bar .store-input{flex:1;min-width:60px;width:110px;max-width:130px}
-.template-bar button{width:28px;height:28px;flex-shrink:0}
 .scene-memory{position:absolute;z-index:5;display:flex;align-items:center;min-height:32px}
-.scene-memory .template-bar{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--panel-bottom);box-shadow:inset 0 1px 0 var(--panel-highlight)}
 .pdl-window-head .template-bar{margin-inline:auto;max-width:440px}
 [data-sonner-toaster] [data-sonner-toast]{--normal-bg:var(--panel-bottom);--normal-text:var(--foreground);--normal-border:var(--border);background:var(--panel-bottom)!important;color:var(--foreground)!important;border-color:var(--border)!important;box-shadow:0 8px 24px var(--panel-shadow)}
 [data-sonner-toast] [data-description]{color:var(--muted-foreground)!important}
 .pdl-window .pdl-card{background:none;border:0;box-shadow:none;border-radius:0}
 @media(max-height:720px){.hp-curve{gap:8px;padding:10px}.hp-curve .curve-globals{gap:8px;padding-bottom:8px}.hp-curve .hp-field{gap:5px}.hp-curve .curve-canvas{max-height:180px}.hp-curve .curve-preset{height:32px}}
 @media(max-width:640px){.scene-memory{min-width:270px}.pdl-window-head{flex-wrap:wrap}.pdl-window-head .template-bar{order:3;width:100%}}
+
+/* Template bars share the effects preset bar layout; on the home wall they sit on smoked glass with a brass hairline. */
+.template-bar{min-width:0;max-width:100%;color:var(--foreground)}
+.scene-memory{justify-content:center}
+.scene-memory .template-bar{padding:4px 8px;border:1px solid color-mix(in oklab,var(--brass,#b8894a) 45%,transparent);border-radius:999px;background:color-mix(in oklab,black 38%,transparent);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 color-mix(in oklab,white 8%,transparent),0 6px 18px color-mix(in oklab,black 35%,transparent);transition:border-color .2s,box-shadow .2s}
+.scene-memory .template-bar:hover{border-color:color-mix(in oklab,var(--brass,#d9a35a) 75%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 10%,transparent),0 0 14px color-mix(in oklab,#d9a35a 22%,transparent)}
+.scene-memory .preset-select{background:transparent;border-color:color-mix(in oklab,white 10%,transparent);width:170px}
+.pdl-window-head .template-bar{flex-wrap:wrap;justify-content:center;max-width:none}
+.scene-memory .template-bar{width:max-content;flex-shrink:0;gap:0}
+.scene-memory .template-bar>button{padding-inline:7px;font-size:12px}
+.scene-memory .template-bar{max-width:none}
+.scene-memory .preset-select{width:128px}
+.scene-memory{justify-content:flex-end}

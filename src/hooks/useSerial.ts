@@ -4,8 +4,8 @@ import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
-import { loadCurrentScene, sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
-import { type GuitarSettings } from '@/lib/protocol/guitarSettings';
+import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
+import { readGuitarSettings, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -144,13 +144,12 @@ export function useSerial() {
         mirrorRef.current.reset();
         const transport = transportRef.current;
         setSyncing(true);
-        await transport.sequence([{wait:SCENE_TIMING.connect},...sceneSteps(loadCurrentScene())], async bytes => {
-          log('tx',Array.from(bytes,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
-          if(window.__JUCE__) await nativeCall('serialWrite',Array.from(bytes));
-          else { const writer=writerRef.current; if(!writer) throw new Error('串口已断开'); await writer.write(bytes); }
-        }, text=>log('info',text));
+        // Connect only reads the guitar (GET, flags 0x00); scenes are written only when the user applies one.
+        await new Promise(r=>setTimeout(r,SCENE_TIMING.connect));
+        const read = await readGuitarSettings(c=>client.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport);
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
-        log('info','琴身指令已应答，曲线包已发送（无回读确认）');
+        setGuitarSettings(read);
+        log('info','琴身状态回读完成（未下发上位机配置）');
         setConnected(true);
         log('info', `Connected @ ${baudRate} baud · AG02 0x03 + 0x12 会话 · Tile 0 原始25B`);
       } catch (e) {

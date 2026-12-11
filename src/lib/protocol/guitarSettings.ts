@@ -5,19 +5,19 @@ export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 
 export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number };
 
 type Query = { command: Command; max: number; zone?: number; key: keyof GuitarZone | keyof GuitarMidi | 'velMax' };
-/** Workbook GET packets echo inst_id and (for zone reads) zone before the value. */
+/** GET frames use flags 0x00 as in the workbook's GET examples. Replies echo inst_id and (for zone reads) zone before the value. */
 export function guitarSettingsQueries(): Query[] {
   const queries: Query[] = [];
   for (const zone of [0, 1, 2]) {
     for (const [op, cmd, key, max] of [
       [3, 0xAA, 'mode', 4], [3, 0xAC, 'sound', 9],
       [0x12, 0x41, 'midiOn', 1], [0x12, 0x43, 'trigger', 1], [0x12, 0x45, 'note', 127],
-    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true }, zone, key, max });
+    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true, flags: 0 }, zone, key, max });
   }
   for (const [op, cmd, key, max] of [
     [3, 0xAE, 'velMax', 127], [3, 0xC9, 'local', 1], [3, 0xDF, 'channel', 16],
     [0x12, 0x33, 'mpe', 1], [0x12, 0x35, 'bend', 1], [0x12, 0x39, 'clock', 3],
-  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true }, key, max });
+  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true, flags: 0 }, key, max });
   return queries;
 }
 
@@ -27,11 +27,14 @@ export async function readGuitarSettings(
   active: () => boolean = () => true,
 ): Promise<GuitarSettings> {
   const settings: GuitarSettings = { zones: [{}, {}, {}], midi: {} };
+  let silent = 0;
   for (const query of guitarSettingsQueries()) {
     if (!active()) break;
+    if (silent >= 3) { report('设备连续未应答查询，停止回读，界面保持当前配置'); break; }
     const label = `主页 OP${query.command.op?.toString(16)} CMD${query.command.cmd.toString(16)}${query.zone === undefined ? '' : ` 区域${query.zone + 1}`}`;
     try {
       const data = await request(query.command);
+      silent = 0;
       if (!active()) break;
       // Bare 00 = firmware has no value for this item: keep the UI silently.
       if (data.length === 1 && data[0] === 0) continue;
@@ -53,7 +56,7 @@ export async function readGuitarSettings(
         else if (query.key === 'channel') settings.midi.channel = value;
         else if (query.key === 'clock') { settings.midi.clockOn = value !== 0; if (value !== 0) settings.midi.clock = value; }
       }
-    } catch (error) { report(`${label}: 读取失败，未同步该项 (${String(error)})`); }
+    } catch (error) { silent++; report(`${label}: 读取失败，未同步该项 (${String(error)})`); }
   }
   return settings;
 }

@@ -50,4 +50,13 @@ describe('guitar home connection synchronization', () => {
     const fresh = await readGuitarSettings(async c => new Uint8Array([...c.payload, c.cmd === 0x45 ? 72 : 0]), () => {});
     expect(fresh.zones[0]?.note).toBe(72);
   });
+  it('sends every GET with flags 0x00 like the workbook examples', () => {
+    expect(guitarSettingsQueries().every(x => x.command.flags === 0)).toBe(true);
+  });
+  it('stops reading after three unanswered queries instead of waiting on all 21', async () => {
+    let count = 0; const errors: string[] = [];
+    await readGuitarSettings(async () => { count++; throw new Error('timeout'); }, m => errors.push(m));
+    expect(count).toBe(3);
+    expect(errors.at(-1)).toContain('停止回读');
+  });
 });
