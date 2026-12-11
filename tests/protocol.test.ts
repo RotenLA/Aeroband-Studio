@@ -64,10 +64,10 @@ describe('AG02 workbook protocol',()=>{
     await expect(silent.request({cmd:0x24,payload:new Uint8Array([0])})).rejects.toThrow('超时');
     expect(writes).toBe(2);
   });
-  test('ignores incorrect source and matches idx and command',async()=>{
+  test('accepts subdevice source and still validates write ACK',async()=>{
     let client:ProtocolClient;
     client=new ProtocolClient(async bytes=>{const f=new FrameDecoder().push(bytes)[0];if(!f)return;
-      client.receive(encodeFrame({...f,source:10,target:0x0B,flags:0x80,payload:new Uint8Array([5])}));
+      client.receive(encodeFrame({...f,source:10,target:0x0B,flags:0x80,payload:new Uint8Array([0])}));
       client.receive(encodeFrame({...f,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([0])}));
     },()=>{},20);
     expect(Array.from(await client.request({cmd:0x24,payload:new Uint8Array([0])}))).toEqual([0]);
@@ -88,9 +88,8 @@ test('bare 00 slot reply is treated as no data, not an error',()=>{
     expect(tryParseSlotRead(0,0,[0])).toBeNull();
     expect(tryParseSlotRead(0,1,[1,...slotData(10,[5])])?.algo).toBe(10);
   });
-test('ACK 09 explains both manual mode and resource session',()=>{
-    expect(ackMessage(new Uint8Array([9]))).toContain('手动挡');
-    expect(ackMessage(new Uint8Array([9]))).toContain('资源会话');
+test('ACK 09 describes official not ready status',()=>{
+    expect(ackMessage(new Uint8Array([9]))).toContain('ERR_NOT_READY');
     expect(ackMessage(new Uint8Array([3]))).toContain('参数错误');
   });
 test('manual mode is music_mode 0 via 0x9C',()=>{

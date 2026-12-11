@@ -27,13 +27,13 @@ test('legacy APP-addressed ACK remains accepted for writes', async () => {
   expect(Array.from(await client.request({ cmd: 0x90, payload: new Uint8Array([96, 0]) }))).toEqual([0]);
 });
 
-test('notifications, wrong target, wrong source, wrong idx and invalid flags never resolve a GET', async () => {
+test('notifications, wrong target, wrong idx and invalid flags never resolve a GET', async () => {
   let client: ProtocolClient;
   client = new ProtocolClient(async bytes => {
     const f = new FrameDecoder().push(bytes)[0];
     if (!f) throw new Error('invalid frame');
     const reply = { ...f, source: 2, target: 0x0B, flags: 0x80, payload: new Uint8Array([105]) };
-    for (const change of [{ flags: 0 }, { target: 7 }, { source: 6 }, { idx: f.idx + 1 }, { flags: 0xC0 }]) {
+    for (const change of [{ flags: 0 }, { target: 7 }, { idx: f.idx + 1 }, { flags: 0xC0 }]) {
       client.receive(encodeFrame({ ...reply, ...change }));
     }
   }, () => {}, 15);
@@ -51,9 +51,9 @@ test('USB connection reads complete tap zone and MIDI structures without sending
     client.receive(encodeFrame({ ...f, source: 2, target: 0x0B, flags: 0x80, payload: new Uint8Array([...f.payload, value]) }));
   }, () => {}, 50);
   const state = await readGuitarSettings(c => client.request(c), () => {});
-  expect(state.zones[0]).toEqual({ mode: 1, sound: 3, midiOn: true, trigger: 0, note: 67 });
-  expect(state.midi.mpe).toBe(true);
-  expect(frames).toHaveLength(21);
+  expect(state.zones[0]).toEqual({ mode: 1, sound: 3 });
+  expect(state.midi.mpe).toBeUndefined();
+  expect(frames).toHaveLength(18);
   expect(frames.every(f => f.source === 0x0B && f.flags === 0x40)).toBe(true);
   expect(frames.some(f => [0x90, 0xA9, 0xAB, 0xAF, 0x22].includes(f.cmd))).toBe(false);
 });
@@ -72,3 +72,8 @@ test('BPM diagnostics decode simulator u8 105 and workbook u16 LE 300, not zero 
   expect(describeGetValue(c, new Uint8Array([44, 1]))).toContain('BPM=300');
   expect(describeGetValue(c, new Uint8Array([0]))).not.toContain('BPM=0');
 });
+ test('subdevice response source is accepted with exact sequence and host destination',async()=>{
+ let client:ProtocolClient;
+ client=new ProtocolClient(async bytes=>{const f=new FrameDecoder().push(bytes)[0];if(!f) throw new Error('frame');client.receive(encodeFrame({...f,source:10,target:11,flags:128,payload:new Uint8Array([105])}));},()=>{},30);
+ expect(Array.from(await client.request({cmd:0x91,read:true,target:10,payload:new Uint8Array()}))).toEqual([105]);
+ });

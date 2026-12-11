@@ -10,7 +10,7 @@ export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_G
 export const SLOT_COUNT = [5,3] as const;
 export const PARAM_BYTES = 20;
 /** Request frames default to 0x40; 0x00 remains available for diagnostic comparisons. */
-export type Command = {cmd: number; payload: Uint8Array; read?: boolean; flags?: number; op?: number};
+export type Command = {cmd: number; payload: Uint8Array; read?: boolean; flags?: number; op?: number; target?: number};
 export const RES_ACTION = {END2:0, START:1, KEEPALIVE:2, END1:3, RESTORE:4} as const;
 export const RES_SCENE = {USE:0, AUDITION:1, IMPORT:2} as const;
 /** Resource session metadata is runtime-only, never stored in preset JSON. */
@@ -37,7 +37,7 @@ export function saveToFlash(slot: number): Command {
   return {cmd:0xEA,payload:new Uint8Array([slot])};
 }
 export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
-export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number; tone?:string };
+export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number; tone?:string; bpm?:number; capo?:number; drum?:boolean; dual?:boolean; leftMode?:number; rightMode?:number };
 
 const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
 /** xmos_slot_data_t: u32 LE algo id + 20 param bytes (zero padded). */
@@ -73,6 +73,7 @@ export const refresh = (tile: 0|1, slot = 0): Command => tile === 1
   : {cmd:CMD.T0_REFRESH,payload:new Uint8Array([TIMBRE_KID_FX_SLOT_0 + slot])};
 /** 0x79 reply is inst_id + id + gain; a bare 1-byte status (e.g. 00) means the firmware has no value to report: null, not an error. */
 export function parseGainRead(id: number, row: number[]): number | null {
+  if(row.length===4 && row[0]===0 && row[1]===0 && row[2]===id && row[3]!==undefined && row[3]<=127) return row[3];
   const g = row[2];
   if (row.length === 3 && row[1] === id && g !== undefined && g <= 127) return g;
   return null;
@@ -98,9 +99,9 @@ export const musicModeSet = (mode: number): Command => {
   if (!Number.isInteger(mode) || mode < 0 || mode > 2) throw new Error('音乐模式非法');
   return {cmd:0x9C,payload:new Uint8Array([mode])};
 };
-const ACK_TEXT: Record<number,string> = {3:'参数错误',5:'长度非法',9:'状态错误：请检查手动挡及资源会话是否已建立'};
+export const ACK_TEXT: Record<number,string> = {0:'OK',1:'校验和错误 ERR_CHECKSUM',2:'未知命令 ERR_UNKNOWN_CMD',3:'参数错误 ERR_INVALID_PARAM',4:'设备超时 ERR_TIMEOUT',5:'设备忙 ERR_DEVICE_BUSY',6:'内存错误 ERR_MEMORY',7:'硬件错误 ERR_HARDWARE',8:'权限错误 ERR_PERMISSION',9:'未就绪 ERR_NOT_READY',10:'溢出 ERR_OVERFLOW',11:'下溢 ERR_UNDERFLOW',12:'未找到 ERR_NOT_FOUND',13:'连接错误 ERR_CONNECTION',14:'协议错误 ERR_PROTOCOL',15:'不支持 ERR_UNSUPPORTED'};
 export function ackMessage(payload: Uint8Array): string {
-  const code = payload.length === 1 ? payload[0] : undefined;
+  const code = payload.length === 1 ? (payload[0] ?? 0) & 0x7f : undefined;
   const hexText = Array.from(payload).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
   const text = code === undefined ? undefined : ACK_TEXT[code];
   return `设备拒绝指令 ACK=${hexText}` + (text ? `（${text}）` : '');
@@ -164,10 +165,10 @@ export class SlotMirror {
     return out;
   }
   /** Record device state read back so later writes diff against it. */
-  setFromDevice(tile: 0|1, slot: number, algo: number, values: number[]) {
+  setFromDevice(tile: 0|1, slot: number, algo: number, values: number[], enabled = algo !== 0) {
     const r = this.tiles[tile]?.[slot]; const sent = this.sent[tile];
     if (!r || !sent) throw new Error('槽位非法');
-    r.select = algo; r.enabled = algo !== 0; r.algo = algo; r.values = values;
+    r.select = algo; r.enabled = enabled; r.algo = algo; r.values = values;
     sent[slot] = Array.from(slotWrite(tile, slot, algo, values).payload).join(',');
   }
   /** Current Tile 0 slots as whole-slot writes (disabled slots as algo 0), for STORE. */

@@ -6,7 +6,7 @@ export class ProtocolClient {
   private tail: Promise<unknown> = Promise.resolve();
   private pending: {op:number;cmd:number;idx:number;resolve:(f:Frame)=>void;reject:(e:Error)=>void} | null = null;
   private decoder: FrameDecoder;
-  constructor(private write:(bytes:Uint8Array)=>Promise<void>, private log:(dir:'tx'|'rx'|'err',text:string)=>void, private timeout=1500) {
+  constructor(private write:(bytes:Uint8Array)=>Promise<void>, private log:(dir:'tx'|'rx'|'err',text:string)=>void, private timeout=3000) {
     this.decoder = new FrameDecoder(m => log('err',m));
   }
   receive(chunk: Uint8Array) {
@@ -14,7 +14,7 @@ export class ProtocolClient {
       this.log('rx',hex(encodeFrame(f)));
       const p = this.pending;
       // Keep legacy APP-targeted replies compatible, but never consume notifications as replies.
-      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && f.source === MCU_ID && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) p.resolve(f);
+      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) p.resolve(f);
     }
   }
   close() { this.closed = true; this.pending?.reject(new Error('串口已断开')); }
@@ -23,13 +23,13 @@ export class ProtocolClient {
       if(this.closed) throw new Error("串口已断开");
       const idx = this.idx; this.idx = (idx + 1) & 255;
       const op = command.op ?? OP_MUSIC;
-      const bytes = encodeFrame({source:SERIAL_HOST_ID,target:MCU_ID,flags:command.flags ?? 64,op,cmd:command.cmd,idx,payload:command.payload});
+      const bytes = encodeFrame({source:SERIAL_HOST_ID,target:command.target ?? MCU_ID,flags:command.flags ?? 64,op,cmd:command.cmd,idx,payload:command.payload});
       const response = await new Promise<Frame>((resolve,reject) => {
         const timer = setTimeout(() => reject(new Error('设备应答超时，未自动重发')),this.timeout);
         this.pending = {op,cmd:command.cmd,idx,resolve:f=>{clearTimeout(timer);resolve(f);},reject:e=>{clearTimeout(timer);reject(e);}};
         this.log('tx',hex(bytes)); this.write(bytes).catch(e => this.pending?.reject(e));
       }).finally(() => { this.pending = null; });
-      if (!command.read && (response.payload.length !== 1 || response.payload[0] !== 0)) throw new Error(ackMessage(response.payload));
+      if (!command.read && (response.payload.length !== 1 || ((response.payload[0] ?? 0) & 0x7f) !== 0)) throw new Error(ackMessage(response.payload));
       return response.payload;
     });
     this.tail = task.catch(() => {}); return task;

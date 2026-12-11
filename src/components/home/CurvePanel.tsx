@@ -11,7 +11,9 @@ const W = 360, H = 250, PL = 34, PR = 12, PT = 12, PB = 26;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
-export function CurvePanel({ value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
+type HardwareSettings = {sensitivity:number | null; muteEnabled:boolean | null; onSensitivity:(v:number)=>void; onMute:(v:boolean)=>void};
+
+export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { hardware:HardwareSettings; advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
   const [str, setStr] = useState<number | 'all'>('all');
   const svg = useRef<SVGSVGElement>(null);
   const [dDelay, setDDelay] = useState<number | null>(null);
@@ -43,6 +45,8 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing,
 
   return createPortal(<div className={cn('float-card hp-panel hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
+    <div className="hp-row"><span className="hp-label">琴弦灵敏度</span><select aria-label="琴弦灵敏度" className="hp-select" value={hardware.sensitivity ?? ''} onChange={e=>hardware.onSensitivity(+e.target.value)}><option value="" disabled>未同步</option><option value="0">轻</option><option value="1">常规</option><option value="2">重</option></select></div>
+    <div className="hp-row"><span className="hp-label">止音丝</span><Seg label="止音丝" items={[{v:0,t:'关'},{v:1,t:'开'}]} value={hardware.muteEnabled===null?-1:hardware.muteEnabled?1:0} onChange={v=>hardware.onMute(v===1)} /></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>

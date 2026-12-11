@@ -27,66 +27,73 @@ export function describeGetValue(command: Command, data: Uint8Array): string | n
 
 export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
 export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
-export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number };
-
-type Query = { command: Command; max: number; zone?: number; key: keyof GuitarZone | keyof GuitarMidi | 'velMax' };
-/** GET frames use flags 0x40 (request needing a reply); 0x00 is a notification the firmware never answers. Replies echo inst_id and (for zone reads) zone before the value. */
+export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; dual?: boolean; leftMode?: number; rightMode?: number };
+type Query = { command: Command; max: number; zone?: number; key: 'mode' | 'sound' | 'velMax' | 'local' | 'channel' | 'sensitivity' | 'muteEnabled' | 'bpm' | 'capo' | 'musicMode' | 'drum' | 'dual' | 'leftMode' | 'rightMode' };
+/** Supported MUSIC reads only; MUSIC_EXT settings are deferred, resource writes are unchanged. */
 export function guitarSettingsQueries(): Query[] {
   const queries: Query[] = [];
-  for (const zone of [0, 1, 2]) {
-    for (const [op, cmd, key, max] of [
-      [3, 0xAA, 'mode', 4], [3, 0xAC, 'sound', 9],
-      [0x12, 0x41, 'midiOn', 1], [0x12, 0x43, 'trigger', 1], [0x12, 0x45, 'note', 127],
-    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true, flags: 0x40 }, zone, key, max });
-  }
   for (const [op, cmd, key, max] of [
-    [3, 0xAE, 'velMax', 127], [3, 0xC9, 'local', 1], [3, 0xDF, 'channel', 16],
-    [0x12, 0x33, 'mpe', 1], [0x12, 0x35, 'bend', 1], [0x12, 0x39, 'clock', 3],
-  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true, flags: 0x40 }, key, max });
+    [3, 0x91, 'bpm', 300], [3, 0x94, 'capo', 12], [3, 0x9D, 'musicMode', 3],
+    [3, 0x97, 'leftMode', 1], [3, 0x9A, 'rightMode', 1],
+    [3, 0xD9, 'sensitivity', 2], [3, 0xDC, 'muteEnabled', 1],
+    [3, 0x11, 'drum', 1], [3, 0xB1, 'dual', 1],
+  ] as const) queries.push({command:{op,cmd,payload:new Uint8Array(),read:true,flags:0x40},key,max});
+  for (const zone of [0, 1, 2]) {
+    for (const [cmd,key,max] of [[0xAA,'mode',4],[0xAC,'sound',9]] as const)
+      queries.push({command:{op:3,cmd,payload:new Uint8Array([0,zone]),read:true,flags:0x40},zone,key,max});
+  }
+  for (const [cmd,key,max] of [[0xAE,'velMax',127],[0xC9,'local',1],[0xDF,'channel',16]] as const)
+    queries.push({command:{op:3,cmd,payload:new Uint8Array([0]),read:true,flags:0x40},key,max});
   return queries;
 }
-
-export async function readGuitarSettings(
-  request: (command: Command) => Promise<Uint8Array>,
-  report: (message: string) => void,
-  active: () => boolean = () => true,
-  onProgress?: (done: number) => void,
-): Promise<GuitarSettings> {
-  const settings: GuitarSettings = { zones: [{}, {}, {}], midi: {} };
-  let silent = 0;
-  const queries = guitarSettingsQueries();
-  for (const [index, query] of queries.entries()) {
-    onProgress?.(index / queries.length);
-    if (!active()) break;
-    if (silent >= 3) { report('设备连续未应答查询，停止回读，界面保持当前配置'); break; }
-    const label = `主页 OP${query.command.op?.toString(16)} CMD${query.command.cmd.toString(16)}${query.zone === undefined ? '' : ` 区域${query.zone + 1}`}`;
-    try {
-      const data = await request(query.command);
-      silent = 0;
-      if (!active()) break;
-      // Bare 00 = firmware has no value for this item: keep the UI silently.
-      if (data.length === 1 && data[0] === 0) continue;
-      const expected = query.zone === undefined ? 2 : 3;
-      const value = data[expected - 1];
-      if (data.length !== expected || data[0] !== 0 || (query.zone !== undefined && data[1] !== query.zone) || value === undefined || value > query.max) {
-        report(`${label}: 返回数据无效，未同步该项`); continue;
-      }
-      if (query.zone !== undefined) {
-        const zone = settings.zones[query.zone];
-        if (!zone) continue;
-        if (query.key === 'midiOn') zone.midiOn = value === 0;
-        else if (query.key === 'mode' || query.key === 'sound' || query.key === 'trigger' || query.key === 'note') zone[query.key] = value;
-      } else {
-        if (query.key === 'velMax') settings.velMax = value;
-        else if (query.key === 'local') settings.midi.local = value === 1;
-        else if (query.key === 'mpe') settings.midi.mpe = value === 0;
-        else if (query.key === 'bend') settings.midi.bend = value === 0 ? 12 : 24;
-        else if (query.key === 'channel') settings.midi.channel = value;
-        else if (query.key === 'clock') { settings.midi.clockOn = value !== 0; if (value !== 0) settings.midi.clock = value; }
-      }
-    } catch (error) { silent++; report(`${label}: 读取失败，未同步该项 (${String(error)})`); }
+export function parseBpm(data: ArrayLike<number>): number | null {
+  const low=data[0];
+  if(low===undefined || (data.length!==1 && data.length!==2)) return null;
+  const value=low+(data.length===2 ? (data[1] ?? 0)*256 : 0);
+  return value>=40 && value<=300 ? value : null;
+}
+/** Native sensitivity is not proof of the RAPR control points; never synthesize curves from it. */
+export function decodeGuitarSetting(settings: GuitarSettings, query: Query, data: Uint8Array): boolean {
+  const {key,zone,max,command}=query;
+  if (zone!==undefined) {
+    if(data.length!==3 || data[0]!==0 || data[1]!==zone) return false;
+    const value=data[2], dest=settings.zones[zone];
+    if(value===undefined || value>max || !dest) return false;
+    if(key==='mode' || key==='sound') dest[key]=value;
+    return true;
   }
-  onProgress?.(1);
+  if(command.payload.length===1) {
+    if(data.length!==2 || data[0]!==0) return false;
+    const value=data[1]; if(value===undefined || value>max) return false;
+    if(key==='velMax') settings.velMax=value;
+    if(key==='local') settings.midi.local=value===1;
+    if(key==='channel') settings.midi.channel=value;
+    return true;
+  }
+  if(key==='bpm') {const bpm=parseBpm(data); if(bpm===null) return false; settings.bpm=bpm;return true;}
+  const raw=data[0]; if(data.length!==1 || raw===undefined) return false;
+  const value=key==='capo' && raw>=128 ? raw-256 : raw;
+  if(value>max || value<(key==='capo' ? -12 : 0)) return false;
+  if(key==='muteEnabled' || key==='drum' || key==='dual') settings[key]=value===1;
+  else if(key==='capo' || key==='musicMode' || key==='sensitivity' || key==='leftMode' || key==='rightMode') settings[key]=value;
+  return true;
+}
+export async function readGuitarSettings(
+  request:(command:Command)=>Promise<Uint8Array>, report:(message:string)=>void,
+  active:()=>boolean=()=>true, onProgress?:(done:number)=>void,
+):Promise<GuitarSettings> {
+  const settings:GuitarSettings={zones:[{},{},{}],midi:{}};
+  const queries=guitarSettingsQueries();
+  for(const [index,query] of queries.entries()) {
+    if(!active()) break;
+    const label=`主页 OP03 CMD${query.command.cmd.toString(16)}${query.zone===undefined?'':` 区域${query.zone+1}`}`;
+    try {
+      const data=await request(query.command);
+      if(!active()) break;
+      if(!decodeGuitarSetting(settings,query,data)) report(`${label}: 返回格式不匹配，保留该项当前值`);
+    } catch(error) {if(!active()) break;report(`${label}: 读取失败，继续同步其余项 (${String(error)})`);}
+    onProgress?.((index+1)/queries.length);
+  }
   return settings;
 }
 

@@ -9,6 +9,7 @@ import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { initializeToneCommands, INITIAL_TONE } from '@/lib/initializeTone';
 import { type GuitarScene } from '@/lib/guitarScene';
+import { reconcileDevice } from '@/lib/deviceSync';
 import { MANUAL_MODE } from '@/lib/protocol/xmos';
 import { cn } from "@/lib/utils";
 import { ConnectionBar } from "@/components/ConnectionBar";
@@ -109,7 +110,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress, finishInitialSync } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -121,6 +122,8 @@ function Index() {
     false,
     false,
   ]);
+
+  const busRef=useRef(tile0Slots); busRef.current=tile0Slots;
 
   const [activeModel, setActiveModelState] = useState<Record<number, string>>(() => {
     const init: Record<number, string> = {};
@@ -158,53 +161,23 @@ function Index() {
     try {
       const raw = await readDevice(true);
       if (raw.tone) setTimbre(raw.tone);
-      // 0x03 returns 20 fixed param bytes per slot; keep only the algorithm's own knobs.
-      const data = {...raw,tiles:raw.tiles.map(t=>({...t,slots:t.slots.map(row=>{const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);return row.algo===0?{...row,values:[]}:page?{...row,values:fromWireValues(t.tile,row.algo,row.values.slice(0,page.knobs.length))}:row;})}))};
-      // Validate before changing any UI state. Unknown algorithms remain available
-      // in raw device exports, but must not be mapped to the wrong known model.
-      setSnapshot(data);
-      // Firmware may not return every gain (and 0x03 has no mute read): keep current UI values for anything not read.
+      setSnapshot(raw);
+      const next=reconcileDevice(raw,{order:tile1OrderRef.current,active:activeModelRef.current,params:paramValuesRef.current,bypassed:bypassedRef.current,bus:busRef.current});
+      setTile1Order(next.state.order);tile1OrderRef.current=next.state.order;
+      setActiveModelState(next.state.active);activeModelRef.current=next.state.active;
+      setBypassed(next.state.bypassed);bypassedRef.current=next.state.bypassed;
+      setTile0Slots(next.state.bus);busRef.current=next.state.bus;
+      setParamValues(next.state.params);paramValuesRef.current=next.state.params;
+      for(const warning of next.warnings) log('info',warning);
       let prev:{gains?:Record<string,number>;mutes?:Record<string,boolean>}={};
-      try { prev=JSON.parse(localStorage.getItem('xmos.gainsMutes.v1') ?? '{}') as typeof prev; } catch { prev={}; }
-      const io={gains:{...(prev.gains ?? {}),...data.gains},mutes:prev.mutes ?? data.mutes};
+      try {prev=JSON.parse(localStorage.getItem('xmos.gainsMutes.v1') ?? '{}') as typeof prev;} catch {prev={};}
+      const io={gains:{...(prev.gains ?? {}),...raw.gains},mutes:{...(prev.mutes ?? {}),...raw.mutes}};
       localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify(io));
       window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:io}));
-      // Tiles the firmware did not fully return keep their current UI configuration.
-      const readTiles = data.tiles.filter(t=>!t.slots.some(r=>r.unread));
-      let nextParams = {...paramValuesRef.current};
-      for (const t of readTiles) nextParams = withTilePagesReset(nextParams,t.tile);
-      const order:number[]=[]; const active:Record<number,string>={};
-      const bus:[boolean,boolean,boolean]=[false,false,false];
-      const cats=new Set<number>();
-      for(const t of readTiles) {
-        for(const row of t.slots) {
-          if (!row.algo) { if(t.tile===0) order.push(0); continue; }
-          const page=ALL_PAGES.find(p=>p.tile===t.tile && p.algoId===row.algo);
-          if(!page || page.knobs.length!==row.values.length) throw new Error(`Tile ${t.tile} Slot ${row.slot}: 算法或参数数量不支持，原始数据仍可导出`);
-          nextParams[page.id]=row.values;
-          if(t.tile===0) {
-            const cat=categoryForPage(page.id);
-            if(cat===null || cats.has(cat)) throw new Error('重复算法分类暂不支持编辑，原始数据仍可导出');
-            cats.add(cat);order.push(cat);active[cat]=page.id;
-          } else {
-            if(page.xmosSlot!==row.slot) throw new Error('总线槽位映射不匹配');
-            if(row.slot===0 || row.slot===1 || row.slot===2) bus[row.slot]=row.enabled;
-          }
-        }
-      }
-      while(order.length && order[order.length-1]===0) order.pop();
-      if (readTiles.some(t=>t.tile===0)) {
-        setTile1Order(order);tile1OrderRef.current=order;
-        setActiveModelState(active);activeModelRef.current=active;
-      }
-      if (readTiles.some(t=>t.tile===1)) setTile0Slots(bus);
-      setParamValues(nextParams);paramValuesRef.current=nextParams;
-
-      const skipped = data.tiles.filter(t=>!readTiles.includes(t)).map(t=>`Tile ${t.tile}`);
-      if (skipped.length) toast.warning(`${skipped.join('、')} 固件暂未返回槽位数据，已保留界面当前配置`);
-      else toast.success('已从设备同步');
+      toast.success(next.warnings.length?'已同步设备有效配置；未读到的项保持当前':'已从设备同步');
     } catch(e) {toast.error(String(e));}
-  },[readDevice]);
+    finally {finishInitialSync();}
+  },[readDevice,finishInitialSync,log]);
   useEffect(()=>{ if(connected) void synchronize(); else setSnapshot(null); },[connected,synchronize]);
 
   const exportDevice = () => {
@@ -722,6 +695,17 @@ function Index() {
   const [latch, setLatch] = useState({ capo:0,mode:0,slot:1,drum: false, dual: false });
   const taps = useRef<number[]>([]);
   const [bpm, setBpm] = useState<number | null>(120);
+  useEffect(() => {
+    if(!guitarSettings) return;
+    if(guitarSettings.bpm!==undefined) {setBpm(guitarSettings.bpm);taps.current=[];}
+    const next={...pedalState.current};
+    if(guitarSettings.capo!==undefined) next.capo=guitarSettings.capo;
+    if(guitarSettings.musicMode!==undefined) next.mode=guitarSettings.musicMode;
+    if(guitarSettings.drum!==undefined) next.drum=guitarSettings.drum;
+    if(guitarSettings.dual!==undefined) next.dual=guitarSettings.dual;
+    pedalState.current=next;setLatch(next);
+  },[guitarSettings]);
+  useEffect(() => {if(musicMode!==null) {pedalState.current={...pedalState.current,mode:musicMode};setLatch(s=>({...s,mode:musicMode}));}},[musicMode]);
   const sendPedal = useCallback((cmds: Command[]) => {
     if (!connected) { toast.info('未连接，踏板动作未发送到琴', { id: 'guitar-offline' }); return; }
     void request(cmds).catch(e => toast.error(String(e)));

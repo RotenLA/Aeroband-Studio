@@ -81,8 +81,10 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
   const [anchor, setAnchor] = useState<CSSProperties>({});
   const [advanced,setAdvanced] = useState(false);
+  const [sensitivity,setSensitivity] = useState<number | undefined>();
+  const [muteEnabled,setMuteEnabled] = useState<boolean | undefined>();
   const [ready,setReady] = useState(false);
-  const loadScene = (s: GuitarScene) => { setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); };
+  const loadScene = (s: GuitarScene) => { setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); setSensitivity(s.sensitivity); setMuteEnabled(s.muteEnabled); };
   useEffect(() => { loadScene(loadCurrentScene()); setReady(true); }, []);
   // Values the guitar actually returned override the stored UI; fields it did not return stay as they are.
   useEffect(() => {
@@ -90,9 +92,11 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
     setZones(z => z.map((zone, i) => ({ ...zone, ...(settings.zones[i] ?? {}) })));
     setMidi(m => ({ ...m, ...settings.midi }));
     if (settings.velMax !== undefined) setVelMax(settings.velMax);
+    if(settings.sensitivity!==undefined) setSensitivity(settings.sensitivity);
+    if(settings.muteEnabled!==undefined) setMuteEnabled(settings.muteEnabled);
   }, [settings]);
-  const scene: GuitarScene = {zones,velMax,midi,curve,advanced};
-  useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,ready]);
+  const scene: GuitarScene = {zones,velMax,midi,curve,advanced,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
+  useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced,sensitivity,muteEnabled})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,ready]);
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
@@ -197,6 +201,6 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
-      {shown === 'strings' && <CurvePanel closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
+      {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,muteEnabled:muteEnabled ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);},onMute:v=>{setMuteEnabled(v);onSend([{cmd:0xDB,payload:new Uint8Array([v?1:0])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
   </div>;
 }

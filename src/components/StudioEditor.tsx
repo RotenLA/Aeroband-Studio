@@ -121,7 +121,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     <div className="hw-warm" aria-hidden="true" style={{backgroundImage:HARDWARE_TEXTURES.map(u=>`url(${u})`).join(',')}}/>
     <section className="signal-chain" aria-label="五槽位效果链">
       <div className="chain-end chain-in">
-        <button ref={timbreBtn} type="button" className="store-btn timbre-btn" aria-label="音色" aria-expanded={!!timbreAt} onClick={openTimbre}>{TIMBRES.find(t=>t.code===timbre)?.name ?? '选择音色'}</button>
+        <button ref={timbreBtn} type="button" className="store-btn timbre-btn" aria-label="音色" aria-expanded={!!timbreAt} onClick={openTimbre}>{TIMBRES.find(t=>t.code===timbre)?.name ?? timbre ?? '选择音色'}</button>
         <span className="chain-end-label">TIMBRE</span>
       </div>
       {timbreAt && <div className="float-card timbre-card" role="dialog" aria-label="选择音色" style={{top:timbreAt.top,left:timbreAt.left}} onKeyDown={e=>{if(e.key==='Escape')setTimbreAt(null);}}>
