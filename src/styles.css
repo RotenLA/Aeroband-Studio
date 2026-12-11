@@ -622,3 +622,6 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 
 /* Disconnect sweeps right to left at a calm pace, independent of GET pacing. */
 .guitar-line.sync-disconnect .guitar-line-ink{transition:clip-path 1.5s ease-in-out;animation:none}
+
+.store-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot-grid .pick-tile.has-name{border-color:color-mix(in oklab,var(--primary) 45%,transparent)}

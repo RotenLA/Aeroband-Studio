@@ -12,6 +12,7 @@ import { type GuitarScene } from '@/lib/guitarScene';
 import { offlineState, DISCONNECT_MS } from '@/lib/offlineState';
 import { toneSlotRead, parseToneSlot } from '@/lib/toneSlots';
 import { reconcileDevice } from '@/lib/deviceSync';
+import { GUITAR_TONE_SLOTS } from '@/config/timbres';
 import { MANUAL_MODE } from '@/lib/protocol/xmos';
 import { cn } from "@/lib/utils";
 import { ConnectionBar } from "@/components/ConnectionBar";
@@ -112,7 +113,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress, finishInitialSync } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress, finishInitialSync } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -159,9 +160,8 @@ function Index() {
   const activeModelRef = useRef(activeModel);
   activeModelRef.current = activeModel;
 
-  const synchronize = useCallback(async () => {
-    try {
-      const raw = await readDevice(true);
+  const [toneSlotNames, setToneSlotNames] = useState<Record<number,{zh:string;en:string}>>({});
+  const applyDevice = useCallback((raw: DeviceSnapshot) => {
       if (raw.tone) setTimbre(raw.tone);
       setSnapshot(raw);
       const next=reconcileDevice(raw,{order:tile1OrderRef.current,active:activeModelRef.current,params:paramValuesRef.current,bypassed:bypassedRef.current,bus:busRef.current});
@@ -176,11 +176,36 @@ function Index() {
       const io={gains:{...(prev.gains ?? {}),...raw.gains},mutes:{...(prev.mutes ?? {}),...raw.mutes}};
       localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify(io));
       window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:io}));
-      toast.success(next.warnings.length?'已同步设备有效配置；未读到的项保持当前':'已从设备同步');
+      return next.warnings.length;
+  },[log]);
+  /** Connect: read the running state, then walk slots 1~20 for their names and return to the slot that was running. */
+  const synchronize = useCallback(async () => {
+    try {
+      const raw = await readDevice(true);
+      const warnings = applyDevice(raw);
+      const names: Record<number,{zh:string;en:string}> = {};
+      let askEn = true;
+      for (let slot = 1; slot <= GUITAR_TONE_SLOTS; slot++) {
+        const r = await selectToneSlot(slot, askEn);
+        askEn = r.enOk;
+        if (r.zh) names[slot] = {zh:r.zh, en:r.en ?? ''};
+      }
+      setToneSlotNames(names);
+      const back = raw.presetName ? Number(Object.keys(names).find(k => names[Number(k)]?.zh === raw.presetName)) : NaN;
+      if (Number.isInteger(back)) await selectToneSlot(back, false);
+      else { log('info','未能确定连接前所在槽位，已按吉他当前槽位重新同步'); applyDevice(await readDevice(false)); }
+      toast.success(warnings?'已同步设备有效配置；未读到的项保持当前':'已从设备同步');
     } catch(e) {toast.error(String(e));}
     finally {finishInitialSync();}
-  },[readDevice,finishInitialSync,log]);
-  useEffect(()=>{ if(connected) void synchronize(); else setSnapshot(null); },[connected,synchronize]);
+  },[readDevice,applyDevice,selectToneSlot,finishInitialSync,log]);
+  /** Load one guitar slot: the guitar switches to it, then timbre + FX are read back into the editor. */
+  const loadToneSlot = useCallback(async (slot: number) => {
+    const r = await selectToneSlot(slot);
+    if (r.zh) setToneSlotNames(n => ({...n, [slot]: {zh:r.zh ?? '', en:r.en ?? n[slot]?.en ?? ''}}));
+    applyDevice(await readDevice(false));
+    return r;
+  },[selectToneSlot,applyDevice,readDevice]);
+  useEffect(()=>{ if(connected) void synchronize(); else {setSnapshot(null);setToneSlotNames({});} },[connected,synchronize]);
 
   const exportDevice = () => {
     if(!snapshot) return;
@@ -824,7 +849,7 @@ function Index() {
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
             <button type="button" className="fx-window-close fx-collapse" aria-label="收回效果器" onClick={() => setView('home')}><Minimize2 />收回</button>
           </div>
-          <StudioEditor selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
+          <StudioEditor selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} toneSlotNames={toneSlotNames} onLoadToneSlot={connected?loadToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} presetName={snapshot?.presetName} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}

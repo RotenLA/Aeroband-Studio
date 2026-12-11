@@ -42,6 +42,9 @@ export type LogEntry = {
   text: string;
 };
 
+/** Wait after a 0xEB slot switch before reading names; scanning 20 slots takes a few seconds. */
+const TONE_SLOT_SETTLE_MS = 180;
+
 export function useSerial() {
   const [supported, setSupported] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -352,6 +355,23 @@ export function useSerial() {
     return Array.from(bytes);
   },[]);
 
+  /** Switches the guitar to preset slot 1~20 (0x03/0xEB) and reads its names: zh 0x03/0xEE, en 0x12/0x55 (skipped when askEn is false). */
+  const selectToneSlot = useCallback(async(slot: number, askEn = true) => {
+    const transport=transportRef.current, epoch=connectionEpoch.current;
+    if(!transport) throw new Error('请先连接设备');
+    const live=()=>epoch===connectionEpoch.current && transport===transportRef.current;
+    await flush();
+    await transport.request({cmd:0xEB,payload:new Uint8Array([slot])});
+    // Give the firmware time to load the slot before asking for its names.
+    await new Promise(r=>setTimeout(r,TONE_SLOT_SETTLE_MS));
+    if(!live()) throw new Error('连接已变化，取消槽位读取');
+    let zh:string|null=null, en:string|null=null, enOk=askEn;
+    try {zh=parsePresetName(Array.from(await transport.request({op:3,cmd:0xEE,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e;}
+    if(askEn) try {en=parsePresetName(Array.from(await transport.request({op:0x12,cmd:0x55,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e; enOk=false;}
+    log('info',`音色槽 ${slot}: ${zh ?? '名称未返回'}${en?` / ${en}`:''}`);
+    return {zh,en,enOk};
+  },[flush,log]);
+
   // Diagnostic GET shares the transport queue but never flushes slots or applies values to the editor.
   const debugGet = useCallback(async (command: Command, label: string) => {
     const transport = transportRef.current;
@@ -390,5 +410,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync };
 }
