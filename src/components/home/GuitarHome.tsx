@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Seg, Slider, Toggle } from './Controls';
@@ -72,6 +72,13 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
 
 export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
+  // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
+  const [syncDone, setSyncDone] = useState(false);
+  const prevSync = useRef(lineSync);
+  useEffect(() => {
+    const was = prevSync.current; prevSync.current = lineSync;
+    if (was < 1 && lineSync >= 1) { setSyncDone(true); const t = setTimeout(() => setSyncDone(false), 950); return () => clearTimeout(t); }
+  }, [lineSync]);
   const [zones, setZones] = useState<Zone[]>(() => defaultScene().zones);
   const [velMax, setVelMax] = useState(127);
   const [noteDraft, setNoteDraft] = useState<number | null>(null);
@@ -152,7 +159,7 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
+      <div className={cn("guitar-line", syncDone && "sync-done")} aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
       {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
       <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />

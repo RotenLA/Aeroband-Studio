@@ -13,6 +13,7 @@ const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
 type HardwareSettings = {sensitivity:number | null; muteEnabled:boolean | null; onSensitivity:(v:number)=>void; onMute:(v:boolean)=>void};
 
+export const SENSITIVITY_PRESET: readonly string[] = ['soft', 'line', 'hard'];
 export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { hardware:HardwareSettings; advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
   const [str, setStr] = useState<number | 'all'>('all');
   const svg = useRef<SVGSVGElement>(null);
@@ -28,6 +29,9 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
   const pts = xs.map((x, i) => [x, ys[i] ?? 0] as [number, number]);
   const path = hermite(pts).map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)} ${sy(Math.max(0, Math.min(127, y))).toFixed(1)}`).join(' ');
   const preset = CURVE_PRESETS.find(p => p.y.every((y, i) => y === cur.y[i]) && cur.x1 === 0);
+  // Simple mode IS the firmware string sensitivity (0xD8/0xD9): soft=轻 0, line=常规 1, hard=重 2.
+  const simpleId = hardware.sensitivity === null ? undefined : SENSITIVITY_PRESET[hardware.sensitivity];
+  const activeId = advanced ? preset?.id : simpleId ?? preset?.id;
   const presets = advanced ? CURVE_PRESETS : CURVE_PRESETS.filter(p => ['line', 'soft', 'hard'].includes(p.id));
   const move = (e: React.PointerEvent) => {
     const i = drag.current, element = svg.current;
@@ -45,7 +49,6 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
 
   return createPortal(<div className={cn('float-card hp-panel hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
-    <div className="hp-row"><span className="hp-label">琴弦灵敏度</span><select aria-label="琴弦灵敏度" className="hp-select" value={hardware.sensitivity ?? ''} onChange={e=>hardware.onSensitivity(+e.target.value)}><option value="" disabled>未同步</option><option value="0">轻</option><option value="1">常规</option><option value="2">重</option></select></div>
     <div className="hp-row"><span className="hp-label">止音丝</span><Seg label="止音丝" items={[{v:0,t:'关'},{v:1,t:'开'}]} value={hardware.muteEnabled===null?-1:hardware.muteEnabled?1:0} onChange={v=>hardware.onMute(v===1)} /></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
@@ -53,7 +56,7 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
     </div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => onAdvanced(v === 1)} />
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
-      <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => update(applyCurvePreset(latest.current, selected, p.id))}>
+      <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', activeId === p.id && 'on')} onClick={() => { if (advanced) { update(applyCurvePreset(latest.current, selected, p.id)); return; } const level = SENSITIVITY_PRESET.indexOf(p.id); update(applyCurvePreset(latest.current, 'all', p.id), false); if (level >= 0) hardware.onSensitivity(level); }}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
         <span>{p.label}</span></Button>)}{advanced && <Button variant="ghost" type="button" className="curve-preset curve-reset" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}><RotateCcw aria-hidden="true" /><span>恢复默认</span></Button>}</div>
     {advanced && <div className="curve-editor">

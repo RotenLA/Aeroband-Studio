@@ -37,7 +37,7 @@ export function saveToFlash(slot: number): Command {
   return {cmd:0xEA,payload:new Uint8Array([slot])};
 }
 export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
-export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number; tone?:string; bpm?:number; capo?:number; drum?:boolean; dual?:boolean; leftMode?:number; rightMode?:number };
+export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number; tone?:string; presetName?:string; bpm?:number; capo?:number; drum?:boolean; dual?:boolean; leftMode?:number; rightMode?:number };
 
 const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
 /** xmos_slot_data_t: u32 LE algo id + 20 param bytes (zero padded). */
@@ -78,10 +78,23 @@ export function parseGainRead(id: number, row: number[]): number | null {
   if (row.length === 3 && row[1] === id && g !== undefined && g <= 127) return g;
   return null;
 }
+const padParams = (v: number[]) => [...v, ...Array<number>(Math.max(0, PARAM_BYTES - v.length)).fill(0)];
+/** XMOS direct domain (official simulator page 0x04, receiver 0x0A): read [tile, slot] → [tile, slot, algo, data...]. */
+export const XMOS_ID = 0x0A, OP_XMOS = 0x04;
+export const xmosParamRead = (tile: number, slot: number): Command => ({op:OP_XMOS,target:XMOS_ID,cmd:0x02,payload:new Uint8Array([tile,slot]),read:true});
+export const xmosEnableRead = (tile: number, slot: number): Command => ({op:OP_XMOS,target:XMOS_ID,cmd:0x06,payload:new Uint8Array([tile,slot]),read:true});
+export function parseXmosParamRead(tile: number, slot: number, row: number[]) {
+  if (row.length < 3 || row[0] !== tile || row[1] !== slot || row.length > 3 + PARAM_BYTES) return null;
+  return {algo:row[2] ?? 0, values:padParams(row.slice(3))};
+}
+export function parseXmosEnable(tile: number, slot: number, row: number[]): boolean | null {
+  return row.length === 3 && row[0] === tile && row[1] === slot ? row[2] !== 0 : null;
+}
 /** Parse a 0x23 / 0x71 response into algo + 20 bytes. */
 export function parseSlotRead(tile: 0|1, slot: number, row: number[]) {
   const h = head(tile, slot);
-  if (tile === 0 && row.length === h.length + 1 + PARAM_BYTES && row[0] === slot) return {algo:row[1] ?? 0, values:row.slice(2)};
+  // Firmware trims trailing param bytes (real reply: 00 14 52 18 80 00 FF 04 00 60 80), so Tile 0 is slot + u8 algo + 0..20 bytes.
+  if (tile === 0 && row.length >= 2 && row.length <= h.length + 1 + PARAM_BYTES && row[0] === slot) return {algo:row[1] ?? 0, values:padParams(row.slice(2))};
   if (row.length !== h.length + 4 + PARAM_BYTES || h.some((v,i)=>row[i]!==v)) throw new Error(`Tile ${tile} Slot ${slot} 回读格式错误`);
   const b = row.slice(h.length);
   return {algo:(b[0]??0) | ((b[1]??0)<<8) | ((b[2]??0)<<16) | ((b[3]??0)*16777216), values:b.slice(4)};
@@ -177,4 +190,13 @@ export class SlotMirror {
   }
   /** Forget what was sent (e.g. new connection) so the next flush rewrites everything. */
   reset() { this.sent = SLOT_COUNT.map(n => Array<string>(n).fill('')); }
+}
+
+/** 0xEE TIMBRE_GET_PRESET_NAME (inst 0): [inst, name bytes…]; zero padding trimmed. null when only an ACK came back. */
+export function parsePresetName(row: number[]): string | null {
+  if (row.length < 2 || row[0] !== 0) return null;
+  const end = row.indexOf(0, 1);
+  const bytes = Uint8Array.from(row.slice(1, end < 0 ? undefined : end));
+  if (!bytes.length) return null;
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(bytes).trim() || null; } catch { return null; }
 }

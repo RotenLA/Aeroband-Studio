@@ -795,7 +795,7 @@ function Index() {
           </div>
           <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
-            bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
+            bypassed={bypassed} onBypass={handleBypass} timbre={timbre} presetName={snapshot?.presetName} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}
       </div>
       {logsPresence.shown && <div className={cn('float-card log-card', logsPresence.closing && 'closing')} role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs} connected={connected} onGet={debugGet}/></div>}

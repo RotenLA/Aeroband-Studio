@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
-import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
@@ -252,7 +252,7 @@ export function useSerial() {
     const active=()=>transportRef.current===transport && connectionEpoch.current===epoch;
     setSyncing(true);
     const snapshot:DeviceSnapshot={tiles:[],gains:{},mutes:{}};
-    const total=1+SLOT_COUNT[0]+SLOT_COUNT[1]*3+Object.keys(GAIN_IDS).length+Object.keys(MUTE_IDS).length;
+    const total=2+SLOT_COUNT[0]*3+SLOT_COUNT[1]*3+Object.keys(GAIN_IDS).length+Object.keys(MUTE_IDS).length;
     let completed=0;
     const read=async(c:Command)=>{
       if(!active()) throw new Error('串口已断开，取消回读');
@@ -274,12 +274,18 @@ export function useSerial() {
       const tone=parseToneRead(await attempt({op:3,cmd:0x21,payload:new Uint8Array([0])},'音色'));
       if(tone) {snapshot.tone=tone;log('info',`当前音色 tone_id=${tone}`);}
       else log('info','音色未读到有效编号，保留当前');
+      const presetName=parsePresetName(await attempt({op:3,cmd:0xEE,payload:new Uint8Array([0])},'音色预设名'));
+      if(presetName) {snapshot.presetName=presetName;log('info',`当前音色预设名 ${presetName}`);}
       const slots:DeviceSnapshot['tiles'][number]['slots']=[];
       for(let slot=0;slot<SLOT_COUNT[0];slot++) {
-        const parsed=tryParseSlotRead(0,slot,await attempt(slotRead(0,slot),`FX Slot ${slot}`));
+        // Music domain first (0x03/0x23 → MCU); fall back to the XMOS direct domain (0x04/0x02 → 0x0A) like the official tool.
+        const parsed=tryParseSlotRead(0,slot,await attempt(slotRead(0,slot),`FX Slot ${slot}`)) ?? parseXmosParamRead(0,slot,await attempt(xmosParamRead(0,slot),`XMOS Slot ${slot}`));
         if(!parsed) {slots.push({slot,algo:0,values:[],enabled:false,unread:true});continue;}
-        mirrorRef.current.setFromDevice(0,slot,parsed.algo,parsed.values);
-        slots.push({slot,...parsed,enabled:parsed.algo!==0});
+        const en=parsed.algo===0 ? false : parseXmosEnable(0,slot,await attempt(xmosEnableRead(0,slot),`XMOS Slot ${slot} 使能`));
+        const enabled=parsed.algo!==0 && en!==false;
+        log('info',`FX Slot ${slot}: algo=${parsed.algo}${parsed.algo?` ${enabled?'ON':'BYPASS'}`:' 空'}`);
+        mirrorRef.current.setFromDevice(0,slot,parsed.algo,parsed.values,enabled);
+        slots.push({slot,...parsed,enabled});
       }
       snapshot.tiles.push({tile:0,slots,algos:slots.map(s=>s.algo)});
       const bus:DeviceSnapshot['tiles'][number]['slots']=[];

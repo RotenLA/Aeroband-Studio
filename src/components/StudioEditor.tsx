@@ -21,6 +21,8 @@ interface Props {
   onBypass: (slot:number) => void;
   onClearAll: () => void;
   timbre: string | null;
+  /** Name of the preset the guitar is running (0xEE), when it reported one. */
+  presetName?: string;
   onTimbre: (code:string) => void;
   /** Present only while connected: writes timbre + chain + names to guitar slot 1~20. */
   onStore?: (slot:number,nameZh:string,nameEn:string) => Promise<void>;
@@ -30,7 +32,7 @@ export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore}:Props) {
+export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName}:Props) {
   usePreloadHardware();
   const [selected,setSelected]=useState(0);
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -115,7 +117,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     const r=storeBtn.current?.getBoundingClientRect();
     if(!r) return;
     setStoreAt(at=>at?null:{top:r.bottom+8,right:Math.max(8,window.innerWidth-r.right)});
-    if(!nameZh) setNameZh(TIMBRES.find(t=>t.code===timbre)?.name ?? '');
+    if(!nameZh) setNameZh(presetName ?? TIMBRES.find(t=>t.code===timbre)?.name ?? '');
   };
   return <div className="studio-editor">
     <div className="hw-warm" aria-hidden="true" style={{backgroundImage:HARDWARE_TEXTURES.map(u=>`url(${u})`).join(',')}}/>
@@ -150,7 +152,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
         <span className="chain-end-label">写入琴</span>
       </div>
       {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
-        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
+        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName ? ` · 吉他当前：${presetName}` : ''}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
         <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v && 'on')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
