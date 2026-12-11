@@ -5,3 +5,4 @@
 - Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
 - Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.
 - Device-initiated frames go to ProtocolClient.onNotify; BPM 0x92/Capo 0x95 merge into guitarSettings and tone change 0xEC re-reads 0xEE, so pedal readouts and the 音色 card follow the guitar live.
+- One-touch chords live in src/lib/chords.ts (data src/config/chordTable.json from the workbook): 0x58 rules use trigger [k,0,0,0,0,k] and workbook fret shapes strings 6→1 (0x7F mute), then 0x5B kid 4; 0x9E notifies music mode.

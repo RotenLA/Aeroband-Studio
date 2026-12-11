@@ -4,18 +4,27 @@ import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
-interface Props { supported:boolean; connected:boolean; onConnect:(baud:number)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; children?:ReactNode }
+export type SerialState = { ports: { id: string; name: string }[]; value: string; onChange: (id: string) => void; onScan: () => void; native: boolean };
+interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; children?:ReactNode }
 // USB CDC ignores the baud rate, so it is fixed and not shown.
 const BAUD = 921600;
 // Header: wordmark left; log and connect buttons right. Connect opens an anchored card for USB serial and MIDI IN.
-export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,children}:Props) {
+export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,children}:Props) {
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (pos) { setPos(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
     setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
     if (midi.supported) midi.onScan();
+    if (supported) serial.onScan();
   };
+  // Clicking anywhere outside the card (and its button) closes it.
+  useEffect(() => {
+    if (!pos) return;
+    const down = (e: PointerEvent) => { const t = e.target instanceof Element ? e.target : null; if (t && !t.closest('.conn-card, .connect-btn')) setPos(null); };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [pos]);
   // Esc closes whichever header card is open, so the button highlight always matches an open window.
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   return <header className="studio-header">
@@ -29,8 +38,13 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
       <div className="float-card-head"><span>连接</span><button className="float-close" aria-label="关闭连接设置" onClick={() => setPos(null)}>×</button></div>
       <div className="conn-row">
         <Usb /><div className="conn-text"><b>USB 串口</b><small>{connected ? '已连接吉他' : supported ? '未连接' : '此环境不支持串口'}</small></div>
-        <button type="button" className={cn('conn-btn', connected && 'on')} disabled={!supported} onClick={() => connected ? onDisconnect() : onConnect(BAUD)}>{connected ? '断开' : '连接'}</button>
+        <div className="conn-actions">{supported && !connected && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描串口" title="扫描串口" onClick={serial.onScan}><RefreshCw /></Button>}
+        <button type="button" className={cn('conn-btn', connected && 'on')} disabled={!supported || (serial.native && !connected && !serial.value)} onClick={() => connected ? onDisconnect() : onConnect(BAUD, serial.value || undefined)}>{connected ? '断开' : '连接'}</button></div>
       </div>
+      {supported && <select className="conn-select" aria-label="串口" value={serial.value} disabled={connected} onChange={e => serial.onChange(e.target.value)}>
+        {serial.native && !serial.ports.length && <option value="">未发现串口</option>}
+        {serial.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        {!serial.native && <option value={serial.ports.length ? 'web:new' : ''}>授权新串口…</option>}</select>}
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
         <div className="conn-actions">{midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
