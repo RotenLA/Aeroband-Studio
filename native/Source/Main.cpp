@@ -1,13 +1,21 @@
 #include <juce_gui_extra/juce_gui_extra.h>
+#include <juce_audio_devices/juce_audio_devices.h>
 #include "BinaryData.h"
 #include "SerialPort.h"
 #include <cstring>
 using namespace juce;
 static var errorResult(const std::string& text) { auto* o=new DynamicObject();o->setProperty("__error",String::fromUTF8(text.c_str()));return var(o); }
-class Console : public Component {
+class Console : public Component, private MidiInputCallback {
     ThreadPool pool {1};
     std::unique_ptr<ab::SerialPort> serial;
     std::unique_ptr<WebBrowserComponent> web;
+    std::unique_ptr<MidiInput> midiIn;
+    // Native MIDI (CoreMIDI / WinMM): no WebView permission prompt and works in WKWebView, which has no Web MIDI.
+    void handleIncomingMidiMessage(MidiInput*,const MidiMessage& m) override {
+        if(m.isSysEx()||m.isActiveSense()||m.isMidiClock()) return;
+        Array<var> bytes;for(int i=0;i<m.getRawDataSize();++i)bytes.add((int)m.getRawData()[i]);
+        MessageManager::callAsync([safe=Component::SafePointer<Console>(this),bytes]{ if(safe&&safe->web) safe->web->emitEventIfBrowserIsVisible("midiIn",var(bytes)); });
+    }
     using Args=const Array<var>&;
     using Done=WebBrowserComponent::NativeFunctionCompletion;
     void job(std::function<var()> action,Done done) {
@@ -53,6 +61,18 @@ public:
               if(count<0)return errorResult(serial->lastError);
               Array<var> result;for(int i=0;i<count;++i)result.add((int)bytes[i]);return var(result);
           },std::move(done));})
+          .withNativeFunction("midiList",[](Args,Done done){
+              Array<var> rows;
+              for(const auto& d:MidiInput::getAvailableDevices()) {auto* o=new DynamicObject();o->setProperty("id",d.identifier);o->setProperty("name",d.name);rows.add(var(o));}
+              done(var(rows));
+          })
+          .withNativeFunction("midiOpen",[this](Args args,Done done){
+              if(args.size()!=1) {done(errorResult("MIDI 参数错误"));return;}
+              midiIn.reset();midiIn=MidiInput::openDevice(args[0].toString(),this);
+              if(!midiIn) {done(errorResult("无法打开 MIDI 输入口"));return;}
+              midiIn->start();done(var(true));
+          })
+          .withNativeFunction("midiClose",[this](Args,Done done){midiIn.reset();done(var(true));})
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
@@ -61,7 +81,7 @@ public:
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
         web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
     }
-    ~Console() override {pool.removeAllJobs(true,15000);serial.reset();web.reset();}
+    ~Console() override {midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
     void resized() override {if(web)web->setBounds(getLocalBounds());}
 };
 class Application : public JUCEApplication {
@@ -74,7 +94,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.2.1";}
+    const String getApplicationVersion() override {return "1.2.2";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

@@ -568,3 +568,11 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .guitar-line{filter:url(#chalk-line) drop-shadow(0 0 2px #ffffff40)}
 .guitar-line-ink{position:absolute;inset:0;background:linear-gradient(100deg,#ff3b3b 0%,#ff9f1a 16%,#ffe14a 30%,#4ade54 46%,#19d3c5 60%,#2f8bff 74%,#6a4cff 86%,#d23cff 100%);
   mask:var(--line) center/100% 100% no-repeat}
+
+/* ---- 1.2.2: graphics tier. Lite (integrated / software GPU) swaps live filters for baked equivalents. ---- */
+.plate-hit{position:absolute;z-index:1;border:0;padding:0;background:transparent;cursor:default;outline:none}
+.guitar-line{contain:paint;will-change:transform}
+.render-lite .guitar-line{filter:none}
+.render-lite .guitar-line-ink{mask-image:var(--line-lite)}
+.render-lite .hp-panel,.render-lite .float-card{backdrop-filter:blur(6px);background:#1a1714e0}
+.render-lite .has-bg .editor-toolbar{backdrop-filter:none}

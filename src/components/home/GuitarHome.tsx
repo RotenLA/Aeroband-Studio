@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Seg, Slider, Toggle } from './Controls';
 import guitarLine from '@/assets/home/guitar-line.webp';
+import guitarLineLite from '@/assets/home/guitar-line-lite.webp';
+import { initRenderTier, cycleMode, MODE_LABEL } from '@/lib/renderTier';
+import { toast } from 'sonner';
 import { ScaledDevice } from '@/components/hardware/DeviceFace';
 import type { EffectPage } from '@/config/effects';
 import { Lock, Maximize2 } from 'lucide-react';
@@ -91,6 +94,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
   const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 780 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
+  useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
   useEffect(() => { if (open) onPanelOpen?.(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const { shown, closing } = usePresence(open);
@@ -127,8 +131,10 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
+      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
+      {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
+      <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />
       {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={gArea(398, 488, 741, 595)} onClick={e => toggle('strings', e)} />

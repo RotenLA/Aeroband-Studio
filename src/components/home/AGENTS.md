@@ -16,4 +16,5 @@
 - Guitar-part panels are translucent frosted glass over the live wall (no pasted texture); only the rack and pedal windows grow from and collapse back into their cards via expand.ts.
 
 - Never use CSS translate to position effects/pedal windows: production compatibility transforms can survive animation teardown. Centre with auto margins; keep transform available to WAAPI (no important overrides).
-- Opening connection settings must not request MIDI permission; only the explicit MIDI scan control may request it, so USB-only use never prompts.
+- MIDI IN uses the JUCE host's native MIDI (midiList/midiOpen/midiClose + "midiIn" event) when present and Web MIDI only in browsers, because WKWebView has no Web MIDI and WebView2 prompts; nothing is requested until the scan control.
+- Graphics tier lives in src/lib/renderTier.ts (GPU probe, frame-time probe for masked Apple GPUs); lite swaps the live chalk SVG filter for baked guitar-line-lite.webp and lighter blur. The only switch is the hidden Aeroband nameplate hit area.

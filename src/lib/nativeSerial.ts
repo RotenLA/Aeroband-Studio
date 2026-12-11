@@ -24,3 +24,9 @@ export async function chooseNativePort():Promise<string> {
     window.dispatchEvent(new CustomEvent('xmos-native-ports',{detail:{ports:result,select:(id:string)=>{ if(!id){reject(new Error('已取消串口选择'));return;} localStorage.setItem('xmos.lastNativePort.v1',id); resolve(id); }}}));
   });
 }
+/** True inside the desktop (JUCE) host. */
+export const hasNativeHost = () => typeof window !== 'undefined' && !!window.__JUCE__?.backend;
+/** Subscribe to an event the native host emits (e.g. "midiIn"). */
+export function onNativeEvent(name:string,fn:(data:unknown)=>void) {
+  window.__JUCE__?.backend.addEventListener(name,fn as (d:{promiseId:number;result:unknown})=>void);
+}
