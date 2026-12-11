@@ -119,7 +119,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
-      <div className="scene-memory" style={area(230,126,820,198)}>
+      <div className="scene-memory" style={area(270,162,860,234)}>
         <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
       </div>
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}

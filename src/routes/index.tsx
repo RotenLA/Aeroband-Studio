@@ -109,7 +109,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings, applyScene, flushSlots } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -813,7 +813,7 @@ function Index() {
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}
       </div>
-      {logsPresence.shown && <div className={cn('float-card log-card', logsPresence.closing && 'closing')} role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs}/></div>}
+      {logsPresence.shown && <div className={cn('float-card log-card', logsPresence.closing && 'closing')} role="dialog" aria-label="通讯日志"><div className="float-card-head"><span>通讯日志</span><button className="float-close" aria-label="关闭日志" onClick={()=>setLogsOpen(false)}>×</button></div><CommandLog logs={logs} onClear={clearLogs} connected={connected} onGet={debugGet}/></div>}
     </div>
   );
 }

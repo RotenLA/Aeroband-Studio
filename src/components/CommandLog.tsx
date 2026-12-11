@@ -1,11 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LogEntry } from "@/hooks/useSerial";
+import { GET_CATALOG, buildDebugGet } from "@/lib/protocol/getDebug";
+import type { Command } from "@/lib/protocol/xmos";
 import { cn } from "@/lib/utils";
 
 type Props = {
   logs: LogEntry[];
   onClear: () => void;
+  connected: boolean;
+  onGet: (command: Command, label: string) => Promise<void>;
 };
 
 const COLORS: Record<LogEntry["dir"], string> = {
@@ -38,7 +42,24 @@ function fmtTime(ts: number) {
   );
 }
 
-export function CommandLog({ logs, onClear }: Props) {
+export function CommandLog({ logs, onClear, connected, onGet }: Props) {
+  const [selected, setSelected] = useState('03-AA');
+  const item = GET_CATALOG.find(i => i.id === selected);
+  const [payload, setPayload] = useState('00 00');
+  const [flags, setFlags] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const get = async () => {
+    if (!item || busy || !connected) return;
+    if (item.destructive && !window.confirm('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？')) return;
+    setError('');
+    try {
+      const command = buildDebugGet(item, payload, flags);
+      setBusy(true);
+      await onGet(command, `${item.label} (${item.id} ${item.name})`);
+    } catch(e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -83,6 +104,16 @@ export function CommandLog({ logs, onClear }: Props) {
         </div>
       </div>
 
+      <div className="shrink-0 border-b border-border/60 px-3 py-2 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" disabled={!connected || busy || !item} onClick={() => void get()}>{busy ? '获取中…' : '获取'}</Button>
+        <select aria-label="获取内容" disabled={busy} value={selected} onChange={e => { const next = GET_CATALOG.find(i => i.id === e.target.value); if(next) { setSelected(next.id); setPayload(next.defaults); setError(''); } }} className="min-w-0 flex-1 basis-56 rounded border border-border bg-background text-foreground px-2 py-1 text-xs">
+          {Array.from(new Set(GET_CATALOG.map(i=>i.group))).map(group => <optgroup key={group} label={group}>{GET_CATALOG.filter(i=>i.group===group).map(i=><option key={i.id} value={i.id}>{i.id} · {i.label}</option>)}</optgroup>)}
+        </select>
+        <select aria-label="请求 Flags" disabled={busy} value={flags} onChange={e=>setFlags(Number(e.target.value))} className="rounded border border-border bg-background text-foreground px-2 py-1 text-xs"><option value={0}>Flags 00</option><option value={64}>Flags 40 · ACK</option></select>
+        <input aria-label="请求参数 HEX" disabled={busy} value={payload} onChange={e=>setPayload(e.target.value)} placeholder="无参数" className="w-32 rounded border border-border bg-background text-foreground px-2 py-1 text-xs font-mono" />
+        {item && <div className="w-full text-xs text-muted-foreground break-words whitespace-pre-wrap">{item.name} · 请求参数：{item.request || '无'}</div>}
+        {error && <div role="alert" className="w-full text-xs text-destructive">{error}</div>}
+      </div>
       {/* Compact counters */}
       <div className="border-b border-border/60 shrink-0 px-3 py-1.5 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground/70">
         <span className="flex items-center gap-1">

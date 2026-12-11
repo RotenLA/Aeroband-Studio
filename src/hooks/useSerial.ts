@@ -308,6 +308,17 @@ export function useSerial() {
     await transport.batch(commands);
   },[flush]);
 
+  // Diagnostic GET shares the transport queue but never flushes slots or applies values to the editor.
+  const debugGet = useCallback(async (command: Command, label: string) => {
+    const transport = transportRef.current;
+    if (!transport || !command.read) throw new Error('请先连接设备');
+    log('info', `手动获取：${label} · Flags ${(command.flags ?? 64).toString(16).padStart(2,'0').toUpperCase()}`);
+    try {
+      const data = await transport.request(command);
+      log('info', `获取返回：${label} · 载荷 ${data.length} 字节 [${Array.from(data,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')}]（原始帧见 RX，不自动应用到界面）`);
+    } catch(e) { log('err', `获取失败：${label} · ${String(e)}（未重发）`); throw e; }
+  }, [log]);
+
   const writeBytes = useCallback(async (bytes: Uint8Array) => {
     log('tx', Array.from(bytes, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
     if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
@@ -333,5 +344,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings, applyScene, flushSlots: flush };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots: flush };
 }

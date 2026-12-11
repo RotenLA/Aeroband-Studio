@@ -608,4 +608,4 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .scene-memory .template-bar>button{padding-inline:7px;font-size:12px}
 .scene-memory .template-bar{max-width:none}
 .scene-memory .preset-select{width:128px}
-.scene-memory{justify-content:flex-end}
+.scene-memory{justify-content:center}

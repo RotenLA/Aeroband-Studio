@@ -29,3 +29,5 @@
 - The effects editor is a window over home, never a full-screen view.
 - Home (src/components/home) stays mounted while effects are open; entering effects always sends 0x03/0x9C 00 (manual mode). Wallpaper egg remains only in effects. Protocol notes: src/components/home/AGENTS.md.
 
+
+- Manual GET uses the shared queue without applying replies.
