@@ -1,3 +1,5 @@
+import { TemplateBar } from '@/components/home/TemplateBar';
+import { defaultPedalConfig, validatePedalConfig } from '@/lib/pedal';
 import { Lock, Maximize2, Minimize2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import footImg from '@/assets/hw/foot.webp';
@@ -9,7 +11,7 @@ import {
 } from '@/lib/pedal';
 
 export type LedState = 'off' | 'on' | 'flash';
-type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void; bpm?: number | null };
+type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp: number; selected?: ControlId | null; onPress: (id: ControlId) => void; onExp: (v: number) => void; bpm?: number | null; readouts?: Partial<Record<ControlId,string>> };
 
 /** Readout text that ping-pongs left/right only when it is wider than the window. */
 function Marquee({ text }: { text: string }) {
@@ -49,11 +51,11 @@ function Exp({ value, label, color, onChange }: { value: number; label: string; 
   </div>;
 }
 
-export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm }: BoardProps) {
+export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm, readouts }: BoardProps) {
   const first = (id: ControlId) => leadAction(config.actions[id]);
   return <div className="pdl-rig">
-    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} beat={isLocked(id) ? (bpm ?? 120) : null} onPress={() => onPress(id)} />)}</div>
-    <Exp value={exp} label={actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={readouts?.[id] ?? actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} beat={isLocked(id) ? (bpm ?? 120) : null} onPress={() => onPress(id)} />)}</div>
+    <Exp value={exp} label={readouts?.['EXP'] ?? actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
   </div>;
 }
 
@@ -67,18 +69,19 @@ export function PedalPreview(props: BoardProps & { style: React.CSSProperties; o
 
 const inputLabel = (m: InputMap) => `${m.type === 'cc' ? 'CC' : 'Note'} ${m.number}`;
 
-export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing }: BoardProps & {
+export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing, readouts }: BoardProps & {
   closing?: boolean; onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
 }) {
   const sel = selected ?? 'A';
   const setInput = (id: ControlId, patch: Partial<InputMap>) => onConfig({ ...config, inputs: { ...config.inputs, [id]: { ...config.inputs[id], ...patch } } });
   const setAction = (i: number, a: Action) => {
-    const list = [...config.actions[sel]]; list[i] = a;
+    const list = [a];
     onConfig({ ...config, actions: { ...config.actions, [sel]: list } });
   };
   const choices = sel === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
   return <div className={cn('fx-window pdl-window', closing && 'closing')} role="dialog" aria-label="踏板">
     <div className="pdl-window-head"><span className="fx-window-title">踏板</span>
+      <TemplateBar storageKey="aeroband.pedal.templates.v1" label="踏板模板" value={config} defaults={defaultPedalConfig} validate={validatePedalConfig} onLoad={onConfig} />
       <button type="button" className="fx-window-close fx-collapse" aria-label="收回踏板" onClick={onClose}><Minimize2 />收回</button></div>
     <div className="pdl-window-body">
       <section className="pdl-card">
@@ -95,7 +98,7 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
       </section>
       <section className="pdl-card">
         <div className="pdl-card-title">功能分配 · {CONTROL_NAMES[sel]}</div>
-        {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].map((a, i) => <div key={i} className="pdl-action">
+        {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].slice(0,1).map((a, i) => <div key={i} className="pdl-action">
           <span className="pdl-action-no">{i + 1}</span>
           <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; const others = config.actions[sel].filter((_, j) => j !== i); const free = (from: number, to: number) => { for (let n = from; n <= to; n++) if (!others.some(o => sameAction(o, { type: t, number: n }))) return n; return from; }; setAction(i, t === 'fxBypass' ? { type: t, number: free(0, 4) } : t === 'timbreSlot' ? { type: t, number: free(TIMBRE_SLOT_MIN, TIMBRE_SLOT_MAX) } : { type: t }); }}>
             {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{ACTION_LABELS[t]}{taken ? '（已使用）' : ''}</option>; })}</select>
@@ -105,6 +108,6 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         </div>)}
       </section>
     </div>
-    <div className="pdl-window-rig"><PedalRig bpm={bpm} config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
+    <div className="pdl-window-rig"><PedalRig readouts={readouts} bpm={bpm} config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
   </div>;
 }

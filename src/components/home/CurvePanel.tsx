@@ -11,9 +11,8 @@ const W = 360, H = 250, PL = 34, PR = 12, PT = 12, PB = 26;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
-export function CurvePanel({ value, onChange, onCommit, onClose, style, closing }: { closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
+export function CurvePanel({ value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
   const [str, setStr] = useState<number | 'all'>('all');
-  const [advanced, setAdvanced] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [dDelay, setDDelay] = useState<number | null>(null);
   const [dPluck, setDPluck] = useState<number | null>(null);
@@ -26,7 +25,7 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
   const xs = curveXs(cur), ys = curveYs(cur);
   const pts = xs.map((x, i) => [x, ys[i] ?? 0] as [number, number]);
   const path = hermite(pts).map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)} ${sy(Math.max(0, Math.min(127, y))).toFixed(1)}`).join(' ');
-  const preset = cur.custom ? CURVE_PRESETS.find(p => p.y.every((y, i) => y === cur.y[i])) : undefined;
+  const preset = CURVE_PRESETS.find(p => p.y.every((y, i) => y === cur.y[i]) && cur.x1 === 0);
   const presets = advanced ? CURVE_PRESETS : CURVE_PRESETS.filter(p => ['line', 'soft', 'hard'].includes(p.id));
   const move = (e: React.PointerEvent) => {
     const i = drag.current, element = svg.current;
@@ -48,7 +47,7 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
-    <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => setAdvanced(v === 1)} />
+    <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => onAdvanced(v === 1)} />
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
       <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => update(applyCurvePreset(latest.current, selected, p.id))}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
@@ -65,6 +64,5 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
         onKeyDown={e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1; update(patchStrings(latest.current, selected, dragCurvePoint(cur, i, x + step, y + step))); }}
         onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = i; }} />)}
     </svg></div>}
-    {!advanced && <div className="curve-foot"><Button size="sm" variant="outline" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}>恢复默认</Button></div>}
   </div>, document.body);
 }

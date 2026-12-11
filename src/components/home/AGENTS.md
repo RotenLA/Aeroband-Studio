@@ -4,11 +4,11 @@
 - Shared controls live in Controls.tsx; panels portal to body coordinates captured on the opening click without transform animation, avoiding first-frame jumps.
 - Curve drafts use curveEditing.ts and send the latest raw packet only on release; simple presets affect ALL and advanced edits affect the chosen string or ALL.
 - Tap display order is independent of firmware IDs; plate sounds remain sound IDs, and channel/velocity are explicitly shared since the workbook has no per-zone setters.
-- Connection reads are defined and validated in guitarSettings.ts before enabling editing; GuitarHome merges only valid read fields without sending writes, so unavailable responses cannot reset the guitar.
+- Connection pushes the validated current guitar scene from guitarScene.ts before enabling editing; scene parameters never depend on unavailable GET replies or overwrite the effects chain.
 - Foot controller logic lives in src/lib/pedal.ts (MIDI IN matching, actions, OP 0x03 commands); the home preview only triggers and editing happens in PedalWindow, so the home card stays a status surface.
 - Guitar line art gets its chalk/erased look from an SVG filter in GuitarHome, never a redrawn bitmap, so hotspot geometry stays the same.
 - Windows/panels mount through usePresence (src/hooks/usePresence.ts) so close plays the same fade as open; footswitch LED colour comes from actionColor in pedal.ts and the display follows it.
-- Footswitch F is locked to tap tempo (LOCKED_IDS in pedal.ts, forced on load) because the hardware fixes it; displays join non-empty actions and ping-pong scroll only when they overflow.
+- Footswitch F is locked to tap tempo (LOCKED_IDS in pedal.ts, forced on load) because the hardware fixes it; each control has one action and both displays show its current runtime value.
 - The home frame is the approved wall render (src/assets/home/studio-wall.webp, 1672×941, bundled locally); guitar art and hotspots are placed in its pixels via gX/gY/gArea so everything stays aligned at any size.
 - Only the effects and pedal windows grow from / shrink into their card (the card hides while open); guitar-part panels just fade as frosted glass over the live wall. Growth lives in src/lib/expand.ts (FLIP, transform only); centre them with auto margins (no translate/transform) and apply the start transform inline before first paint, so the FLIP never stacks transforms or starts off the card.
 
@@ -16,5 +16,5 @@
 - Guitar-part panels are translucent frosted glass over the live wall (no pasted texture); only the rack and pedal windows grow from and collapse back into their cards via expand.ts.
 
 - Never use CSS translate to position effects/pedal windows: production compatibility transforms can survive animation teardown. Centre with auto margins; keep transform available to WAAPI (no important overrides).
-- MIDI IN uses the JUCE host's native MIDI (midiList/midiOpen/midiClose + "midiIn" event) when present and Web MIDI only in browsers, because WKWebView has no Web MIDI and WebView2 prompts; nothing is requested until the scan control.
+- MIDI IN uses the JUCE host's native MIDI (midiList/midiOpen/midiClose + "midiIn" event) when present and Web MIDI only in browsers, because WKWebView has no Web MIDI and WebView2 prompts; device lists refresh on opening the connection card or using its scan control.
 - Graphics tier lives in src/lib/renderTier.ts (GPU probe, frame-time probe for masked Apple GPUs); lite swaps the live chalk SVG filter for baked guitar-line-lite.webp and lighter blur. The only switch is the hidden Aeroband nameplate hit area.

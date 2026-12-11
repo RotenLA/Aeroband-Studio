@@ -19,7 +19,7 @@ export const CURVE_PRESETS = [
 ] as const;
 
 export const defaultCurve = (): StringCurve => ({ x1: 0, y: [32, 64, 96], xmax: 127, custom: false });
-export const defaultParams = (): Ag2Params => ({ midiDelay: 0, pluck: 50, noiseMask: true, strings: Array.from({ length: STRING_COUNT }, defaultCurve) });
+export const defaultParams = (): Ag2Params => ({ midiDelay: 10, pluck: 80, noiseMask: true, strings: Array.from({ length: STRING_COUNT }, defaultCurve) });
 
 /** X positions of the five control points, scaled by Xmax exactly like the reference tool. */
 export function curveXs(c: StringCurve): number[] {

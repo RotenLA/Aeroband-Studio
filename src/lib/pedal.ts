@@ -25,15 +25,15 @@ export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capo
 export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
 export const PLAY_MODES = ['手动', '半自动', '全自动'] as const;
 export const TIMBRE_SLOT_MIN = 1, TIMBRE_SLOT_MAX = 20;
-export const SLOTS_PER_CONTROL = 3;
+export const SLOTS_PER_CONTROL = 1;
 
 export function defaultActions(): Record<ControlId, Action[]> {
   const first: Record<ControlId, Action> = {
     A: { type: 'fxBypass', number: 0 }, B: { type: 'fxBypass', number: 1 }, L: { type: 'capoDown' }, R: { type: 'capoUp' },
-    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbrePrev' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
+    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbreNext' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
   };
   const out = {} as Record<ControlId, Action[]>;
-  for (const id of CONTROL_IDS) out[id] = [first[id], { type: 'none' }, { type: 'none' }];
+  for (const id of CONTROL_IDS) out[id] = [first[id]];
   return out;
 }
 
@@ -145,14 +145,48 @@ export function loadPedalConfig(): PedalConfig {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
     const p = JSON.parse(raw) as Partial<PedalConfig>;
-    return { inputs: { ...base.inputs, ...p.inputs }, actions: { ...base.actions, ...p.actions, F: base.actions.F } };
+    return normalizePedalConfig({ inputs: { ...base.inputs, ...p.inputs }, actions: { ...base.actions, ...p.actions, F: base.actions.F } });
   } catch { return base; }
 }
-export const savePedalConfig = (c: PedalConfig) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* storage full */ } };
+export const savePedalConfig = (c: PedalConfig) => { try { localStorage.setItem(KEY, JSON.stringify(normalizePedalConfig(c))); } catch { /* storage full */ } };
 
 export function midiText(d: ArrayLike<number>) {
   const hex = Array.from(d, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   const k = (d[0] ?? 0) & 0xf0, ch = ((d[0] ?? 0) & 0x0f) + 1;
   const desc = k === 0xb0 ? `CC${d[1]}=${d[2]}` : k === 0x90 ? `Note On ${d[1]} v${d[2]}` : k === 0x80 ? `Note Off ${d[1]}` : '';
   return `MIDI IN  ${hex}${desc ? `  · ch${ch} ${desc}` : ''}`;
+}
+
+export function normalizePedalConfig(c: PedalConfig): PedalConfig {
+  const base = defaultActions(), actions = {...base};
+  for (const id of CONTROL_IDS) {
+    const allowed = id === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
+    const a = c.actions[id]?.find(a=>allowed.includes(a.type) && a.type !== 'none');
+    actions[id] = id === 'F' ? base.F : [a ?? {type:'none'}];
+  }
+  return {inputs:c.inputs,actions};
+}
+export const defaultPedalConfig = (): PedalConfig => ({inputs:defaultInputs(),actions:defaultActions()});
+export function validatePedalConfig(v: unknown): v is PedalConfig {
+  const c=v as PedalConfig;
+  return !!c && CONTROL_IDS.every(id=> {
+    const m=c.inputs?.[id], list=c.actions?.[id];
+    return !!m && ['cc','note'].includes(m.type) && Number.isInteger(m.channel) && m.channel>=0 && m.channel<=16 && Number.isInteger(m.number) && m.number>=0 && m.number<=127 && typeof m.release==='boolean' && Array.isArray(list) && list.length===1 && list.every(a=> {
+      const allowed = id==='F' ? ['tapTempo'] : id==='EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
+      return allowed.includes(a.type) && (a.type==='fxBypass' ? Number.isInteger(a.number) && (a.number ?? -1)>=0 && (a.number ?? 5)<5 : a.type==='timbreSlot' ? Number.isInteger(a.number) && (a.number ?? 0)>=1 && (a.number ?? 21)<=20 : true);
+    });
+  });
+}
+export type PedalRuntime = {capo:number;mode:number;drum:boolean;dual:boolean;slot:number};
+export function actionReadout(a: Action, state: PedalRuntime, fxOn: boolean, bpm: number): string {
+  switch(a.type) {
+    case 'capoDown': case 'capoUp': case 'capoZero': return `移调 ${state.capo>0?'+':''}${state.capo}`;
+    case 'playMode': return PLAY_MODES[state.mode] ?? '手动';
+    case 'drumToggle': return `鼓机 ${state.drum?'ON':'OFF'}`;
+    case 'dualToggle': case 'expDual': return `双音 ${state.dual?'ON':'OFF'}`;
+    case 'fxBypass': return `FX ${a.number ?? 0} ${fxOn?'ON':'OFF'}`;
+    case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return `T ${String(state.slot).padStart(2,'0')}`;
+    case 'tapTempo': return `${bpm} BPM`;
+    default: return '无';
+  }
 }

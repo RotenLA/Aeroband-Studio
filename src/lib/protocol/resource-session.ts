@@ -1,3 +1,4 @@
+import type { SceneStep } from '../guitarScene';
 import { ProtocolClient } from './client';
 import { CMD, OP_MUSIC, RES_ACTION, RES_SCENE, resourceSession, type Command } from './xmos';
 
@@ -27,7 +28,7 @@ export class ResourceSessionTransport {
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(task);
+    const result = this.tail.then(() => { if (this.closing) throw new Error('串口已断开，取消待发送配置'); return task(); });
     this.tail = result.catch(() => {});
     return result;
   }
@@ -41,7 +42,7 @@ export class ResourceSessionTransport {
     return this.enqueue(async () => {
       const responses: Uint8Array[] = [];
       if (!commands.some(c => this.needsSession(c))) {
-        for (const command of commands) responses.push(await this.client.request(command));
+        for (const command of commands) { if(this.closing) throw new Error('串口已断开'); responses.push(await this.client.request(command)); await this.wait(25); }
         return responses;
       }
       const id = this.sessionId;
@@ -105,10 +106,24 @@ export class ResourceSessionTransport {
     return response;
   }
 
+  /** Atomic scene/raw job shares the FX/STORE queue; never interleave raw bytes with an AG02 request. */
+  sequence(steps: SceneStep[], write: (bytes: Uint8Array) => Promise<void>, progress: (text: string) => void = () => {}): Promise<void> {
+    return this.enqueue(async () => {
+      for (const step of steps) {
+        if(this.closing) throw new Error('串口已断开，场景同步已取消');
+        if(step.label) progress(step.label);
+        if(step.command) await this.client.request(step.command);
+        if(step.raw) await write(step.raw);
+        await this.wait(step.wait);
+      }
+      if(this.closing) throw new Error('串口已断开，场景同步已取消');
+    });
+  }
+
   /** Each transaction already ended with END2; just drain the queue. */
   close(): Promise<void> {
     this.closing = true;
-    return this.enqueue(async () => {});
+    return this.tail.then(() => {});
   }
 
   abort() { this.closing = true; }

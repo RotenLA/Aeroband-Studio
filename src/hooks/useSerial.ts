@@ -4,7 +4,8 @@ import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
-import { readGuitarSettings, type GuitarSettings } from '@/lib/protocol/guitarSettings';
+import { loadCurrentScene, sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
+import { type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -142,15 +143,31 @@ export function useSerial() {
         });
         mirrorRef.current.reset();
         const transport = transportRef.current;
-        log('info', '正在读取主页敲击区与 MIDI 设置（只读，不改变琴当前配置）');
-        const settings = await readGuitarSettings(c => transport.request(c), message => log('err', message), () => connectionEpoch.current === epoch && transportRef.current === transport && clientRef.current === client);
+        setSyncing(true);
+        await transport.sequence([{wait:SCENE_TIMING.connect},...sceneSteps(loadCurrentScene())], async bytes => {
+          log('tx',Array.from(bytes,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
+          if(window.__JUCE__) await nativeCall('serialWrite',Array.from(bytes));
+          else { const writer=writerRef.current; if(!writer) throw new Error('串口已断开'); await writer.write(bytes); }
+        }, text=>log('info',text));
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
-        setGuitarSettings(settings);
+        log('info','琴身指令已应答，曲线包已发送（无回读确认）');
         setConnected(true);
         log('info', `Connected @ ${baudRate} baud · AG02 0x03 + 0x12 会话 · Tile 0 原始25B`);
       } catch (e) {
-        log("err", `Connect failed: ${(e as Error).message}`);
-      } finally { connectingRef.current = false; }
+        log("err", `连接或场景同步中止，可能仅完成部分配置：${(e as Error).message}`);
+        transportRef.current?.abort(); clientRef.current?.close(); transportRef.current=null; clientRef.current=null;
+        nativeOpenRef.current=false;
+        try {
+          if(window.__JUCE__) { await readLoopRef.current; await nativeCall('serialClose'); }
+          else {
+            if(readerRef.current) await readerRef.current.cancel();
+            await readLoopRef.current;
+            if(writerRef.current) { writerRef.current.releaseLock();writerRef.current=null; }
+            if(portRef.current) { await portRef.current.close(); portRef.current=null; }
+          }
+        } catch { /* connection error already reported */ }
+        setConnected(false);
+      } finally { connectingRef.current = false; setSyncing(false); }
     },
     [log, startReadLoop],
   );
@@ -158,6 +175,9 @@ export function useSerial() {
   const disconnect = useCallback(async () => {
     connectionEpoch.current++;
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
+    setConnected(false);
+    transportRef.current?.abort();
+    clientRef.current?.close();
     try { await transportRef.current?.close(); }
     catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
     transportRef.current?.abort();
@@ -286,17 +306,26 @@ export function useSerial() {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
     await flush();
-    for (const c of commands) await transport.request(c);
+    await transport.batch(commands);
   },[flush]);
 
-  /** AG2 string-curve packet goes out as raw bytes, not an AG02 frame. */
-  const writeRaw = useCallback(async (bytes: Uint8Array) => {
-    if (!transportRef.current) throw new Error('请先连接设备');
-    await flush();
+  const writeBytes = useCallback(async (bytes: Uint8Array) => {
     log('tx', Array.from(bytes, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
     if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
     else { const w = writerRef.current; if (!w) throw new Error('串口已断开'); await w.write(bytes); }
-  },[flush, log]);
+  }, [log]);
+  const writeRaw = useCallback(async (bytes: Uint8Array) => {
+    const transport = transportRef.current; if(!transport) throw new Error('请先连接设备');
+    await flush();
+    await transport.sequence([{wait:SCENE_TIMING.rawBefore},{raw:bytes,wait:SCENE_TIMING.rawAfter}],writeBytes);
+  },[flush,writeBytes]);
+  const applyScene = useCallback(async (scene: GuitarScene) => {
+    const transport = transportRef.current; if(!transport) throw new Error('请先连接设备');
+    await flush(); setSyncing(true);
+    try { await transport.sequence(sceneSteps(scene),writeBytes,text=>log('info',text)); log('info','琴身指令已应答，曲线包已发送（无回读确认）'); }
+    catch(e) { log('err',`场景同步中止，可能仅完成部分配置：${String(e)}`); throw e; }
+    finally {setSyncing(false);}
+  },[flush,writeBytes,log]);
 
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
   useEffect(() => () => {
@@ -305,5 +334,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, writeRaw, guitarSettings, applyScene, flushSlots: flush };
 }

@@ -11,6 +11,6 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Missing root");
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <Index /><Toaster />
+    <Index /><Toaster theme="dark" />
   </React.StrictMode>,
 );

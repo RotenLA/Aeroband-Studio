@@ -22,7 +22,8 @@ import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | null;
-type Zone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
+import { TemplateBar } from './TemplateBar';
+import { SCENE_KEY, defaultScene, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
@@ -34,6 +35,7 @@ interface Props {
   settings: GuitarSettings | null;
   onSend: (commands: Command[]) => void;
   onWriteCurve: (p: Ag2Params) => void;
+  onApplyScene: (s: GuitarScene) => void;
   chain: ChainChip[];
   onOpenEffects: () => void;
   onBypassSlot: (slot: number) => void;
@@ -66,22 +68,22 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWriteCurve, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
+export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
-  const [zones, setZones] = useState<Zone[]>(() => [0, 1, 2].map(() => ({ mode: 1, sound: 2, midiOn: true, trigger: 0, note: 36 })));
+  const [zones, setZones] = useState<Zone[]>(() => defaultScene().zones);
   const [velMax, setVelMax] = useState(127);
   const [noteDraft, setNoteDraft] = useState<number | null>(null);
   const [velDraft, setVelDraft] = useState<number | null>(null);
   const [tapTab, setTapTab] = useState<'ag' | 'midi'>('ag');
-  const [midi, setMidi] = useState({ mpe: false, channel: 0, local: true, bend: 12 as 12 | 24, clock: 1, clockOn: false });
+  const [midi, setMidi] = useState(defaultScene().midi);
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
   const [anchor, setAnchor] = useState<CSSProperties>({});
-  useEffect(() => {
-    if (!settings) return;
-    setZones(current => current.map((zone, index) => ({ ...zone, ...settings.zones[index] })));
-    setMidi(current => ({ ...current, ...settings.midi }));
-    if (settings.velMax !== undefined) setVelMax(settings.velMax);
-  }, [settings]);
+  const [advanced,setAdvanced] = useState(false);
+  const [ready,setReady] = useState(false);
+  const loadScene = (s: GuitarScene) => { setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); };
+  useEffect(() => { loadScene(loadCurrentScene()); setReady(true); }, []);
+  const scene: GuitarScene = {zones,velMax,midi,curve,advanced};
+  useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,ready]);
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
@@ -110,6 +112,9 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
+      <div className="scene-memory" style={area(230,126,820,198)}>
+        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
+      </div>
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grain" />
@@ -160,7 +165,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
       {shown === 'midi' && <Panel closing={closing} title="MIDI 模式" className="hp-midi" style={anchor} onClose={() => setOpen(null)}>
         <h3 className="hp-section-title">输出模式</h3>
         <div className="hp-row"><span className="hp-label">本地控制开关</span><Toggle label="本地控制开关" on={midi.local} onChange={v => { setMidi(m => ({ ...m, local: v })); onSend([midiLocalControl(v)]); }} /></div>
-        <Seg label="输出模式" items={[{ v: 0, t: '标准 MIDI' }, { v: 1, t: 'MPE' }]} value={midi.mpe ? 1 : 0} onChange={v => { setMidi(m => ({ ...m, mpe: v === 1 })); onSend([mpeMode(v === 1)]); }} />
+        <Seg label="输出模式" items={[{ v: 0, t: '标准 MIDI' }, { v: 1, t: 'MPE' }]} value={midi.mpe ? 1 : 0} onChange={v => { setMidi(m => ({ ...m, mpe: v === 1 })); onSend([mpeMode(v === 1), ...(v === 1 ? [pitchBendRange(midi.bend)] : [])]); }} />
         {!midi.mpe ? <Field label="MIDI 通道"><select className="hp-select" value={midi.channel} onChange={e => { const ch = +e.target.value; setMidi(m => ({ ...m, channel: ch })); onSend([midiOutputChannel(ch)]); }}>
           <option value={0}>分弦多通道</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>通道 {i + 1}</option>)}</select></Field> :
           <Field label="弯音范围"><Seg label="弯音范围" items={[{ v: 12, t: '±12 半音' }, { v: 24, t: '±24 半音' }] as const} value={midi.bend} onChange={v => { setMidi(m => ({ ...m, bend: v })); onSend([pitchBendRange(v)]); }} /></Field>}
@@ -183,6 +188,6 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
-      {shown === 'strings' && <CurvePanel closing={closing} value={curve} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
+      {shown === 'strings' && <CurvePanel closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
   </div>;
 }

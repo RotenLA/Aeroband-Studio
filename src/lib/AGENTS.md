@@ -1,0 +1,4 @@
+- Guitar scenes and pedal templates use separate validated offline libraries; scenes never contain FX slots.
+- Scene and raw writes share the FX/STORE queue, await ACK plus pacing, stop on error and cancel on disconnect; raw delivery is not hardware confirmation.
+- Curve view mode belongs to the scene to preserve edits across panel mounts.
+- Normalize pedal controls to one action, force F tempo, and share runtime readouts between both boards.

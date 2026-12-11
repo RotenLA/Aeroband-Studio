@@ -587,3 +587,17 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .conn-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.conn-actions .conn-btn{white-space:nowrap}
 .float-card,.hp-panel,[role=dialog]{user-select:none;cursor:default}.float-card input,.float-card textarea,[role=dialog] input{user-select:text;cursor:text}
 .hp-curve{overflow:hidden}.curve-reset svg{width:16px;height:16px;fill:none}
+
+/* Scene and pedal template strips share the control surface's dark metal tokens. */
+.template-bar{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;color:var(--foreground)}
+.template-bar .hp-select{flex:1;min-width:80px;max-width:180px}
+.template-bar .store-input{flex:1;min-width:60px;width:110px;max-width:130px}
+.template-bar button{width:28px;height:28px;flex-shrink:0}
+.scene-memory{position:absolute;z-index:5;display:flex;align-items:center;min-height:32px}
+.scene-memory .template-bar{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--panel-bottom);box-shadow:inset 0 1px 0 var(--panel-highlight)}
+.pdl-window-head .template-bar{margin-inline:auto;max-width:440px}
+[data-sonner-toaster] [data-sonner-toast]{--normal-bg:var(--panel-bottom);--normal-text:var(--foreground);--normal-border:var(--border);background:var(--panel-bottom)!important;color:var(--foreground)!important;border-color:var(--border)!important;box-shadow:0 8px 24px var(--panel-shadow)}
+[data-sonner-toast] [data-description]{color:var(--muted-foreground)!important}
+.pdl-window .pdl-card{background:none;border:0;box-shadow:none;border-radius:0}
+@media(max-height:720px){.hp-curve{gap:8px;padding:10px}.hp-curve .curve-globals{gap:8px;padding-bottom:8px}.hp-curve .hp-field{gap:5px}.hp-curve .curve-canvas{max-height:180px}.hp-curve .curve-preset{height:32px}}
+@media(max-width:640px){.scene-memory{min-width:270px}.pdl-window-head{flex-wrap:wrap}.pdl-window-head .template-bar{order:3;width:100%}}
