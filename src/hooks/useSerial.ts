@@ -6,7 +6,7 @@ import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlot
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
-import { readGuitarSettings, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
+import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -52,6 +52,7 @@ export function useSerial() {
   const [supported, setSupported] = useState(false);
   const [connected, setConnected] = useState(false);
   const [guitarSettings, setGuitarSettings] = useState<GuitarSettings | null>(null);
+  const [liveToneName, setLiveToneName] = useState<string | null>(null);
   const connectingRef = useRef(false);
   const guitarSettingsRef = useRef<GuitarSettings | null>(null);
   const connectionEpoch = useRef(0);
@@ -147,6 +148,17 @@ export function useSerial() {
         }
         const client = clientRef.current;
         if (!client) throw new Error('串口初始化失败');
+        client.onNotify = f => {
+          if (f.op !== 3 || connectionEpoch.current !== epoch) return;
+          const merge = (patch: Partial<GuitarSettings>) => { const base = guitarSettingsRef.current; if (!base) return; const next = { ...base, ...patch }; guitarSettingsRef.current = next; setGuitarSettings(next); };
+          if (f.cmd === 0x92) { const b = parseBpm(f.payload); if (b !== null) { log('info', `实时上报 BPM ${b}`); merge({ bpm: b }); } }
+          else if (f.cmd === 0x95) { const raw = f.payload[f.payload.length - 1]; if (raw !== undefined) { const c = raw >= 128 ? raw - 256 : raw; if (c >= -12 && c <= 12) { log('info', `实时上报 移调 ${c}`); merge({ capo: c }); } } }
+          else if (f.cmd === 0xEC) {
+            log('info', '实时上报 音色切换，读取当前音色名');
+            const t = transportRef.current;
+            void t?.request({ op: 3, cmd: 0xEE, payload: new Uint8Array([0]), read: true, flags: 0x40 }).then(r => { if (connectionEpoch.current === epoch) { const n = parsePresetName(Array.from(r)); if (n) setLiveToneName(n); } }).catch(() => {});
+          }
+        };
         log('info','USB CDC 通讯身份：Source ID=0x0B（与官方模拟器一致），GET Flags=0x40');
         transportRef.current = new ResourceSessionTransport(client, error => {
           log('err',`资源会话失败: ${error.message}`);
@@ -193,7 +205,7 @@ export function useSerial() {
     catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
     transportRef.current?.abort();
     transportRef.current = null;
-    guitarSettingsRef.current=null; setGuitarSettings(null); setSyncProgress(null);
+    guitarSettingsRef.current=null; setGuitarSettings(null); setSyncProgress(null); setLiveToneName(null);
     clientRef.current?.close();
     clientRef.current = null;
     nativeOpenRef.current = false;
@@ -283,7 +295,7 @@ export function useSerial() {
       if(tone) {snapshot.tone=tone;log('info',`当前音色 tone_id=${tone}`);}
       else log('info','音色未读到有效编号，保留当前');
       const presetName=parsePresetName(await attempt({op:3,cmd:0xEE,payload:new Uint8Array([0])},'音色预设名'));
-      if(presetName) {snapshot.presetName=presetName;log('info',`当前音色预设名 ${presetName}`);}
+      if(presetName) {snapshot.presetName=presetName;setLiveToneName(presetName);log('info',`当前音色预设名 ${presetName}`);}
       const slots:DeviceSnapshot['tiles'][number]['slots']=[];
       for(let slot=0;slot<SLOT_COUNT[0];slot++) {
         // Music domain first (0x03/0x23 → MCU); fall back to the XMOS direct domain (0x04/0x02 → 0x0A) like the official tool.
@@ -415,5 +427,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
 }

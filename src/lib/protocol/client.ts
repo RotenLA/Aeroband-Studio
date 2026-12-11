@@ -6,6 +6,8 @@ export class ProtocolClient {
   private tail: Promise<unknown> = Promise.resolve();
   private pending: {op:number;cmd:number;idx:number;resolve:(f:Frame)=>void;reject:(e:Error)=>void} | null = null;
   private decoder: FrameDecoder;
+  /** Device-initiated frames (not replies), e.g. BPM/Capo/tone change reports. */
+  onNotify: ((f:Frame)=>void) | null = null;
   constructor(private write:(bytes:Uint8Array)=>Promise<void>, private log:(dir:'tx'|'rx'|'err',text:string)=>void, private timeout=3000) {
     this.decoder = new FrameDecoder(m => log('err',m));
   }
@@ -15,6 +17,7 @@ export class ProtocolClient {
       const p = this.pending;
       // Keep legacy APP-targeted replies compatible, but never consume notifications as replies.
       if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) p.resolve(f);
+      else if ((f.flags & 0xC0) !== 0x80) this.onNotify?.(f);
     }
   }
   close() { this.closed = true; this.pending?.reject(new Error('串口已断开')); }

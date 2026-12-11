@@ -38,3 +38,4 @@
 - USB reply matching accepts subdevice sources with valid CRC, host destination, OP/CMD and exact sequence; do not add command-only fallback because delayed replies could overwrite newer state.
 
 - The route preserves FX selection across window mounts; disconnect resets runtime values after the sweep without hardware writes or template deletion.
+- Device-initiated frames (flags not 0x80) go to ProtocolClient.onNotify; useSerial merges BPM 0x92 / Capo 0x95 into guitarSettings and re-reads 0xEE on tone change 0xEC, so pedal readouts and the home 音色 card follow the guitar live.
