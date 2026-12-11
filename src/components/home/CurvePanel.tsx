@@ -6,7 +6,7 @@ import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, 
 import { applyCurvePreset, dragCurvePoint, patchStrings } from '@/lib/curveEditing';
 import { Seg, Slider } from './Controls';
 
-const W = 720, H = 330, PL = 44, PR = 16, PT = 14, PB = 30;
+const W = 360, H = 250, PL = 34, PR = 12, PT = 12, PB = 26;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
@@ -41,19 +41,21 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
   };
   const release = () => { if (drag.current === null) return; drag.current = null; onCommit(latest.current); };
 
-  return createPortal(<div className={closing ? "float-card hp-panel hp-curve closing" : "float-card hp-panel hp-curve"} style={style} role="dialog" aria-label="琴弦调整">
+  return createPortal(<div className={cn('float-card hp-panel hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => setAdvanced(v === 1)} />
-    {advanced && <Seg label="琴弦" items={[...Array.from({ length: STRING_COUNT }, (_, i) => ({ v: i as number | 'all', t: String(i + 1) })), { v: 'all' as const, t: 'ALL' }]} value={str} onChange={setStr} />}
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
       <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => update(applyCurvePreset(latest.current, selected, p.id))}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
         <span>{p.label}</span></Button>)}</div>
-    {advanced && <svg ref={svg} className="curve-canvas" viewBox={`0 0 ${W} ${H}`} onPointerMove={move} onPointerUp={release} onPointerCancel={() => { drag.current = null; }}>
+    {advanced && <div className="curve-editor">
+      <div className="curve-strings" role="radiogroup" aria-label="琴弦">{[...Array.from({ length: STRING_COUNT }, (_, i) => i as number | 'all'), 'all' as const].map(v =>
+        <button key={String(v)} type="button" role="radio" aria-checked={str === v} className={cn(str === v && 'on')} onClick={() => setStr(v)}>{v === 'all' ? 'ALL' : v + 1}</button>)}</div>
+      <svg ref={svg} className="curve-canvas" viewBox={`0 0 ${W} ${H}`} onPointerMove={move} onPointerUp={release} onPointerCancel={() => { drag.current = null; }}>
       {[0, 32, 64, 96, 127].map(y => <g key={y}><line className="cg" x1={PL} x2={W - PR} y1={sy(y)} y2={sy(y)} /><text className="ct" x={PL - 8} y={sy(y) + 3} textAnchor="end">{y}</text></g>)}
       {[0, 30, 60, 90, 120, 150, 180].map(x => <g key={x}><line className="cg" y1={PT} y2={H - PB} x1={sx(x)} x2={sx(x)} />{x > 0 && <text className="ct" x={sx(x)} y={H - PB + 16} textAnchor="middle">{x}</text>}</g>)}
       <line className="cx" x1={sx(cur.xmax)} x2={sx(cur.xmax)} y1={PT} y2={H - PB} />
@@ -61,7 +63,7 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
       {pts.map(([x, y], i) => <circle key={i} role="slider" aria-label={i === 4 ? '传感器灵敏度' : `曲线点 ${i + 1}`} aria-valuemin={0} aria-valuemax={i === 4 ? 180 : 127} aria-valuenow={i === 4 ? cur.xmax : y} tabIndex={0} className={cn('cp', i === 4 && 'endpoint')} cx={sx(x)} cy={sy(y)} r={7}
         onKeyDown={e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1; update(patchStrings(latest.current, selected, dragCurvePoint(cur, i, x + step, y + step))); }}
         onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = i; }} />)}
-    </svg>}
+    </svg></div>}
     <div className="curve-foot"><Button size="sm" variant="outline" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}>恢复默认</Button></div>
   </div>, document.body);
 }

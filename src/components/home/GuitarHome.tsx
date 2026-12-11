@@ -93,7 +93,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 780 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
   useEffect(() => { if (open) onPanelOpen?.(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
