@@ -57,7 +57,7 @@ describe('AG02 workbook protocol',()=>{
   });
   test('ACK failure rejects and timeout never retries',async()=>{
     let client:ProtocolClient;let writes=0;
-    client=new ProtocolClient(async bytes=>{writes++;const f=new FrameDecoder().push(bytes)[0];if(f) client.receive(encodeFrame({...f,source:2,target:1,flags:0,payload:new Uint8Array([3])}));},()=>{},20);
+    client=new ProtocolClient(async bytes=>{writes++;const f=new FrameDecoder().push(bytes)[0];if(f) client.receive(encodeFrame({...f,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([3])}));},()=>{},20);
     await expect(client.request({cmd:0x24,payload:new Uint8Array([0])})).rejects.toThrow('ACK=03');
     expect(writes).toBe(1);
     const silent=new ProtocolClient(async()=>{writes++;},()=>{},10);
@@ -67,8 +67,8 @@ describe('AG02 workbook protocol',()=>{
   test('ignores incorrect source and matches idx and command',async()=>{
     let client:ProtocolClient;
     client=new ProtocolClient(async bytes=>{const f=new FrameDecoder().push(bytes)[0];if(!f)return;
-      client.receive(encodeFrame({...f,source:10,target:1,flags:0,payload:new Uint8Array([5])}));
-      client.receive(encodeFrame({...f,source:2,target:1,flags:0,payload:new Uint8Array([0])}));
+      client.receive(encodeFrame({...f,source:10,target:0x0B,flags:0x80,payload:new Uint8Array([5])}));
+      client.receive(encodeFrame({...f,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([0])}));
     },()=>{},20);
     expect(Array.from(await client.request({cmd:0x24,payload:new Uint8Array([0])}))).toEqual([0]);
   });

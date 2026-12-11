@@ -43,7 +43,7 @@ test('initialize clears all five slots and sets GA000, no bus reset',()=>{
 });
 function device(reject=false){
  const events:string[]=[];let client:ProtocolClient;
- client=new ProtocolClient(async bytes=>{const f=new FrameDecoder().push(bytes)[0];if(!f)throw new Error('frame');events.push(`cmd${f.cmd}`);client.receive(encodeFrame({...f,source:2,target:1,flags:0,payload:new Uint8Array([reject?9:0])}));},()=>{},30);
+ client=new ProtocolClient(async bytes=>{const f=new FrameDecoder().push(bytes)[0];if(!f)throw new Error('frame');events.push(`cmd${f.cmd}`);client.receive(encodeFrame({...f,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([reject?9:0])}));},()=>{},30);
  return {events,client,t:new ResourceSessionTransport(client)};
 }
 test('raw and commands stay atomic while another guitar operation is queued',async()=>{

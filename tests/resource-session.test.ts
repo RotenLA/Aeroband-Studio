@@ -12,7 +12,7 @@ function simulatedDevice(ack: (frame: Frame) => number = () => 0) {
     const frame = new FrameDecoder().push(bytes)[0];
     if (!frame) throw new Error('invalid test frame');
     frames.push(frame);
-    client.receive(encodeFrame({...frame,source:2,target:1,flags:0,payload:new Uint8Array([ack(frame)])}));
+    client.receive(encodeFrame({...frame,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([ack(frame)])}));
   }, () => {}, 50);
   return {frames,errors,transport:new ResourceSessionTransport(client,error=>errors.push(error))};
 }
@@ -80,8 +80,8 @@ test('ProtocolClient matches OP as well as idx/cmd; ignores same CMD from wrong 
   client = new ProtocolClient(async bytes=>{
     const frame = new FrameDecoder().push(bytes)[0];
     if (!frame) return;
-    client.receive(encodeFrame({...frame,op:3,source:2,target:1,flags:0,payload:new Uint8Array([9])}));
-    client.receive(encodeFrame({...frame,op:0x12,source:2,target:1,flags:0,payload:new Uint8Array([0])}));
+    client.receive(encodeFrame({...frame,op:3,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([9])}));
+    client.receive(encodeFrame({...frame,op:0x12,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([0])}));
   },()=>{},50);
   expect(Array.from(await client.request(resourceSession(1,1)))).toEqual([0]);
 });

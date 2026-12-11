@@ -5,7 +5,7 @@ import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
-import { readGuitarSettings, type GuitarSettings } from '@/lib/protocol/guitarSettings';
+import { readGuitarSettings, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -137,6 +137,7 @@ export function useSerial() {
         }
         const client = clientRef.current;
         if (!client) throw new Error('串口初始化失败');
+        log('info','USB CDC 通讯身份：Source ID=0x0B（与官方模拟器一致），GET Flags=0x40');
         transportRef.current = new ResourceSessionTransport(client, error => {
           log('err',`资源会话失败: ${error.message}`);
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
@@ -274,9 +275,9 @@ export function useSerial() {
       for (const name of Object.keys(MUTE_IDS)) snapshot.mutes[name]=false;
       try {
         const mode = await read(MUSIC_MODE_GET);
-        // A single 00 byte is only the generic ACK, not a mode value.
-        if (mode.length === 1 && mode[0] !== undefined && mode[0] !== 0) { snapshot.musicMode = mode[0]; setMusicModeState(mode[0]); log('info',`当前音乐模式 music_mode=${mode[0]}（${MUSIC_MODE_NAMES[mode[0]] ?? '未知'}）`); }
-        else log('info','音乐模式：设备只回了 ACK [00]，未带模式值，界面保持当前');
+        const parsedMode = parseMusicMode(mode);
+        if (parsedMode !== null) { snapshot.musicMode = parsedMode; setMusicModeState(parsedMode); log('info',`当前音乐模式 music_mode=${parsedMode}（${MUSIC_MODE_NAMES[parsedMode]}；按模拟器回包格式）`); }
+        else log('info','音乐模式返回格式不匹配，界面保持当前');
       } catch(e) { log('err',`音乐模式读取失败: ${String(e)}`); }
       log('info','设备状态读取完成'); return snapshot;
     } catch(e) { log('err',String(e)); throw e; }
@@ -318,6 +319,8 @@ export function useSerial() {
     try {
       const data = await transport.request(command);
       log('info', `获取返回：${label} · 载荷 ${data.length} 字节 [${Array.from(data,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')}]（原始帧见 RX，不自动应用到界面）`);
+      const decoded = describeGetValue(command, data);
+      if (decoded) log('info', decoded);
     } catch(e) { log('err', `获取失败：${label} · ${String(e)}（未重发）`); throw e; }
   }, [log]);
 

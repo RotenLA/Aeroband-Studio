@@ -26,7 +26,7 @@ test('one click sends exactly one GET, accepts raw response and never starts res
   client=new ProtocolClient(async bytes=>{
     const frame=new FrameDecoder().push(bytes)[0];if(!frame)throw new Error('bad frame');
     frames.push(frame);
-    client.receive(encodeFrame({...frame,source:2,target:1,flags:0,payload:new Uint8Array([1,2,7,0])}));
+    client.receive(encodeFrame({...frame,source:2,target:0x0B,flags:0x80,payload:new Uint8Array([1,2,7,0])}));
   },()=>{},20);
   const transport=new ResourceSessionTransport(client);
   expect(Array.from(await transport.request(buildDebugGet(item,'',0)))).toEqual([1,2,7,0]);

@@ -1,4 +1,29 @@
-import type { Command } from './xmos';
+import { MUSIC_MODE_NAMES, type Command } from './xmos';
+
+/** Simulator consumes the single-byte mode itself, including the valid zero/manual value. */
+export function parseMusicMode(data: ArrayLike<number>): number | null {
+  const value = data[0];
+  return data.length === 1 && value !== undefined && value >= 0 && value < MUSIC_MODE_NAMES.length ? value : null;
+}
+
+/** Diagnostic interpretation only: manual GET does not change editor state. */
+export function describeGetValue(command: Command, data: Uint8Array): string | null {
+  const op = command.op ?? 3;
+  if ((op === 3 && command.cmd === 0x91) || (op === 0x11 && command.cmd === 0x12)) {
+    const low = data[0];
+    if (low === undefined || (data.length !== 1 && data.length !== 2)) return null;
+    const bpm = low + (data.length === 2 ? (data[1] ?? 0) * 256 : 0);
+    return bpm >= 40 && bpm <= 300 ? `BPM=${bpm}（${data.length === 1 ? '模拟器单字节' : '小端双字节'}）` : 'BPM 返回值不在 40~300 内，暂不判定为有效速度';
+  }
+  if (op === 3 && command.cmd === 0x9D) {
+    const mode = parseMusicMode(data);
+    return mode === null ? null : `音乐模式=${mode}（${MUSIC_MODE_NAMES[mode]}；按模拟器单字节格式解读）`;
+  }
+  if (op === 3 && (command.cmd === 0x97 || command.cmd === 0x9A) && data.length === 1) {
+    return `${command.cmd === 0x97 ? '左手' : '右手'}模式值=${data[0]}（按模拟器单字节格式解读）`;
+  }
+  return null;
+}
 
 export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
 export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
