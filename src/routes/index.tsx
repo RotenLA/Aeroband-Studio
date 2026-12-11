@@ -9,6 +9,8 @@ import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { initializeToneCommands, INITIAL_TONE } from '@/lib/initializeTone';
 import { type GuitarScene } from '@/lib/guitarScene';
+import { offlineState, DISCONNECT_MS } from '@/lib/offlineState';
+import { toneSlotRead, parseToneSlot } from '@/lib/toneSlots';
 import { reconcileDevice } from '@/lib/deviceSync';
 import { MANUAL_MODE } from '@/lib/protocol/xmos';
 import { cn } from "@/lib/utils";
@@ -110,7 +112,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress, finishInitialSync } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, writeRaw, guitarSettings, applyScene, flushSlots, syncProgress, finishInitialSync } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -644,6 +646,10 @@ function Index() {
     });
   }, []);
 
+  const [selectedFx, setSelectedFx] = useState(0);
+  const [resetSignal, setResetSignal] = useState(0);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const wasConnected = useRef(false);
   const [view, setView] = useState<'home' | 'fx'>('home');
   // Only one window at a time: opening any window closes or collapses the others first.
   const [homeClose, setHomeClose] = useState(0);
@@ -706,6 +712,31 @@ function Index() {
     pedalState.current=next;setLatch(next);
   },[guitarSettings]);
   useEffect(() => {if(musicMode!==null) {pedalState.current={...pedalState.current,mode:musicMode};setLatch(s=>({...s,mode:musicMode}));}},[musicMode]);
+  useEffect(() => {
+    const was = wasConnected.current; wasConnected.current = connected;
+    if (connected) {setDisconnecting(false);return;}
+    if (!was) return;
+    setDisconnecting(true);
+    const timer = window.setTimeout(() => {
+      const next = offlineState();
+      setSnapshot(null);setTimbre(next.timbre);setSelectedFx(next.selected);
+      setTile1Order(next.order);tile1OrderRef.current=next.order;
+      setActiveModelState(next.active);activeModelRef.current=next.active;
+      setParamValues(next.params);paramValuesRef.current=next.params;
+      setBypassed(next.bypassed);bypassedRef.current=next.bypassed;
+      setTile0Slots(next.bus);busRef.current=next.bus;
+      setBpm(next.bpm);taps.current=[];pedalState.current=next.pedal;setLatch(next.pedal);
+      setFlash({});setExpValue(0);setLearning(null);setPedalSel('A');
+      setResetSignal(n=>n+1);setDisconnecting(false);
+      localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify(next.io));
+      window.dispatchEvent(new CustomEvent('xmos-io-sync',{detail:next.io}));
+    }, DISCONNECT_MS);
+    return ()=>window.clearTimeout(timer);
+  },[connected]);
+  const readToneSlot = useCallback(async(slot:number) => {
+    const bytes=await readToneSlotConfig(toneSlotRead(slot));
+    return parseToneSlot(slot,bytes)?.cfgId ?? null;
+  },[readToneSlotConfig]);
   const sendPedal = useCallback((cmds: Command[]) => {
     if (!connected) { toast.info('未连接，踏板动作未发送到琴', { id: 'guitar-offline' }); return; }
     void request(cmds).catch(e => toast.error(String(e)));
@@ -782,7 +813,7 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
+      <div className="home-view"><GuitarHome resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
           renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
@@ -793,7 +824,7 @@ function Index() {
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
             <button type="button" className="fx-window-close fx-collapse" aria-label="收回效果器" onClick={() => setView('home')}><Minimize2 />收回</button>
           </div>
-          <StudioEditor order={tile1Order} activeModel={activeModel} values={paramValues}
+          <StudioEditor selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} presetName={snapshot?.presetName} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}

@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EFFECT_PAGES, TILE1_ALGO_PAGES, type EffectPage } from '@/config/effects';
@@ -11,6 +11,9 @@ import { TIMBRES, GUITAR_TONE_SLOTS } from '@/config/timbres';
 import { HARDWARE_TEXTURES, ScaledDevice, usePreloadHardware } from '@/components/hardware/DeviceFace';
 
 interface Props {
+  selected: number;
+  onSelected: (slot: number) => void;
+  onReadToneSlot?: (slot: number) => Promise<string | null>;
   order: number[];
   activeModel: Record<number,string>;
   values: Record<string,number[]>;
@@ -32,9 +35,9 @@ export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName}:Props) {
+export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot}:Props) {
   usePreloadHardware();
-  const [selected,setSelected]=useState(0);
+
   const [dragFrom,setDragFrom]=useState<number|null>(null);
   const [dropAt,setDropAt]=useState<number|null>(null);
   // While a slot is dragged, every spot counts as a move target so the browser never shows its no-drop cursor.
@@ -96,11 +99,22 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   const [nameZh,setNameZh]=useState('');
   const [nameEn,setNameEn]=useState('');
   const [storing,setStoring]=useState(false);
+  const [slotIds,setSlotIds]=useState<Record<number,string>>({});
+  const [slotReading,setSlotReading]=useState(false);
+  const [slotNames,setSlotNames]=useState<Record<number,{zh:string;en:string}>>({});
+  const storeConnected=!!onStore;
+  useEffect(()=>{ if(!storeConnected) {setSlotIds({});setSlotNames({});setNameZh('');setNameEn('');setStoreAt(null);} },[storeConnected]);
+  const readSlot=async()=>{
+    if(!onReadToneSlot || slotReading) return;
+    setSlotReading(true);
+    try {const id=await onReadToneSlot(Number(storeSlot)); if(id===null) toast.info('该槽位未返回配置ID，不能确认名称或内容'); else setSlotIds(s=>({...s,[Number(storeSlot)]:id}));}
+    catch(e){toast.error(String(e));} finally {setSlotReading(false);}
+  };
   const storeBlock=!onStore?'请先连接设备':!timbre?'请先选择音色':!nameZh.trim()||!nameEn.trim()?'请填写中英文名':new TextEncoder().encode(nameZh.trim()).length>32?'中文名过长（最多约10个汉字）':nameEn.trim().length>32||/[^\x20-\x7e]/.test(nameEn.trim())?'英文名只能是32个以内英文字符':null;
   const doStore=async()=>{
     if(!onStore||storeBlock) return;
     setStoring(true);
-    try { await onStore(Number(storeSlot),nameZh.trim(),nameEn.trim()); toast.success(`已写入槽位 ${storeSlot}`); setStoreAt(null); }
+    try { await onStore(Number(storeSlot),nameZh.trim(),nameEn.trim()); setSlotNames(s=>({...s,[Number(storeSlot)]:{zh:nameZh.trim(),en:nameEn.trim()}})); toast.success(`已写入槽位 ${storeSlot}`); setStoreAt(null); }
     catch(e){ toast.error(`写入失败：${e instanceof Error?e.message:String(e)}`); }
     finally { setStoring(false); }
   };
@@ -153,7 +167,8 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
       </div>
       {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
         <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName ? ` · 吉他当前：${presetName}` : ''}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
-        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v && 'on')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
+        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v && 'on')} title={slotNames[i+1]?.zh ?? (slotIds[i+1] ? `配置ID ${slotIds[i+1]}`:'名称未读取')} onClick={()=>{setStoreSlot(v);const saved=slotNames[i+1];if(saved){setNameZh(saved.zh);setNameEn(saved.en);}}}>{v}</button>;})}</div></div>
+        <div className="store-field"><span>槽 {storeSlot}</span><span>{slotNames[Number(storeSlot)]?.zh ?? (slotIds[Number(storeSlot)] ? `配置ID ${slotIds[Number(storeSlot)]}` : '名称未读取')}</span><Button variant="ghost" size="icon" aria-label="获取所选音色槽配置ID" title="获取所选音色槽配置ID" disabled={!onReadToneSlot||slotReading} onClick={()=>{void readSlot();}}><RefreshCw className={slotReading?'animate-spin':''}/></Button></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
         <Button size="sm" disabled={!!storeBlock||storing} onClick={()=>{void doStore();}}>{storing?'写入中…':`写入槽位 ${storeSlot}`}</Button>

@@ -28,6 +28,8 @@ export type ChainChip = { label: string; name: string; on: boolean; page?: Effec
 
 interface Props {
   /** Changing this closes any open guitar-part window (another window opened). */
+  resetSignal?: number;
+  disconnecting?: boolean;
   closeSignal?: number;
   /** Called when a guitar-part window opens, so other windows can close first. */
   onPanelOpen?: () => void;
@@ -70,7 +72,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
+export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
@@ -102,6 +104,7 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
     if(settings.sensitivity!==undefined) setSensitivity(settings.sensitivity);
     if(settings.muteEnabled!==undefined) setMuteEnabled(settings.muteEnabled);
   }, [settings]);
+  useEffect(()=>{if(resetSignal) {loadScene(defaultScene());setOpen(null);setNoteDraft(null);setVelDraft(null);setTapTab('ag');}},[resetSignal]);
   const scene: GuitarScene = {zones,velMax,midi,curve,advanced,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
   useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced,sensitivity,muteEnabled})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,ready]);
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {
@@ -159,7 +162,7 @@ export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSen
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <div className={cn("guitar-line", syncDone && "sync-done")} aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
+      <div className={cn("guitar-line", syncDone && "sync-done", disconnecting && "sync-disconnect")} aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
       {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
       <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />

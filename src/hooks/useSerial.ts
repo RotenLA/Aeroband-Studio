@@ -344,6 +344,14 @@ export function useSerial() {
     await transport.batch(commands);
   },[flush]);
 
+  const readToneSlotConfig = useCallback(async(command: Command) => {
+    const transport=transportRef.current, epoch=connectionEpoch.current;
+    if(!transport || !command.read) throw new Error('请先连接设备');
+    const bytes=await transport.request(command);
+    if(epoch!==connectionEpoch.current || transport!==transportRef.current) throw new Error('连接已变化，丢弃槽位回读');
+    return Array.from(bytes);
+  },[]);
+
   // Diagnostic GET shares the transport queue but never flushes slots or applies values to the editor.
   const debugGet = useCallback(async (command: Command, label: string) => {
     const transport = transportRef.current;
@@ -382,5 +390,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync };
 }

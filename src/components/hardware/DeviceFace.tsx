@@ -178,7 +178,7 @@ export function ScaledDevice({ page, box, fitPadding = 48, ...rest }: Props & { 
     if (box !== 'fit') return;
     const el = ref.current?.parentElement;
     if (!el) return;
-    const measure = () => { const r = el.getBoundingClientRect(); setFit(Math.max(0.01, Math.min(1.15, (r.width - fitPadding) / size.w, (r.height - fitPadding) / size.h))); };
+    const measure = () => { const r = { width: el.clientWidth, height: el.clientHeight }; setFit(Math.max(0.01, Math.min(1.15, (r.width - fitPadding) / size.w, (r.height - fitPadding) / size.h))); };
     measure();
     const ro = new ResizeObserver(measure); ro.observe(el);
     return () => ro.disconnect();

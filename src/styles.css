@@ -619,3 +619,6 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 @keyframes line-sync-done{0%,100%{opacity:1}45%{opacity:.35}}
 /* Header buttons light only while their window is open (no sticky hover colour after closing). */
 .header-btn:hover:not(.on){border-color:var(--border);color:color-mix(in srgb,#eb5e14 60%,var(--foreground))}
+
+/* Disconnect sweeps right to left at a calm pace, independent of GET pacing. */
+.guitar-line.sync-disconnect .guitar-line-ink{transition:clip-path 1.5s ease-in-out;animation:none}

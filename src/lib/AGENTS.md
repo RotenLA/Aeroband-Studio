@@ -2,3 +2,5 @@
 - Scene and raw writes share the FX/STORE queue, await ACK plus pacing, stop on error and cancel on disconnect; raw delivery is not hardware confirmation.
 - Curve view mode belongs to the scene to preserve edits across panel mounts.
 - Normalize pedal controls to one action, force F tempo, and share runtime readouts between both boards.
+- Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
+- Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.

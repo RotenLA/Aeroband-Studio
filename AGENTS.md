@@ -36,3 +36,5 @@
 - Native string sensitivity and mute-enable are separate scene fields; never infer RAPR control points or noise-mask from their single-byte replies, because the protocols describe distinct settings.
 - ACC reads use inst+slot and separate parameter, algorithm and enable commands; retain the existing write transport because changing readback does not authorize changing device writes.
 - USB reply matching accepts subdevice sources with valid CRC, host destination, OP/CMD and exact sequence; do not add command-only fallback because delayed replies could overwrite newer state.
+
+- The route preserves FX selection across window mounts; disconnect resets runtime values after the sweep without hardware writes or template deletion.
