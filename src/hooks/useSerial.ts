@@ -372,7 +372,7 @@ export function useSerial() {
     log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
   },[log, flush]);
 
-  /** Writes the 7 one-touch chords (0x58) and applies them (0x5B kid 4). */
+  /** Writes the 7 one-click chords (0x80, guitar + piano parts) and refreshes them (0x84). */
   const writeChords = useCallback(async (next: Chord[]) => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');

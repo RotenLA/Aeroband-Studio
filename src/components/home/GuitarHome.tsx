@@ -154,7 +154,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
         <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
       </div>
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
-      <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
+      <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="n" /><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.2" result="na" /><feComposite in="SourceGraphic" in2="na" operator="in" result="c" /><feDisplacementMap in="c" in2="n" scale="1.6" /></filter><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grain" />
         <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 0 0 -1.4" result="grainA" />
         {/* light wipes: broad, gentle fading down to ~45%, never a gap */}

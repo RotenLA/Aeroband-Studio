@@ -1,5 +1,6 @@
 // One-touch chords (semi-auto / auto mode): 7 chord frets, data from 和弦_音阶表.xlsx (src/config/chordTable.json).
-// Wire: CMD_SC_SET_RULE_LIST 0x58 = inst 0, count, count × (trigger_set[6] + chord_buf[6]), strings 6 (low E) → 1.
+// Wire: one-click chords (OCC) 0x80/0x81/0x84 — any string on fret k plays slot k-1; each entry carries guitar and piano parts.
+// Simple chords (0x50/0x58) are a separate manual-mode feature with fixed trigger points.
 import table from '@/config/chordTable.json';
 import type { Command } from '@/lib/protocol/xmos';
 
@@ -26,36 +27,41 @@ export const DEFAULT_CHORDS: Chord[] = [
   { letter: 0, acc: 0, attr: 0 }, { letter: 1, acc: 0, attr: 1 }, { letter: 2, acc: 0, attr: 1 }, { letter: 3, acc: 0, attr: 0 },
   { letter: 4, acc: 0, attr: 0 }, { letter: 5, acc: 0, attr: 1 }, { letter: 6, acc: 0, attr: 2 },
 ];
-/** Fret k is triggered by fret k on strings 6 and 1 (as the firmware's default rules). */
-const trigger = (fret: number) => [fret, 0, 0, 0, 0, fret];
+const PIANO: number[][][] = table.piano;
+/** Piano part: 5 semitones from the root (%12), 0x7F = empty. */
+export const chordPiano = (c: Chord): number[] => PIANO[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE];
+const ENTRY = 13; // slot_id + rhy_chord_buf_t { key, guitar_notes[6], piano_semitones[5] }
 
+/** CMD_OCC_SET_CHORD_TABLE 0x80: inst 0, count, count × (slot 0~6, key, guitar 6→1, piano ×5). */
 export function chordRuleList(chords: Chord[]): Command {
   const list = chords.slice(0, CHORD_FRETS);
-  const out = new Uint8Array(2 + list.length * 12);
+  const out = new Uint8Array(2 + list.length * ENTRY);
   out[1] = list.length;
-  list.forEach((c, i) => { out.set(trigger(i + 1), 2 + i * 12); out.set(chordShape(c), 8 + i * 12); });
-  return { cmd: 0x58, payload: out };
+  list.forEach((c, i) => { const o = 2 + i * ENTRY; out[o] = i; out[o + 1] = pitchClass(c); out.set(chordShape(c), o + 2); out.set(chordPiano(c), o + 8); });
+  return { cmd: 0x80, payload: out };
 }
-export const CHORD_RULES_GET: Command = { cmd: 0x59, payload: new Uint8Array([0]), read: true };
-export const CHORD_REFRESH: Command = { cmd: 0x5B, payload: new Uint8Array([0, 4]) };
+/** CMD_OCC_GET_CHORD_TABLE 0x81: count 0xFF reads the whole table. */
+export const CHORD_RULES_GET: Command = { cmd: 0x81, payload: new Uint8Array([0, 0xff, ...new Array<number>(14).fill(0)]), read: true };
+/** CMD_OCC_REFRESH 0x84, kid 0 = all. */
+export const CHORD_REFRESH: Command = { cmd: 0x84, payload: new Uint8Array([0, 0]) };
 
 const PC_LETTER: Chord[] = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6].map((letter, pc) => ({ letter, acc: pc - (LETTER_PC[letter] ?? 0), attr: 0 }));
 const norm = (f: number) => (f === 0 ? 0 : f >= MUTE ? MUTE : f);
-/** Reply inst, count, rules… → chords for frets 1~7; unknown shapes keep the default chord of that fret. */
+/** Reply inst, count, entries… → chords for frets 1~7; unknown entries keep the default chord of that fret. */
 export function parseChordRules(payload: ArrayLike<number>): Chord[] | null {
   const count = payload[1];
-  if (payload.length < 2 || count === undefined || payload.length < 2 + count * 12) return null;
+  if (payload.length < 2 || count === undefined || count === 0 || payload.length < 2 + count * ENTRY) return null;
   const chords = DEFAULT_CHORDS.map(c => ({ ...c }));
   let found = false;
   for (let i = 0; i < count; i++) {
-    const o = 2 + i * 12, fret = payload[o] ?? 0;
-    if (fret < 1 || fret > CHORD_FRETS) continue;
-    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 6 + s] ?? 0)).join(',');
-    for (let pc = 0; pc < 12; pc++) {
-      const a = SHAPES[pc]?.findIndex(sh => sh.map(norm).join(',') === shape) ?? -1;
-      const base = PC_LETTER[pc];
-      if (a >= 0 && base) { chords[fret - 1] = { ...base, attr: a }; found = true; break; }
-    }
+    const o = 2 + i * ENTRY, slot = payload[o] ?? 0xff, key = payload[o + 1] ?? 0;
+    if (slot >= CHORD_FRETS || key > 11) continue;
+    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 2 + s] ?? 0)).join(',');
+    const piano = Array.from({ length: 5 }, (_, s) => payload[o + 8 + s] ?? MUTE).join(',');
+    let a = SHAPES[key]?.findIndex(sh => sh.map(norm).join(',') === shape) ?? -1;
+    if (a < 0) a = PIANO[key]?.findIndex(pi => pi.join(',') === piano) ?? -1;
+    const base = PC_LETTER[key];
+    if (a >= 0 && base) { chords[slot] = { ...base, attr: a }; found = true; }
   }
   return found ? chords : null;
 }

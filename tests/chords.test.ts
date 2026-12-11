@@ -8,10 +8,12 @@ describe('one-touch chords', () => {
     expect(pitchClass({ letter: 1, acc: -2, attr: 0 })).toBe(0); // Dbb = C
     expect(pitchClass({ letter: 6, acc: 2, attr: 0 })).toBe(1); // B## = C#
   });
-  test('C Maj uses the workbook fingering, strings 6→1', () => {
-    const p = chordRuleList(DEFAULT_CHORDS).payload;
-    expect(p[0]).toBe(0); expect(p[1]).toBe(7); expect(p.length).toBe(2 + 7 * 12);
-    expect(Array.from(p.slice(2, 14))).toEqual([1, 0, 0, 0, 0, 1, 0x7f, 3, 2, 0, 1, 0]);
+  test('one-click chord entry carries slot, key, guitar 6→1 and piano parts', () => {
+    const { cmd, payload: p } = chordRuleList(DEFAULT_CHORDS);
+    expect(cmd).toBe(0x80);
+    expect(p[0]).toBe(0); expect(p[1]).toBe(7); expect(p.length).toBe(2 + 7 * 13);
+    expect(Array.from(p.slice(2, 15))).toEqual([0, 0, 0x7f, 3, 2, 0, 1, 0, 0, 4, 7, 0x7f, 0x7f]);
+    expect(p[15]).toBe(1); expect(p[16]).toBe(2); // fret 2 = Dm, key D
   });
   test('rule list round-trips', () => {
     const chords = DEFAULT_CHORDS.map((c, i) => (i === 3 ? { letter: 4, acc: 1, attr: CHORD_ATTRS.indexOf('dim7') } : c));
