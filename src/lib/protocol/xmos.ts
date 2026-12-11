@@ -37,7 +37,7 @@ export function saveToFlash(slot: number): Command {
   return {cmd:0xEA,payload:new Uint8Array([slot])};
 }
 export const RESOURCE_SESSION_GET: Command = {op:OP_MUSIC_EXT,cmd:0x21,payload:new Uint8Array([0]),read:true};
-export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number };
+export type DeviceSnapshot = { tiles: {tile:0|1; algos:number[]; slots:{slot:number;algo:number;values:number[];enabled:boolean;unread?:boolean}[]}[]; gains:Record<string,number>; mutes:Record<string,boolean>; musicMode?:number; tone?:string };
 
 const u8 = (v: number[]) => { if (v.some(x => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error('参数必须为uint8'); return v; };
 /** xmos_slot_data_t: u32 LE algo id + 20 param bytes (zero padded). */

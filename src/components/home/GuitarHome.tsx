@@ -32,6 +32,8 @@ interface Props {
   /** Called when a guitar-part window opens, so other windows can close first. */
   onPanelOpen?: () => void;
   connected: boolean;
+  /** 0 = grey line art (offline), rising to 1 = full colour as the first connect sync completes. */
+  lineSync: number;
   settings: GuitarSettings | null;
   onSend: (commands: Command[]) => void;
   onWriteCurve: (p: Ag2Params) => void;
@@ -68,7 +70,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
+export function GuitarHome({ lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, onOpenEffects, onBypassSlot, renderPedal }: Props) {
   const [open, setOpen] = useState<PanelId>(null);
   const [zones, setZones] = useState<Zone[]>(() => defaultScene().zones);
   const [velMax, setVelMax] = useState(127);
@@ -146,7 +148,7 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
         <feComposite in2="crumbA" operator="in" result="crumbs" />
         <feMerge><feMergeNode in="crumbs" /><feMergeNode in="line" /></feMerge>
       </filter></svg>
-      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
+      <div className="guitar-line" aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
       {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
       <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />

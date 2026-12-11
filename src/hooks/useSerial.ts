@@ -5,7 +5,7 @@ import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
-import { readGuitarSettings, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
+import { readGuitarSettings, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -57,6 +57,8 @@ export function useSerial() {
   const transportRef = useRef<ResourceSessionTransport | null>(null);
   const nativeOpenRef = useRef(false);
   const [syncing, setSyncing] = useState(false);
+  /** First-connect sync progress 0..1 (guitar settings, then tone + FX); null when not in an initial sync. */
+  const [syncProgress, setSyncProgress] = useState<number | null>(null);
   const [musicMode, setMusicModeState] = useState<number | null>(null);
   const mirrorRef = useRef(new SlotMirror());
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,10 +146,10 @@ export function useSerial() {
         });
         mirrorRef.current.reset();
         const transport = transportRef.current;
-        setSyncing(true);
+        setSyncing(true); setSyncProgress(0);
         // Connect only reads the guitar (GET, flags 0x40); scenes are written only when the user applies one.
         await new Promise(r=>setTimeout(r,SCENE_TIMING.connect));
-        const read = await readGuitarSettings(c=>client.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport);
+        const read = await readGuitarSettings(c=>client.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport, done=>setSyncProgress(done*0.5));
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
         setGuitarSettings(read);
         log('info','琴身状态回读完成（未下发上位机配置）');
@@ -166,7 +168,7 @@ export function useSerial() {
             if(portRef.current) { await portRef.current.close(); portRef.current=null; }
           }
         } catch { /* connection error already reported */ }
-        setConnected(false);
+        setConnected(false); setSyncProgress(null);
       } finally { connectingRef.current = false; setSyncing(false); }
     },
     [log, startReadLoop],
@@ -182,7 +184,7 @@ export function useSerial() {
     catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
     transportRef.current?.abort();
     transportRef.current = null;
-    setGuitarSettings(null);
+    setGuitarSettings(null); setSyncProgress(null);
     clientRef.current?.close();
     clientRef.current = null;
     nativeOpenRef.current = false;
@@ -239,7 +241,7 @@ export function useSerial() {
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
 
-  const readDevice = useCallback(async ():Promise<DeviceSnapshot> => {
+  const readDevice = useCallback(async (initial = false):Promise<DeviceSnapshot> => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
     setSyncing(true);
@@ -247,9 +249,18 @@ export function useSerial() {
     try {
       await flush();
       const snapshot:DeviceSnapshot = {tiles:[],gains:{},mutes:{}};
+      const total = SLOT_COUNT[0] + SLOT_COUNT[1] + 1; let step = 0;
+      const tick = () => { if (initial) setSyncProgress(0.5 + 0.5 * Math.min(1, ++step / total)); };
+      try {
+        const tone = parseToneRead(await read({op:3,cmd:0x21,payload:new Uint8Array([0]),flags:0x40,read:true}));
+        if (tone) { snapshot.tone = tone; log('info',`当前音色 tone_id=${tone}`); }
+        else log('info','音色返回格式不匹配，界面保持当前');
+      } catch(e) { log('err',`音色读取失败: ${String(e)}`); }
+      tick();
       for (const tile of [0,1] as const) {
         const slots:DeviceSnapshot['tiles'][number]['slots'] = [];
         for (let slot=0;slot<SLOT_COUNT[tile];slot++) {
+          tick();
           let parsed: ReturnType<typeof tryParseSlotRead> = null;
           try { parsed = tryParseSlotRead(tile,slot,await read(slotRead(tile,slot))); }
           catch(e) { log('err',`Tile ${tile} Slot ${slot}: ${String(e)}`); }
@@ -281,7 +292,7 @@ export function useSerial() {
       } catch(e) { log('err',`音乐模式读取失败: ${String(e)}`); }
       log('info','设备状态读取完成'); return snapshot;
     } catch(e) { log('err',String(e)); throw e; }
-    finally {setSyncing(false);}
+    finally { setSyncing(false); if (initial) setSyncProgress(null); }
   },[log, flush]);
 
   /** Writes the current timbre + Tile 0 chain + names into a guitar preset slot (1~20). */
@@ -349,5 +360,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots: flush };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress };
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,13 +16,14 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
     setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
     if (midi.supported) midi.onScan();
   };
-  const any = connected || !!midi.active;
+  // Esc closes whichever header card is open, so the button highlight always matches an open window.
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   return <header className="studio-header">
     <div className="brand-and-status"><h1><span className="brand-word">Aeroband Studio</span></h1></div>
     <div className="header-presets">{children}</div>
     <div className="header-connection">
       <button type="button" className={cn('header-btn',logsOpen && 'on')} aria-expanded={logsOpen} onClick={onLogs}><Terminal/><span>通讯日志</span></button>
-      <button type="button" className={cn('header-btn connect-btn',any && 'on')} aria-expanded={!!pos} aria-label="连接" onClick={toggle}><Plug/><span>连接</span></button>
+      <button type="button" className={cn('header-btn connect-btn',!!pos && 'on')} aria-expanded={!!pos} aria-label="连接" onClick={toggle}><Plug/><span>连接</span></button>
     </div>
     {pos && createPortal(<div className="float-card conn-card" role="dialog" aria-label="连接设置" style={{ top: pos.top, right: pos.right }}>
       <div className="float-card-head"><span>连接</span><button className="float-close" aria-label="关闭连接设置" onClick={() => setPos(null)}>×</button></div>

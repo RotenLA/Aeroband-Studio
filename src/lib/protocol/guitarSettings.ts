@@ -50,10 +50,13 @@ export async function readGuitarSettings(
   request: (command: Command) => Promise<Uint8Array>,
   report: (message: string) => void,
   active: () => boolean = () => true,
+  onProgress?: (done: number) => void,
 ): Promise<GuitarSettings> {
   const settings: GuitarSettings = { zones: [{}, {}, {}], midi: {} };
   let silent = 0;
-  for (const query of guitarSettingsQueries()) {
+  const queries = guitarSettingsQueries();
+  for (const [index, query] of queries.entries()) {
+    onProgress?.(index / queries.length);
     if (!active()) break;
     if (silent >= 3) { report('设备连续未应答查询，停止回读，界面保持当前配置'); break; }
     const label = `主页 OP${query.command.op?.toString(16)} CMD${query.command.cmd.toString(16)}${query.zone === undefined ? '' : ` 区域${query.zone + 1}`}`;
@@ -83,5 +86,13 @@ export async function readGuitarSettings(
       }
     } catch (error) { silent++; report(`${label}: 读取失败，未同步该项 (${String(error)})`); }
   }
+  onProgress?.(1);
   return settings;
+}
+
+/** 0x21 TIMBRE_GET_TONE reply is ch + 5-byte ASCII tone id; anything else (bare ACK) is no value. */
+export function parseToneRead(data: ArrayLike<number>): string | null {
+  if (data.length !== 6 || data[0] !== 0) return null;
+  const chars = Array.from(data).slice(1);
+  return chars.every(c => c >= 0x20 && c < 0x7f) ? String.fromCharCode(...chars) : null;
 }

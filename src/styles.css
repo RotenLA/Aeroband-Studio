@@ -609,3 +609,8 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .scene-memory .template-bar{max-width:none}
 .scene-memory .preset-select{width:128px}
 .scene-memory{justify-content:center}
+
+/* 1.3.0: line art is grey while offline and regains colour with the first connect sync. */
+.guitar-line-ink{filter:grayscale(calc(1 - var(--sync,1))) brightness(calc(.55 + .45 * var(--sync,1)));transition:filter .35s linear}
+/* Header buttons light only while their window is open (no sticky hover colour after closing). */
+.header-btn:hover:not(.on){border-color:var(--border);color:color-mix(in srgb,#eb5e14 60%,var(--foreground))}

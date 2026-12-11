@@ -60,3 +60,9 @@ describe('guitar home connection synchronization', () => {
     expect(errors.at(-1)).toContain('停止回读');
   });
 });
+
+import { parseToneRead } from '../src/lib/protocol/guitarSettings';
+it('0x21 tone reply: ch0 + 5 ASCII bytes is the tone; a bare ACK is no value', () => {
+  expect(parseToneRead([0, 0x47, 0x41, 0x30, 0x30, 0x30])).toBe('GA000');
+  expect(parseToneRead([0])).toBeNull();
+});
