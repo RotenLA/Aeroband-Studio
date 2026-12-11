@@ -624,4 +624,6 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .guitar-line.sync-disconnect .guitar-line-ink{transition:clip-path 1.5s ease-in-out;animation:none}
 
 .store-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.slot-grid .pick-tile.has-name{border-color:color-mix(in oklab,var(--primary) 45%,transparent)}
+.slot-grid .pick-tile.has-name{border-color:color-mix(in oklab,var(--primary) 40%,transparent);background:linear-gradient(color-mix(in oklab,var(--primary) 16%,#24282c),color-mix(in oklab,var(--primary) 8%,#1a1d20));color:var(--foreground)}
+.slot-grid .pick-tile.is-empty{border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.025);color:color-mix(in oklab,var(--foreground) 38%,transparent)}
+.slot-grid .pick-tile.on{border-color:var(--primary);color:#fff;background:color-mix(in oklab,var(--primary) 42%,#1c1e21);box-shadow:0 0 0 1px var(--primary),0 0 10px color-mix(in oklab,var(--primary) 55%,transparent)}

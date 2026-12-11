@@ -41,7 +41,7 @@ describe('1.1.1 pedal', () => {
     expect(tapBpm([0, 1500, 3000])).toBe(40);
   });
   it('display joins non-empty actions', () => {
-    expect(actionsText([{ type: 'fxBypass', number: 0 }, { type: 'none' }, { type: 'capoDown' }])).toBe('FX 0 | 移调 -');
+    expect(actionsText([{ type: 'fxBypass', number: 0 }, { type: 'none' }, { type: 'capoDown' }])).toBe('FX 0 | 向下移调');
     expect(actionsText([{ type: 'none' }])).toBe('无');
   });
   it('footswitch F stays tap tempo even if storage says otherwise', () => {

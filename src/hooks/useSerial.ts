@@ -45,6 +45,9 @@ export type LogEntry = {
 /** Wait after a 0xEB slot switch before reading names; scanning 20 slots takes a few seconds. */
 const TONE_SLOT_SETTLE_MS = 180;
 
+/** Line-art sweep position where the body is done and the neck begins (state read before the 1~20 slot scan). */
+export const SCAN_START = 0.42;
+
 export function useSerial() {
   const [supported, setSupported] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -154,7 +157,7 @@ export function useSerial() {
         setSyncing(true); setSyncProgress(0);
         // Connect only reads the guitar (GET, flags 0x40); scenes are written only when the user applies one.
         await new Promise(r=>setTimeout(r,SCENE_TIMING.connect));
-        const read = await readGuitarSettings(c=>transport.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport, done=>setSyncProgress(done*0.5));
+        const read = await readGuitarSettings(c=>transport.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport, done=>setSyncProgress(done*0.25));
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
         guitarSettingsRef.current=read; setGuitarSettings(read);
         if(read.musicMode!==undefined) setMusicModeState(read.musicMode);
@@ -248,6 +251,8 @@ export function useSerial() {
   },[log, flush]);
 
   const finishInitialSync = useCallback(() => {setSyncProgress(null);}, []);
+  /** Tone-slot scan carries the sweep from the neck's left end (SCAN_START) toward the headstock. */
+  const reportScan = useCallback((done:number) => {setSyncProgress(p=>p===null?null:SCAN_START+(0.98-SCAN_START)*done);}, []);
   const readDevice = useCallback(async (initial = false):Promise<DeviceSnapshot> => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
@@ -260,7 +265,7 @@ export function useSerial() {
     const read=async(c:Command)=>{
       if(!active()) throw new Error('串口已断开，取消回读');
       try {return Array.from(await transport.request({...c,read:true,flags:0x40}));}
-      finally {if(active() && initial) setSyncProgress(0.5+0.5*(++completed/total));}
+      finally {if(active() && initial) setSyncProgress(0.25+(SCAN_START-0.25)*(++completed/total));}
     };
     const attempt=async(c:Command,label:string)=>{
       try {return await read(c);} catch(e) {if(!active()) throw e;log('err',`${label}: ${String(e)}，继续同步其余项`);return [];}
@@ -410,5 +415,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
 }

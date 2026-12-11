@@ -18,7 +18,7 @@ export function defaultInputs(): Record<ControlId, InputMap> {
 export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual' | 'tapTempo';
 export type Action = { type: ActionType; number?: number };
 export const ACTION_LABELS: Record<ActionType, string> = {
-  none: '无', capoDown: '移调 -1', capoUp: '移调 +1', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机 开/关', dualToggle: '双音色 开/关',
+  none: '无', capoDown: '向下移调', capoUp: '向上移调', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机 开/关', dualToggle: '双音色 开/关',
   timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）', tapTempo: 'BPM 测速（锁定）',
 };
 export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capoZero', 'playMode', 'drumToggle', 'dualToggle', 'timbreNext', 'timbrePrev', 'timbreSlot', 'fxBypass'];
@@ -41,8 +41,8 @@ export function defaultActions(): Record<ControlId, Action[]> {
 export function actionShort(a: Action): string {
   switch (a.type) {
     case 'none': return '未分配';
-    case 'capoDown': return '移调 -';
-    case 'capoUp': return '移调 +';
+    case 'capoDown': return '向下移调';
+    case 'capoUp': return '向上移调';
     case 'capoZero': return '移调 0';
     case 'playMode': return '模式';
     case 'drumToggle': return '鼓机';
