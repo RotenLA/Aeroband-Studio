@@ -144,7 +144,7 @@ export function useSerial() {
         mirrorRef.current.reset();
         const transport = transportRef.current;
         setSyncing(true);
-        // Connect only reads the guitar (GET, flags 0x00); scenes are written only when the user applies one.
+        // Connect only reads the guitar (GET, flags 0x40); scenes are written only when the user applies one.
         await new Promise(r=>setTimeout(r,SCENE_TIMING.connect));
         const read = await readGuitarSettings(c=>client.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport);
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
@@ -274,7 +274,9 @@ export function useSerial() {
       for (const name of Object.keys(MUTE_IDS)) snapshot.mutes[name]=false;
       try {
         const mode = await read(MUSIC_MODE_GET);
-        if (mode.length === 1 && mode[0] !== undefined) { snapshot.musicMode = mode[0]; setMusicModeState(mode[0]); log('info',`当前音乐模式 music_mode=${mode[0]}（${MUSIC_MODE_NAMES[mode[0]] ?? '未知'}）`); }
+        // A single 00 byte is only the generic ACK, not a mode value.
+        if (mode.length === 1 && mode[0] !== undefined && mode[0] !== 0) { snapshot.musicMode = mode[0]; setMusicModeState(mode[0]); log('info',`当前音乐模式 music_mode=${mode[0]}（${MUSIC_MODE_NAMES[mode[0]] ?? '未知'}）`); }
+        else log('info','音乐模式：设备只回了 ACK [00]，未带模式值，界面保持当前');
       } catch(e) { log('err',`音乐模式读取失败: ${String(e)}`); }
       log('info','设备状态读取完成'); return snapshot;
     } catch(e) { log('err',String(e)); throw e; }

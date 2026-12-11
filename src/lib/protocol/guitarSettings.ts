@@ -5,19 +5,19 @@ export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 
 export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number };
 
 type Query = { command: Command; max: number; zone?: number; key: keyof GuitarZone | keyof GuitarMidi | 'velMax' };
-/** GET frames use flags 0x00 as in the workbook's GET examples. Replies echo inst_id and (for zone reads) zone before the value. */
+/** GET frames use flags 0x40 (request needing a reply); 0x00 is a notification the firmware never answers. Replies echo inst_id and (for zone reads) zone before the value. */
 export function guitarSettingsQueries(): Query[] {
   const queries: Query[] = [];
   for (const zone of [0, 1, 2]) {
     for (const [op, cmd, key, max] of [
       [3, 0xAA, 'mode', 4], [3, 0xAC, 'sound', 9],
       [0x12, 0x41, 'midiOn', 1], [0x12, 0x43, 'trigger', 1], [0x12, 0x45, 'note', 127],
-    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true, flags: 0 }, zone, key, max });
+    ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0, zone]), read: true, flags: 0x40 }, zone, key, max });
   }
   for (const [op, cmd, key, max] of [
     [3, 0xAE, 'velMax', 127], [3, 0xC9, 'local', 1], [3, 0xDF, 'channel', 16],
     [0x12, 0x33, 'mpe', 1], [0x12, 0x35, 'bend', 1], [0x12, 0x39, 'clock', 3],
-  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true, flags: 0 }, key, max });
+  ] as const) queries.push({ command: { op, cmd, payload: new Uint8Array([0]), read: true, flags: 0x40 }, key, max });
   return queries;
 }
 

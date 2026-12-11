@@ -94,7 +94,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.2.7";}
+    const String getApplicationVersion() override {return "1.2.8";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

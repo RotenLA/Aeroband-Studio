@@ -46,7 +46,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
   const [selected, setSelected] = useState('03-AA');
   const item = GET_CATALOG.find(i => i.id === selected);
   const [payload, setPayload] = useState('00 00');
-  const [flags, setFlags] = useState(0);
+  const [flags, setFlags] = useState(64);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const get = async () => {
