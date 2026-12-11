@@ -583,3 +583,7 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .render-lite .has-bg .editor-toolbar{backdrop-filter:none}
 .hp-curve .curve-globals{gap:18px;padding-bottom:16px}.hp-curve .hp-field{gap:10px}
 .hp-curve .curve-preset{justify-content:center;gap:5px;padding:0 6px;height:42px}.hp-curve .curve-preset svg{width:24px}
+
+.conn-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.conn-actions .conn-btn{white-space:nowrap}
+.float-card,.hp-panel,[role=dialog]{user-select:none;cursor:default}.float-card input,.float-card textarea,[role=dialog] input{user-select:text;cursor:text}
+.hp-curve{overflow:hidden}.curve-reset svg{width:16px;height:16px;fill:none}

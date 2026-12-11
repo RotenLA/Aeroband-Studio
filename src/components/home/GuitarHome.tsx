@@ -86,14 +86,17 @@ export function GuitarHome({ closeSignal, onPanelOpen, settings, onSend, onWrite
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
     const h = Math.min(height, window.innerHeight - 92);
-    setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top: below || r.bottom + h + 20 <= window.innerHeight ? r.bottom + 8 : Math.max(72, r.top - h - 8), width: w, maxHeight: below ? Math.max(160, window.innerHeight - r.bottom - 20) : window.innerHeight - 92 });
+    const vh = window.innerHeight;
+    // Prefer below, then above; otherwise slide up so the whole panel stays on screen (no scrolling).
+    const top = (below && r.bottom + h + 12 <= vh) || r.bottom + h + 20 <= vh ? r.bottom + 8 : r.top - h - 8 >= 72 ? r.top - h - 8 : Math.max(72, vh - h - 12);
+    setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top, width: w, maxHeight: vh - 84 });
   };
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
     place(e, 340, 430);
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 620 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
   useEffect(() => { if (open) onPanelOpen?.(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps

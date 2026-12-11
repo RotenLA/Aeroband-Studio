@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
+import { RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
 import { applyCurvePreset, dragCurvePoint, patchStrings } from '@/lib/curveEditing';
@@ -51,7 +52,7 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
       <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', preset?.id === p.id && 'on')} onClick={() => update(applyCurvePreset(latest.current, selected, p.id))}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
-        <span>{p.label}</span></Button>)}</div>
+        <span>{p.label}</span></Button>)}{advanced && <Button variant="ghost" type="button" className="curve-preset curve-reset" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}><RotateCcw aria-hidden="true" /><span>恢复默认</span></Button>}</div>
     {advanced && <div className="curve-editor">
       <div className="curve-strings" role="radiogroup" aria-label="琴弦">{[...Array.from({ length: STRING_COUNT }, (_, i) => i as number | 'all'), 'all' as const].map(v =>
         <button key={String(v)} type="button" role="radio" aria-checked={str === v} className={cn(str === v && 'on')} onClick={() => setStr(v)}>{v === 'all' ? 'ALL' : v + 1}</button>)}</div>
@@ -64,6 +65,6 @@ export function CurvePanel({ value, onChange, onCommit, onClose, style, closing 
         onKeyDown={e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1; update(patchStrings(latest.current, selected, dragCurvePoint(cur, i, x + step, y + step))); }}
         onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = i; }} />)}
     </svg></div>}
-    <div className="curve-foot"><Button size="sm" variant="outline" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}>恢复默认</Button></div>
+    {!advanced && <div className="curve-foot"><Button size="sm" variant="outline" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}>恢复默认</Button></div>}
   </div>, document.body);
 }

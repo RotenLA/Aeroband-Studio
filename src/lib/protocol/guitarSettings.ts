@@ -33,6 +33,8 @@ export async function readGuitarSettings(
     try {
       const data = await request(query.command);
       if (!active()) break;
+      // Bare 00 = firmware has no value for this item: keep the UI silently.
+      if (data.length === 1 && data[0] === 0) continue;
       const expected = query.zone === undefined ? 2 : 3;
       const value = data[expected - 1];
       if (data.length !== expected || data[0] !== 0 || (query.zone !== undefined && data[1] !== query.zone) || value === undefined || value > query.max) {

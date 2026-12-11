@@ -26,7 +26,7 @@ describe('guitar home connection synchronization', () => {
     expect(state.midi).toEqual({ local: false, channel: 7, mpe: true, bend: 24, clock: 3, clockOn: true });
     expect(state.velMax).toBe(90);
   });
-  it('rejects bare ACK, wrong instance/zone, out-of-range and timeouts without losing valid fields', async () => {
+  it('skips bare ACK silently, rejects wrong instance/zone, out-of-range and timeouts without losing valid fields', async () => {
     const errors: string[] = [];
     const state = await readGuitarSettings(async c => {
       if (c.cmd === 0xAA) return new Uint8Array([0]);
@@ -40,7 +40,7 @@ describe('guitar home connection synchronization', () => {
     expect(state.velMax).toBeUndefined();
     expect(state.midi.clockOn).toBe(false);
     expect(state.midi.clock).toBeUndefined();
-    expect(errors).toHaveLength(13);
+    expect(errors).toHaveLength(10);
   });
   it('cancels a stale connection and reads fresh values on reconnect', async () => {
     let active = true;

@@ -14,6 +14,7 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
     if (pos) { setPos(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
     setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
+    if (midi.supported) midi.onScan();
   };
   const any = connected || !!midi.active;
   return <header className="studio-header">
@@ -31,8 +32,8 @@ export function ConnectionBar({supported,connected,onConnect,onDisconnect,logsOp
       </div>
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
-        {midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
-        {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}
+        <div className="conn-actions">{midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
+        {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}</div>
       </div>
       {midi.supported && <select className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
         <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
