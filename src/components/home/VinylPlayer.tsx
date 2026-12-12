@@ -40,13 +40,14 @@ export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperti
   useEffect(() => () => { if(timer.current) clearTimeout(timer.current); },[]);
   useEffect(() => { dispatch({type:'close'}); setMenu(null); },[closeSignal]);
   useEffect(() => { const outside = (e: PointerEvent) => { if(e.target instanceof Node && !root.current?.contains(e.target) && !menuRef.current?.contains(e.target)) { setMenu(null); dispatch({type:'close'}); } }; document.addEventListener('pointerdown',outside); const escape = (e:KeyboardEvent) => { if(e.key === 'Escape') {setMenu(null);dispatch({type:'close'});} }; document.addEventListener('keydown',escape); return () => {document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);}; },[]);
-  const switchStyle = (genre:number) => { if(drumEngine.locked) return; if(timer.current) clearTimeout(timer.current); setMenu(null); if(drumEngine.getSnapshot().playing) drumEngine.halt(); if(!s.expanded) { dispatch({type:'style',style:genre}); return; } setChanging(true); timer.current = setTimeout(() => {dispatch({type:'style',style:genre});setChanging(false);},420); };
+  const switchStyle = (genre:number) => { if(timer.current) clearTimeout(timer.current); setMenu(null); if(drumEngine.getSnapshot().playing?.preview) drumEngine.halt(); if(!s.expanded) { dispatch({type:'style',style:genre}); return; } setChanging(true); timer.current = setTimeout(() => {dispatch({type:'style',style:genre});setChanging(false);},420); };
   const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
   useEffect(() => { drumEngine.select(s.style, s.selected); },[s.style, s.selected]);
   const p = drum.playing && drum.playing.style === s.style ? drum.playing : null;
   const count = discCount(s.style);
   const spinning = drum.section !== 'break';
-  const mainOn = !!p && !p.preview && p.disc === s.selected;
+  const live = !!drum.playing && !drum.playing.preview;
+  const mainOn = live;
   const previewOn = (disc:number) => !!p && p.preview && p.disc === disc;
   return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && !changing && 'expanded', changing && 'changing')} style={style} data-section={drum.section ?? 'stopped'} data-style={s.style} data-selected={s.selected} data-playing={p ? p.disc : 'none'}>
     <div className="vp-machine"><div className="vp-frame"><div className="vp-inner-edge"/>
@@ -57,7 +58,7 @@ export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperti
     <div className="vp-orbit" onWheel={e=>{if(!s.expanded || changing)return;e.preventDefault();if(Date.now()-wheelTime.current<180)return;wheelTime.current=Date.now();dispatch({type:'scroll',direction:e.deltaY});}}>
       {Array.from({length:count},(_,disc)=>{const pos=discPosition(disc,s.offset);return <div key={`${s.style}-${disc}`} className={cn('vp-orbit-disc',pos.visible && 'visible')} style={{'--dx':pos.x,'--dy':pos.y} as CSSProperties} aria-hidden={!s.expanded || changing || !pos.visible}>
         <Button variant="ghost" className="vp-select-disc" aria-label={`${t('选中碟片')} ${disc+1}`} tabIndex={s.expanded && !changing && pos.visible ? 0 : -1} onClick={()=>dispatch({type:'select',disc})}><Record genre={s.style} disc={disc} spinning={spinning && !!p && p.disc === disc}/></Button>
-        <Button variant="ghost" className="vp-preview-play" title={`${t('试听碟片')} ${disc+1}`} aria-label={`${t(previewOn(disc) ? '停止试听' : '试听碟片')} ${disc+1}`} aria-pressed={previewOn(disc)} tabIndex={s.expanded && !changing && pos.visible ? 0 : -1} onClick={()=>drumEngine.preview(s.style,disc)}><PlaybackIcon playing={previewOn(disc)}/></Button>
+        <Button variant="ghost" className="vp-preview-play" title={`${t('试听碟片')} ${disc+1}`} aria-label={`${t(previewOn(disc) ? '停止试听' : '试听碟片')} ${disc+1}`} aria-pressed={previewOn(disc)} disabled={live} hidden={live} tabIndex={s.expanded && !changing && pos.visible && !live ? 0 : -1} onClick={()=>drumEngine.preview(s.style,disc)}><PlaybackIcon playing={previewOn(disc)}/></Button>
       </div>;})}
       <div className="vp-port top"/><div className="vp-port bottom"/>
       <div className="vp-scroll"><Button variant="ghost" size="icon" aria-label={t('上一张碟片')} disabled={s.offset===0} onClick={()=>dispatch({type:'scroll',direction:-1})}><ChevronUp/></Button><span>{s.offset+1}–{Math.min(s.offset+5,count)} / {count}</span><Button variant="ghost" size="icon" aria-label={t('下一张碟片')} disabled={s.offset>=count-5} onClick={()=>dispatch({type:'scroll',direction:1})}><ChevronDown/></Button></div>

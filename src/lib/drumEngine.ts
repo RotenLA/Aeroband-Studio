@@ -26,7 +26,15 @@ export class DrumEngine {
   get tempo() { return this.bpm; }
   get locked() { return this.transport?.outroLocked ?? false; }
   private beatAt(t: number) { return this.anchorBeat + (t - this.anchorTime) * this.bpm / 60000; }
-  select(style: number, disc: number) { if (discAt(style, disc)) this.set({ selected: { style, disc } }); }
+  /** Selecting while the accompaniment plays swaps discs on the musical boundary; previews ignore selection. */
+  select(style: number, disc: number) {
+    const d = discAt(style, disc); if (!d) return;
+    const s = this.snap.selected; if (s.style === style && s.disc === disc) return;
+    this.set({ selected: { style, disc } });
+    const tr = this.transport;
+    if (tr && !tr.preview && tr.disc !== d) { tr.swap(d, this.beatAt(performance.now())); this.tick(); }
+  }
+  private indexOf(d: DrumDisc) { for (let style = 0; style < DRUM_DISCS.length; style++) { const disc = DRUM_DISCS[style]!.indexOf(d); if (disc >= 0) return { style, disc }; } return null; }
   private send(d: number[], t: number) { try { this.out?.(d, t); } catch { /* closed */ } }
   private silence() { const channels = new Set([9, ...this.releases.map(r => r.channel)]); for (const ch of channels) this.send([0xB0 | ch, 123, 0], performance.now()); this.releases = []; }
   private start(style: number, disc: number, preview: boolean, initial: SectionKey = 'introA') {
@@ -52,12 +60,20 @@ export class DrumEngine {
       this.releases.push({ beat: e.beat + (e.note === 46 && tr.section === 'break' ? .5 : .12), note: e.note, channel: ch });
     }
     if (tr.done && beat >= tr.cursor) { this.finish(); return; }
+    const p = this.snap.playing, cur = tr.current;
+    if (p && discAt(p.style, p.disc) !== cur) { const at = this.indexOf(cur); if (at) this.set({ playing: { ...at, preview: p.preview } }); }
     if (tr.section !== this.snap.section || tr.display !== this.snap.display) this.set({ section: tr.section, display: tr.display });
   }
   stop() { this.transport?.stop(this.beatAt(performance.now())); this.tick(); }
   /** Safety stop on disconnect/unmount, not a musical command. */
   halt() { this.finish(); }
-  preview(style: number, disc: number) { const p = this.snap.playing; if (p?.preview && p.style === style && p.disc === disc) this.stop(); else this.start(style, disc, true); }
+  /** Previews are unavailable during accompaniment; another preview disc takes over from the next bar. */
+  preview(style: number, disc: number) {
+    const p = this.snap.playing, tr = this.transport, d = discAt(style, disc);
+    if (p && !p.preview) return;
+    if (p?.preview && tr && d) { if (tr.disc === d || (p.style === style && p.disc === disc)) this.stop(); else { tr.swap(d, this.beatAt(performance.now())); this.tick(); } return; }
+    this.start(style, disc, true);
+  }
   toggleSelected() { if (this.snap.playing) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false); }
   /** 0 Toggle A, 1 Toggle B, 2 MAIN, 3 CHORUS, 4 Break, 5 BRIDGE. */
   pedal(sub: number) {
