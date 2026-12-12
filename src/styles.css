@@ -657,9 +657,5 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .pdl-table .setting-select{height:26px;min-width:60px;padding:0 6px;font-size:12px}
 .pdl-action .setting-select:first-of-type{flex:1;min-width:0}
 .pdl-action .setting-select:not(:first-of-type){width:110px}
-.editor-toolbar>.fx-presets{min-width:0;flex:0 1 auto;gap:2px}
-.editor-toolbar>.fx-presets .preset-select{width:160px;min-width:110px}
-.editor-toolbar>.fx-presets>button{width:28px;height:30px;padding:0;flex-shrink:0}
-.editor-toolbar>.fx-presets .preset-action-label{display:none}
-.editor-toolbar>.fx-presets svg{width:14px;height:14px}
+.editor-toolbar>.fx-presets{min-width:0;flex:0 1 auto}
 @media(max-width:1100px){.editor-toolbar{gap:8px;flex-wrap:wrap}.editor-toolbar>.fx-presets{flex:1}.editor-toolbar .toolbar-actions{flex:0 1 auto}.model-picker>[role=combobox]{min-width:100px}.toolbar-model{max-width:100px;overflow:hidden;text-overflow:ellipsis}}

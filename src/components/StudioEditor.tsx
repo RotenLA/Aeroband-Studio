@@ -206,7 +206,6 @@ export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,o
       </div>}
     </section>
     <div className="editor-toolbar">
-      <span className="toolbar-model">{page?.title ?? 'EMPTY'}</span>
       {effectsPresets}
       <div className="toolbar-actions">
         <div className="model-picker">

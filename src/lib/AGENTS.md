@@ -5,4 +5,4 @@
 - Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
 - Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.
 - Device-initiated frames go to ProtocolClient.onNotify; BPM 0x92/Capo 0x95 merge into guitarSettings and tone change 0xEC re-reads 0xEE, so pedal readouts and the 音色 card follow the guitar live.
-- One-click chords (semi-auto/auto) use OCC 0x80/0x81/0x84: 13-byte entries slot 0~6 + key + guitar frets strings 6→1 (0x7F mute) + 5 piano semitones, both parts from src/config/chordTable.json; simple chords 0x50/0x58 are a separate manual-mode feature. 0x9E notifies music mode.
+- One-click chords (semi-auto/auto) use OCC 0x80/0x81/0x84: 13-byte entries slot 0~6 + key + guitar frets on the wire strings 1→6 (workbook is 6→1, reversed via toWire; 0x7F mute) + 5 piano semitones, both parts from src/config/chordTable.json; simple chords 0x50/0x58 are a separate manual-mode feature. 0x9E notifies music mode.

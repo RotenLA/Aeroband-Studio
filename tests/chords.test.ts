@@ -8,11 +8,11 @@ describe('one-touch chords', () => {
     expect(pitchClass({ letter: 1, acc: -2, attr: 0 })).toBe(0); // Dbb = C
     expect(pitchClass({ letter: 6, acc: 2, attr: 0 })).toBe(1); // B## = C#
   });
-  test('one-click chord entry carries slot, key, guitar 6→1 and piano parts', () => {
+  test('one-click chord entry carries slot, key, guitar 1→6 and piano parts', () => {
     const { cmd, payload: p } = chordRuleList(DEFAULT_CHORDS);
     expect(cmd).toBe(0x80);
     expect(p[0]).toBe(0); expect(p[1]).toBe(7); expect(p.length).toBe(2 + 7 * 13);
-    expect(Array.from(p.slice(2, 15))).toEqual([0, 0, 0x7f, 3, 2, 0, 1, 0, 0, 4, 7, 0x7f, 0x7f]);
+    expect(Array.from(p.slice(2, 15))).toEqual([0, 0, 0, 1, 0, 2, 3, 0x7f, 0, 4, 7, 0x7f, 0x7f]);
     expect(p[15]).toBe(1); expect(p[16]).toBe(2); // fret 2 = Dm, key D
   });
   test('rule list round-trips', () => {
@@ -20,9 +20,9 @@ describe('one-touch chords', () => {
     expect(parseChordRules(chordRuleList(chords).payload)?.map(chordName)).toEqual(chords.map(chordName));
     expect(parseChordRules([0])).toBeNull();
   });
-  test('C major keeps workbook string 6 first and string 1 last, piano unchanged', () => {
+  test('C major is sent string 1 first and string 6 last, piano unchanged', () => {
     const { payload } = chordRuleList([{letter:0,acc:0,attr:0}]);
-    expect(Array.from(payload.slice(4,10))).toEqual([127,3,2,0,1,0]);
+    expect(Array.from(payload.slice(4,10))).toEqual([0,1,0,2,3,127]);
     expect(Array.from(payload.slice(10,15))).toEqual([0,4,7,127,127]);
   });
 });

@@ -20,7 +20,7 @@ export const chordName = (c: Chord) => {
   const a = CHORD_ATTRS[c.attr] ?? '';
   return `${LETTERS[c.letter] ?? '?'}${ACCIDENTALS.find(x => x.id === c.acc)?.text ?? ''}${a === 'Maj' ? '' : a}`;
 };
-/** Workbook order is already strings 6 → 1; do not apply the simulator's UI-order reversal twice. */
+/** Workbook order is strings 6 → 1 (UI/table order). */
 export const chordShape = (c: Chord): number[] => SHAPES[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE, MUTE];
 /** Default left hand: C major diatonic chords on frets 1~7. */
 export const DEFAULT_CHORDS: Chord[] = [
@@ -30,14 +30,16 @@ export const DEFAULT_CHORDS: Chord[] = [
 const PIANO: number[][][] = table.piano;
 /** Piano part: 5 semitones from the root (%12), 0x7F = empty. */
 export const chordPiano = (c: Chord): number[] => PIANO[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE];
+/** Firmware guitar_notes[0..5] = strings 1 → 6, so the workbook's 6 → 1 order is reversed on the wire. */
+export const toWire = (shape: number[]): number[] => [...shape].reverse();
 const ENTRY = 13; // slot_id + rhy_chord_buf_t { key, guitar_notes[6], piano_semitones[5] }
 
-/** CMD_OCC_SET_CHORD_TABLE 0x80: inst 0, count, count × (slot 0~6, key, guitar 6→1, piano ×5). */
+/** CMD_OCC_SET_CHORD_TABLE 0x80: inst 0, count, count × (slot 0~6, key, guitar 1→6 on wire, piano ×5). */
 export function chordRuleList(chords: Chord[]): Command {
   const list = chords.slice(0, CHORD_FRETS);
   const out = new Uint8Array(2 + list.length * ENTRY);
   out[1] = list.length;
-  list.forEach((c, i) => { const o = 2 + i * ENTRY; out[o] = i; out[o + 1] = pitchClass(c); out.set(chordShape(c), o + 2); out.set(chordPiano(c), o + 8); });
+  list.forEach((c, i) => { const o = 2 + i * ENTRY; out[o] = i; out[o + 1] = pitchClass(c); out.set(toWire(chordShape(c)), o + 2); out.set(chordPiano(c), o + 8); });
   return { cmd: 0x80, payload: out };
 }
 /** CMD_OCC_GET_CHORD_TABLE 0x81: count 0xFF reads the whole table. */
@@ -56,7 +58,7 @@ export function parseChordRules(payload: ArrayLike<number>): Chord[] | null {
   for (let i = 0; i < count; i++) {
     const o = 2 + i * ENTRY, slot = payload[o] ?? 0xff, key = payload[o + 1] ?? 0;
     if (slot >= CHORD_FRETS || key > 11) continue;
-    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 2 + s] ?? 0)).join(',');
+    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 7 - s] ?? 0)).join(',');
     const piano = Array.from({ length: 5 }, (_, s) => payload[o + 8 + s] ?? MUTE).join(',');
     let a = SHAPES[key]?.findIndex(sh => sh.map(norm).join(',') === shape) ?? -1;
     if (a < 0) a = PIANO[key]?.findIndex(pi => pi.join(',') === piano) ?? -1;
