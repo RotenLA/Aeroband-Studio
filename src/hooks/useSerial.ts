@@ -9,6 +9,8 @@ import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateCh
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
 import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
+import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
+
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
   open: (opts: { baudRate: number }) => Promise<void>;
@@ -57,6 +59,8 @@ export function useSerial() {
   const [guitarSettings, setGuitarSettings] = useState<GuitarSettings | null>(null);
   const [liveToneName, setLiveToneName] = useState<string | null>(null);
   const connectingRef = useRef(false);
+  const initialSyncRef = useRef(true);
+  const [toneRevision, setToneRevision] = useState(0);
   const guitarSettingsRef = useRef<GuitarSettings | null>(null);
   const connectionEpoch = useRef(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -104,6 +108,14 @@ export function useSerial() {
 
   const clearLogs = useCallback(() => setLogs([]), []);
 
+  const mergeSettings = useCallback((patch: Partial<GuitarSettings>, preserveReports = false) => {
+    const base = guitarSettingsRef.current ?? {zones:[{},{},{}],midi:{}};
+    const {zones, midi, ...runtime} = base;
+    const next = preserveReports ? {zones,midi,...patch,...runtime} : {...base,...patch};
+    guitarSettingsRef.current = next; setGuitarSettings(next);
+    if (patch.musicMode !== undefined) setMusicModeState(patch.musicMode);
+  }, []);
+
   const startReadLoop = useCallback(async () => {
     const port = portRef.current;
     if (!port || !port.readable) return;
@@ -138,6 +150,8 @@ export function useSerial() {
       if (connectingRef.current) return;
       connectingRef.current = true;
       const epoch = ++connectionEpoch.current;
+      initialSyncRef.current = true;
+      guitarSettingsRef.current = null;
       try {
         if (window.__JUCE__) {
           const path = await chooseNativePort(portId);
@@ -167,15 +181,15 @@ export function useSerial() {
         const client = clientRef.current;
         if (!client) throw new Error('串口初始化失败');
         client.onNotify = f => {
-          if (f.op !== 3 || connectionEpoch.current !== epoch) return;
-          const merge = (patch: Partial<GuitarSettings>) => { const base = guitarSettingsRef.current; if (!base) return; const next = { ...base, ...patch }; guitarSettingsRef.current = next; setGuitarSettings(next); };
-          if (f.cmd === 0x92) { const b = parseBpm(f.payload); if (b !== null) { log('info', `实时上报 BPM ${b}`); merge({ bpm: b }); } }
-          else if (f.cmd === 0x95) { const raw = f.payload[f.payload.length - 1]; if (raw !== undefined) { const c = raw >= 128 ? raw - 256 : raw; if (c >= -12 && c <= 12) { log('info', `实时上报 移调 ${c}`); merge({ capo: c }); } } }
-          else if (f.cmd === 0x9E) { const m = f.payload[f.payload.length - 1]; if (m !== undefined && m <= 2) { log('info', `实时上报 音乐模式 ${MUSIC_MODE_NAMES[m] ?? m}`); setMusicModeState(m); merge({ musicMode: m }); } }
-          else if (f.cmd === 0xEC) {
-            log('info', '实时上报 音色切换，读取当前音色名');
-            const t = transportRef.current;
-            void t?.request({ op: 3, cmd: 0xEE, payload: new Uint8Array([0]), read: true, flags: 0x40 }).then(r => { if (connectionEpoch.current === epoch) { const n = parsePresetName(Array.from(r)); if (n) setLiveToneName(n); } }).catch(() => {});
+          if (connectionEpoch.current !== epoch) return;
+          const patch = notificationPatch(f);
+          if (!patch) return;
+          mergeSettings(patch);
+          log('info', `实时上报 OP${f.op.toString(16)} CMD${f.cmd.toString(16)} ${JSON.stringify(patch)}`);
+          if (f.op === 3 && f.cmd === 0xEC) {
+            const name = new TextDecoder().decode(f.payload.slice(5)).split('\0')[0]?.trim();
+            if (name) setLiveToneName(name);
+            if (!initialSyncRef.current) setToneRevision(v => v + 1);
           }
         };
         log('info','USB CDC 通讯身份：Source ID=0x0B（与官方模拟器一致），GET Flags=0x40');
@@ -190,8 +204,7 @@ export function useSerial() {
         await new Promise(r=>setTimeout(r,SCENE_TIMING.connect));
         const read = await readGuitarSettings(c=>transport.request(c), text=>log('info',text), ()=>connectionEpoch.current===epoch && transportRef.current===transport, done=>setSyncProgress(done*0.25));
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
-        guitarSettingsRef.current=read; setGuitarSettings(read);
-        if(read.musicMode!==undefined) setMusicModeState(read.musicMode);
+        mergeSettings(read, true);
         try {
           const mode = parseChordMode(await transport.request(CHORD_MODE_GET));
           if (connectionEpoch.current !== epoch) return;
@@ -220,7 +233,7 @@ export function useSerial() {
         setConnected(false); setSyncProgress(null);
       } finally { connectingRef.current = false; setSyncing(false); }
     },
-    [log, startReadLoop],
+    [log, startReadLoop, mergeSettings],
   );
 
   const disconnect = useCallback(async () => {
@@ -290,7 +303,7 @@ export function useSerial() {
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
 
-  const finishInitialSync = useCallback(() => {setSyncProgress(null);}, []);
+  const finishInitialSync = useCallback(() => {initialSyncRef.current=false;setSyncProgress(null);}, []);
   /** Tone-slot scan carries the sweep from the neck's left end (SCAN_START) toward the headstock. */
   const reportScan = useCallback((done:number) => {setSyncProgress(p=>p===null?null:SCAN_START+(0.98-SCAN_START)*done);}, []);
   const readDevice = useCallback(async (initial = false):Promise<DeviceSnapshot> => {
@@ -380,9 +393,9 @@ export function useSerial() {
     if (!transport) throw new Error('请先连接设备');
     await flush();
     await transport.request(musicModeSet(mode));
-    setMusicModeState(mode);
+    mergeSettings({musicMode:mode});
     log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
-  },[log, flush]);
+  },[log, flush, mergeSettings]);
 
   const setChordMode = useCallback(async (mode: number) => {
     const transport = transportRef.current, epoch = connectionEpoch.current;
@@ -425,9 +438,14 @@ export function useSerial() {
   const request = useCallback(async (commands: Command[]) => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
+    const epoch = connectionEpoch.current;
     await flush();
-    await transport.batch(commands);
-  },[flush]);
+    for (const command of commands) {
+      await transport.request(command);
+      if (epoch !== connectionEpoch.current || transport !== transportRef.current) return;
+      const patch = acknowledgedPatch(command); if (patch) mergeSettings(patch);
+    }
+  },[flush,mergeSettings]);
 
   const readToneSlotConfig = useCallback(async(command: Command) => {
     const transport=transportRef.current, epoch=connectionEpoch.current;
@@ -492,5 +510,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
 }

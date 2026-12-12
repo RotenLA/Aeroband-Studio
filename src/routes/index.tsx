@@ -114,7 +114,7 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, syncProgress, finishInitialSync, reportScan } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, syncProgress, finishInitialSync, reportScan } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -210,6 +210,15 @@ function Index() {
     return r;
   },[selectToneSlot,applyDevice,readDevice]);
   useEffect(()=>{ if(connected) void synchronize(); else {setSnapshot(null);setToneSlotNames({});setCurrentToneSlot(null);} },[connected,synchronize]);
+
+  useEffect(() => {
+    if (!connected || toneRevision === 0 || syncProgress !== null) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void readDevice(false).then(raw => {if(active) applyDevice(raw);}).catch(e => {if(active) log('err',String(e));});
+    }, 120);
+    return () => {active = false; window.clearTimeout(timer);};
+  }, [connected,toneRevision,syncProgress,readDevice,applyDevice,log]);
 
   const exportDevice = () => {
     if(!snapshot) return;
@@ -751,6 +760,7 @@ function Index() {
     if(guitarSettings.musicMode!==undefined) next.mode=guitarSettings.musicMode;
     if(guitarSettings.drum!==undefined) next.drum=guitarSettings.drum;
     if(guitarSettings.dual!==undefined) next.dual=guitarSettings.dual;
+    if(guitarSettings.toneSlot!==undefined) {next.slot=guitarSettings.toneSlot;setCurrentToneSlot(guitarSettings.toneSlot);}
     pedalState.current=next;setLatch(next);
   },[guitarSettings]);
   useEffect(() => {if(musicMode!==null) {pedalState.current={...pedalState.current,mode:musicMode};setLatch(s=>({...s,mode:musicMode}));}},[musicMode]);
@@ -789,7 +799,7 @@ function Index() {
       switch (a.type) {
         case 'capoDown': case 'capoUp': case 'capoZero': st.capo = a.type === 'capoZero' ? 0 : stepCapo(st.capo, a.type === 'capoUp' ? 1 : -1); sendPedal([PEDAL_CMD.capo(st.capo)]); break;
         case 'playMode': st.mode = (st.mode + 1) % 3; sendPedal([PEDAL_CMD.playMode(st.mode)]); break;
-        case 'drumToggle': st.drum = !st.drum; sendPedal([PEDAL_CMD.drum(st.drum)]); break;
+        case 'drumToggle': st.drum = !st.drum; sendPedal([PEDAL_CMD.drum(st.drum), {cmd:0x19,payload:new Uint8Array([0,2])}]); break;
         case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
         case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
         case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;

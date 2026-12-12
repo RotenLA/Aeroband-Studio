@@ -17,7 +17,14 @@ export class ProtocolClient {
       const p = this.pending;
       // Keep legacy APP-targeted replies compatible, but never consume notifications as replies.
       if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) p.resolve(f);
-      else if ((f.flags & 0xC0) !== 0x80) this.onNotify?.(f);
+      else if ((f.flags & 0x80) === 0) {
+        this.onNotify?.(f);
+        // Device requests with REQ_ACK need a response, without consuming the pending GET.
+        if ((f.flags & 0x40) !== 0) {
+          const ack = encodeFrame({...f, source:f.target, target:f.source, flags:0x80, payload:new Uint8Array([0])});
+          this.log('tx',hex(ack)); void this.write(ack).catch(e => this.log('err',String(e)));
+        }
+      }
     }
   }
   close() { this.closed = true; this.pending?.reject(new Error('串口已断开')); }
