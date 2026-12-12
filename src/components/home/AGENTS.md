@@ -20,3 +20,4 @@
 - Serial ports are listed inside the connection card (useSerial.scanSerial); the browser can only list already-allowed ports, so 授权新串口 still uses the browser chooser.
 
 - VinylPlayer uses a demo-only reducer and local synthesized loops; style/disc/playback state never emits protocol commands, so visual development cannot alter guitar accompaniment.
+- Vinyl playback icons share one centred SVG geometry and grid alignment so shell and disc controls keep identical optical balance.
