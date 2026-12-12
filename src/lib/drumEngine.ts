@@ -2,7 +2,7 @@ import data from '@/data/drumDiscs.json';
 import { DrumTransport, drumMessage, type DrumDisc, type SectionKey } from './drumPlayback';
 export const DRUM_DISCS = (data as unknown as { styles: { style: string; discs: DrumDisc[] }[] }).styles.map(s => s.discs);
 export const discAt = (style: number, disc: number): DrumDisc | null => DRUM_DISCS[style]?.[disc] ?? null;
-export type DrumSnapshot = { selected: { style: number; disc: number }; playing: { style: number; disc: number; preview: boolean } | null; section: SectionKey | 'break' | null; display: SectionKey | 'break' | null };
+export type DrumSnapshot = { selected: { style: number; disc: number }; playing: { style: number; disc: number; preview: boolean } | null; section: SectionKey | 'break' | null; display: SectionKey | 'break' | null; tempo: number; tempoLocked: boolean; phaseOrigin: number };
 /** Hi-hats, crashes, rides, china, bell, splash: played at 0.8x because the guitar's speaker makes cymbals stand out. Break hits keep fixed velocities. */
 export const CYMBAL_NOTES = new Set([42, 44, 46, 49, 51, 52, 53, 55, 57, 59]);
 export const CYMBAL_SCALE = 0.8;
@@ -11,10 +11,10 @@ type Send = (data: number[], timestamp: number) => void;
 /** Note-ons are dispatched only when due: no un-cancellable future MIDI survives a section/tempo change. */
 export class DrumEngine {
   private listeners = new Set<() => void>();
-  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null, display: null };
+  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null, display: null, tempo: discAt(0, 0)?.bpm ?? 120, tempoLocked: false, phaseOrigin: 0 };
   private transport: DrumTransport | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private anchorTime = 0; private anchorBeat = 0; private bpm = 120;
+  private anchorTime = 0; private anchorBeat = 0; private bpm = discAt(0, 0)?.bpm ?? 120;
   private releases: { beat: number; note: number; channel: number }[] = [];
   private out: Send | null = null;
   onMissingOutput: (() => void) | null = null;
@@ -22,7 +22,19 @@ export class DrumEngine {
   getSnapshot = () => this.snap;
   private set(p: Partial<DrumSnapshot>) { this.snap = { ...this.snap, ...p }; this.listeners.forEach(l => l()); }
   setOutput(send: Send | null) { this.out = send; }
-  setBpm(bpm: number) { if (!(bpm > 0) || bpm === this.bpm) return; const now = performance.now(); this.anchorBeat = this.beatAt(now); this.anchorTime = now; this.bpm = bpm; this.tick(); }
+  setBpm(bpm: number) { if (!Number.isFinite(bpm) || bpm <= 0) return; this.applyTempo(bpm); this.tick(); }
+  private applyTempo(bpm: number) {
+    if (!Number.isFinite(bpm) || bpm <= 0 || bpm === this.bpm) return;
+    const now = performance.now(); this.anchorBeat = this.beatAt(now); this.anchorTime = now; this.bpm = bpm;
+    this.set({ tempo: bpm, phaseOrigin: now - this.anchorBeat * 60000 / bpm });
+  }
+  setTempoLocked(locked: boolean) {
+    if (locked === this.snap.tempoLocked) return;
+    this.set({ tempoLocked: locked });
+    if (!locked) this.followTempo(this.transport?.section === 'break' ? this.transport.disc : this.transport?.current ?? discAt(this.snap.selected.style, this.snap.selected.disc));
+    this.tick();
+  }
+  private followTempo(d: DrumDisc | null) { if (d && !this.snap.tempoLocked) this.applyTempo(d.bpm); }
   get tempo() { return this.bpm; }
   get locked() { return this.transport?.outroLocked ?? false; }
   private beatAt(t: number) { return this.anchorBeat + (t - this.anchorTime) * this.bpm / 60000; }
@@ -32,9 +44,10 @@ export class DrumEngine {
     const s = this.snap.selected; if (s.style === style && s.disc === disc) return;
     this.set({ selected: { style, disc } });
     const tr = this.transport;
-    if (tr && !tr.preview && tr.disc !== d) { tr.swap(d, this.beatAt(performance.now())); this.tick(); }
+    if (tr && !tr.preview && tr.disc !== d) { tr.swap(d, this.beatAt(performance.now())); if (tr.section === 'break') this.followTempo(d); this.tick(); }
+    else if (!tr) this.followTempo(d);
   }
-  private indexOf(d: DrumDisc) { for (let style = 0; style < DRUM_DISCS.length; style++) { const disc = DRUM_DISCS[style]!.indexOf(d); if (disc >= 0) return { style, disc }; } return null; }
+  private indexOf(d: DrumDisc) { for (let style = 0; style < DRUM_DISCS.length; style++) { const disc = DRUM_DISCS[style]?.indexOf(d) ?? -1; if (disc >= 0) return { style, disc }; } return null; }
   private send(d: number[], t: number) { try { this.out?.(d, t); } catch { /* closed */ } }
   private silence() { const channels = new Set([9, ...this.releases.map(r => r.channel)]); for (const ch of channels) this.send([0xB0 | ch, 123, 0], performance.now()); this.releases = []; }
   private start(style: number, disc: number, preview: boolean, initial: SectionKey = 'introA') {
@@ -42,10 +55,11 @@ export class DrumEngine {
     const d = discAt(style, disc); if (!d) return;
     if (this.transport) this.silence();
     if (!this.out) this.onMissingOutput?.();
+    this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
     this.anchorTime = performance.now(); this.anchorBeat = 0;
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
-    this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display }); this.tick();
+    this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display, phaseOrigin: this.anchorTime }); this.tick();
   }
   private finish() { if (this.timer) clearInterval(this.timer); this.timer = null; this.transport = null; this.silence(); this.set({ playing: null, section: null, display: null }); }
   private tick() {
@@ -61,7 +75,7 @@ export class DrumEngine {
     }
     if (tr.done && beat >= tr.cursor) { this.finish(); return; }
     const p = this.snap.playing, cur = tr.current;
-    if (p && discAt(p.style, p.disc) !== cur) { const at = this.indexOf(cur); if (at) this.set({ playing: { ...at, preview: p.preview } }); }
+    if (p && discAt(p.style, p.disc) !== cur) { const at = this.indexOf(cur); if (at) { this.followTempo(cur); this.set({ playing: { ...at, preview: p.preview } }); } }
     if (tr.section !== this.snap.section || tr.display !== this.snap.display) this.set({ section: tr.section, display: tr.display });
   }
   stop() { this.transport?.stop(this.beatAt(performance.now())); this.tick(); }

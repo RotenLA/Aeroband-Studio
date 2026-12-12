@@ -43,5 +43,7 @@
   "骤停": "Break",
   "桥段": "Bridge",
   "开启": "On",
-  "关闭": "Off"
+  "关闭": "Off",
+  "锁定速度": "Lock tempo",
+  "解锁速度": "Unlock tempo"
 }

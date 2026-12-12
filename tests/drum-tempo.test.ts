@@ -1,0 +1,57 @@
+import { afterEach, expect, spyOn, test } from 'bun:test';
+import { discAt, DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
+import { barBeats, PPQ } from '../src/lib/drumPlayback';
+let engine: DrumEngine | null = null;
+let clock: ReturnType<typeof spyOn> | null = null;
+afterEach(() => { engine?.halt(); engine = null; clock?.mockRestore(); clock = null; });
+function setup() { const e = new DrumEngine(); engine = e; e.setOutput(() => {}); return e; }
+test('unlocked default follows each selected disc tempo', () => {
+ const e = setup(); expect(e.getSnapshot().tempoLocked).toBe(false); expect(e.tempo).toBe(82);
+ e.select(0, 1); expect(e.tempo).toBe(60); e.select(0, 2); expect(e.tempo).toBe(70);
+});
+test('locked tempo ignores disc BPM and follows the tapped tempo', () => {
+ const e = setup(); e.setBpm(133); e.setTempoLocked(true); e.select(0, 1); e.pedal(2); expect(e.tempo).toBe(133);
+ e.setBpm(155); expect(e.tempo).toBe(155); e.setTempoLocked(false); expect(e.tempo).toBe(60);
+});
+test('live swap holds old BPM through FILL then adopts new disc BPM', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.pedal(2); now += 60000 / 82 * 1.2; e.select(0, 1); expect(e.tempo).toBe(82);
+ now = 1000 + 60000 / 82 * 4.01; e.setBpm(82);
+ expect(e.getSnapshot().playing?.disc).toBe(1); expect(e.tempo).toBe(60); expect(e.getSnapshot().section).toBe('verse');
+});
+test('preview swap keeps old BPM until next bar', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.preview(0, 0); now += 500; e.preview(0, 1); expect(e.tempo).toBe(82);
+ now = 1000 + 60000 / 82 * 4.01; e.setBpm(82); expect(e.tempo).toBe(60); expect(e.getSnapshot().playing?.preview).toBe(true);
+});
+test('preview and accompaniment reset only the visual epoch at their start', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.setBpm(143); e.setTempoLocked(true); e.preview(0,0); expect(e.getSnapshot().phaseOrigin).toBe(1000); expect(e.tempo).toBe(143);
+ e.halt(); now = 2300; e.pedal(2); expect(e.getSnapshot().phaseOrigin).toBe(2300); expect(e.tempo).toBe(143);
+});
+test('195 discs carry positive source tempo and two-bar outros', () => {
+ for (const d of DRUM_DISCS.flat()) { expect(d.bpm).toBeGreaterThan(0); expect(d.sections.outro.beats).toBe(2 * barBeats(d.ts)); }
+ expect(discAt(0,0)?.bpm).toBe(82);
+});
+test('outro second bar has no ghost foot or late side-stick hits', () => {
+ for (const d of DRUM_DISCS.flat()) {
+  const bar = barBeats(d.ts) * PPQ; const tail = d.sections.outro.notes.filter(n => n[0] >= bar);
+  expect(tail.some(n => n[1] === 36 || n[1] === 35)).toBe(true);
+  expect(tail.some(n => n[1] === 49 || n[1] === 57)).toBe(true);
+  expect(tail.every(n => n[0] <= bar + 24 && n[1] !== 44 && n[1] !== 37)).toBe(true);
+ }
+});
+test('OUTRO swap retains old speed until the new MAIN starts', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.pedal(2); now += 60000 / 82 * 1.2; e.stop(); e.select(0,1); expect(e.tempo).toBe(82);
+ now = 1000 + 60000 / 82 * 8.01; e.setBpm(82); expect(e.tempo).toBe(60); expect(e.getSnapshot().section).toBe('verse');
+});
+test('Break standby swap follows new speed but remains silent until resumed', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.pedal(3); e.pedal(4); now += 1000; e.setBpm(82); expect(e.getSnapshot().section).toBe('break');
+ e.select(0,1); expect(e.tempo).toBe(60); expect(e.getSnapshot().section).toBe('break'); e.pedal(4); expect(e.getSnapshot().section).toBe('fill');
+});
+
+test('locking freezes the currently displayed tempo without a hidden BPM jump', () => {
+ const e = setup(); e.select(0,1); expect(e.tempo).toBe(60); e.setTempoLocked(true); expect(e.tempo).toBe(60); e.select(0,2); e.pedal(2); expect(e.tempo).toBe(60); e.setBpm(144); expect(e.tempo).toBe(144);
+});

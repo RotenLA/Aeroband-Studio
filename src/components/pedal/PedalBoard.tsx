@@ -2,10 +2,11 @@ import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { TemplateBar } from '@/components/home/TemplateBar';
 import { defaultPedalConfig, validatePedalConfig } from '@/lib/pedal';
-import { Lock, Maximize2, Minimize2 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Lock, LockOpen, Maximize2, Minimize2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import footImg from '@/assets/hw/foot.webp';
 import { Button } from '@/components/ui/button';
+import { drumEngine } from '@/lib/drumEngine';
 import { cn } from '@/lib/utils';
 import {
   ACTION_LABELS, DRUM_SUBS, CONTROL_IDS, CONTROL_NAMES, PEDAL_ACTIONS, PLAY_MODES, SWITCH_ACTIONS, SWITCH_IDS, TIMBRE_SLOT_MAX, TIMBRE_SLOT_MIN,
@@ -34,10 +35,17 @@ function Marquee({ text }: { text: string }) {
 }
 
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
-function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; beat?: number | null; onPress: () => void }) {
+function Foot({ id, label, color, led, selected, beat, phaseOrigin, tempoLocked, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; beat?: number | null; phaseOrigin: number; tempoLocked: boolean; onPress: () => void }) {
   const { t } = useLanguage();
-  return <div className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${Math.round(60000 / beat)}ms`, '--beat-delay': `-${Math.round(performance.now() % (60000 / beat))}ms` } : {}) } as React.CSSProperties}>
+  const unit = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    for (const animation of unit.current?.getAnimations({ subtree: true }) ?? []) {
+      if (animation instanceof CSSAnimation && animation.animationName === 'pdl-beat') animation.startTime = phaseOrigin;
+    }
+  }, [beat, phaseOrigin, led]);
+  return <div ref={unit} className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${60000 / beat}ms` } : {}) } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">{id}</span><Marquee text={label} /></div>
+    {isLocked(id) && <Button variant="ghost" size="icon" className="pdl-tempo-lock" aria-label={t(tempoLocked ? '解锁速度' : '锁定速度')} title={t(tempoLocked ? '解锁速度' : '锁定速度')} aria-pressed={tempoLocked} onClick={() => drumEngine.setTempoLocked(!tempoLocked)}>{tempoLocked ? <Lock /> : <LockOpen />}</Button>}
     <button type="button" className={cn('pdl-foot', `led-${led}`)} data-language-value="" aria-label={t(`${CONTROL_NAMES[id]}：${label}`)} onClick={onPress}>
       <span className="pdl-led" /><span className="pdl-led-core" />
       <img src={footImg} alt="" draggable={false} decoding="sync" />
@@ -58,9 +66,10 @@ function Exp({ value, label, color, onChange }: { value: number; label: string; 
 }
 
 export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm, readouts }: BoardProps) {
+  const clock = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
   const first = (id: ControlId) => leadAction(config.actions[id]);
   return <div className="pdl-rig">
-    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={readouts?.[id] ?? actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} beat={isLocked(id) || (first(id).type === 'drumToggle' && leds[id] === 'on') ? (bpm ?? 120) : null} onPress={() => onPress(id)} />)}</div>
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={readouts?.[id] ?? actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} phaseOrigin={clock.phaseOrigin} tempoLocked={clock.tempoLocked} beat={isLocked(id) || (first(id).type === 'drumToggle' && leds[id] === 'on') ? clock.tempo : null} onPress={() => onPress(id)} />)}</div>
     <Exp value={exp} label={readouts?.['EXP'] ?? actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
   </div>;
 }

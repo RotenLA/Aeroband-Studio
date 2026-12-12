@@ -2,6 +2,7 @@
 Usage: python3 scripts/build-drum-discs.py 'Mega Pack GM.zip'
 """
 import sys, re, json, zipfile, io, functools, mido, os
+from drum_tail import clean_outro
 Z = zipfile.ZipFile(sys.argv[1]); PPQ=480
 FILES=sorted(n for n in Z.namelist() if n.lower().endswith('.mid') and not re.search(r'preview|full.song|count.in',n,re.I))
 STYLES=[('pop',30,['Ballads GM','Variety Pack GM']),('rock',30,['Contemporary Rock GM','Classic Rock GM','Rock Essentials 1 GM','Rock Essentials 2 GM']),('folk',30,['Country GM','Country Outlaws GM','Ballads GM']),('jazz',15,['Jazz GM','Jazz Buddy GM']),('blues',15,['Blues GM','Blues Classics GM','Blues Rock GM']),('fusion',15,['Fusion GM']),('funk',15,['Retro Funk GM','Funk HH RB GM']),('latin',15,['World Beats GM']),('bossa',15,['World Beats GM']),('electronic',15,['Electronic GM','Breakbeats GM'])]
@@ -92,7 +93,8 @@ for style,count,packs in STYLES:
     if altsec['notes'] and altsec['notes'][0][0]==0:
      secs[key]=altsec;break
   if any(not s['notes'] or s['notes'][0][0]!=0 for s in secs.values()):continue
-  # No zero-padding / no invented notes. Short OUTRO material is held to the strict 2-bar duration.
+  secs['outro']['notes']=clean_outro(secs['outro']['notes'],v['bar'])
+  # No zero-padding; outro closure is explicitly normalised. Short OUTRO material is held to the strict 2-bar duration.
   rests={k:s['notes'][0][0] for k,s in secs.items() if s['notes'][0][0]>0}
   if rests:reports.append(dict(style=style,source=vp,retainedRests=rests))
   bpm=re.search(r'\b(\d{2,3})\b',os.path.basename(vp)); bpm=int(bpm.group(1)) if bpm else 120

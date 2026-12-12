@@ -692,8 +692,11 @@ function Index() {
   const taps = useRef<number[]>([]);
   const [bpm, setBpm] = useState<number | null>(120);
   useEffect(() => {
+    if (guitarSettings?.bpm === undefined) return;
+    drumEngine.setBpm(guitarSettings.bpm); setBpm(guitarSettings.bpm); taps.current = [];
+  }, [guitarSettings?.bpm]);
+  useEffect(() => {
     if(!guitarSettings) return;
-    if(guitarSettings.bpm!==undefined) {setBpm(guitarSettings.bpm);taps.current=[];}
     const next={...pedalState.current};
     if(guitarSettings.capo!==undefined) next.capo=guitarSettings.capo;
     if(guitarSettings.musicMode!==undefined) next.mode=guitarSettings.musicMode;
@@ -716,7 +719,7 @@ function Index() {
       setParamValues(next.params);paramValuesRef.current=next.params;
       setBypassed(next.bypassed);bypassedRef.current=next.bypassed;
       setTile0Slots(next.bus);busRef.current=next.bus;
-      setBpm(next.bpm);taps.current=[];pedalState.current=next.pedal;setLatch(next.pedal);
+      drumEngine.setBpm(next.bpm ?? 120);setBpm(next.bpm);taps.current=[];pedalState.current=next.pedal;setLatch(next.pedal);
       setFlash({});setExpValue(0);setLearning(null);setPedalSel('A');
       setResetSignal(n=>n+1);setDisconnecting(false);
       localStorage.setItem('xmos.gainsMutes.v1',JSON.stringify(next.io));
@@ -773,8 +776,8 @@ function Index() {
   const { t } = useLanguage();
   useEffect(() => { drumEngine.setOutput(midiOut.active ? (d, ts) => { void sendMidiOut(d, ts).catch(() => undefined); } : null); if (!midiOut.active) drumEngine.halt(); }, [midiOut.active, sendMidiOut]);
   useEffect(() => { drumEngine.onMissingOutput = () => toast.info(t('未连接 MIDI 输出，鼓点暂不发声'), { id: 'drum-no-out' }); }, [t]);
-  useEffect(() => { drumEngine.setBpm(bpm ?? 120); }, [bpm]);
   const drumState = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
+  useEffect(() => { setBpm(drumState.tempo); }, [drumState.tempo]);
   const drumOn = !!drumState.playing && !drumState.playing.preview;
   const leds = useMemo(() => {
     const out = {} as Record<ControlId, LedState>;
