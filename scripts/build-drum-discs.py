@@ -3,8 +3,8 @@ Usage: python3 scripts/build-drum-discs.py 'Mega Pack GM.zip'
 """
 import sys, re, json, zipfile, io, functools, mido, os
 def tempo_of(path):
-  m=re.match(r'\s*(\d{2,3})\b',os.path.basename(path)); v=int(m.group(1)) if m else 0
-  return v if 40<=v<=300 else None
+  "Tempo from the file's own Set Tempo meta event; never guessed from the file name."
+  v=read(path).get('bpm'); return v if v and 40<=v<=300 else None
 def disc_bpm(srcs):
   t=[v for v in map(tempo_of,srcs) if v]
   return round(sum(t)/len(t)) if t else 120
@@ -13,17 +13,18 @@ FILES=sorted(n for n in Z.namelist() if n.lower().endswith('.mid') and not re.se
 STYLES=[('pop',30,['Ballads GM','Variety Pack GM']),('rock',30,['Contemporary Rock GM','Classic Rock GM','Rock Essentials 1 GM','Rock Essentials 2 GM']),('folk',30,['Country GM','Country Outlaws GM','Ballads GM']),('jazz',15,['Jazz GM','Jazz Buddy GM']),('blues',15,['Blues GM','Blues Classics GM','Blues Rock GM']),('fusion',15,['Fusion GM']),('funk',15,['Retro Funk GM','Funk HH RB GM']),('latin',15,['World Beats GM']),('bossa',15,['World Beats GM']),('electronic',15,['Electronic GM','Breakbeats GM'])]
 @functools.lru_cache(None)
 def read(p):
- m=mido.MidiFile(file=io.BytesIO(Z.read(p))); notes=[]; end=0; num,den=4,4
+ m=mido.MidiFile(file=io.BytesIO(Z.read(p))); notes=[]; end=0; num,den=4,4; bpm=None
  for tr in m.tracks:
   tick=0
   for e in tr:
    tick+=e.time; t=round(tick*PPQ/m.ticks_per_beat)
    if e.type=='time_signature' and tick==0:num,den=e.numerator,e.denominator
+   if e.type=='set_tempo' and bpm is None:bpm=mido.tempo2bpm(e.tempo)
    if e.type=='note_on' and e.velocity>0:notes.append([t,e.note,e.velocity])
    end=max(end,t)
  bar=round(num*4/den*PPQ)
- return {'ts':[num,den],'bar':bar,'len':max(bar,((end+bar-1)//bar)*bar),'notes':sorted(notes)}
-def valid(s):return s['ts'] in [[2,4],[3,4],[4,4],[6,8],[12,8]] and bool(s['notes']) and all(35<=n[1]<=81 for n in s['notes'])
+ return {'bpm':bpm,'ts':[num,den],'bar':bar,'len':max(bar,((end+bar-1)//bar)*bar),'notes':sorted(notes)}
+def valid(s):return s['ts'] in [[2,4],[3,4],[4,4],[6,8]] and bool(s['notes']) and all(35<=n[1]<=81 for n in s['notes'])
 def cut(s,start,length):return [[t-start,n,v] for t,n,v in s['notes'] if start<=t<start+length]
 def loop(s,length):return [[t+k*s['len'],n,v] for k in range((length+s['len']-1)//s['len']) for t,n,v in s['notes'] if t+k*s['len']<length]
 def family(p):
@@ -59,8 +60,15 @@ for style,count,packs in STYLES:
  while any(groups.values()):
   for g in groups.values():
    if g:ordered.append(g.pop(0))
- discs=[]
+ discs=[]; extra=[]
+ # Time-signature mix: 4/4 and 3/4 lead, 6/8 and 2/4 add variety; shortfalls are refilled afterwards.
+ share={(4,4):.47,(3,4):.3,(6,8):.15,(2,4):.08}
+ quota={k:max(1,round(count*v)) for k,v in share.items()}; quota[(4,4)]+=count-sum(quota.values())
+ have={k:0 for k in quota}
  for vp in ordered:
+  if len(discs)==count:break
+  tk=tuple(read(vp)['ts'])
+  if tk in have and have[tk]>=quota[tk] and len(extra)>=count:continue
   if vp in used:continue
   v=read(vp)
   if not valid(v) or v['notes'][0][0]!=0:continue
@@ -72,12 +80,12 @@ for style,count,packs in STYLES:
   if not fills:fills=[p for p in pool if isfill(p)]
   fp=choose(fills,v['ts'],'fill')
   if not fp:continue
-  ip=choose([p for p in fills if 'intro' in p.lower()] or fills,v['ts'],'intro',half=v['ts'] in [[4,4],[6,8],[12,8]]) or fp
+  ip=choose([p for p in fills if 'intro' in p.lower()] or fills,v['ts'],'intro',half=v['ts'] in [[4,4],[6,8]]) or fp
   op=choose([p for p in fills if 'outro' in p.lower() or 'ending' in p.lower()] or fills,v['ts'],'outro') or fp
   cp=next((p for p in variants if 'chorus' in p.lower()),variants[0]); bp=next((p for p in variants if p!=cp),vp)
   def main(p):
    s=read(p);bars=8 if s['len']>4*s['bar'] else 4;return section(p,bars=bars)
-  half=v['ts'] in [[4,4],[6,8],[12,8]]
+  half=v['ts'] in [[4,4],[6,8]]
   ib=choose(fills,v['ts'],'intro',half=half) or ip
   secs={'introA':section(ip,tail=True),'introB':section(ib,tail=True,half=half),'verse':main(vp),'chorus':main(cp),'bridge':main(bp),'fill':section(fp,tail=True),'outro':section(op,bars=2,tail=True)}
   # A and B share the same complete bar, with B cropped from its second half.
@@ -102,10 +110,18 @@ for style,count,packs in STYLES:
   rests={k:s['notes'][0][0] for k,s in secs.items() if s['notes'][0][0]>0}
   if rests:reports.append(dict(style=style,source=vp,retainedRests=rests))
   bpm=disc_bpm([s['src'] for s in secs.values()])
-  discs.append(dict(name=os.path.basename(vp)[:-4],bpm=bpm,ts=v['ts'],sections=secs)); used.add(vp)
+  d=dict(name=os.path.basename(vp)[:-4],bpm=bpm,ts=v['ts'],sections=secs,_i=len(discs)+len(extra))
+  if have[tk]<quota[tk]:discs.append(d);have[tk]+=1;used.add(vp)
+  elif len(extra)<count and vp not in used:d['_vp']=vp;extra.append(d)
+ prio=[(4,4),(3,4),(6,8),(2,4)]
+ extra.sort(key=lambda d:prio.index(tuple(d['ts'])))
+ for d in extra:
   if len(discs)==count:break
+  discs.append(d);used.add(d.pop('_vp'))
+ discs.sort(key=lambda d:d.pop('_i'))
+ for d in extra:d.pop('_i',None);d.pop('_vp',None)
  if len(discs)<count:raise SystemExit(f'{style}: {len(discs)}/{count} usable')
- out.append(dict(style=style,packs=packs,discs=discs));print(style,len(discs),flush=True)
+ out.append(dict(style=style,packs=packs,discs=discs));print(style,len(discs),{k:sum(tuple(d['ts'])==k for d in discs) for k in prio},flush=True)
 os.makedirs('src/data',exist_ok=True)
 with open('src/data/drumDiscs.json','w') as f:json.dump(dict(ppq=PPQ,styles=out),f,separators=(',',':'))
 with open('src/data/drumSources.json','w') as f:json.dump(dict(policy='Original timing; naturally sounding alternatives preferred. Short tails held to 2 bars.',retainedRests=reports),f,ensure_ascii=False,indent=2)

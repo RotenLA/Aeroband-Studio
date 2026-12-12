@@ -18,8 +18,10 @@ import {
   tapMidiEnable, tapMidiTrigger, tapMidiNote, midiOutputChannel, midiLocalControl, mpeMode, pitchBendRange,
 } from '@/lib/protocol/guitarControls';
 import { CurvePanel } from './CurvePanel';
-import studioWall from '@/assets/home/studio-wall-vinyl.webp';
+import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
+import { ChordTrack } from './ChordTrack';
+import type { TrackTs } from '@/lib/chordTrack';
 import { usePresence } from '@/hooks/usePresence';
 import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
@@ -94,6 +96,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
   const [chordFret, setChordFret] = useState(0);
   const [draft, setDraft] = useState<Chord>(DEFAULT_CHORDS[0] ?? { letter: 0, acc: 0, attr: 0 });
   const [open, setOpen] = useState<PanelId>(null);
+  const [bass, setBass] = useState(false);
+  const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
   const prevSync = useRef(lineSync);
@@ -251,7 +255,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <VinylPlayer style={area(1230, 375, 1455, 615)} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack style={area(700, 470, 1222, 606)} bass={bass} ts={trackTs} usable={musicMode === null || musicMode === 0} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1230, 375, 1455, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

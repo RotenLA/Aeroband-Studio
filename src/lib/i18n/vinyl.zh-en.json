@@ -45,5 +45,19 @@
   "开启": "On",
   "关闭": "Off",
   "锁定速度": "Lock tempo",
-  "解锁速度": "Unlock tempo"
+  "解锁速度": "Unlock tempo",
+  "和弦轨": "Chord track",
+  "小节": "bar",
+  "第": "",
+  "拍": "beat",
+  "拍号": "Time signature",
+  "关闭拍号选择": "Close time signature",
+  "选择和弦": "Choose chord",
+  "关闭和弦选择": "Close chord picker",
+  "清除": "Clear",
+  "填入": "Apply",
+  "打开贝斯": "Turn bass on",
+  "关闭贝斯": "Turn bass off",
+  "仅手动挡或未连接时可用": "Available in manual mode or when disconnected",
+  "该拍号暂无碟片": "No discs in this time signature"
 }

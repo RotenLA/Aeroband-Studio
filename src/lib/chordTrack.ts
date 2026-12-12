@@ -1,0 +1,17 @@
+/** Chord-track presentation state (8 bars, ≤4 chords per bar). Bass playback is not wired yet. */
+import type { Chord } from '@/lib/chords';
+export type TrackTs = readonly [number, number];
+/** 12/8 is excluded: a bar cannot hold its subdivisions. */
+export const TRACK_TS: readonly TrackTs[] = [[4, 4], [3, 4], [2, 4], [6, 8]];
+export const TRACK_BARS = 8;
+/** Chord positions per bar; 6/8 counts two dotted-quarter beats. */
+export const cellsPerBar = (ts: TrackTs) => (ts[1] === 8 ? ts[0] / 3 : Math.min(4, ts[0]));
+export const sameTs = (a: readonly number[], b: TrackTs) => a[0] === b[0] && a[1] === b[1];
+/** Discs a style offers: all when bass is off, only the chord-track metre when bass is on. */
+export const visibleDiscs = (discs: readonly { ts: readonly number[] }[], bass: boolean, ts: TrackTs) =>
+  discs.flatMap((d, i) => (!bass || sameTs(d.ts, ts) ? [i] : []));
+const C = (letter: number, attr: number, acc = 0): Chord => ({ letter, acc, attr });
+// Demo progression in A minor (Am9 Dm7 G7 Cmaj7 | Fmaj7 Em7 E7 Am9) for the first visual check.
+export const DEMO_TRACK: (Chord | null)[][] = [
+  [C(5, 20)], [C(1, 5)], [C(4, 6)], [C(0, 4)], [C(3, 4)], [C(2, 5), null, C(2, 6)], [C(5, 20)], [],
+].map(b => Array.from({ length: 4 }, (_, i) => b[i] ?? null));

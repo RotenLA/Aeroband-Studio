@@ -724,3 +724,29 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .pdl-tempo-lock[aria-pressed="true"] svg{filter:drop-shadow(0 0 3px #ffb03a)}
 .pdl-tempo-lock svg{width:13px;height:13px}
 .vp-preview-play:disabled{opacity:.38!important;cursor:not-allowed}
+/* Bass metre filter: mismatched discs fade where they stand, then the rest slide on. */
+.expanded .vp-orbit-disc.filtered{transform:translate(calc(-50% + var(--dx)*85cqw),calc(-50% + var(--dy)*90cqw)) scale(.82);opacity:0;pointer-events:none;transition:transform .35s ease,opacity .35s ease}
+.refilter .vp-orbit-disc.visible{transition:transform .55s cubic-bezier(.22,.7,.22,1) .3s,opacity .35s .3s}
+/* Chord track: chalk on leather, two rows of four equal bars; metre only changes the inside of a bar. */
+.chord-track{position:absolute;display:grid;grid-template-columns:1fr 13%;gap:2.2%;container-type:inline-size;color:var(--brand-orange);transition:opacity .35s}
+.ct-bars{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;row-gap:6%}
+.ct-bar{position:relative;display:flex;flex-direction:column;border-left:1px solid color-mix(in srgb,var(--brand-orange) 65%,transparent);padding:0 2.5cqw 0 1.6cqw;min-width:0}
+.ct-bar:nth-child(4n){border-right:1px solid color-mix(in srgb,var(--brand-orange) 65%,transparent)}
+.ct-num{font:600 2.3cqw/1 Georgia,"Times New Roman",serif;color:color-mix(in srgb,var(--brand-orange) 80%,#fff 0%);filter:url(#chalk)}
+.ct-dots{display:flex;justify-content:space-around;margin:1.1cqw 0 .4cqw;filter:url(#chalk)}.ct-dots i{width:.8cqw;height:.8cqw;border-radius:50%;background:color-mix(in srgb,var(--brand-orange) 45%,transparent)}.ct-dots i.strong{background:color-mix(in srgb,var(--brand-orange) 85%,transparent)}
+.ct-cells{flex:1;display:grid;grid-template-columns:repeat(var(--cells),1fr);min-height:0}
+.ct-cell{height:100%!important;min-width:0;padding:0!important;color:#f2dcc0!important;font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;font-size:2.6cqw!important;background:none!important;border-radius:4px!important}
+.ct-cell b{font-weight:400;filter:url(#chalk);white-space:nowrap;overflow:hidden;text-overflow:clip}.ct-cell.empty{color:color-mix(in srgb,var(--brand-orange) 55%,transparent)!important}
+.ct-cell:not(:disabled):hover,.ct-cell.on{background:color-mix(in srgb,var(--brand-orange) 14%,transparent)!important}.ct-cell:disabled{opacity:1}
+.ct-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7cqw;border-left:1px solid color-mix(in srgb,var(--brand-orange) 50%,transparent)}
+.ct-cap{font:600 1.9cqw/1 Georgia,serif;letter-spacing:.06em;filter:url(#chalk)}.ct-cap.small{font-size:1.5cqw}
+.ct-led{width:2.6cqw;height:2.6cqw;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6b4a2a,#2a1a0e);box-shadow:inset 0 0 2px #000,0 0 0 1px #5a4632}.ct-led.on{background:radial-gradient(circle at 40% 35%,#fff1b0,#ffb03a 45%,#b55a00);box-shadow:0 0 1.6cqw #ff9a1a,0 0 0 1px #8a6a40}
+.ct-toggle{width:4.4cqw;height:6.6cqw!important;padding:0!important;border-radius:50%!important;background:radial-gradient(circle,#5c5f62 0 35%,#2a2c2e 36% 60%,#9a9ca0 62% 70%,#3c3e40 72%)!important;box-shadow:0 2px 4px #0009;position:relative}
+.ct-toggle span{position:absolute;left:50%;top:50%;width:1.3cqw;height:3.6cqw;border-radius:.7cqw;background:linear-gradient(90deg,#8d9094,#eef0f2 45%,#7a7d80);transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(-14deg);transition:transform .2s;box-shadow:0 1px 2px #000}.ct-toggle.on span{transform:translate(-50%,-100%) rotate(14deg) scaleY(-1);transform-origin:50% 100%}
+.ct-side hr{width:80%;border:0;border-top:1px solid color-mix(in srgb,var(--brand-orange) 55%,transparent);margin:.3cqw 0}
+.ct-ts{height:auto!important;padding:.4cqw 1cqw!important;font:600 2.2cqw/1.1 Georgia,serif!important;color:var(--brand-orange)!important;border:1px solid color-mix(in srgb,var(--brand-orange) 45%,transparent);border-radius:4px!important;background:none!important}.ct-ts:disabled{opacity:.45}
+.chord-track.off .ct-bars{opacity:.38}.chord-track.off .ct-cell{cursor:default}
+.ct-note{position:absolute;left:0;bottom:-2.6cqw;font-size:1.5cqw;color:color-mix(in srgb,var(--brand-orange) 70%,transparent)}
+.ct-ts-menu{position:fixed;z-index:60}.chord-grid.g2{grid-template-columns:repeat(2,1fr)}.ct-actions{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.ct-cell{container-type:inline-size;overflow:visible!important}.ct-cell b{font-size:clamp(7px,30cqi,16px);overflow:visible;letter-spacing:-.02em}
+.ct-num{font-size:2.8cqw}.ct-dots i{width:1cqw;height:1cqw}

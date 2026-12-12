@@ -29,3 +29,4 @@
 - Test phase: accompaniment actions A/B/verse/chorus/break/bridge drive drumEngine only, never guitar commands. Note-ons are dispatched when due rather than queued ahead, so tempo/section commands cannot leave stale future notes; tracks share one transport.
 
 - Disc swaps during accompaniment go through DrumTransport.swap: each segment carries its own disc, pending discs apply at the next segment boundary (loops splice the old FILL first), so the shared clock never jumps.
+- Chord track metre filtering lives in src/lib/chordTrack.ts (visibleDiscs); VinylPlayer keeps filtered discs at their last orbit position while fading so remaining discs slide after them.
