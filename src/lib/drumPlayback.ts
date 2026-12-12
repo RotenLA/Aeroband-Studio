@@ -4,7 +4,9 @@ export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
 export type DiscSection = { beats: number; notes: [number, number, number][]; src?: string };
 export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean };
+/** Break hit velocities: kick, open hat, foot hat. */
+export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
 export const PPQ = 480;
 export function drumMessage(note: number, velocity: number, on: boolean): number[] {
@@ -26,6 +28,7 @@ export class DrumTransport {
   private returnTo: LoopKey = 'verse';
   private phaseOrigin: number;
   private breakEvents: DrumEvent[] = [];
+  private breakAt: number | null = null;
   constructor(readonly disc: DrumDisc, readonly preview: boolean, initial: SectionKey = 'introA') {
     this.bar = barBeats(disc.ts); this.unit = 4 / disc.ts[1];
     this.phaseOrigin = initial === 'introB' && disc.sections.introB.beats < this.bar ? -this.bar / 2 : 0;
@@ -35,13 +38,15 @@ export class DrumTransport {
     return { key, start, from: 0, end: start + this.disc.sections[key].beats, then: key === 'outro' ? 'stop' : loopKey(key) ? key : 'verse' };
   }
   get section(): SectionKey | 'break' | null { return this.done ? null : this.paused ? 'break' : this.seg.key; }
+  /** Section to light on the pedal: a FILL shows its destination, a pending Break shows the current loop. */
+  get display(): SectionKey | 'break' | null { if (this.done) return null; if (this.paused) return 'break'; if (this.seg.key === 'fill') return this.queued ? this.queued.then as SectionKey : this.seg.then === 'stop' ? 'outro' : this.seg.then; if (this.queued?.key === 'fill') return this.queued.then as SectionKey; return this.seg.key; }
   get outroLocked() { return !this.done && (this.seg.key === 'outro' || this.queued?.key === 'outro'); }
   private splice(key: 'fill' | 'outro', beat: number, then: LoopKey = 'verse') {
     const now = Math.max(beat, this.cursor);
     const at = this.phaseOrigin + Math.ceil((now - this.phaseOrigin) / this.unit - EPS) * this.unit;
     const pos = ((at - this.phaseOrigin) % this.bar + this.bar) % this.bar;
     const next: Seg = { key, start: at - pos, from: pos, end: at - pos + this.disc.sections[key].beats, then: key === 'outro' ? 'stop' : then };
-    this.breakEvents = [];
+    this.breakEvents = []; this.breakAt = null;
     this.seg.end = at; this.queued = next;
   }
   stop(beat: number) { if (!this.done && !this.outroLocked) this.splice('outro', beat); }
@@ -63,9 +68,13 @@ export class DrumTransport {
     if (this.done || this.outroLocked) return;
     if (this.paused) { this.resume(this.returnTo, beat); return; }
     this.returnTo = loopKey(this.seg.key) ? this.seg.key : this.queued && loopKey(this.queued.then as SectionKey) ? this.queued.then as LoopKey : loopKey(this.seg.then as SectionKey) ? this.seg.then as LoopKey : 'verse';
-    const at = Math.max(beat, this.cursor);
-    this.paused = true; this.queued = null;
-    this.breakEvents = [{ beat: at, note: 36, velocity: 100 }, { beat: at, note: 46, velocity: 100 }, { beat: at + .5, note: 44, velocity: 100 }];
+    if (this.breakAt !== null) return;
+    // Break lands on the next beat boundary so the current groove is not cut mid-beat.
+    const now = Math.max(beat, this.cursor);
+    const at = this.phaseOrigin + Math.ceil((now - this.phaseOrigin) / this.unit - EPS) * this.unit;
+    this.queued = null; this.breakAt = at;
+    const v = BREAK_VELOCITY;
+    this.breakEvents = [{ beat: at, note: 36, velocity: v.kick, fixed: true }, { beat: at, note: 46, velocity: v.open, fixed: true }, { beat: at + .5, note: 44, velocity: v.foot, fixed: true }];
   }
   private advance() {
     if (this.queued) { this.seg = this.queued; this.queued = null; return; }
@@ -74,12 +83,21 @@ export class DrumTransport {
   }
   render(to: number): DrumEvent[] {
     const out: DrumEvent[] = [];
+    if (this.breakAt !== null && !this.paused) {
+      const at = this.breakAt;
+      if (to < at - EPS) return this.play(to);
+      out.push(...this.play(at)); this.cursor = at; this.paused = true; this.breakAt = null;
+    }
     if (this.paused) {
       for (const e of this.breakEvents) if (e.beat >= this.cursor - EPS && e.beat < to - EPS) out.push(e);
       this.breakEvents = this.breakEvents.filter(e => e.beat >= to - EPS);
       if (this.queued && to >= this.seg.end) { this.cursor = this.seg.end; this.paused = false; this.advance(); return [...out, ...this.render(to)]; }
       this.cursor = Math.max(this.cursor, to); return out;
     }
+    return [...out, ...this.play(to)];
+  }
+  private play(to: number): DrumEvent[] {
+    const out: DrumEvent[] = [];
     while (!this.done && this.cursor < to - EPS) {
       const s = this.seg, until = Math.min(s.end, to);
       const tracks = this.disc.tracks ?? [{ channel: DRUM_CHANNEL, sections: this.disc.sections }];

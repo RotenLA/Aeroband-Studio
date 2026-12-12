@@ -180,6 +180,11 @@ export function validatePedalConfig(v: unknown): v is PedalConfig {
     });
   });
 }
+/** Is this accompaniment sub-option the section now playing? A/B share the OUTRO; FILL lights its destination. */
+export function drumSubLit(sub: number, display: string | null): boolean {
+  if (!display) return false;
+  switch (sub) { case 0: return display === 'introA' || display === 'outro'; case 1: return display === 'introB' || display === 'outro'; case 2: return display === 'verse'; case 3: return display === 'chorus'; case 4: return display === 'break'; case 5: return display === 'bridge'; default: return false; }
+}
 export type PedalRuntime = {capo:number;mode:number;drum:boolean;dual:boolean;slot:number};
 export function actionReadout(a: Action, state: PedalRuntime, fxOn: boolean, bpm: number): string {
   switch(a.type) {

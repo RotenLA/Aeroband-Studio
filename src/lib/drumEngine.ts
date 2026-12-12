@@ -2,12 +2,16 @@ import data from '@/data/drumDiscs.json';
 import { DrumTransport, drumMessage, type DrumDisc, type SectionKey } from './drumPlayback';
 export const DRUM_DISCS = (data as unknown as { styles: { style: string; discs: DrumDisc[] }[] }).styles.map(s => s.discs);
 export const discAt = (style: number, disc: number): DrumDisc | null => DRUM_DISCS[style]?.[disc] ?? null;
-export type DrumSnapshot = { selected: { style: number; disc: number }; playing: { style: number; disc: number; preview: boolean } | null; section: SectionKey | 'break' | null };
+export type DrumSnapshot = { selected: { style: number; disc: number }; playing: { style: number; disc: number; preview: boolean } | null; section: SectionKey | 'break' | null; display: SectionKey | 'break' | null };
+/** Hi-hats, crashes, rides, china, bell, splash: played at 0.8x because the guitar's speaker makes cymbals stand out. Break hits keep fixed velocities. */
+export const CYMBAL_NOTES = new Set([42, 44, 46, 49, 51, 52, 53, 55, 57, 59]);
+export const CYMBAL_SCALE = 0.8;
+export const scaledVelocity = (note: number, velocity: number, fixed = false) => !fixed && CYMBAL_NOTES.has(note) ? Math.max(1, Math.round(velocity * CYMBAL_SCALE)) : velocity;
 type Send = (data: number[], timestamp: number) => void;
 /** Note-ons are dispatched only when due: no un-cancellable future MIDI survives a section/tempo change. */
 export class DrumEngine {
   private listeners = new Set<() => void>();
-  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null };
+  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null, display: null };
   private transport: DrumTransport | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private anchorTime = 0; private anchorBeat = 0; private bpm = 120;
@@ -33,9 +37,9 @@ export class DrumEngine {
     this.transport = new DrumTransport(d, preview, initial);
     this.anchorTime = performance.now(); this.anchorBeat = 0;
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
-    this.set({ playing: { style, disc, preview }, section: this.transport.section }); this.tick();
+    this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display }); this.tick();
   }
-  private finish() { if (this.timer) clearInterval(this.timer); this.timer = null; this.transport = null; this.silence(); this.set({ playing: null, section: null }); }
+  private finish() { if (this.timer) clearInterval(this.timer); this.timer = null; this.transport = null; this.silence(); this.set({ playing: null, section: null, display: null }); }
   private tick() {
     const tr = this.transport; if (!tr) return;
     const now = performance.now(), beat = this.beatAt(now);
@@ -44,11 +48,11 @@ export class DrumEngine {
     for (const e of tr.render(beat + 1e-5)) {
       const ch = e.channel ?? 9;
       if (e.note === 44 && tr.section === 'break') this.send([0x89, 46, 0], now);
-      this.send(ch === 9 ? drumMessage(e.note, e.velocity, true) : [0x90 | ch, e.note, e.velocity], now);
+      this.send(ch === 9 ? drumMessage(e.note, scaledVelocity(e.note, e.velocity, e.fixed), true) : [0x90 | ch, e.note, e.velocity], now);
       this.releases.push({ beat: e.beat + (e.note === 46 && tr.section === 'break' ? .5 : .12), note: e.note, channel: ch });
     }
     if (tr.done && beat >= tr.cursor) { this.finish(); return; }
-    if (tr.section !== this.snap.section) this.set({ section: tr.section });
+    if (tr.section !== this.snap.section || tr.display !== this.snap.display) this.set({ section: tr.section, display: tr.display });
   }
   stop() { this.transport?.stop(this.beatAt(performance.now())); this.tick(); }
   /** Safety stop on disconnect/unmount, not a musical command. */
@@ -60,7 +64,7 @@ export class DrumEngine {
     const tr = this.transport;
     if (tr?.outroLocked) return;
     if (sub === 0 || sub === 1) { if (tr) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false, sub === 0 ? 'introA' : 'introB'); return; }
-    if (sub === 4) { if (tr) { this.silence(); tr.break_(this.beatAt(performance.now())); this.tick(); } return; }
+    if (sub === 4) { if (tr) { tr.break_(this.beatAt(performance.now())); this.tick(); } return; }
     const target = sub === 3 ? 'chorus' : sub === 5 ? 'bridge' : 'verse';
     if (!tr) this.start(this.snap.selected.style, this.snap.selected.disc, false, target);
     else { tr.section_(target, this.beatAt(performance.now())); this.tick(); }

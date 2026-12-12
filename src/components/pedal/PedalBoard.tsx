@@ -36,7 +36,7 @@ function Marquee({ text }: { text: string }) {
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
 function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; beat?: number | null; onPress: () => void }) {
   const { t } = useLanguage();
-  return <div className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${Math.round(60000 / beat)}ms` } : {}) } as React.CSSProperties}>
+  return <div className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${Math.round(60000 / beat)}ms`, '--beat-delay': `-${Math.round(performance.now() % (60000 / beat))}ms` } : {}) } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">{id}</span><Marquee text={label} /></div>
     <button type="button" className={cn('pdl-foot', `led-${led}`)} data-language-value="" aria-label={t(`${CONTROL_NAMES[id]}：${label}`)} onClick={onPress}>
       <span className="pdl-led" /><span className="pdl-led-core" />
@@ -60,7 +60,7 @@ function Exp({ value, label, color, onChange }: { value: number; label: string; 
 export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm, readouts }: BoardProps) {
   const first = (id: ControlId) => leadAction(config.actions[id]);
   return <div className="pdl-rig">
-    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={readouts?.[id] ?? actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} beat={isLocked(id) ? (bpm ?? 120) : null} onPress={() => onPress(id)} />)}</div>
+    <div className="pdl-grid">{SWITCH_IDS.map(id => <Foot key={id} id={id} label={readouts?.[id] ?? actionsText(config.actions[id], bpm)} color={actionColor(first(id).type)} led={leds[id]} selected={selected === id} beat={isLocked(id) || (first(id).type === 'drumToggle' && leds[id] === 'on') ? (bpm ?? 120) : null} onPress={() => onPress(id)} />)}</div>
     <Exp value={exp} label={readouts?.['EXP'] ?? actionShort(first('EXP'))} color={actionColor(first('EXP').type)} onChange={onExp} />
   </div>;
 }

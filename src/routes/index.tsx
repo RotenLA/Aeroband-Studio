@@ -36,7 +36,7 @@ import { useMidiOut } from "@/hooks/useMidiOut";
 import { drumEngine } from "@/lib/drumEngine";
 import { useMidiIn } from "@/hooks/useMidiIn";
 import { PedalPreview, PedalWindow, type LedState } from "@/components/pedal/PedalBoard";
-import { CONTROL_IDS, PEDAL_CMD, dualPedalOn, isLatch, learnFrom, loadPedalConfig, matchMidi, midiText, savePedalConfig, stepCapo, tapBpm, stepSlot, actionReadout, normalizePedalConfig, type ControlId, type PedalConfig } from "@/lib/pedal";
+import { CONTROL_IDS, PEDAL_CMD, dualPedalOn, isLatch, learnFrom, loadPedalConfig, matchMidi, midiText, savePedalConfig, stepCapo, tapBpm, stepSlot, actionReadout, drumSubLit, normalizePedalConfig, type ControlId, type PedalConfig } from "@/lib/pedal";
 import {
   TILE0_SLOT_PAGES,
   TILE1_ALGO_PAGES,
@@ -780,17 +780,17 @@ function Index() {
     const out = {} as Record<ControlId, LedState>;
     for (const id of CONTROL_IDS) {
       const a = pedalCfg.actions[id]?.[0];
-      const on = a?.type === 'fxBypass' ? !!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0] : a?.type === 'drumToggle' ? drumOn : a?.type === 'dualToggle' || a?.type === 'expDual' ? latch.dual : false;
+      const on = a?.type === 'fxBypass' ? !!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0] : a?.type === 'drumToggle' ? drumOn && drumSubLit(a.number ?? 0, drumState.display) : a?.type === 'dualToggle' || a?.type === 'expDual' ? latch.dual : false;
       out[id] = flash[id] ? 'flash' : on ? 'on' : 'off';
     }
     return out;
-  }, [pedalCfg, tile1Order, bypassed, latch, flash, drumOn]);
+  }, [pedalCfg, tile1Order, bypassed, latch, flash, drumOn, drumState.display]);
   const onExp = useCallback((v: number) => { setExpValue(v); runControl('EXP', v); }, [runControl]);
   const readouts = useMemo(() => {
     const out: Partial<Record<ControlId,string>> = {};
-    for(const id of CONTROL_IDS) { const a=pedalCfg.actions[id]?.[0]; if(a) out[id]=actionReadout(a,{...latch,drum:drumOn},!!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0],bpm ?? 120); }
+    for(const id of CONTROL_IDS) { const a=pedalCfg.actions[id]?.[0]; if(a) out[id]=actionReadout(a,{...latch,drum:a.type==='drumToggle' ? drumOn && drumSubLit(a.number ?? 0, drumState.display) : drumOn},!!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0],bpm ?? 120); }
     return out;
-  },[pedalCfg,latch,tile1Order,bypassed,bpm,drumOn]);
+  },[pedalCfg,latch,tile1Order,bypassed,bpm,drumOn,drumState.display]);
   const loadScene = useCallback((s: GuitarScene) => {
     if(connected) void applyScene(s).catch(e=>toast.error(`场景未完整同步：${String(e)}`));
   },[connected,applyScene]);
