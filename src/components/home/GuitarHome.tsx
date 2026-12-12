@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -86,6 +87,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
 }
 
 export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+  const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
   const [chordFret, setChordFret] = useState(0);
@@ -197,9 +199,9 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
           return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? chordName(c) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? chordName(c) : '—'}</b></Button>;
         })}</div>)}</div>
       </div>
-      {chordOn && <Button variant="ghost" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip="切换一键和弦基础 / 高级" aria-label={`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—'}</span></Button>}
+      {chordOn && <Button variant="ghost" data-language-value="" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip={t("切换一键和弦基础 / 高级")} aria-label={t(`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`)} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{t(chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—')}</span></Button>}
 
-      <Button variant="ghost" type="button" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?'}</Button>
+      <Button variant="ghost" type="button" data-language-value="" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={t(`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`)} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{t(musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?')}</Button>
 
       {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={chordName(draft)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
         <h3 className="hp-section-title">根音</h3>

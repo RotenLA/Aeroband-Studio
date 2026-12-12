@@ -2,7 +2,7 @@ import { BRAND_NAMES, LANGUAGE_FADE_MS, type Language } from '../language';
 import { translateText } from './translate';
 
 const ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'data-tip', 'alt'];
-const SKIP = 'script,style,textarea,[contenteditable=true],[data-language-value],[data-no-translate]';
+const SKIP = 'script,style,textarea,[contenteditable=true],[data-language-value],[data-no-translate],.pdl-display,.mode-badge,.occ-mode,.fx-preview-name';
 type Original = { source: string; shown: string };
 
 /** Legacy text boundary: edits text values, never React nodes, controls, or user data. */

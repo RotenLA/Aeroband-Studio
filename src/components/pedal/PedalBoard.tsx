@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { TemplateBar } from '@/components/home/TemplateBar';
 import { defaultPedalConfig, validatePedalConfig } from '@/lib/pedal';
@@ -16,6 +17,8 @@ type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp:
 
 /** Readout text that ping-pongs left/right only when it is wider than the window. */
 function Marquee({ text }: { text: string }) {
+  const { t } = useLanguage();
+  const shown = t(text);
   const box = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
@@ -25,16 +28,17 @@ function Marquee({ text }: { text: string }) {
     measure();
     const ro = new ResizeObserver(measure); ro.observe(b);
     return () => ro.disconnect();
-  }, [text]);
-  return <span ref={box} className="pdl-display-fn"><span ref={inner} className={cn('pdl-marquee', shift > 0 && 'run')}
-    style={{ '--shift': `-${shift}px`, '--dur': `${Math.max(3, shift / 12 + 2)}s` } as React.CSSProperties}>{text}</span></span>;
+  }, [shown]);
+  return <span data-language-value="" ref={box} className="pdl-display-fn"><span ref={inner} className={cn('pdl-marquee', shift > 0 && 'run')}
+    style={{ '--shift': `-${shift}px`, '--dur': `${Math.max(3, shift / 12 + 2)}s` } as React.CSSProperties}>{shown}</span></span>;
 }
 
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
 function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; beat?: number | null; onPress: () => void }) {
+  const { t } = useLanguage();
   return <div className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${Math.round(60000 / beat)}ms` } : {}) } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">{id}</span><Marquee text={label} /></div>
-    <button type="button" className={cn('pdl-foot', `led-${led}`)} aria-label={`${CONTROL_NAMES[id]}：${label}`} onClick={onPress}>
+    <button type="button" className={cn('pdl-foot', `led-${led}`)} data-language-value="" aria-label={t(`${CONTROL_NAMES[id]}：${label}`)} onClick={onPress}>
       <span className="pdl-led" /><span className="pdl-led-core" />
       <img src={footImg} alt="" draggable={false} decoding="sync" />
     </button>
@@ -42,8 +46,9 @@ function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlI
 }
 
 function Exp({ value, label, color, onChange }: { value: number; label: string; color: string; onChange: (v: number) => void }) {
+  const { t } = useLanguage();
   return <div className="pdl-exp" style={{ '--led': color } as React.CSSProperties}>
-    <div className="pdl-display"><span className="pdl-display-id">EXP</span><span className="pdl-display-fn">{label}</span></div>
+    <div className="pdl-display"><span className="pdl-display-id">EXP</span><span data-language-value="" className="pdl-display-fn">{t(label)}</span></div>
     <div className="pdl-exp-body">
       <input type="range" min={0} max={127} value={value} aria-label="表情踏板" onChange={e => onChange(Number(e.target.value))} />
       <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${(value / 127) * 22}deg)` }} />

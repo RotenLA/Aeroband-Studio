@@ -118,7 +118,7 @@ function withTilePagesReset(
 function Index() {
   const { language } = useLanguage();
   useEffect(() => { const shell = document.querySelector('.studio-shell'); shell?.setAttribute('data-language-ready', ''); return () => {shell?.removeAttribute('data-language-ready');}; }, []);
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, syncProgress, finishInitialSync, reportScan } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -252,6 +252,17 @@ function Index() {
     return slotForPage(page, tile1OrderRef.current);
   };
 
+  const commitChainSnapshot = useCallback(async () => {
+    const order = tile1OrderRef.current, active = activeModelRef.current;
+    const ids = chainSlotAlgoIds(order, active);
+    const params = order.flatMap((cat, slot) => {
+      const pid = active[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
+      const page = pid ? PAGE_BY_ID.get(pid) : undefined;
+      return page ? [{slot, algoId:page.algoId, values:paramValuesRef.current[page.id] ?? page.knobs.map(k => k.initial)}] : [];
+    });
+    await commitChain(buildTileScript({tile:0, slotCount:5, algoIds:ids, enables:ids.map((id, slot) => id !== 0 && !bypassedRef.current[slot]), params}));
+  }, [commitChain]);
+
   const handleKnobChange = useCallback(
     (pageId: string, idx: number, v: number) => {
       const page = PAGE_BY_ID.get(pageId);
@@ -294,15 +305,7 @@ function Index() {
         setParamValues(paramValuesRef.current);
 
         if (slot !== null && slot >= 0) {
-          const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-          void (async () => {
-            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-            await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-            await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-            const cmd = buildCommand(page, nextArr, slot);
-            if (cmd) await sendRef.current(cmd);
-            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-          })().catch(e=>toast.error(String(e)));
+          void commitChainSnapshot().catch(e => toast.error(String(e)));
           return;
         }
       }
@@ -312,9 +315,10 @@ function Index() {
 
       const slot = slotForPageNow(pageId);
       const cmd = buildCommand(page, nextArr, slot);
-      if (cmd) send(cmd);
+      if (page.tile === CHAIN_TILE && slot !== null && slot >= 0) void commitChainSnapshot().catch(e => toast.error(String(e)));
+      else if (cmd) send(cmd);
     },
-    [send],
+    [send, commitChainSnapshot],
   );
 
   // Tab change in EffectStack — purely UI, no serial.
@@ -344,59 +348,8 @@ function Index() {
     setActiveModelState(nextActive);
     const slot = slotForPageNow(newPageId);
     if (slot === null || slot < 0) return;
-    const vals = paramValuesRef.current[newPageId] ?? page.knobs.map((k) => k.initial);
-    const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-    void (async () => {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      const cmd = buildCommand(page, vals, slot);
-      if (cmd) await sendRef.current(cmd);
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-    })().catch((e) => toast.error(String(e)));
-  }, []);
-
-  // Push every model's ON/OFF state for an exclusive category (used on chain add / preset load).
-  const syncExclusiveAlgoModels = useCallback(
-    async (algoId: number, activePageId?: string) => {
-      const ids = getAlgoModelPageIds(algoId);
-      if (ids.length === 0) return;
-      const active = activePageId ?? activeModelRef.current[algoId] ?? ids[0];
-      const nextActive = { ...activeModelRef.current, [algoId]: active };
-      activeModelRef.current = nextActive;
-      const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-
-      // UI: only the active model stays ON.
-      const nextParams = { ...paramValuesRef.current };
-      for (const pid of ids) {
-        const page = PAGE_BY_ID.get(pid);
-        if (!page) continue;
-        const offIdx = findOnOffKnobIndex(page);
-        if (offIdx < 0) continue;
-        const cur = nextParams[pid]?.slice() ?? page.knobs.map((k) => k.initial);
-        cur[offIdx] = pid === active ? 0 : 255;
-        nextParams[pid] = cur;
-      }
-      paramValuesRef.current = nextParams;
-      setParamValues(nextParams);
-
-      // Serial: standard refresh for this one slot.
-      const activePage = PAGE_BY_ID.get(active);
-      const slot = slotForPageNow(active);
-      if (!activePage || slot === null || slot < 0) return;
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-      await sleep(20);
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-      await sleep(20);
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      await sleep(20);
-      const cmd = buildCommand(activePage, nextParams[active], slot);
-      if (cmd) await sendRef.current(cmd);
-      await sleep(20);
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-    },
-    [],
-  );
+    void commitChainSnapshot().catch(e => toast.error(String(e)));
+  }, [commitChainSnapshot]);
 
   // Slot switch under each chain slot: physical slot bypass via slot enable. A device's own
   // footswitch/power switch is its ON/OFF parameter instead (sent through handleParamChange).
@@ -405,8 +358,8 @@ function Index() {
     const next = { ...bypassedRef.current, [slot]: !bypassedRef.current[slot] };
     bypassedRef.current = next;
     setBypassed(next);
-    if (tile1OrderRef.current[slot]) send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[slot]));
-  }, [send]);
+    if (tile1OrderRef.current[slot]) void commitChainSnapshot().catch(e => toast.error(String(e)));
+  }, [commitChainSnapshot]);
 
   // Chain order change wrapper.
   const handleSetTile1Order = useCallback(
@@ -428,15 +381,9 @@ function Index() {
         cur[idx] = 0; withOn[page.id] = cur; turnedOn = true;
       }
       if (turnedOn) { paramValuesRef.current = withOn; setParamValues(withOn); }
-      const ids = chainSlotAlgoIds(next,activeModelRef.current);
-      const params = next.flatMap((cat,slot) => {
-        const pid=activeModelRef.current[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
-        const page=pid ? PAGE_BY_ID.get(pid) : undefined;
-        return page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id] ?? page.knobs.map(k=>k.initial)}] : [];
-      });
-      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map((id,i)=>id!==0 && !bypassedRef.current[i]),params})).catch(e=>toast.error(String(e)));
+      void commitChainSnapshot().catch(e => toast.error(String(e)));
     },
-    [syncExclusiveAlgoModels],
+    [commitChainSnapshot],
   );
 
   const tile1Count = useMemo(() => {
@@ -556,15 +503,6 @@ function Index() {
     };
   }, [paramValues, tile0Slots]);
 
-  // ---- Raw "push chain definition" helpers (used by legacy preset load + clear) ----
-  const pushChain = async (order: number[], activeMap: Record<number, string>) => {
-    const algoIds = chainSlotAlgoIds(order, activeMap);
-    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length && !bypassedRef.current[s]));
-    }
-  };
-
   const pushBus = async (slots: [boolean, boolean, boolean]) => {
     await sendRef.current(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
     await sendRef.current(cmdSetSlotEnable(BUS_TILE, 0, slots[0]));
@@ -577,6 +515,7 @@ function Index() {
   const replayCommands = async (commands: string[]) => {
     const first=commands.find(cmd=>cmd.startsWith('cmd_xmos_set_slot_') || cmd.startsWith('cmd_xmos_set_algo_params'));
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
+    if (tile === 0) { await commitChain(commands); return; }
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
     // Tile 0: send only slot data (no gain mute wrap) — extra 0x78 disturbed the firmware sequence.
     // Tile 0: one transaction START → 0x22×N → END1 → END2. No SET TONE: presets change only the FX, never the current tone.
@@ -619,7 +558,7 @@ function Index() {
     activeModelRef.current = nextActive;
 
     if (preset.commands && preset.commands.length > 0) {
-      await replayCommands(preset.commands);
+      await commitChain(preset.commands);
       return;
     }
 
@@ -628,8 +567,8 @@ function Index() {
       const page=pid ? PAGE_BY_ID.get(pid) : undefined;
       return page ? [{slot,algoId:page.algoId,values:mergedParams[page.id]}] : [];
     });
-    await replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:enabled,params}));
-  }, []);
+    await commitChain(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:enabled,params}));
+  }, [commitChain]);
 
   const applyTonePreset = async (preset: Tile1Preset) => {
     const command = presetToneCommand('tone', preset.timbre);
@@ -663,13 +602,6 @@ function Index() {
   }, []);
 
   const handleClearTile1 = useCallback(async () => {
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, s));
-    }
-    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
     setTile1Order([]);
     tile1OrderRef.current = [];
     setBypassed({}); bypassedRef.current = {};
@@ -681,7 +613,8 @@ function Index() {
       paramValuesRef.current = next;
       return next;
     });
-  }, []);
+    await commitChainSnapshot();
+  }, [commitChainSnapshot]);
 
   const handleClearTile0 = useCallback(async () => {
     for (let s = 0; s < 3; s++) {

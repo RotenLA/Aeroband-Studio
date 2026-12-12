@@ -9,6 +9,7 @@ import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateCh
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
 import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
+import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -92,6 +93,7 @@ export function useSerial() {
     setSerialPort(cur => list.some(p => p.id === cur) ? cur : (list.find(p => p.id === localStorage.getItem(NATIVE_PORT_KEY))?.id ?? list[0]?.id ?? ''));
   }, []);
   const mirrorRef = useRef(new SlotMirror());
+  const chainQueue = useRef<LatestSnapshotQueue<Command[]> | null>(null);
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -151,6 +153,7 @@ export function useSerial() {
       connectingRef.current = true;
       const epoch = ++connectionEpoch.current;
       initialSyncRef.current = true;
+      chainQueue.current?.cancel(); chainQueue.current = null;
       guitarSettingsRef.current = null;
       try {
         if (window.__JUCE__) {
@@ -238,6 +241,7 @@ export function useSerial() {
 
   const disconnect = useCallback(async () => {
     connectionEpoch.current++;
+    chainQueue.current?.cancel(); chainQueue.current = null;
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
     setConnected(false);
     transportRef.current?.abort();
@@ -281,10 +285,10 @@ export function useSerial() {
     }
   }, [log]);
 
-  // Whole-slot writes: slot descriptors only update the mirror; a short debounce
-  // (or the next gain command) sends each changed slot's xmos_slot_data_t + refresh.
+  // Legacy bus descriptors still debounce; Tile 0 UI edits use commitChain below.
   const flush = useCallback(async () => {
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
+    await chainQueue.current?.settled();
     const transport = transportRef.current;
     if (!transport || !mirrorRef.current.hasPending()) return;
     try { await transport.batch(mirrorRef.current.flush()); }
@@ -302,6 +306,25 @@ export function useSerial() {
       flushTimer.current = setTimeout(() => { flush().catch(e => { log('err', String(e)); toast.error(String(e), {id:'xmos-resource-session'}); }); }, 30);
     } catch(e) { log('err',String(e)); throw e; }
   },[log, flush]);
+
+  /** Apply all descriptors synchronously before capturing the complete five-slot transaction. */
+  const commitChain = useCallback(async (commands: string[]) => {
+    if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
+    for (const command of commands) {
+      if (!command.startsWith('cmd_xmos_set_slot_') && !command.startsWith('cmd_xmos_set_algo_params')) continue;
+      mirrorRef.current.apply(command);
+    }
+    const snapshot = mirrorRef.current.flush(true);
+    const transport = transportRef.current;
+    if (!transport) return;
+    const epoch = connectionEpoch.current;
+    if (!chainQueue.current) chainQueue.current = new LatestSnapshotQueue(async frames => {
+      if (epoch !== connectionEpoch.current || transport !== transportRef.current) throw new Error('串口已断开');
+      await transport.batch(frames);
+    });
+    try { await chainQueue.current.submit(snapshot); }
+    catch (error) { mirrorRef.current.reset(); chainQueue.current = null; throw error; }
+  }, []);
 
   const finishInitialSync = useCallback(() => {initialSyncRef.current=false;setSyncProgress(null);}, []);
   /** Tone-slot scan carries the sweep from the neck's left end (SCAN_START) toward the headstock. */
@@ -505,10 +528,11 @@ export function useSerial() {
 
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
   useEffect(() => () => {
+    chainQueue.current?.cancel();
     if (flushTimer.current) clearTimeout(flushTimer.current);
     transportRef.current?.abort();
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, syncProgress, finishInitialSync, reportScan };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }

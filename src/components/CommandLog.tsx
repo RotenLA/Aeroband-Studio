@@ -152,7 +152,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
             <span className={cn("inline-block w-1 shrink-0 rounded-full", BG[l.dir])} />
             <span className="text-muted-foreground/60 shrink-0 tabular-nums">{fmtTime(l.ts)}</span>
             <span className="font-bold shrink-0 opacity-80">{PREFIX[l.dir]}</span>
-            <span className="min-w-0">{l.text}</span>
+            <span data-language-value="" className="min-w-0">{l.dir === 'rx' || l.dir === 'tx' ? l.text : t(l.text)}</span>
           </div>
         ))}
       </div>

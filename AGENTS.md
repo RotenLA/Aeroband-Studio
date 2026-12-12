@@ -7,7 +7,7 @@
 
 - Chain ends (timbre, STORE) are matching buttons opening anchored tile-grid cards, centred on the chain line, because nested dropdowns inside cards got clipped. The chain input and complete tone presets send the chosen timbre as SET TONE 0x20; FX-only presets never send SET TONE; the toolbar groups chain categories as Stomps/AMPs/Cabinets/Others in src/config/pickerGroups.ts without touching firmware IDs.
 - Talk to the MCU over OP 0x03 for FX and gain; use OP 0x12 only for resource sessions. Tile 0 uses 22-byte 0x22 (slot + u8 algo + 20B, per firmware log), 0x23/0x24; FX-only presets never send SET TONE 0x20; tone presets send validated Timbre before FX; Tile 1 uses 0x70/0x71/0x7C. Never send OP 0x04 because it is MCU→XMOS internal.
-- Slot changes are sent as whole xmos_slot_data_t (u32 LE algo + 20 bytes) via SlotMirror, then one refresh per tile; disabled slots are written as algo 0.
+- Tile 0 edits capture five slots via SlotMirror and LatestSnapshotQueue, awaiting one resource transaction; coalesce unsent snapshots to avoid partial chains. Disabled slots use algo 0.
 - Tile 0 writes go through ResourceSessionTransport: each batch is one USE-scene transaction START → 0x22… → END1 → END2 with one nonzero session ID, then the ID rotates; no KEEPALIVE/RESTORE. Per the firmware sequence doc, END2 commits the edit to the running state and releases the loading screen. Reads (0x23) never START.
 - Tile 0 sends only 0x22 (firmware guard auto-refreshes) and preset loads carry no gain 0x78 wrap, because extra codes disturbed the firmware sequence.
 - Readback tolerates a bare 00 reply and keeps that tile's UI because unavailable firmware data must not erase the editor.
@@ -16,7 +16,7 @@
 - Each Tile 1 model has one spec in src/config/deviceSkins.ts rendered by hardware/DeviceFace; the slot miniature is the same DOM scaled down, so chain and editor can never drift apart.
 - Hardware textures are local bundled files preloaded at start-up (no CDN pointers) so the offline JUCE build and model switching never wait on the network.
 - UI↔firmware value scaling lives only in cmdSetAlgoParams (toWireValues) and device readback (fromWireValues), so presets and UI state always hold 0..255 UI values.
-- Two switches only: the chain slot switch (under each slot) sends cmd_xmos_set_slot_enable; a device's own footswitch/power switch exists only when its algo has an ON/OFF byte and sends that byte. Devices without one get no footswitch and follow the slot, because fake switches mislead and extra logic breeds errors.
+- Two switches only: the chain slot switch changes physical-slot bypass; a device's own footswitch/power switch exists only when its algo has an ON/OFF byte and changes that byte. Both commit Tile 0; devices without an ON/OFF byte follow the slot, with no fake footswitch.
 - Knobs are drawn procedurally (CSS, opaque, one centre) instead of a bitmap so the cap can never wobble or show the panel colour.
 - Parameter labels go through prettyName (camelCase split) and wrap within the knob width; 2-picker pedals put the pickers left/right of the logo, so pedal faces never overflow.
 - Serial connect reuses the last chosen port (Web: matching getPorts() VID/PID; JUCE: saved path) and only shows the picker when it is missing; baud is fixed because USB CDC ignores it.
