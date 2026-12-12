@@ -15,6 +15,7 @@ export function createTranslator(zhEn: Dictionary, enZh: Dictionary) {
   };
   const english = pattern(zhEn, false), chinese = pattern(enZh, true);
   return (source: string, language: Language): string => {
+    if (!source.trim()) return source;
     if (BRAND_NAMES.has(source.trim())) return source;
     const dictionary = language === 'en' ? zhEn : enZh;
     const trimmed = source.trim();

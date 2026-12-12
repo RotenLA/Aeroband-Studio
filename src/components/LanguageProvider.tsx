@@ -15,10 +15,16 @@ export function LanguageProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     let saved: Language = 'zh';
     try { if (localStorage.getItem(LANGUAGE_KEY) === 'en') saved = 'en'; } catch { /* language is still usable */ }
-    requested.current = saved; updateLanguage(saved);
-    document.documentElement.lang = saved === 'en' ? 'en' : 'zh-CN';
-    const boundary = new LanguageSurface(document.body, saved); surface.current = boundary;
-    return () => { boundary.destroy(); surface.current = null; };
+    requested.current = saved;
+    // A lazy Start route can hydrate after its parent effect; wait for the leaf's effect.
+    const timer = setInterval(() => {
+      if (!document.querySelector('[data-language-ready]')) return;
+      clearInterval(timer);
+      updateLanguage(saved);
+      document.documentElement.lang = saved === 'en' ? 'en' : 'zh-CN';
+      surface.current = new LanguageSurface(document.body, saved);
+    }, 20);
+    return () => { clearInterval(timer); surface.current?.destroy(); surface.current = null; };
   }, []);
   const setLanguage = (next: Language) => {
     if (requested.current === next) return;

@@ -43,7 +43,7 @@ async def main():
   print('BODY', (await page.locator('body').inner_text())[-1500:])
   assert await page.locator('.pdl-display').filter(has_text='300 BPM').count()>0
   assert await page.locator('.pdl-display').filter(has_text='移调 -2').count()>0
-  assert await page.locator('.pdl-display').filter(has_text='鼓机 ON').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='鼓机 开').count()>0
   assert await page.locator('.pdl-display').filter(has_text='T 07').count()>0
   await page.locator('.home-view').screenshot(path='/tmp/browser/live-sync/hardware.png')
   foot=page.locator('.pdl-foot').filter(has_text='')
@@ -54,6 +54,26 @@ async def main():
   assert await page.locator('.mode-badge').inner_text()=='手动'
   print('pedal mode ->',await page.locator('.mode-badge').inner_text())
   await page.locator('.home-view').screenshot(path='/tmp/browser/live-sync/pedal.png')
+  await page.wait_for_timeout(400)
+  before=await page.evaluate('window.sent.length')
+  await page.locator('.language-pick-en').click()
+  await page.wait_for_timeout(1000)
+  assert await page.evaluate('window.sent.length')==before, 'Language change sends no hardware commands'
+  assert await page.locator('.pdl-display').filter(has_text='300 BPM').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='Transpose -2').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='Drum Machine ON').count()>0
+  assert await page.locator('.mode-badge').inner_text()=='Manual'
+  await page.evaluate('window.notify(17,17,[200,0]);window.notify(3,149,[3]);window.notify(3,158,[1]);window.notify(18,5,[0,1,0],64);')
+  await page.wait_for_timeout(400)
+  assert await page.locator('.pdl-display').filter(has_text='200 BPM').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='Transpose +3').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='Drum Machine OFF').count()>0
+  assert await page.locator('.mode-badge').inner_text()=='Semi-auto'
+  await page.locator('.language-pick-zh').click()
+  await page.wait_for_timeout(1000)
+  assert await page.locator('.pdl-display').filter(has_text='200 BPM').count()>0
+  assert await page.locator('.pdl-display').filter(has_text='移调 +3').count()>0
+  assert await page.locator('.mode-badge').inner_text()=='半自动'
   print('ERRORS',errors);assert not errors
   await browser.close()
 asyncio.run(main())

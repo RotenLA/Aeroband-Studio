@@ -294,7 +294,7 @@
   "硬件错误 ERR_HARDWARE": "Hardware error ERR_HARDWARE",
   "硬朗：轻弹保持弱音，需重击才到满力度，强弱层次更大。": "Hard: Light picking stays soft; strong hits are needed for full velocity, giving a wider dynamic range.",
   "离线，未发送:": "Offline; not sent:",
-  "移调": "Transpose ",
+  "移调": "Transpose",
   "移调 0": "Transpose 0",
   "移调归零": "Reset Transpose",
   "空": "Empty",

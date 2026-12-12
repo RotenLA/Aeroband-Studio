@@ -1,4 +1,6 @@
 import { toast } from 'sonner';
+import { useLanguage } from './LanguageProvider';
+import { preferredName } from '@/lib/i18n/translate';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -43,6 +45,7 @@ export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[
 }
 
 export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot,toneSlotNames,onLoadToneSlot,currentToneSlot}:Props) {
+  const { language, t } = useLanguage();
   usePreloadHardware();
 
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -195,9 +198,9 @@ export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,o
         <span className="chain-end-label">写入琴</span>
       </div>
       {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
-        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName ? ` · 吉他当前：${presetName}` : ''}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
-        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v ? 'on' : slotNames[i+1] ? 'has-name' : 'is-empty')} title={slotNames[i+1]?.zh ?? (slotIds[i+1] ? `配置ID ${slotIds[i+1]}`:'名称未读取')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
-        <div className="store-field"><span>槽 {storeSlot}</span><span>{slotNames[Number(storeSlot)]?.zh ?? (slotIds[Number(storeSlot)] ? `配置ID ${slotIds[Number(storeSlot)]}` : '名称未读取')}</span><Button variant="ghost" size="icon" aria-label="获取所选音色槽配置ID" title="获取所选音色槽配置ID" disabled={!onReadToneSlot||slotReading} onClick={()=>{void readSlot();}}><RefreshCw className={slotReading?'animate-spin':''}/></Button></div>
+        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName && <> · 吉他当前：<span data-language-value="">{presetName}</span></>}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
+        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v ? 'on' : slotNames[i+1] ? 'has-name' : 'is-empty')} data-language-value="" title={preferredName(slotNames[i+1], language) || t(slotIds[i+1] ? `配置ID ${slotIds[i+1]}`:'名称未读取')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
+        <div className="store-field"><span>槽 {storeSlot}</span><span data-language-value="">{preferredName(slotNames[Number(storeSlot)], language) || t(slotIds[Number(storeSlot)] ? `配置ID ${slotIds[Number(storeSlot)]}` : '名称未读取')}</span><Button variant="ghost" size="icon" aria-label="获取所选音色槽配置ID" title="获取所选音色槽配置ID" disabled={!onReadToneSlot||slotReading} onClick={()=>{void readSlot();}}><RefreshCw className={slotReading?'animate-spin':''}/></Button></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
         <div className="store-actions"><Button size="sm" variant="outline" disabled={!onLoadToneSlot||loading||storing} onClick={()=>{void loadSlot();}}>{loading?'读取中…':`读取槽位 ${storeSlot}`}</Button>

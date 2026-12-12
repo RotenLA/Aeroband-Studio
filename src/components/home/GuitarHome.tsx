@@ -19,6 +19,8 @@ import {
 } from '@/lib/protocol/guitarControls';
 import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall.webp';
+import pickZh from '@/assets/home/pick-zh.png';
+import pickEn from '@/assets/home/pick-en.png';
 import { usePresence } from '@/hooks/usePresence';
 import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
@@ -156,8 +158,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
-      <Button variant="ghost" className="language-pick language-pick-zh" data-no-translate="" aria-label="切换中文" aria-pressed={language === 'zh'} title="中文" style={area(764, 515, 806, 567)} onClick={() => setLanguage('zh')}><span>中</span></Button>
-      <Button variant="ghost" className="language-pick language-pick-en" data-no-translate="" aria-label="Switch to English" aria-pressed={language === 'en'} title="English" style={area(827, 505, 865, 552)} onClick={() => setLanguage('en')}><span>En</span></Button>
+      <Button variant="ghost" className="language-pick language-pick-zh" data-no-translate="" aria-label="切换中文" aria-pressed={language === 'zh'} title="中文" style={area(764, 515, 806, 567)} onClick={() => setLanguage('zh')}><img src={pickZh} alt="中" draggable={false}/></Button>
+      <Button variant="ghost" className="language-pick language-pick-en" data-no-translate="" aria-label="Switch to English" aria-pressed={language === 'en'} title="English" style={area(827, 505, 865, 552)} onClick={() => setLanguage('en')}><img src={pickEn} alt="En" draggable={false}/></Button>
       <div className="scene-memory" style={area(185,162,765,234)}>
         <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
       </div>
