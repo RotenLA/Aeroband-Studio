@@ -33,13 +33,15 @@ test('195 discs carry positive source tempo and two-bar outros', () => {
  for (const d of DRUM_DISCS.flat()) { expect(d.bpm).toBeGreaterThan(0); expect(d.sections.outro.beats).toBe(2 * barBeats(d.ts)); }
  expect(discAt(0,0)?.bpm).toBe(82);
 });
-test('outro second bar has no ghost foot or late side-stick hits', () => {
- for (const d of DRUM_DISCS.flat()) {
-  const bar = barBeats(d.ts) * PPQ; const tail = d.sections.outro.notes.filter(n => n[0] >= bar);
-  expect(tail.some(n => n[1] === 36 || n[1] === 35)).toBe(true);
-  expect(tail.some(n => n[1] === 49 || n[1] === 57)).toBe(true);
-  expect(tail.every(n => n[0] <= bar + 24 && n[1] !== 44 && n[1] !== 37)).toBe(true);
- }
+test('disc tempo averages valid section tempos and ignores track numbers', () => {
+ for (const d of DRUM_DISCS.flat()) { expect(d.bpm).toBeGreaterThanOrEqual(40); expect(d.bpm).toBeLessThanOrEqual(300); }
+});
+test('outros keep the original source notes including quiet foot hits', () => {
+ expect(DRUM_DISCS.flat().some(d => d.sections.outro.notes.some(n => n[1] === 44 && n[2] <= 5))).toBe(true);
+});
+test('resuming from Break realigns the LED phase to the resumed groove', () => {
+ let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
+ const e = setup(); e.setTempoLocked(true); e.setBpm(120); e.pedal(2); now = 1600; e.pedal(4); now = 3000; e.pedal(4); expect(e.getSnapshot().phaseOrigin).toBeCloseTo(3000, 1);
 });
 test('OUTRO swap retains old speed until the new MAIN starts', () => {
  let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);

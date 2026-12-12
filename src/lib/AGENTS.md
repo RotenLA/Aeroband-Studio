@@ -13,4 +13,3 @@
 - Pedal configs carry version 2 for six accompaniment IDs; migrate legacy 0/1/2 to 0/2/3 only once so saved verse/chorus actions do not become toggle controls.
 
 - DrumEngine owns tempo lock, material/manual tempo and the LED phase epoch; pedal rings align animation startTime to the same epoch to prevent remount drift.
-- Outro generation uses scripts/drum_tail.py: retain two bars, normalise the final downbeat and suppress later percussion.

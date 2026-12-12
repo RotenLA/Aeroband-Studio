@@ -94,10 +94,16 @@ export class DrumEngine {
     const tr = this.transport;
     if (tr?.outroLocked) return;
     if (sub === 0 || sub === 1) { if (tr) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false, sub === 0 ? 'introA' : 'introB'); return; }
-    if (sub === 4) { if (tr) { tr.break_(this.beatAt(performance.now())); this.tick(); } return; }
+    if (sub === 4) { if (tr) { this.tick(); const beat = this.beatAt(performance.now()), held = tr.section === 'break'; tr.break_(beat); if (held) this.realign(tr, beat); this.tick(); } return; }
     const target = sub === 3 ? 'chorus' : sub === 5 ? 'bridge' : 'verse';
     if (!tr) this.start(this.snap.selected.style, this.snap.selected.disc, false, target);
-    else { tr.section_(target, this.beatAt(performance.now())); this.tick(); }
+    else { this.tick(); const beat = this.beatAt(performance.now()), held = tr.section === 'break'; tr.section_(target, beat); if (held) this.realign(tr, beat); this.tick(); }
+  }
+  /** Leaving a Break restarts the groove: re-anchor the LED phase on the resumed FILL downbeat so rings light with the first hit. */
+  private realign(tr: DrumTransport, beat: number) {
+    if (tr.section === 'break') return;
+    const at = Math.max(beat, tr.cursor), now = performance.now();
+    this.set({ phaseOrigin: now + (at - this.beatAt(now)) * 60000 / this.bpm });
   }
 }
 export const drumEngine = new DrumEngine();

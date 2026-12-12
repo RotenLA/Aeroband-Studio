@@ -719,7 +719,8 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 @media(max-width:600px){.vinyl-player{width:150px!important;height:150px!important;left:auto!important;right:30px;top:25%!important}.vp-side-key{height:55px!important}.vp-scroll{top:84%}.vp-orbit-disc{width:44cqw}.expanded .vp-orbit-disc.visible{transform:translate(calc(-50% + var(--dx)*70cqw),calc(-50% + var(--dy)*75cqw)) scale(1)}}
 
 /* Shared accompaniment clock: animation startTime is aligned by PedalBoard. */
-.pdl-tempo-lock{position:absolute;right:0;top:32px;width:20px;height:20px;color:var(--foreground);opacity:.6;z-index:2}
-.pdl-tempo-lock[aria-pressed="true"]{opacity:1}
+.pdl-tempo-lock{position:absolute;right:12px;top:32px;width:20px;height:20px;color:var(--foreground);opacity:.6;z-index:2;border-radius:50%}
+.pdl-tempo-lock[aria-pressed="true"]{opacity:1;color:#ffb03a;background:rgb(255 176 58 / .18);box-shadow:0 0 8px rgb(255 176 58 / .7)}
+.pdl-tempo-lock[aria-pressed="true"] svg{filter:drop-shadow(0 0 3px #ffb03a)}
 .pdl-tempo-lock svg{width:13px;height:13px}
 .vp-preview-play:disabled{opacity:.38!important;cursor:not-allowed}
