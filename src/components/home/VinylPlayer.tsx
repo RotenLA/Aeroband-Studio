@@ -24,7 +24,7 @@ function Cover({ genre }: { genre: number }) {
 }
 function Record({ genre, disc, spinning }: { genre: number; disc: number; spinning: boolean }) {
   const ts = discAt(genre, disc)?.ts;
-  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/><div className="vp-centre-label"/><svg viewBox="0 0 100 100" className="vp-record-number" aria-hidden="true">{ts && <text x="50" y="27" textAnchor="middle" dominantBaseline="central" className="vp-record-ts">{ts[0]}/{ts[1]}</text>}<text x="50" y="50" textAnchor="middle" dominantBaseline="central">{String(disc + 1).padStart(2,'0')}</text></svg></div><div className="vp-record-sheen"/><div className="vp-record-hole"/></div>;
+  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/><div className="vp-centre-label"/><svg viewBox="0 0 100 100" className="vp-record-number" aria-hidden="true">{ts && <text x="50" y="36" textAnchor="middle" dominantBaseline="central" className="vp-record-ts">{ts[0]}/{ts[1]}</text>}<text x="50" y="50" textAnchor="middle" dominantBaseline="central">{String(disc + 1).padStart(2,'0')}</text></svg></div><div className="vp-record-sheen"/><div className="vp-record-hole"/></div>;
 }
 export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperties; closeSignal?: number; onOpen: () => void }) {
   const { t } = useLanguage();
