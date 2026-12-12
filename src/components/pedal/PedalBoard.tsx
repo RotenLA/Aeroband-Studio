@@ -78,6 +78,8 @@ const inputLabel = (m: InputMap) => `${m.type === 'cc' ? 'CC' : 'Note'} ${m.numb
 export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, selected, onSelect, learning, onLearn, midiActive, onClose, closing, readouts }: BoardProps & {
   closing?: boolean; onConfig: (c: PedalConfig) => void; onSelect: (id: ControlId) => void; learning: ControlId | null; onLearn: (id: ControlId | null) => void; midiActive: boolean; onClose: () => void;
 }) {
+  const { t } = useLanguage();
+  const useLanguageLabel = t;
   const sel = selected ?? 'A';
   const setInput = (id: ControlId, patch: Partial<InputMap>) => onConfig({ ...config, inputs: { ...config.inputs, [id]: { ...config.inputs[id], ...patch } } });
   const setAction = (i: number, a: Action) => {
@@ -107,10 +109,10 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].slice(0,1).map((a, i) => <div key={i} className="pdl-action">
           <span className="pdl-action-no">{i + 1}</span>
           <SettingSelect aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; const others = config.actions[sel].filter((_, j) => j !== i); const free = (from: number, to: number) => { for (let n = from; n <= to; n++) if (!others.some(o => sameAction(o, { type: t, number: n }))) return n; return from; }; setAction(i, t === 'fxBypass' ? { type: t, number: free(0, 4) } : t === 'timbreSlot' ? { type: t, number: free(TIMBRE_SLOT_MIN, TIMBRE_SLOT_MAX) } : t === 'drumToggle' ? { type: t, number: 0 } : { type: t }); }}>
-            {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{ACTION_LABELS[t]}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>
+            {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{useLanguageLabel(ACTION_LABELS[t])}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>
           {a.type === 'fxBypass' && <SettingSelect aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'fxBypass', number: s })); return <option key={s} value={s} disabled={taken}>Slot {s}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
           {a.type === 'timbreSlot' && <SettingSelect aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'timbreSlot', number: s + 1 })); return <option key={s} value={s + 1} disabled={taken}>槽位 {s + 1}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
-          {a.type === 'drumToggle' && <SettingSelect aria-label="鼓机段落" value={a.number ?? 0} onChange={e => setAction(i, { type: 'drumToggle', number: Number(e.target.value) })}>{DRUM_SUBS.map((n, k) => <option key={n} value={k}>{n}</option>)}</SettingSelect>}
+          {a.type === 'drumToggle' && <SettingSelect aria-label={t("伴奏段落")} value={a.number ?? 0} onChange={e => setAction(i, { type: 'drumToggle', number: Number(e.target.value) })}>{DRUM_SUBS.map((n, k) => <option key={n} value={k}>{t(n)}</option>)}</SettingSelect>}
           {a.type === 'playMode' && <span className="pdl-muted">{PLAY_MODES.join(' → ')}</span>}
         </div>)}
       </section>

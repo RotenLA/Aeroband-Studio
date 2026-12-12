@@ -1,4 +1,6 @@
 import asyncio, os
+from pathlib import Path
+Path('/tmp/browser/vinyl').mkdir(parents=True,exist_ok=True)
 from playwright.async_api import async_playwright
 async def main():
  async with async_playwright() as p:
@@ -17,7 +19,7 @@ async def main():
   assert await page.locator('.vinyl-player').get_attribute('data-playing')=='1'
   await page.get_by_role('button',name='风格',exact=True).click()
   await page.screenshot(path='/tmp/browser/vinyl/styles.png')
-  await page.get_by_role('dialog',name='选择风格').get_by_role('button',name='蓝调').click()
+  await page.get_by_role('dialog',name='选择风格').get_by_role('button',name='布鲁斯').click()
   await page.wait_for_timeout(1100)
   print('style',await page.locator('.vinyl-player').get_attribute('data-style'),'selected',await page.locator('.vinyl-player').get_attribute('data-selected'))
   await page.locator('.vp-orbit-disc.visible').first.hover()

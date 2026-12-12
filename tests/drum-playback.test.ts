@@ -1,48 +1,42 @@
-import { expect, test } from 'bun:test';
-import { DrumTransport, drumMessage, PPQ, type DrumDisc } from '../src/lib/drumPlayback';
-import { DRUM_DISCS } from '../src/lib/drumEngine';
-// One marker note per section on every beat so the playing section is visible from the output.
-const marks = (beats: number, note: number) => Array.from({ length: beats }, (_, i) => [i * PPQ, note, 100] as [number, number, number]);
-const disc: DrumDisc = { name: 't', bpm: 120, ts: [4, 4], sections: {
-  introA: { beats: 4, notes: marks(4, 35) }, introB: { beats: 2, notes: marks(2, 35) }, verse: { beats: 16, notes: marks(16, 36) },
-  chorus: { beats: 16, notes: marks(16, 38) }, fill: { beats: 4, notes: marks(4, 41) }, outro: { beats: 4, notes: marks(4, 49) } } };
-const notesAt = (t: DrumTransport, to: number) => t.render(to).map(e => `${e.beat}:${e.note}`);
-test('GM drum messages use channel 10', () => { expect(drumMessage(36, 100, true)).toEqual([0x99, 36, 100]); expect(drumMessage(36, 0, false)).toEqual([0x89, 36, 0]); });
-test('selected play: INTRO A (4 beats) then MAIN loops', () => {
-  const t = new DrumTransport(disc, false);
-  expect(notesAt(t, 6)).toEqual(['0:35', '1:35', '2:35', '3:35', '4:36', '5:36']);
-  t.render(36); expect(t.section).toBe('verse'); // 4 + 16 + 16 = 36: second verse pass
-});
-test('preview: three bars of MAIN then OUTRO, then stops', () => {
-  const t = new DrumTransport(disc, true);
-  const out = notesAt(t, 40);
-  expect(out.filter(n => n.endsWith(':36')).length).toBe(12);
-  expect(out.slice(12)).toEqual(['12:49', '13:49', '14:49', '15:49']);
-  expect(t.done).toBe(true);
-});
-test('manual stop splices OUTRO on the next beat', () => {
-  const t = new DrumTransport(disc, false); t.render(5.5); t.stop(5.2);
-  expect(notesAt(t, 20)).toEqual(['6:49', '7:49', '8:49', '9:49']); expect(t.done).toBe(true);
-});
-test('MAIN pedal while in MAIN: FILL lands on the bar line, then back to MAIN', () => {
-  const t = new DrumTransport(disc, false); t.render(5.5); t.section_('verse', 5.5);
-  expect(notesAt(t, 9)).toEqual(['6:41', '7:41', '8:36']);
-});
-test('chorus pedal during INTRO waits for INTRO to finish', () => {
-  const t = new DrumTransport(disc, false); t.render(1); t.section_('chorus', 1);
-  expect(notesAt(t, 5).slice(-2)).toEqual(['3:35', '4:38']);
-});
-test('50 discs from Mega Pack GM, section lengths follow the bar plan', () => {
-  expect(DRUM_DISCS.length).toBe(5);
-  for (const style of DRUM_DISCS) { expect(style.length).toBe(10); for (const d of style) {
-    const bar = d.ts[0] * 4 / d.ts[1], s = d.sections;
-    expect([s.introA.beats, s.introB.beats, s.verse.beats, s.chorus.beats, s.fill.beats]).toEqual([bar, bar / 2, 4 * bar, 4 * bar, bar]);
-    for (const k of Object.values(s)) for (const [, n] of k.notes) expect(n >= 35 && n <= 81).toBe(true);
-  } }
-});
-import { actionReadout, defaultPedalConfig, normalizePedalConfig, validatePedalConfig } from '../src/lib/pedal';
-test('drum pedal keeps its sub-option (on/off, verse, chorus)', () => {
-  const c = defaultPedalConfig(); c.actions.D = [{ type: 'drumToggle', number: 2 }];
-  const n = normalizePedalConfig(c); expect(n.actions.D).toEqual([{ type: 'drumToggle', number: 2 }]); expect(validatePedalConfig(n)).toBe(true);
-  expect(actionReadout({ type: 'drumToggle', number: 1 }, { capo: 0, mode: 0, drum: false, dual: false, slot: 1 }, false, 120)).toBe('鼓机 主歌');
-});
+import { expect, test, afterEach } from 'bun:test';
+import { DrumTransport, drumMessage, PPQ, barBeats, type DrumDisc } from '../src/lib/drumPlayback';
+import { DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
+const marks = (beats: number, note: number) => Array.from({ length: Math.ceil(beats * 2) }, (_, i) => [i * PPQ / 2, note, 100] as [number, number, number]);
+const disc: DrumDisc = { name:'test', bpm:120, ts:[4,4], sections:{
+ introA:{beats:4,notes:marks(4,35)},introB:{beats:2,notes:marks(2,35)},verse:{beats:16,notes:marks(16,36)},
+ chorus:{beats:16,notes:marks(16,38)},bridge:{beats:32,notes:marks(32,40)},fill:{beats:4,notes:marks(4,41)},outro:{beats:8,notes:marks(8,49)} } };
+const events = (t:DrumTransport,to:number) => t.render(to).map(e=>[e.beat,e.note]);
+test('GM drums send CH10 and reject non-GM keys',()=>{expect(drumMessage(36,100,true)).toEqual([153,36,100]);expect(drumMessage(36,0,false)).toEqual([137,36,0]);expect(()=>drumMessage(20,100,true)).toThrow();});
+test('INTRO A is 4 beats then MAIN loops',()=>{const t=new DrumTransport(disc,false);expect(events(t,4.1).at(-1)).toEqual([4,36]);t.render(36);expect(t.section).toBe('verse');});
+test('INTRO B is 2 beats and aligns MAIN to the next bar',()=>{const t=new DrumTransport(disc,false,'introB');t.render(2.5);t.section_('chorus',2.5);expect(events(t,6.1).filter(e=>e[0]>=3)).toEqual([[3,41],[3.5,41],[4,41],[4.5,41],[5,41],[5.5,41],[6,38]]);});
+test('preview plays 3 MAIN bars then 2 OUTRO bars',()=>{const t=new DrumTransport(disc,true);const out=t.render(25);expect(out.filter(e=>e.note===36)).toHaveLength(24);expect(out.filter(e=>e.note===49)).toHaveLength(16);expect(t.done).toBe(true);expect(t.cursor).toBe(20);});
+test('4/4 trigger between beat 2 and 3 takes FILL beats 3/4 then MAIN head',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.section_('verse',1.5);expect(events(t,4.1).filter(e=>e[0]>=2)).toEqual([[2,41],[2.5,41],[3,41],[3.5,41],[4,36]]);});
+test('different section splices FILL then CHORUS',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.section_('chorus',1.5);expect(events(t,4.1).at(-1)).toEqual([4,38]);});
+test('last beat waits for full FILL in following bar',()=>{const t=new DrumTransport(disc,false,'verse');t.render(3.1);t.section_('bridge',3.1);expect(events(t,8.1).filter(e=>e[1]===41)).toHaveLength(8);expect(t.section).toBe('bridge');});
+test('OUTRO splice retains remaining first-bar beats and full second bar',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.stop(1.5);const out=t.render(9);expect(out.filter(e=>e.note===49).map(e=>e.beat)).toEqual([2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5]);expect(t.cursor).toBe(8);expect(t.done).toBe(true);});
+test('3/4 last beat OUTRO waits then plays full two bars',()=>{const d={...disc,ts:[3,4] as [number,number],sections:{...disc.sections,outro:{beats:6,notes:marks(6,49)}}};const t=new DrumTransport(d,false,'chorus');t.render(2.1);t.stop(2.1);expect(t.render(10).filter(e=>e.note===49)).toHaveLength(12);expect(t.cursor).toBe(9);});
+test('OUTRO ignores all section, stop and Break requests until completion',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.stop(1.5);t.section_('bridge',1.6);t.break_(1.7);t.stop(1.8);expect(t.outroLocked).toBe(true);t.render(3);expect(t.section).toBe('outro');t.render(9);expect(t.done).toBe(true);});
+test('INTRO finishes then enters requested BRIDGE',()=>{const t=new DrumTransport(disc,false);t.render(1);t.section_('bridge',1);expect(events(t,4.1).at(-1)).toEqual([4,40]);});
+test('INTRO can be interrupted only by spliced OUTRO',()=>{const t=new DrumTransport(disc,false);t.render(1.5);t.stop(1.5);expect(events(t,2.1).at(-1)).toEqual([2,49]);});
+test('direct MAIN, CHORUS, BRIDGE start without INTRO',()=>{for(const [key,note] of [['verse',36],['chorus',38],['bridge',40]] as const){const t=new DrumTransport(disc,false,key);expect(events(t,.1)).toEqual([[0,note]]);}});
+test('Break emits Kick/Open Hat then FOOT at second eighth and stays standby',()=>{const t=new DrumTransport(disc,false,'chorus');t.render(1);t.break_(1);expect(events(t,2)).toEqual([[1,36],[1,46],[1.5,44]]);expect(t.section).toBe('break');expect(events(t,20)).toEqual([]);expect(t.done).toBe(false);});
+test('second Break plays full FILL then returns to prior CHORUS head',()=>{const t=new DrumTransport(disc,false,'chorus');t.render(1);t.break_(1);t.render(2);t.break_(2);expect(t.render(6.1).filter(e=>e.note===41)).toHaveLength(8);expect(t.section).toBe('chorus');});
+test('Break target request plays full FILL then BRIDGE',()=>{const t=new DrumTransport(disc,false,'verse');t.break_(0);t.render(1);t.section_('bridge',1);expect(events(t,5.1).at(-1)).toEqual([5,40]);});
+test('Break accepts spliced OUTRO and stops',()=>{const t=new DrumTransport(disc,false,'verse');t.break_(0);t.render(1.5);t.stop(1.5);expect(events(t,2.1)).toEqual([[2,49]]);t.render(9);expect(t.done).toBe(true);});
+test('FILL target updates do not restart FILL',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.section_('chorus',1.5);t.render(2.5);t.section_('bridge',2.5);expect(events(t,4.1).at(-1)).toEqual([4,40]);});
+test('6/8 uses eighth-note splice boundaries',()=>{const d={...disc,ts:[6,8] as [number,number],sections:{...disc.sections,fill:{beats:3,notes:marks(3,41)}}};const t=new DrumTransport(d,false,'verse');t.render(.6);t.section_('chorus',.6);expect(events(t,3.1).filter(e=>e[1]===41)[0]).toEqual([1,41]);expect(t.section).toBe('chorus');});
+test('10 styles contain 195 distinct source grooves, first three 30 each, rest 15',()=>{expect(DRUM_DISCS.map(s=>s.length)).toEqual([30,30,30,15,15,15,15,15,15,15]);const src=DRUM_DISCS.flat().map(d=>d.sections.verse.src);expect(new Set(src).size).toBe(195);});
+test('all discs obey INTRO A/B time signatures, 4/8-bar loops, 1-bar FILL and 2-bar OUTRO',()=>{for(const d of DRUM_DISCS.flat()){const b=barBeats(d.ts),s=d.sections;expect(s.introA.beats).toBe(b);expect(s.introB.beats).toBe([4,6,12].includes(d.ts[0])?b/2:b);for(const k of ['verse','chorus','bridge'] as const)expect([4*b,8*b]).toContain(s[k].beats);expect(s.fill.beats).toBe(b);expect(s.outro.beats).toBe(2*b);}});
+test('all GM notes fit section bounds and MAIN starts naturally on tick zero',()=>{for(const d of DRUM_DISCS.flat()){expect(d.sections.verse.notes[0]?.[0]).toBe(0);for(const s of Object.values(d.sections))for(const [tick,n,v] of s.notes){expect(tick>=0&&tick<s.beats*PPQ).toBe(true);expect(n>=35&&n<=81&&v>0&&v<=127).toBe(true);}}});
+test('multi-track transport shares identical section clock with distinct channels',()=>{const t=new DrumTransport({...disc,tracks:[{channel:9,sections:disc.sections},{channel:1,sections:disc.sections}]},false,'verse');expect(t.render(.1).map(e=>e.channel)).toEqual([9,1]);});
+import { actionReadout, defaultPedalConfig, DRUM_SUBS, normalizePedalConfig, validatePedalConfig } from '../src/lib/pedal';
+test('six accompaniment sub-options survive validated templates',()=>{expect(DRUM_SUBS).toHaveLength(6);for(let number=0;number<6;number++){const c=defaultPedalConfig();c.actions.D=[{type:'drumToggle',number}];expect(validatePedalConfig(normalizePedalConfig(c))).toBe(true);}const c=defaultPedalConfig();c.actions.D=[{type:'drumToggle',number:6}];expect(validatePedalConfig(c)).toBe(false);});
+test('tone and transpose runtime values remain full names',()=>{const st={capo:-2,mode:0,drum:false,dual:false,slot:12};expect(actionReadout({type:'timbreNext'},st,false,120)).toBe('音色槽位 12');expect(actionReadout({type:'capoDown'},st,false,120)).toBe('移调 -2');});
+let engine:DrumEngine|null=null;afterEach(()=>{engine?.halt();engine=null;});
+test('start dispatches first note immediately, idle Break has no effect',()=>{engine=new DrumEngine();const sent:number[][]=[];engine.setOutput(d=>sent.push(d));engine.pedal(4);expect(engine.getSnapshot().playing).toBe(null);engine.pedal(2);expect(sent.some(d=>d[0]===153)).toBe(true);expect(engine.getSnapshot().section).toBe('verse');});
+test('tempo changes immediately without queued future note-ons or reset',()=>{engine=new DrumEngine();const times:number[]=[];engine.setOutput((_d,t)=>times.push(t));engine.pedal(0);engine.setBpm(180);expect(engine.tempo).toBe(180);expect(times.every(t=>t<=performance.now())).toBe(true);expect(engine.getSnapshot().section).toBe('introA');});
+test('OUTRO prevents preview/selected restart while pending',()=>{engine=new DrumEngine();engine.setOutput(()=>{});engine.pedal(2);engine.stop();engine.preview(1,0);engine.pedal(1);expect(engine.getSnapshot().playing?.style).toBe(0);expect(engine.getSnapshot().playing?.preview).toBe(false);});
+
+test('naturally sounding reusable sections preserve A/B source and crop',()=>{for(const d of DRUM_DISCS.flat()){const s=d.sections;for(const sec of Object.values(s))expect(sec.notes[0]?.[0]).toBe(0);expect(s.introB.src).toBe(s.introA.src);const from=(s.introA.beats-s.introB.beats)*PPQ;expect(s.introB.notes).toEqual(s.introA.notes.filter(n=>n[0]>=from).map(([t,n,v])=>[t-from,n,v]));}});
+
+test('legacy on/off verse chorus template IDs migrate once to six-option layout',()=>{const c=defaultPedalConfig();delete c.version;c.actions.A=[{type:'drumToggle',number:0}];c.actions.B=[{type:'drumToggle',number:1}];c.actions.C=[{type:'drumToggle',number:2}];const n=normalizePedalConfig(c);expect([n.actions.A[0]?.number,n.actions.B[0]?.number,n.actions.C[0]?.number]).toEqual([0,2,3]);expect(normalizePedalConfig(n)).toEqual(n);});

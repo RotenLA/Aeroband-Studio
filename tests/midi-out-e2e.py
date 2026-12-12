@@ -1,3 +1,5 @@
+from pathlib import Path
+Path('/tmp/browser/v140').mkdir(parents=True,exist_ok=True)
 import asyncio
 from playwright.async_api import async_playwright, expect
 STUB="""window.__sent=[];navigator.requestMIDIAccess=async()=>{const o={id:'o1',name:'Test Synth',open:async()=>{},close:async()=>{},clear(){},send(d){window.__sent.push([...d])}};return{outputs:new Map([['o1',o]]),inputs:new Map(),onstatechange:null}};"""

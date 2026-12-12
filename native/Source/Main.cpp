@@ -87,11 +87,11 @@ public:
               if(!midiOut){done(errorResult("MIDI OUT 未连接"));return;}
               if(args.size()!=2 || !args[0].isArray() || args[0].getArray()->size()!=3){done(errorResult("MIDI OUT 参数错误"));return;}
               auto& a=*args[0].getArray();int status=(int)a[0],note=(int)a[1],vel=(int)a[2];
-              const allOff=status==0xB9 && note==123 && vel==0;
+              const bool allOff=status==0xB9 && note==123 && vel==0;
               if(!allOff && ((status!=0x99 && status!=0x89) || note<35 || note>81 || vel<0 || vel>127)){done(errorResult("只允许 CH10 GM 鼓音符"));return;}
               uint8 bytes[]{(uint8)status,(uint8)note,(uint8)vel};double delay=(double)args[1];
               if(delay<0 || delay>1000){done(errorResult("MIDI 时间越界"));return;}
-              MidiBuffer buffer;buffer.addEvent(bytes,3,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+jmax(1.0,delay),1000.0);done(var(true));
+              if(delay<=0){midiOut->sendMessageNow(MidiMessage(bytes,3));}else{MidiBuffer buffer;buffer.addEvent(bytes,3,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+delay,1000.0);}done(var(true));
           })
           .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();midiOut->sendMessageNow(MidiMessage::allNotesOff(10));midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
@@ -115,7 +115,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.4.0";}
+    const String getApplicationVersion() override {return "1.4.1";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

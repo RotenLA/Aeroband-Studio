@@ -744,7 +744,7 @@ function Index() {
         case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
         case 'timbreSlot': st.slot = a.number ?? 1; sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
         case 'fxBypass': handleBypass(a.number ?? 0); break;
-        case 'tapTempo': { const now = performance.now(); const last = taps.current[taps.current.length - 1]; taps.current = last !== undefined && now - last > 1500 ? [now] : [...taps.current, now].slice(-3); const b = tapBpm(taps.current); if (b) { setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
+        case 'tapTempo': { const now = performance.now(); const last = taps.current[taps.current.length - 1]; taps.current = last !== undefined && now - last > 1500 ? [now] : [...taps.current, now].slice(-3); const b = tapBpm(taps.current); if (b) { drumEngine.setBpm(b); setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
         case 'none': break;
       }
     }

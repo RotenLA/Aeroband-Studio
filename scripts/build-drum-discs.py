@@ -1,92 +1,106 @@
-"""Build src/data/drumDiscs.json from the user's Groove Monkee Mega Pack GM folder.
-Usage: python3 scripts/build-drum-discs.py "/path/to/Mega Pack GM"
-Notes are copied from the source MIDI (already GM drum keys); only section cutting/looping is done here."""
-import sys, os, re, json, mido
-ROOT = sys.argv[1]
-PPQ = 480
-STYLES = [  # (style, pack, song folders filter)
-  ('jazz', 'Jazz GM', ['Basic Swing','Be Bop','Bluesy','Fast Jazz','Funky','Latin','Loud Jazz','Slow Jazz','Smooth','Soft Jazz']),
-  ('rock', 'Contemporary Rock GM', None),
-  ('funk', 'Retro Funk GM', None),
-  ('pop', 'Ballads GM', None),
-  ('blues', 'Blues Rock GM', None),
-]
-def read(path):
-  m = mido.MidiFile(path); scale = PPQ / m.ticks_per_beat; num, den = 4, 4; notes = []; end = 0
-  for tr in m.tracks:
-    t = 0
-    for msg in tr:
-      t += msg.time
-      if msg.type == 'time_signature' and t == 0: num, den = msg.numerator, msg.denominator
-      if msg.type == 'note_on' and msg.velocity > 0: notes.append([round(t*scale), msg.note, msg.velocity])
-      end = max(end, t*scale)
-  bar = round(num*4/den*PPQ)
-  length = max(bar, -(-round(end)//bar)*bar) if notes else 0
-  bad = [n for n in notes if not 35 <= n[1] <= 81]
-  if bad: raise SystemExit(f'non-GM drum note {bad[0][1]} in {path}')
-  return dict(num=num, den=den, bar=bar, len=length, notes=sorted(notes))
-def cut(src, start, length):
-  return [[n[0]-start, n[1], n[2]] for n in src['notes'] if start <= n[0] < start+length]
-def loop(src, length):
-  out = []; k = 0
-  while k*src['len'] < length:
-    out += [[n[0]+k*src['len'], n[1], n[2]] for n in src['notes'] if n[0]+k*src['len'] < length]; k += 1
-  return out
-def mids(folder):
-  r = []
-  for d, _, fs in os.walk(folder):
-    r += [os.path.join(d, f) for f in fs if f.lower().endswith('.mid')]
-  return sorted(r)
-def name(p): return os.path.basename(p)[:-4].lower()
-def pick(files, need, avoid=()):
-  for f in files:
-    n = name(f)
-    if all(w in n for w in need) and not any(w in n for w in avoid): return f
-  return None
-GROOVE_AVOID = ('fill', 'crash', 'outro', 'ending', 'intro', ' f1', ' f2', ' f3', ' f4', ' f5', ' f6')
-def build(folder, label):
-  fs = [f for f in mids(folder) if 'preview' not in f.lower() and 'full song' not in f.lower()]
-  verse = pick(fs, ['verse'], GROOVE_AVOID) or pick([f for f in fs if not re.search(r'fill|intro|outro', name(f))], [], ('crash',))
-  chorus = pick(fs, ['chorus'], GROOVE_AVOID) or next((f for f in fs if f != verse and not re.search(r'fill|intro|outro|crash', name(f))), verse)
-  fill = pick(fs, ['verse', 'fill']) or pick(fs, ['fill'], ('intro', 'outro'))
-  intro = pick(fs, ['intro', 'fill']) or pick(fs, ['intro']) or fill
-  outro = pick(fs, ['outro'], ('fill',)) or pick(fs, ['ending']) or pick(fs, ['outro'])
-  if not (verse and fill): return None
-  v = read(verse); bar = v['bar']
-  if v['num'] not in (3, 4, 6, 12) : return None
-  srcs = {k: read(p) for k, p in dict(chorus=chorus, fill=fill, intro=intro).items()}
-  if any(s['bar'] != bar for s in srcs.values()): return None
-  f, i = srcs['fill'], srcs['intro']
-  sec = {
-    'introA': dict(beats=bar/PPQ, notes=cut(i, i['len']-bar, bar), src=os.path.basename(intro)),
-    'introB': dict(beats=bar/2/PPQ, notes=cut(i, i['len']-bar//2, bar//2), src=os.path.basename(intro)),
-    'verse': dict(beats=4*bar/PPQ, notes=loop(v, 4*bar), src=os.path.basename(verse)),
-    'chorus': dict(beats=4*bar/PPQ, notes=loop(srcs['chorus'], 4*bar), src=os.path.basename(chorus)),
-    'fill': dict(beats=bar/PPQ, notes=cut(f, f['len']-bar, bar), src=os.path.basename(fill)),
-  }
-  if outro:
-    o = read(outro); ol = min(o['len'], 2*bar)
-    sec['outro'] = dict(beats=ol/PPQ, notes=cut(o, 0, ol), src=os.path.basename(outro))
-  else:  # no outro file: the verse downbeat hits only, held one bar
-    sec['outro'] = dict(beats=bar/PPQ, notes=[n for n in v['notes'] if n[0] < PPQ//4], src=os.path.basename(verse)+' (downbeat)')
-  m = re.match(r'(\d{2,3})\b', os.path.basename(verse)) or re.search(r'\b(\d{3})\b', label)
-  bpm = int(m.group(1)) if m else 120
-  for s in sec.values():
-    if not s['notes']: return None
-  return dict(name=label, bpm=bpm, ts=[v['num'], v['den']], sections=sec)
-out = []
-for style, pack, only in STYLES:
-  base = os.path.join(ROOT, pack)
-  dirs = only or sorted(d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d)) and d not in ('Intros', 'Preview Files', 'Bonus', 'Bonus Fills'))
-  discs = []
-  for d in dirs:
-    r = build(os.path.join(base, d), d)
-    if r: discs.append(r)
-    if len(discs) == 10: break
-  if len(discs) < 10: raise SystemExit(f'{style}: only {len(discs)} usable')
-  out.append(dict(style=style, pack=pack, discs=discs))
-os.makedirs('src/data', exist_ok=True)
-json.dump(dict(ppq=PPQ, styles=out), open('src/data/drumDiscs.json', 'w'), separators=(',', ':'))
-for s in out:
-  print(s['style'], s['pack'])
-  for d in s['discs']: print('  ', d['name'], d['bpm'], d['ts'], {k: (v['src'], len(v['notes'])) for k, v in d['sections'].items()})
+"""Curate real GM notes; preserve timing, prefer naturally sounding section starts.
+Usage: python3 scripts/build-drum-discs.py 'Mega Pack GM.zip'
+"""
+import sys, re, json, zipfile, io, functools, mido, os
+Z = zipfile.ZipFile(sys.argv[1]); PPQ=480
+FILES=sorted(n for n in Z.namelist() if n.lower().endswith('.mid') and not re.search(r'preview|full.song|count.in',n,re.I))
+STYLES=[('pop',30,['Ballads GM','Variety Pack GM']),('rock',30,['Contemporary Rock GM','Classic Rock GM','Rock Essentials 1 GM','Rock Essentials 2 GM']),('folk',30,['Country GM','Country Outlaws GM','Ballads GM']),('jazz',15,['Jazz GM','Jazz Buddy GM']),('blues',15,['Blues GM','Blues Classics GM','Blues Rock GM']),('fusion',15,['Fusion GM']),('funk',15,['Retro Funk GM','Funk HH RB GM']),('latin',15,['World Beats GM']),('bossa',15,['World Beats GM']),('electronic',15,['Electronic GM','Breakbeats GM'])]
+@functools.lru_cache(None)
+def read(p):
+ m=mido.MidiFile(file=io.BytesIO(Z.read(p))); notes=[]; end=0; num,den=4,4
+ for tr in m.tracks:
+  tick=0
+  for e in tr:
+   tick+=e.time; t=round(tick*PPQ/m.ticks_per_beat)
+   if e.type=='time_signature' and tick==0:num,den=e.numerator,e.denominator
+   if e.type=='note_on' and e.velocity>0:notes.append([t,e.note,e.velocity])
+   end=max(end,t)
+ bar=round(num*4/den*PPQ)
+ return {'ts':[num,den],'bar':bar,'len':max(bar,((end+bar-1)//bar)*bar),'notes':sorted(notes)}
+def valid(s):return s['ts'] in [[2,4],[3,4],[4,4],[6,8],[12,8]] and bool(s['notes']) and all(35<=n[1]<=81 for n in s['notes'])
+def cut(s,start,length):return [[t-start,n,v] for t,n,v in s['notes'] if start<=t<start+length]
+def loop(s,length):return [[t+k*s['len'],n,v] for k in range((length+s['len']-1)//s['len']) for t,n,v in s['notes'] if t+k*s['len']<length]
+def family(p):
+ a=p.split('/');return '/'.join(a[:4]) if a[2] in ['4-4 Grooves','6-8 Grooves','3-4 Grooves'] else '/'.join(a[:3])
+def isfill(p):return bool(re.search(r'fill|outro|ending|intro|crash|break',p.split('/')[-1],re.I) or re.search(r'/[^/]*(fill|outro|intro)[^/]*/',p,re.I))
+def section(p,bars=None,tail=False,half=False):
+ s=read(p); length=(s['bar']//2 if half else s['bar']) if bars is None else bars*s['bar']
+ start=max(0,s['len']-length) if tail else 0
+ notes=cut(s,start,length) if tail else loop(s,length)
+ return dict(beats=length/PPQ,notes=notes,src=p)
+def choose(pool,ts,kind,half=False):
+ eligible=[]
+ for p in pool:
+  s=read(p)
+  if not valid(s) or s['ts']!=ts:continue
+  sec=section(p,bars=2 if kind=='outro' else None,tail=True,half=half)
+  if not sec['notes']:continue
+  # Choose alternatives before ever shifting notes. Leading rests kept if every candidate has them.
+  full=section(p,tail=True)
+  score=(sec['notes'][0][0]!=0, 0 if kind in p.lower() else 1, abs(s['len']-s['bar']*(2 if kind=='outro' else 1)))
+  eligible.append((score,p))
+ return min(eligible)[1] if eligible else None
+out=[]; used=set(); reports=[]
+for style,count,packs in STYLES:
+ pool=[p for p in FILES if p.split('/')[1] in packs]
+ if style=='bossa':pool=[p for p in pool if 'bossa' in p.lower()]
+ if style=='latin':pool=[p for p in pool if 'bossa' not in p.lower() and any(x in p.lower() for x in ['samba','rumba','mambo','cha cha','tumbao','songo','baiao','merengue','mozambique','bembe'])]
+ grooves=[p for p in pool if not isfill(p)]
+ # Round-robin families, so variants do not monopolise the collection.
+ groups={}
+ for p in grooves:groups.setdefault(family(p),[]).append(p)
+ ordered=[]
+ while any(groups.values()):
+  for g in groups.values():
+   if g:ordered.append(g.pop(0))
+ discs=[]
+ for vp in ordered:
+  if vp in used:continue
+  v=read(vp)
+  if not valid(v) or v['notes'][0][0]!=0:continue
+  related=[p for p in pool if family(p)==family(vp)]
+  variants=[p for p in related if not isfill(p) and p!=vp and valid(read(p)) and read(p)['ts']==v['ts'] and read(p)['notes'][0][0]==0]
+  if not variants:variants=[vp]
+  fills=[p for p in related if isfill(p)]
+  # Some rhythm libraries keep their fills in pack-level sibling folders.
+  if not fills:fills=[p for p in pool if isfill(p)]
+  fp=choose(fills,v['ts'],'fill')
+  if not fp:continue
+  ip=choose([p for p in fills if 'intro' in p.lower()] or fills,v['ts'],'intro',half=v['ts'] in [[4,4],[6,8],[12,8]]) or fp
+  op=choose([p for p in fills if 'outro' in p.lower() or 'ending' in p.lower()] or fills,v['ts'],'outro') or fp
+  cp=next((p for p in variants if 'chorus' in p.lower()),variants[0]); bp=next((p for p in variants if p!=cp),vp)
+  def main(p):
+   s=read(p);bars=8 if s['len']>4*s['bar'] else 4;return section(p,bars=bars)
+  half=v['ts'] in [[4,4],[6,8],[12,8]]
+  ib=choose(fills,v['ts'],'intro',half=half) or ip
+  secs={'introA':section(ip,tail=True),'introB':section(ib,tail=True,half=half),'verse':main(vp),'chorus':main(cp),'bridge':main(bp),'fill':section(fp,tail=True),'outro':section(op,bars=2,tail=True)}
+  # A and B share the same complete bar, with B cropped from its second half.
+  for alt in [ip]+related+[p for p in pool if p not in related]:
+   a=read(alt)
+   if not valid(a) or a['ts']!=v['ts']:continue
+   sa=section(alt,tail=True); sb=section(alt,tail=True,half=half)
+   if sa['notes'] and sb['notes'] and sa['notes'][0][0]==0 and sb['notes'][0][0]==0:
+    secs['introA']=sa;secs['introB']=sb;break
+  # Reuse close-style sources instead of time-shifting natural rests.
+  for key,sec in list(secs.items()):
+   if key in ['introA','introB'] or (sec['notes'] and sec['notes'][0][0]==0):continue
+   candidates=related+[p for p in pool if p not in related]
+   for alt in candidates:
+    a=read(alt)
+    if not valid(a) or a['ts']!=v['ts']:continue
+    altsec=section(alt,bars=2 if key=='outro' else None,tail=True,half=key=='introB' and half)
+    if altsec['notes'] and altsec['notes'][0][0]==0:
+     secs[key]=altsec;break
+  if any(not s['notes'] or s['notes'][0][0]!=0 for s in secs.values()):continue
+  # No zero-padding / no invented notes. Short OUTRO material is held to the strict 2-bar duration.
+  rests={k:s['notes'][0][0] for k,s in secs.items() if s['notes'][0][0]>0}
+  if rests:reports.append(dict(style=style,source=vp,retainedRests=rests))
+  bpm=re.search(r'\b(\d{2,3})\b',os.path.basename(vp)); bpm=int(bpm.group(1)) if bpm else 120
+  discs.append(dict(name=os.path.basename(vp)[:-4],bpm=bpm,ts=v['ts'],sections=secs)); used.add(vp)
+  if len(discs)==count:break
+ if len(discs)<count:raise SystemExit(f'{style}: {len(discs)}/{count} usable')
+ out.append(dict(style=style,packs=packs,discs=discs));print(style,len(discs),flush=True)
+os.makedirs('src/data',exist_ok=True)
+with open('src/data/drumDiscs.json','w') as f:json.dump(dict(ppq=PPQ,styles=out),f,separators=(',',':'))
+with open('src/data/drumSources.json','w') as f:json.dump(dict(policy='Original timing; naturally sounding alternatives preferred. Short tails held to 2 bars.',retainedRests=reports),f,ensure_ascii=False,indent=2)
+print('total',sum(len(s['discs']) for s in out),'retained-rest sections',len(reports),flush=True)

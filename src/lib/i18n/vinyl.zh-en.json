@@ -29,5 +29,19 @@
   "主歌": "Verse",
   "副歌": "Chorus",
   "鼓机 主歌": "Drums Verse",
-  "鼓机 副歌": "Drums Chorus"
+  "鼓机 副歌": "Drums Chorus",
+  "民谣": "Folk",
+  "布鲁斯": "Blues",
+  "融合": "Fusion",
+  "拉丁": "Latin",
+  "波萨诺瓦": "Bossa Nova",
+  "电子": "Electronic",
+  "伴奏控制": "Accompaniment Control",
+  "伴奏段落": "Accompaniment section",
+  "开关A": "Toggle A",
+  "开关B": "Toggle B",
+  "骤停": "Break",
+  "桥段": "Bridge",
+  "开启": "On",
+  "关闭": "Off"
 }
