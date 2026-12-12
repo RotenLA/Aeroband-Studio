@@ -32,46 +32,85 @@ const PIANO: number[][][] = table.piano;
 export const chordPiano = (c: Chord): number[] => PIANO[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE];
 const ENTRY = 13; // slot_id + rhy_chord_buf_t { key, guitar_notes[6], piano_semitones[5] }
 
-/** CMD_OCC_SET_CHORD_TABLE 0x80: inst_id 0, count 1, then one oneclick_chord_slot_t (15 bytes). */
+/** App wire notes are absolute MIDI pitches, strings 1 → 6; workbook frets remain 6 → 1. */
+export function chordMidi(c: Chord): number[] {
+  const shape = chordShape(c);
+  return [64, 59, 55, 50, 45, 40].map((open, i) => {
+    const fret = shape[5 - i] ?? MUTE;
+    return fret === MUTE ? MUTE : open + fret;
+  });
+}
+export type ChordSlot = { entry: number[]; chord: Chord | null };
+export const CHORD_SLOTS = 14;
+export function chordEntry(slot: number, chord: Chord, key = 0): number[] {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= CHORD_SLOTS) throw new Error('一键和弦槽位必须为 0~13');
+  // All 14 keys in the App capture are 0, even Dm/Em: preserve device key rather than infer root.
+  return [slot, key, ...chordMidi(chord), ...chordPiano(chord)];
+}
+export function defaultChordSlots(): ChordSlot[] {
+  return Array.from({ length: CHORD_SLOTS }, (_, slot) => {
+    const chord = DEFAULT_CHORDS[slot % CHORD_FRETS] ?? { letter: 0, acc: 0, attr: 0 };
+    return { entry: chordEntry(slot, chord), chord: { ...chord } };
+  });
+}
 export function chordSlotSet(slot: number, chord: Chord): Command {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= CHORD_FRETS) throw new Error('一键和弦品位必须为 1~7');
-  const out = new Uint8Array(2 + ENTRY);
-  out[0] = 0; // inst_id OCC_ID_0
-  out[1] = 1; // count
-  out[2] = slot;
-  out[3] = pitchClass(chord);
-  // Firmware and workbook both use strings 6 → 1. Piano uses the same pitch-class group.
-  out.set(chordShape(chord), 4);
-  out.set(chordPiano(chord), 10);
-  return { cmd: 0x80, payload: out };
+  return { cmd: 0x80, payload: new Uint8Array([0, 1, ...chordEntry(slot, chord)]) };
 }
-/** CMD_OCC_GET_CHORD_TABLE 0x81: count 0xFF reads the whole table. */
-export const CHORD_RULES_GET: Command = { cmd: 0x81, payload: new Uint8Array([0, 0xff, ...new Array<number>(14).fill(0)]), read: true };
-/** CMD_OCC_REFRESH 0x84, kid 0 = all. */
+/** Explicit slot IDs avoid the firmware-dependent FF full-table shortcut. */
+export const CHORD_RULES_GET: Command = { cmd: 0x81, payload: new Uint8Array([0, 14, ...Array.from({length:14}, (_, i) => i)]), read: true };
+export const CHORD_MODE_GET: Command = { cmd: 0x83, payload: new Uint8Array([0]), read: true };
+export function chordModeSet(mode: number): Command {
+  if (mode !== 0 && mode !== 1) throw new Error('一键和弦模式必须为基础或高级');
+  return { cmd: 0x82, payload: new Uint8Array([0, mode]) };
+}
+export function parseChordMode(payload: ArrayLike<number>): number | null {
+  if (payload.length !== 2 || payload[0] !== 0) return null;
+  const mode = payload[1];
+  return mode === 0 || mode === 1 ? mode : null;
+}
 export const CHORD_REFRESH: Command = { cmd: 0x84, payload: new Uint8Array([0, 0]) };
-
-/** Existing “填入第 X 品” action writes only that slot, then refreshes through the shared ACK queue. */
-export function chordSlotWrite(slot: number, chord: Chord): Command[] {
-  return [chordSlotSet(slot, chord), CHORD_REFRESH];
+/** Basic pairs slot k with k+7; advanced edits one half only. Never synthesize unread neighbours. */
+export function updateChordSlots(current: ChordSlot[], slot: number, chord: Chord, mode: number): ChordSlot[] {
+  if (current.length !== CHORD_SLOTS || !Number.isInteger(slot) || slot < 0 || slot >= CHORD_SLOTS) throw new Error('请先完整读取14个和弦槽位');
+  return current.map((old, i) => i === slot || (mode === 0 && i % 7 === slot % 7)
+    ? { entry: chordEntry(i, chord, old.entry[1] ?? 0), chord: { ...chord } }
+    : { entry: [...old.entry], chord: old.chord });
 }
-
+export function chordTableWrite(slots: ChordSlot[]): Command[] {
+  if (slots.length !== CHORD_SLOTS || slots.some((s, i) => s.entry.length !== ENTRY || s.entry[0] !== i)) throw new Error('和弦表必须包含14个完整槽位');
+  return [{ cmd: 0x80, payload: new Uint8Array([0, CHORD_SLOTS, ...slots.flatMap(s => s.entry)]) }, CHORD_REFRESH];
+}
+export function chordSlotWrite(slot: number, chord: Chord): Command[] {
+  return chordTableWrite(updateChordSlots(defaultChordSlots(), slot, chord, 0));
+}
 const PC_LETTER: Chord[] = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6].map((letter, pc) => ({ letter, acc: pc - (LETTER_PC[letter] ?? 0), attr: 0 }));
-const norm = (f: number) => (f === 0 ? 0 : f >= MUTE ? MUTE : f);
-/** Reply inst, count, entries… → chords for frets 1~7; unknown entries keep the default chord of that fret. */
-export function parseChordRules(payload: ArrayLike<number>): Chord[] | null {
-  const count = payload[1];
-  if (payload.length < 2 || count === undefined || count === 0 || payload.length < 2 + count * ENTRY) return null;
-  const chords = DEFAULT_CHORDS.map(c => ({ ...c }));
-  let found = false;
-  for (let i = 0; i < count; i++) {
-    const o = 2 + i * ENTRY, slot = payload[o] ?? 0xff, key = payload[o + 1] ?? 0;
-    if (slot >= CHORD_FRETS || key > 11) continue;
-    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 2 + s] ?? 0)).join(',');
-    const piano = Array.from({ length: 5 }, (_, s) => payload[o + 8 + s] ?? MUTE).join(',');
-    let a = SHAPES[key]?.findIndex(sh => sh.map(norm).join(',') === shape) ?? -1;
-    if (a < 0) a = PIANO[key]?.findIndex(pi => pi.join(',') === piano) ?? -1;
-    const base = PC_LETTER[key];
-    if (a >= 0 && base) { chords[slot] = { ...base, attr: a }; found = true; }
+function identifyChord(entry: number[]): Chord | null {
+  const notes = entry.slice(2, 8).join(',');
+  const piano = entry.slice(8, 13).join(',');
+  // App voicings may differ from the workbook: use all five piano pitch classes to identify root/attribute.
+  let fallback: Chord | null = null;
+  for (const base of PC_LETTER) for (let attr = 0; attr < CHORD_ATTRS.length; attr++) {
+    const c = { ...base, attr };
+    if (chordPiano(c).join(',') !== piano) continue;
+    if (chordMidi(c).join(',') === notes) return c;
+    fallback ??= c;
   }
-  return found ? chords : null;
+  return fallback;
+}
+export function parseChordSlots(payload: ArrayLike<number>): ChordSlot[] | null {
+  const count = payload[1];
+  if (payload[0] !== 0 || count !== CHORD_SLOTS || payload.length !== 2 + count * ENTRY) return null;
+  const result: ChordSlot[] = [];
+  const seen = new Set<number>();
+  for (let i = 0; i < count; i++) {
+    const entry = Array.from({length:ENTRY}, (_, j) => payload[2 + i * ENTRY + j] ?? MUTE);
+    const slot = entry[0];
+    if (slot === undefined || slot >= CHORD_SLOTS || seen.has(slot)) return null;
+    seen.add(slot); result[slot] = { entry, chord: identifyChord(entry) };
+  }
+  return result;
+}
+export function parseChordRules(payload: ArrayLike<number>): Chord[] | null {
+  const slots = parseChordSlots(payload);
+  return slots ? slots.map((s, i) => s.chord ?? DEFAULT_CHORDS[i % 7] ?? {letter:0,acc:0,attr:0}) : null;
 }

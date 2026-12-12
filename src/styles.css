@@ -659,3 +659,7 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .pdl-action .setting-select:not(:first-of-type){width:110px}
 .editor-toolbar>.fx-presets{min-width:0;flex:0 1 auto}
 @media(max-width:1100px){.editor-toolbar{gap:8px;flex-wrap:wrap}.editor-toolbar>.fx-presets{flex:1}.editor-toolbar .toolbar-actions{flex:0 1 auto}.model-picker>[role=combobox]{min-width:100px}.toolbar-model{max-width:100px;overflow:hidden;text-overflow:ellipsis}}
+
+.chord-fret{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;height:100%;gap:1px}
+.chord-fret .chord-cell{flex:1 1 0;width:100%;max-height:84%;padding:0;min-height:0}
+.occ-mode{color:var(--foreground);font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;filter:url(#chalk);font-size:12px;padding:0;letter-spacing:0}

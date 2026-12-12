@@ -5,4 +5,4 @@
 - Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
 - Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.
 - Device-initiated frames go to ProtocolClient.onNotify; BPM 0x92/Capo 0x95 merge into guitarSettings and tone change 0xEC re-reads 0xEE, so pedal readouts and the 音色 card follow the guitar live.
-- One-click chord writes use one 15-byte 0x80 payload per selected slot (inst 0, count 1, then the 13-byte entry; firmware rejects a bare entry with ACK 05), then 0x84 through the shared ACK queue; 0x81 guitar readback uses the same array order, so changing a fret cannot overwrite its neighbours. Simple chords 0x50/0x58 remain separate; 0x9E notifies music mode.
+- One-click chords use App-captured absolute MIDI notes (strings 1→6), a 14-entry 0x80 table then 0x84; preserve raw unreadable voicings and device key, mirror k/k+7 only in basic mode. Mode switches queue 0x82→0x83→0x81 and advanced edits preserve the other half.

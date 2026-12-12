@@ -51,7 +51,10 @@ interface Props {
   /** 0 manual, 1 semi-auto, 2 auto; null while unknown. */
   musicMode?: number | null;
   onMusicMode?: (mode: number) => void;
-  chords?: Chord[] | null;
+  chords?: (Chord | null)[] | null;
+  chordMode?: number | null;
+  chordBusy?: boolean;
+  onChordMode?: (mode: number) => void;
   onChords?: (slot: number, chord: Chord) => void;
 }
 const MODE_BADGE = ['手动', '半自动', '自动'] as const;
@@ -82,8 +85,8 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords }: Props) {
-  const chords = chordsIn ?? DEFAULT_CHORDS;
+export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+  const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
   const [chordFret, setChordFret] = useState(0);
   const [draft, setDraft] = useState<Chord>(DEFAULT_CHORDS[0] ?? { letter: 0, acc: 0, attr: 0 });
@@ -189,18 +192,23 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
 
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>
-        <div className="chord-drawer-inner">{chords.map((c, i) => <button type="button" key={i} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === i && 'on')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品和弦 ${chordName(c)}`} onClick={e => openChord(i, e)}><small>{i + 1}</small><b>{chordName(c)}</b></button>)}</div>
+        <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {
+          const c = chords[slot];
+          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? chordName(c) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? chordName(c) : '—'}</b></Button>;
+        })}</div>)}</div>
       </div>
+      {chordOn && <Button variant="ghost" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip="切换一键和弦基础 / 高级" aria-label={`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—'}</span></Button>}
+
       <Button variant="ghost" type="button" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?'}</Button>
 
-      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret + 1} 品和弦`} sub={chordName(draft)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
+      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={chordName(draft)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
         <h3 className="hp-section-title">根音</h3>
         <div className="chord-grid g7">{LETTERS.map((l, i) => <button type="button" key={l} className={cn('chord-opt', draft.letter === i && 'on')} onClick={() => setDraft(d => ({ ...d, letter: i }))}>{l}</button>)}</div>
         <h3 className="hp-section-title">升降号</h3>
         <div className="chord-grid g5">{ACCIDENTALS.map(a => <button type="button" key={a.id} className={cn('chord-opt', draft.acc === a.id && 'on')} aria-label={a.text || '还原'} onClick={() => setDraft(d => ({ ...d, acc: a.id }))}>{a.label}</button>)}</div>
         <h3 className="hp-section-title">属性</h3>
         <div className="chord-grid g5">{CHORD_ATTRS.map((a, i) => <button type="button" key={a} className={cn('chord-opt', draft.attr === i && 'on')} onClick={() => setDraft(d => ({ ...d, attr: i }))}>{a}</button>)}</div>
-        <Button type="button" className="chord-apply" onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>填入第 {chordFret + 1} 品</Button>
+        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>填入第 {chordFret % 7 + 1} 品{chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}</Button>
       </Panel>}
 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
