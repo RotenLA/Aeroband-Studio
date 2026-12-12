@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Pick prints are local overlays: the approved wall bitmap is never repainted. */
+:root { --pick-black: #302729; --pick-red: #814734; --pick-ink-zh: #d3b579; --pick-ink-en: #eee5dc; }
+.language-pick{position:absolute;z-index:5;padding:0;min-width:0;height:auto;border:0;background:transparent;display:flex;align-items:center;justify-content:center;container-type:size;color:var(--pick-ink-zh)}
+.language-pick:hover,.language-pick[aria-pressed=true]{background:transparent}
+.language-pick span{display:flex;align-items:center;justify-content:center;width:76%;height:76%;font-size:34cqh;font-weight:800;line-height:1;font-family:"Segoe Print","Chalkboard SE","Microsoft YaHei",sans-serif;filter:url(#chalk);background:radial-gradient(ellipse,var(--pick-black) 48%,transparent 76%);color:var(--pick-ink-zh)}
+.language-pick-en span{height:68%;width:88%;font-size:31cqh;background:radial-gradient(ellipse,var(--pick-red) 48%,transparent 78%);color:var(--pick-ink-en)}
+.language-pick:hover span{filter:url(#chalk) drop-shadow(0 0 2px currentColor)}
+.language-pick:focus-visible{outline:1px solid var(--ring);outline-offset:2px}
+html[lang=en] .mode-badge{font-size:12px;line-height:1.1;white-space:normal}
+html[lang=en] .hp-label{gap:8px;line-height:1.4}
+html[lang=en] .scene-memory .studio-presets{gap:2px;flex-wrap:wrap;justify-content:center}
+html[lang=en] .studio-presets>button{padding-inline:6px}
+html[lang=en] .preset-action-label{white-space:nowrap}
+html[lang=en] .pdl-display-id{flex-shrink:0}
+
 /*
  * Design system — "Modern DAW Plugin × Studio Rack" hybrid.
  * Twin-accent system:

@@ -26,6 +26,7 @@ import { buildTileScript } from '@/lib/protocol/refresh';
 import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
 import { validTimbre, type PresetLibrary } from "@/lib/presetPolicy";
+import { useLanguage } from './LanguageProvider';
 
 export type PresetScope = "tile1" | "tile0";
 
@@ -331,6 +332,7 @@ export function rebuildPresetFromHex(
 }
 
 export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMuteWrap, onInitialize, initializing }: Props) {
+  const { t } = useLanguage();
   const label = library === "tone" ? "音色预设" : "效果预设";
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
@@ -483,7 +485,7 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   const stepPreset=(direction:number)=>{if(!presets.length)return;const i=presets.findIndex(p=>p.name===selected);const next=presets[(i+direction+presets.length)%presets.length];if(next)handleSelect(next.name);};
   return <div className={`studio-presets ${library}-presets`} aria-label={label}>
     <Button variant="ghost" size="icon" aria-label="上一个预设" title="上一个预设" disabled={!presets.length} onClick={()=>stepPreset(-1)}><ChevronLeft/></Button>
-    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`}/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}>{String(i+1).padStart(2,'0')} {p.name}</SelectItem>)}</SelectContent></Select>
+    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`}/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}><span data-language-value="">{String(i+1).padStart(2,'0')} {BUILTIN_TILE0_PRESETS.some(b => b.name === p.name) ? t(p.name) : p.name}</span></SelectItem>)}</SelectContent></Select>
     <Button variant="ghost" size="icon" aria-label="下一个预设" title="下一个预设" disabled={!presets.length} onClick={()=>stepPreset(1)}><ChevronRight/></Button>
     {onInitialize && <Button variant="ghost" size="icon" title="初始化音色" aria-label="初始化音色" disabled={initializing} onClick={()=>{setSelected('');onInitialize();}}><RotateCcw/></Button>}
     <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title={`保存${label}`} aria-label={`保存${label}`}><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存{label}</DialogTitle></DialogHeader><Input aria-label={`${label}名称`} value={name} onChange={e=>setName(e.target.value)} placeholder={`${label}名称`} onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>

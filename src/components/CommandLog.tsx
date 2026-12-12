@@ -5,6 +5,7 @@ import type { LogEntry } from "@/hooks/useSerial";
 import { GET_CATALOG, buildDebugGet } from "@/lib/protocol/getDebug";
 import type { Command } from "@/lib/protocol/xmos";
 import { cn } from "@/lib/utils";
+import { useLanguage } from './LanguageProvider';
 
 type Props = {
   logs: LogEntry[];
@@ -44,6 +45,7 @@ function fmtTime(ts: number) {
 }
 
 export function CommandLog({ logs, onClear, connected, onGet }: Props) {
+  const { t } = useLanguage();
   const [selected, setSelected] = useState('03-AA');
   const item = GET_CATALOG.find(i => i.id === selected);
   const [payload, setPayload] = useState('00 00');
@@ -52,7 +54,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
   const [error, setError] = useState('');
   const get = async () => {
     if (!item || busy || !connected) return;
-    if (item.destructive && !window.confirm('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？')) return;
+    if (item.destructive && !window.confirm(t('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？'))) return;
     setError('');
     try {
       const command = buildDebugGet(item, payload, flags);

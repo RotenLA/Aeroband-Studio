@@ -29,7 +29,7 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
   // Esc closes whichever header card is open, so the button highlight always matches an open window.
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   return <header className="studio-header">
-    <div className="brand-and-status"><h1><span className="brand-word">Aeroband Studio</span></h1></div>
+    <div className="brand-and-status"><h1><span className="brand-word" data-no-translate="">Aeroband Studio</span></h1></div>
     <div className="header-presets">{children}</div>
     <div className="header-connection">
       <button type="button" className={cn('header-btn',logsOpen && 'on')} aria-expanded={logsOpen} onClick={onLogs}><Terminal/><span>通讯日志</span></button>
@@ -44,7 +44,7 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
       </div>
       {supported && <SettingSelect className="conn-select" aria-label="串口" value={serial.value} disabled={connected} onChange={e => serial.onChange(e.target.value)}>
         {serial.native && !serial.ports.length && <option value="">未发现串口</option>}
-        {serial.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        {serial.ports.map(p => <option key={p.id} value={p.id}><span {...(serial.native ? {'data-language-value': ''} : {})}>{p.name}</span></option>)}
         {!serial.native && <option value={serial.ports.length ? 'web:new' : ''}>授权新串口…</option>}</SettingSelect>}
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
@@ -52,7 +52,7 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
         {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}</div>
       </div>
       {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
-        <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</SettingSelect>}
+        <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
     </div>, document.body)}
   </header>;
 }

@@ -1,4 +1,5 @@
 import { SettingSelect } from "@/components/ui/setting-select";
+import { useLanguage } from '@/components/LanguageProvider';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
 }
 
 export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+  const { language, setLanguage } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
   const [chordFret, setChordFret] = useState(0);
@@ -154,6 +156,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
+      <Button variant="ghost" className="language-pick language-pick-zh" data-no-translate="" aria-label="切换中文" aria-pressed={language === 'zh'} title="中文" style={area(764, 515, 806, 567)} onClick={() => setLanguage('zh')}><span>中</span></Button>
+      <Button variant="ghost" className="language-pick language-pick-en" data-no-translate="" aria-label="Switch to English" aria-pressed={language === 'en'} title="English" style={area(827, 505, 865, 552)} onClick={() => setLanguage('en')}><span>En</span></Button>
       <div className="scene-memory" style={area(185,162,765,234)}>
         <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
       </div>
@@ -208,7 +212,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
         <div className="chord-grid g5">{ACCIDENTALS.map(a => <button type="button" key={a.id} className={cn('chord-opt', draft.acc === a.id && 'on')} aria-label={a.text || '还原'} onClick={() => setDraft(d => ({ ...d, acc: a.id }))}>{a.label}</button>)}</div>
         <h3 className="hp-section-title">属性</h3>
         <div className="chord-grid g5">{CHORD_ATTRS.map((a, i) => <button type="button" key={a} className={cn('chord-opt', draft.attr === i && 'on')} onClick={() => setDraft(d => ({ ...d, attr: i }))}>{a}</button>)}</div>
-        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>填入第 {chordFret % 7 + 1} 品{chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}</Button>
+        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>{`填入第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}`}</Button>
       </Panel>}
 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
@@ -242,7 +246,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
       </Panel>}
 
       <div className="fx-preview" data-expand-from style={area(874, 86, 1416, 338)}>
-        <div className="fx-preview-head"><span>音色</span><b className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
+        <div className="fx-preview-head"><span>音色</span><b data-language-value="" className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
         <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={`旁通效果器槽位 ${i}`} aria-pressed={c.page ? !c.on : undefined} onClick={() => c.page ? onBypassSlot(i) : onOpenEffects()}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
           <span className="fx-mini-label">Slot {i}</span>
