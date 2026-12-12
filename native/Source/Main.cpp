@@ -34,7 +34,7 @@ public:
               int size=0;auto* data=BinaryData::getNamedResource(key,size);
               std::vector<std::byte> bytes((size_t) size);std::memcpy(bytes.data(),data,(size_t)size);
               auto ext=name.fromLastOccurrenceOf(".",false,false);
-              String mime=ext=="html"?"text/html":ext=="js"?"text/javascript":ext=="css"?"text/css":ext=="svg"?"image/svg+xml":ext=="woff2"?"font/woff2":"application/octet-stream";
+              String mime=ext=="html"?"text/html":ext=="js"?"text/javascript":ext=="css"?"text/css":ext=="svg"?"image/svg+xml":ext=="woff2"?"font/woff2":ext=="wav"?"audio/wav":ext=="webp"?"image/webp":"application/octet-stream";
               return WebBrowserComponent::Resource{std::move(bytes),mime};
             }
             return std::nullopt;
@@ -94,7 +94,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.3.15";}
+    const String getApplicationVersion() override {return "1.3.16";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };
