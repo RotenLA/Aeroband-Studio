@@ -1,10 +1,10 @@
-import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
-import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { discAt, drumEngine } from '@/lib/drumEngine';
 import { discPosition, DISCS_PER_STYLE, initialVinylState, vinylReducer, VINYL_STYLES } from '@/lib/vinyl';
 
 function PlaybackIcon({ playing }: { playing: boolean }) {
@@ -23,7 +23,8 @@ function Cover({ genre }: { genre: number }) {
   </svg>;
 }
 function Record({ genre, disc, spinning }: { genre: number; disc: number; spinning: boolean }) {
-  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/><div className="vp-centre-label"/><svg viewBox="0 0 100 100" className="vp-record-number" aria-hidden="true"><text x="50" y="50" textAnchor="middle" dominantBaseline="central">{String(disc + 1).padStart(2,'0')}</text></svg></div><div className="vp-record-sheen"/><div className="vp-record-hole"/></div>;
+  const ts = discAt(genre, disc)?.ts;
+  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/><div className="vp-centre-label"/><svg viewBox="0 0 100 100" className="vp-record-number" aria-hidden="true">{ts && <text x="50" y="27" textAnchor="middle" dominantBaseline="central" className="vp-record-ts">{ts[0]}/{ts[1]}</text>}<text x="50" y="50" textAnchor="middle" dominantBaseline="central">{String(disc + 1).padStart(2,'0')}</text></svg></div><div className="vp-record-sheen"/><div className="vp-record-hole"/></div>;
 }
 export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperties; closeSignal?: number; onOpen: () => void }) {
   const { t } = useLanguage();
@@ -37,18 +38,22 @@ export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperti
   useEffect(() => () => { if(timer.current) clearTimeout(timer.current); },[]);
   useEffect(() => { dispatch({type:'close'}); setMenu(null); },[closeSignal]);
   useEffect(() => { const outside = (e: PointerEvent) => { if(e.target instanceof Node && !root.current?.contains(e.target) && !menuRef.current?.contains(e.target)) { setMenu(null); dispatch({type:'close'}); } }; document.addEventListener('pointerdown',outside); const escape = (e:KeyboardEvent) => { if(e.key === 'Escape') {setMenu(null);dispatch({type:'close'});} }; document.addEventListener('keydown',escape); return () => {document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);}; },[]);
-  const switchStyle = (genre:number) => { if(timer.current) clearTimeout(timer.current); setMenu(null); dispatch({type:'stop'}); if(!s.expanded) { dispatch({type:'style',style:genre}); return; } setChanging(true); timer.current = setTimeout(() => {dispatch({type:'style',style:genre});setChanging(false);},420); };
-  const play = (_disc:number) => toast.info(t('缺少原始鼓 MIDI 素材，暂不能播放')); 
-  return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && !changing && 'expanded', changing && 'changing')} style={style} data-style={s.style} data-selected={s.selected} data-playing={s.playing ?? 'none'}>
+  const switchStyle = (genre:number) => { if(timer.current) clearTimeout(timer.current); setMenu(null); if(drumEngine.getSnapshot().playing) drumEngine.halt(); if(!s.expanded) { dispatch({type:'style',style:genre}); return; } setChanging(true); timer.current = setTimeout(() => {dispatch({type:'style',style:genre});setChanging(false);},420); };
+  const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
+  useEffect(() => { drumEngine.select(s.style, s.selected); },[s.style, s.selected]);
+  const p = drum.playing && drum.playing.style === s.style ? drum.playing : null;
+  const mainOn = !!p && !p.preview && p.disc === s.selected;
+  const previewOn = (disc:number) => !!p && p.preview && p.disc === disc;
+  return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && !changing && 'expanded', changing && 'changing')} style={style} data-style={s.style} data-selected={s.selected} data-playing={p ? p.disc : 'none'}>
     <div className="vp-machine"><div className="vp-frame"><div className="vp-inner-edge"/>
-      <div className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={s.playing === s.selected}/>
-      <Button variant="ghost" className="vp-main-play" tabIndex={s.expanded || changing ? -1 : 0} title={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-label={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-pressed={s.playing === s.selected} onClick={()=>play(s.selected)}><PlaybackIcon playing={s.playing === s.selected}/></Button></div>
+      <div className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={!!p && p.disc === s.selected}/>
+      <Button variant="ghost" className="vp-main-play" tabIndex={s.expanded || changing ? -1 : 0} title={t(mainOn ? '停止' : '播放选中碟片')} aria-label={t(mainOn ? '停止' : '播放选中碟片')} aria-pressed={mainOn} onClick={()=>drumEngine.toggleSelected()}><PlaybackIcon playing={mainOn}/></Button></div>
       <div className="vp-glass"/><i className="vp-screw tl"/><i className="vp-screw tr"/><i className="vp-screw bl"/><i className="vp-screw br"/>
-    </div><div className="vp-side"><Button variant="ghost" className="vp-side-key" aria-label={t('选择碟片')} aria-expanded={s.expanded} onClick={()=>{ if(!s.expanded) onOpen(); dispatch({type:'expand'}); }}>{t('选择碟片')}</Button><Button variant="ghost" className="vp-side-key" aria-label={t('选择风格')} aria-expanded={!!menu} onClick={e=>{ if(menu) {setMenu(null);return;} onOpen();const r=e.currentTarget.getBoundingClientRect(); setMenu({left:Math.max(12,Math.min(r.right+12,window.innerWidth-224)),top:Math.max(72,Math.min(r.top,window.innerHeight-310))}); }}>{t('选择风格')}</Button></div></div>
+    </div><div className="vp-side"><Button variant="ghost" className="vp-side-key" aria-label={t('碟片')} aria-expanded={s.expanded} onClick={()=>{ if(!s.expanded) onOpen(); dispatch({type:'expand'}); }}>{t('碟片')}</Button><Button variant="ghost" className="vp-side-key" aria-label={t('风格')} aria-expanded={!!menu} onClick={e=>{ if(menu) {setMenu(null);return;} onOpen();const r=e.currentTarget.getBoundingClientRect(); setMenu({left:Math.max(12,Math.min(r.right+12,window.innerWidth-224)),top:Math.max(72,Math.min(r.top,window.innerHeight-310))}); }}>{t('风格')}</Button></div></div>
     <div className="vp-orbit" onWheel={e=>{if(!s.expanded || changing)return;e.preventDefault();if(Date.now()-wheelTime.current<180)return;wheelTime.current=Date.now();dispatch({type:'scroll',direction:e.deltaY});}}>
-      {Array.from({length:DISCS_PER_STYLE},(_,disc)=>{const p=discPosition(disc,s.offset);return <div key={`${s.style}-${disc}`} className={cn('vp-orbit-disc',p.visible && 'visible')} style={{'--dx':p.x,'--dy':p.y} as CSSProperties} aria-hidden={!s.expanded || changing || !p.visible}>
-        <Button variant="ghost" className="vp-select-disc" aria-label={`${t('选中碟片')} ${disc+1}`} tabIndex={s.expanded && !changing && p.visible ? 0 : -1} onClick={()=>dispatch({type:'select',disc})}><Record genre={s.style} disc={disc} spinning={s.playing === disc}/></Button>
-        <Button variant="ghost" className="vp-preview-play" title={`${t('试听碟片')} ${disc+1}`} aria-label={`${t(s.playing === disc ? '暂停试听' : '试听碟片')} ${disc+1}`} aria-pressed={s.playing===disc} tabIndex={s.expanded && !changing && p.visible ? 0 : -1} onClick={()=>play(disc)}><PlaybackIcon playing={s.playing === disc}/></Button>
+      {Array.from({length:DISCS_PER_STYLE},(_,disc)=>{const pos=discPosition(disc,s.offset);return <div key={`${s.style}-${disc}`} className={cn('vp-orbit-disc',pos.visible && 'visible')} style={{'--dx':pos.x,'--dy':pos.y} as CSSProperties} aria-hidden={!s.expanded || changing || !pos.visible}>
+        <Button variant="ghost" className="vp-select-disc" aria-label={`${t('选中碟片')} ${disc+1}`} tabIndex={s.expanded && !changing && pos.visible ? 0 : -1} onClick={()=>dispatch({type:'select',disc})}><Record genre={s.style} disc={disc} spinning={!!p && p.disc === disc}/></Button>
+        <Button variant="ghost" className="vp-preview-play" title={`${t('试听碟片')} ${disc+1}`} aria-label={`${t(previewOn(disc) ? '停止试听' : '试听碟片')} ${disc+1}`} aria-pressed={previewOn(disc)} tabIndex={s.expanded && !changing && pos.visible ? 0 : -1} onClick={()=>drumEngine.preview(s.style,disc)}><PlaybackIcon playing={previewOn(disc)}/></Button>
       </div>;})}
       <div className="vp-port top"/><div className="vp-port bottom"/>
       <div className="vp-scroll"><Button variant="ghost" size="icon" aria-label={t('上一张碟片')} disabled={s.offset===0} onClick={()=>dispatch({type:'scroll',direction:-1})}><ChevronUp/></Button><span>{s.offset+1}–{s.offset+5} / 10</span><Button variant="ghost" size="icon" aria-label={t('下一张碟片')} disabled={s.offset===5} onClick={()=>dispatch({type:'scroll',direction:1})}><ChevronDown/></Button></div>

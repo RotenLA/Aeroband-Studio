@@ -18,11 +18,13 @@ export function defaultInputs(): Record<ControlId, InputMap> {
 export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual' | 'tapTempo';
 export type Action = { type: ActionType; number?: number };
 export const ACTION_LABELS: Record<ActionType, string> = {
-  none: '无', capoDown: '向下移调', capoUp: '向上移调', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机 开/关', dualToggle: '双音色 开/关',
+  none: '无', capoDown: '向下移调', capoUp: '向上移调', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机', dualToggle: '双音色 开/关',
   timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）', tapTempo: 'BPM 测速（锁定）',
 };
 export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capoZero', 'playMode', 'drumToggle', 'dualToggle', 'timbreNext', 'timbrePrev', 'timbreSlot', 'fxBypass'];
 export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
+/** Drum pedal sub-options (number): 0 on/off, 1 verse, 2 chorus. Test phase: drives the vinyl drum player only, no guitar command. */
+export const DRUM_SUBS = ['开/关', '主歌', '副歌'] as const;
 export const PLAY_MODES = ['手动', '半自动', '全自动'] as const;
 export const TIMBRE_SLOT_MIN = 1, TIMBRE_SLOT_MAX = 20;
 export const SLOTS_PER_CONTROL = 1;
@@ -45,7 +47,7 @@ export function actionShort(a: Action): string {
     case 'capoUp': return '向上移调';
     case 'capoZero': return '移调 0';
     case 'playMode': return '模式';
-    case 'drumToggle': return '鼓机';
+    case 'drumToggle': return DRUM_SUBS[a.number ?? 0] === '开/关' ? '鼓机' : `鼓机 ${DRUM_SUBS[a.number ?? 0] ?? ''}`;
     case 'dualToggle': return '双音色';
     case 'timbreNext': return '音色 +';
     case 'timbrePrev': return '音色 -';
@@ -173,7 +175,7 @@ export function validatePedalConfig(v: unknown): v is PedalConfig {
     const m=c.inputs?.[id], list=c.actions?.[id];
     return !!m && ['cc','note'].includes(m.type) && Number.isInteger(m.channel) && m.channel>=0 && m.channel<=16 && Number.isInteger(m.number) && m.number>=0 && m.number<=127 && typeof m.release==='boolean' && Array.isArray(list) && list.length===1 && list.every(a=> {
       const allowed = id==='F' ? ['tapTempo'] : id==='EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
-      return allowed.includes(a.type) && (a.type==='fxBypass' ? Number.isInteger(a.number) && (a.number ?? -1)>=0 && (a.number ?? 5)<5 : a.type==='timbreSlot' ? Number.isInteger(a.number) && (a.number ?? 0)>=1 && (a.number ?? 21)<=20 : true);
+      return allowed.includes(a.type) && (a.type==='fxBypass' ? Number.isInteger(a.number) && (a.number ?? -1)>=0 && (a.number ?? 5)<5 : a.type==='timbreSlot' ? Number.isInteger(a.number) && (a.number ?? 0)>=1 && (a.number ?? 21)<=20 : a.type==='drumToggle' ? a.number===undefined || (Number.isInteger(a.number) && a.number>=0 && a.number<DRUM_SUBS.length) : true);
     });
   });
 }
@@ -182,7 +184,7 @@ export function actionReadout(a: Action, state: PedalRuntime, fxOn: boolean, bpm
   switch(a.type) {
     case 'capoDown': case 'capoUp': case 'capoZero': return `移调 ${state.capo>0?'+':''}${state.capo}`;
     case 'playMode': return PLAY_MODES[state.mode] ?? '手动';
-    case 'drumToggle': return `鼓机 ${state.drum?'ON':'OFF'}`;
+    case 'drumToggle': return (a.number ?? 0) === 0 ? `鼓机 ${state.drum?'ON':'OFF'}` : `鼓机 ${DRUM_SUBS[a.number ?? 0] ?? ''}`;
     case 'dualToggle': case 'expDual': return `双音 ${state.dual?'ON':'OFF'}`;
     case 'fxBypass': return `FX ${a.number ?? 0} ${fxOn?'ON':'OFF'}`;
     case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return `T ${String(state.slot).padStart(2,'0')}`;

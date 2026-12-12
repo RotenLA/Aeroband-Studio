@@ -61,7 +61,7 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
       {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
         <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
       <div className="conn-row" data-language-value="">
-        <Cable /><div className="conn-text"><b>MIDI OUT</b><small>{t(!midiOut.supported ? '此环境不支持 MIDI' : midiOut.active ? '鼓 MIDI 输出 · CH 10' : '选择输出口')}</small></div>
+        <Cable /><div className="conn-text"><b>{t('MIDI 输出')}</b><small>{t(!midiOut.supported ? '此环境不支持 MIDI' : midiOut.active ? '鼓 MIDI 输出 · CH 10' : '选择输出口')}</small></div>
         <div className="conn-actions">{midiOut.supported && <Button variant="ghost" size="icon" className="conn-btn" aria-label={t('扫描 MIDI 输出')} title={t('扫描 MIDI 输出')} onClick={midiOut.onScan}><RefreshCw/></Button>}
         {midiOut.active && <Button variant="ghost" className="conn-btn on" onClick={midiOut.onClose}>{t('断开')}</Button>}</div>
       </div>
