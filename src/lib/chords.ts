@@ -32,15 +32,17 @@ const PIANO: number[][][] = table.piano;
 export const chordPiano = (c: Chord): number[] => PIANO[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE];
 const ENTRY = 13; // slot_id + rhy_chord_buf_t { key, guitar_notes[6], piano_semitones[5] }
 
-/** CMD_OCC_SET_CHORD_TABLE 0x80: one packed oneclick_chord_slot_t, no inst/count prefix. */
+/** CMD_OCC_SET_CHORD_TABLE 0x80: inst_id 0, count 1, then one oneclick_chord_slot_t (15 bytes). */
 export function chordSlotSet(slot: number, chord: Chord): Command {
   if (!Number.isInteger(slot) || slot < 0 || slot >= CHORD_FRETS) throw new Error('一键和弦品位必须为 1~7');
-  const out = new Uint8Array(ENTRY);
-  out[0] = slot;
-  out[1] = pitchClass(chord);
+  const out = new Uint8Array(2 + ENTRY);
+  out[0] = 0; // inst_id OCC_ID_0
+  out[1] = 1; // count
+  out[2] = slot;
+  out[3] = pitchClass(chord);
   // Firmware and workbook both use strings 6 → 1. Piano uses the same pitch-class group.
-  out.set(chordShape(chord), 2);
-  out.set(chordPiano(chord), 8);
+  out.set(chordShape(chord), 4);
+  out.set(chordPiano(chord), 10);
   return { cmd: 0x80, payload: out };
 }
 /** CMD_OCC_GET_CHORD_TABLE 0x81: count 0xFF reads the whole table. */
