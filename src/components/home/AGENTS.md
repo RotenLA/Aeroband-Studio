@@ -21,3 +21,5 @@
 
 - VinylPlayer uses a demo-only reducer and local synthesized loops; style/disc/playback state never emits protocol commands, so visual development cannot alter guitar accompaniment.
 - Vinyl playback icons share one centred SVG geometry and grid alignment so shell and disc controls keep identical optical balance.
+
+- Vinyl record artwork, label and number share the rotating layer; the stationary spindle playback button overlays its centre in both shell and orbit, so numbering rotates without moving the control.

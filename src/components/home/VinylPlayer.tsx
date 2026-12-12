@@ -28,7 +28,7 @@ function Cover({ genre }: { genre: number }) {
   </svg>;
 }
 function Record({ genre, disc, spinning }: { genre: number; disc: number; spinning: boolean }) {
-  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/></div><div className="vp-record-sheen"/><div className="vp-centre-label"/><span className="vp-record-number">{String(disc + 1).padStart(2,'0')}</span></div>;
+  return <div className={cn('vp-record', spinning && 'spinning')}><div className="vp-record-spin"><Cover genre={genre}/><div className="vp-record-grooves"/><div className="vp-centre-label"/><svg viewBox="0 0 100 100" className="vp-record-number" aria-hidden="true"><text x="50" y="50" textAnchor="middle" dominantBaseline="central">{String(disc + 1).padStart(2,'0')}</text></svg></div><div className="vp-record-sheen"/><div className="vp-record-hole"/></div>;
 }
 export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperties; closeSignal?: number; onOpen: () => void }) {
   const { t } = useLanguage();
@@ -48,10 +48,9 @@ export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperti
   const play = (disc:number) => dispatch({type:'play',disc});
   return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && !changing && 'expanded', changing && 'changing')} style={style} data-style={s.style} data-selected={s.selected} data-playing={s.playing ?? 'none'}>
     <div className="vp-machine"><div className="vp-frame"><div className="vp-inner-edge"/>
-      <div className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={s.playing === s.selected}/></div>
+      <div className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={s.playing === s.selected}/>
+      <Button variant="ghost" className="vp-main-play" tabIndex={s.expanded || changing ? -1 : 0} title={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-label={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-pressed={s.playing === s.selected} onClick={()=>play(s.selected)}><PlaybackIcon playing={s.playing === s.selected}/></Button></div>
       <div className="vp-glass"/><i className="vp-screw tl"/><i className="vp-screw tr"/><i className="vp-screw bl"/><i className="vp-screw br"/>
-      <Button variant="ghost" className="vp-main-play" title={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-label={t(s.playing === s.selected ? '暂停' : '播放选中碟片')} aria-pressed={s.playing === s.selected} onClick={()=>play(s.selected)}><PlaybackIcon playing={s.playing === s.selected}/></Button>
-      <div className="vp-title"><span>{t(VINYL_STYLES[s.style] ?? '爵士')}</span><b>{String(s.selected+1).padStart(2,'0')} / 10</b></div>
     </div><div className="vp-side"><Button variant="ghost" className="vp-side-key" aria-label={t('选择碟片')} aria-expanded={s.expanded} onClick={()=>{ if(!s.expanded) onOpen(); dispatch({type:'expand'}); }}>{t('选择碟片')}</Button><Button variant="ghost" className="vp-side-key" aria-label={t('选择风格')} aria-expanded={!!menu} onClick={e=>{ if(menu) {setMenu(null);return;} onOpen();const r=e.currentTarget.getBoundingClientRect(); setMenu({left:Math.max(12,Math.min(r.right+12,window.innerWidth-224)),top:Math.max(72,Math.min(r.top,window.innerHeight-310))}); }}>{t('选择风格')}</Button></div></div>
     <div className="vp-orbit" onWheel={e=>{if(!s.expanded || changing)return;e.preventDefault();if(Date.now()-wheelTime.current<180)return;wheelTime.current=Date.now();dispatch({type:'scroll',direction:e.deltaY});}}>
       {Array.from({length:DISCS_PER_STYLE},(_,disc)=>{const p=discPosition(disc,s.offset);return <div key={`${s.style}-${disc}`} className={cn('vp-orbit-disc',p.visible && 'visible')} style={{'--dx':p.x,'--dy':p.y} as CSSProperties} aria-hidden={!s.expanded || changing || !p.visible}>
