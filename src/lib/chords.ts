@@ -30,22 +30,28 @@ export const DEFAULT_CHORDS: Chord[] = [
 const PIANO: number[][][] = table.piano;
 /** Piano part: 5 semitones from the root (%12), 0x7F = empty. */
 export const chordPiano = (c: Chord): number[] => PIANO[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE];
-/** Firmware guitar_notes[0..5] = strings 1 → 6, so the workbook's 6 → 1 order is reversed on the wire. */
-export const toWire = (shape: number[]): number[] => [...shape].reverse();
 const ENTRY = 13; // slot_id + rhy_chord_buf_t { key, guitar_notes[6], piano_semitones[5] }
 
-/** CMD_OCC_SET_CHORD_TABLE 0x80: inst 0, count, count × (slot 0~6, key, guitar 1→6 on wire, piano ×5). */
-export function chordRuleList(chords: Chord[]): Command {
-  const list = chords.slice(0, CHORD_FRETS);
-  const out = new Uint8Array(2 + list.length * ENTRY);
-  out[1] = list.length;
-  list.forEach((c, i) => { const o = 2 + i * ENTRY; out[o] = i; out[o + 1] = pitchClass(c); out.set(toWire(chordShape(c)), o + 2); out.set(chordPiano(c), o + 8); });
+/** CMD_OCC_SET_CHORD_TABLE 0x80: one packed oneclick_chord_slot_t, no inst/count prefix. */
+export function chordSlotSet(slot: number, chord: Chord): Command {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= CHORD_FRETS) throw new Error('一键和弦品位必须为 1~7');
+  const out = new Uint8Array(ENTRY);
+  out[0] = slot;
+  out[1] = pitchClass(chord);
+  // Firmware and workbook both use strings 6 → 1. Piano uses the same pitch-class group.
+  out.set(chordShape(chord), 2);
+  out.set(chordPiano(chord), 8);
   return { cmd: 0x80, payload: out };
 }
 /** CMD_OCC_GET_CHORD_TABLE 0x81: count 0xFF reads the whole table. */
 export const CHORD_RULES_GET: Command = { cmd: 0x81, payload: new Uint8Array([0, 0xff, ...new Array<number>(14).fill(0)]), read: true };
 /** CMD_OCC_REFRESH 0x84, kid 0 = all. */
 export const CHORD_REFRESH: Command = { cmd: 0x84, payload: new Uint8Array([0, 0]) };
+
+/** Existing “填入第 X 品” action writes only that slot, then refreshes through the shared ACK queue. */
+export function chordSlotWrite(slot: number, chord: Chord): Command[] {
+  return [chordSlotSet(slot, chord), CHORD_REFRESH];
+}
 
 const PC_LETTER: Chord[] = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6].map((letter, pc) => ({ letter, acc: pc - (LETTER_PC[letter] ?? 0), attr: 0 }));
 const norm = (f: number) => (f === 0 ? 0 : f >= MUTE ? MUTE : f);
@@ -58,7 +64,7 @@ export function parseChordRules(payload: ArrayLike<number>): Chord[] | null {
   for (let i = 0; i < count; i++) {
     const o = 2 + i * ENTRY, slot = payload[o] ?? 0xff, key = payload[o + 1] ?? 0;
     if (slot >= CHORD_FRETS || key > 11) continue;
-    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 7 - s] ?? 0)).join(',');
+    const shape = Array.from({ length: 6 }, (_, s) => norm(payload[o + 2 + s] ?? 0)).join(',');
     const piano = Array.from({ length: 5 }, (_, s) => payload[o + 8 + s] ?? MUTE).join(',');
     let a = SHAPES[key]?.findIndex(sh => sh.map(norm).join(',') === shape) ?? -1;
     if (a < 0) a = PIANO[key]?.findIndex(pi => pi.join(',') === piano) ?? -1;

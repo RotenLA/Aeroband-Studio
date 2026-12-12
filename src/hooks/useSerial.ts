@@ -5,7 +5,7 @@ import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
-import { CHORD_RULES_GET, CHORD_REFRESH, chordRuleList, parseChordRules, type Chord } from '@/lib/chords';
+import { CHORD_RULES_GET, DEFAULT_CHORDS, chordSlotWrite, parseChordRules, type Chord } from '@/lib/chords';
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
 import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
@@ -372,13 +372,16 @@ export function useSerial() {
     log('info',`已切换音乐模式 music_mode=${mode}（${MUSIC_MODE_NAMES[mode] ?? '未知'}）`);
   },[log, flush]);
 
-  /** Writes the 7 one-click chords (0x80, guitar + piano parts) and refreshes them (0x84). */
-  const writeChords = useCallback(async (next: Chord[]) => {
+  /** Writes only the fret selected by “填入第 X 品” (13 bytes), then refreshes (0x84). */
+  const writeChords = useCallback(async (slot: number, chord: Chord) => {
     const transport = transportRef.current;
     if (!transport) throw new Error('请先连接设备');
+    const commands = chordSlotWrite(slot, chord);
+    const epoch = connectionEpoch.current;
     await flush();
-    await transport.batch([chordRuleList(next), CHORD_REFRESH]);
-    setChords(next);
+    await transport.batch(commands);
+    if (epoch !== connectionEpoch.current || transport !== transportRef.current) return;
+    setChords(current => (current ?? DEFAULT_CHORDS).map((c, i) => i === slot ? { ...chord } : c));
   },[flush]);
 
   /** One guitar-settings command (tap plate, MIDI, MPE); waits for its ACK. */

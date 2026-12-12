@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chordName, chordRuleList, parseChordRules, pitchClass, DEFAULT_CHORDS, CHORD_ATTRS } from '@/lib/chords';
+import { chordName, chordSlotSet, chordSlotWrite, parseChordRules, pitchClass, DEFAULT_CHORDS, CHORD_ATTRS } from '@/lib/chords';
 
 describe('one-touch chords', () => {
   test('root + accidental + attribute naming', () => {
@@ -8,21 +8,36 @@ describe('one-touch chords', () => {
     expect(pitchClass({ letter: 1, acc: -2, attr: 0 })).toBe(0); // Dbb = C
     expect(pitchClass({ letter: 6, acc: 2, attr: 0 })).toBe(1); // B## = C#
   });
-  test('one-click chord entry carries slot, key, guitar 1→6 and piano parts', () => {
-    const { cmd, payload: p } = chordRuleList(DEFAULT_CHORDS);
+  test('one selected fret sends exactly 13 bytes without inst or count', () => {
+    const { cmd, payload: p } = chordSlotSet(0, { letter: 0, acc: 0, attr: 0 });
     expect(cmd).toBe(0x80);
-    expect(p[0]).toBe(0); expect(p[1]).toBe(7); expect(p.length).toBe(2 + 7 * 13);
-    expect(Array.from(p.slice(2, 15))).toEqual([0, 0, 0, 1, 0, 2, 3, 0x7f, 0, 4, 7, 0x7f, 0x7f]);
-    expect(p[15]).toBe(1); expect(p[16]).toBe(2); // fret 2 = Dm, key D
+    expect(p.length).toBe(13);
+    expect(Array.from(p)).toEqual([0, 0, 127, 3, 2, 0, 1, 0, 0, 4, 7, 127, 127]);
   });
-  test('rule list round-trips', () => {
+  test('readback uses workbook string order in the existing inst/count reply', () => {
     const chords = DEFAULT_CHORDS.map((c, i) => (i === 3 ? { letter: 4, acc: 1, attr: CHORD_ATTRS.indexOf('dim7') } : c));
-    expect(parseChordRules(chordRuleList(chords).payload)?.map(chordName)).toEqual(chords.map(chordName));
+    const payload = [0, 7, ...chords.flatMap((c, i) => Array.from(chordSlotSet(i, c).payload))];
+    expect(parseChordRules(payload)?.map(chordName)).toEqual(chords.map(chordName));
     expect(parseChordRules([0])).toBeNull();
   });
-  test('C major is sent string 1 first and string 6 last, piano unchanged', () => {
-    const { payload } = chordRuleList([{letter:0,acc:0,attr:0}]);
-    expect(Array.from(payload.slice(4,10))).toEqual([0,1,0,2,3,127]);
-    expect(Array.from(payload.slice(10,15))).toEqual([0,4,7,127,127]);
+  test('D uses the actual workbook shape, not a substituted open-position chord', () => {
+    expect(Array.from(chordSlotSet(0, { letter: 1, acc: 0, attr: 0 }).payload)).toEqual([0, 2, 127, 5, 4, 2, 3, 2, 2, 6, 9, 127, 127]);
+  });
+  test('G preserves guitar strings six to one and all five piano notes', () => {
+    expect(Array.from(chordSlotSet(0, { letter: 4, acc: 0, attr: 0 }).payload)).toEqual([0, 7, 127, 10, 9, 7, 8, 7, 7, 11, 2, 127, 127]);
+  });
+  test('B sharp, C and D double-flat all use key zero and group zero data', () => {
+    for (const c of [{letter:6,acc:1,attr:0}, {letter:0,acc:0,attr:0}, {letter:1,acc:-2,attr:0}]) {
+      expect(pitchClass(c)).toBe(0);
+      expect(Array.from(chordSlotSet(0, c).payload)).toEqual([0, 0, 127, 3, 2, 0, 1, 0, 0, 4, 7, 127, 127]);
+    }
+  });
+  test('fret seven maps to slot six and sends only its own write plus refresh', () => {
+    const commands = chordSlotWrite(6, {letter:0,acc:0,attr:0});
+    expect(commands.map(c => c.cmd)).toEqual([0x80, 0x84]);
+    expect(Array.from(commands[0]?.payload ?? [])).toEqual([6, 0, 127, 3, 2, 0, 1, 0, 0, 4, 7, 127, 127]);
+  });
+  test('only slots zero through six are accepted', () => {
+    for (const slot of [-1, 7, 0.5]) expect(() => chordSlotSet(slot, {letter:0,acc:0,attr:0})).toThrow();
   });
 });

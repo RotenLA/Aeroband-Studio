@@ -52,7 +52,7 @@ interface Props {
   musicMode?: number | null;
   onMusicMode?: (mode: number) => void;
   chords?: Chord[] | null;
-  onChords?: (next: Chord[]) => void;
+  onChords?: (slot: number, chord: Chord) => void;
 }
 const MODE_BADGE = ['手动', '半自动', '自动'] as const;
 
@@ -200,7 +200,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
         <div className="chord-grid g5">{ACCIDENTALS.map(a => <button type="button" key={a.id} className={cn('chord-opt', draft.acc === a.id && 'on')} aria-label={a.text || '还原'} onClick={() => setDraft(d => ({ ...d, acc: a.id }))}>{a.label}</button>)}</div>
         <h3 className="hp-section-title">属性</h3>
         <div className="chord-grid g5">{CHORD_ATTRS.map((a, i) => <button type="button" key={a} className={cn('chord-opt', draft.attr === i && 'on')} onClick={() => setDraft(d => ({ ...d, attr: i }))}>{a}</button>)}</div>
-        <Button type="button" className="chord-apply" onClick={() => { onChords?.(chords.map((c, i) => (i === chordFret ? draft : c))); setOpen(null); }}>填入第 {chordFret + 1} 品</Button>
+        <Button type="button" className="chord-apply" onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>填入第 {chordFret + 1} 品</Button>
       </Panel>}
 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
