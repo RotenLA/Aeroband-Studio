@@ -20,7 +20,7 @@ export const chordName = (c: Chord) => {
   const a = CHORD_ATTRS[c.attr] ?? '';
   return `${LETTERS[c.letter] ?? '?'}${ACCIDENTALS.find(x => x.id === c.acc)?.text ?? ''}${a === 'Maj' ? '' : a}`;
 };
-/** Fingering, strings 6 → 1, 0x7F = muted. */
+/** Workbook order is already strings 6 → 1; do not apply the simulator's UI-order reversal twice. */
 export const chordShape = (c: Chord): number[] => SHAPES[pitchClass(c)]?.[c.attr] ?? [MUTE, MUTE, MUTE, MUTE, MUTE, MUTE];
 /** Default left hand: C major diatonic chords on frets 1~7. */
 export const DEFAULT_CHORDS: Chord[] = [

@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,6 +11,7 @@ import { TIMBRES, GUITAR_TONE_SLOTS } from '@/config/timbres';
 import { HARDWARE_TEXTURES, ScaledDevice, usePreloadHardware } from '@/components/hardware/DeviceFace';
 
 interface Props {
+  effectsPresets?: ReactNode;
   selected: number;
   onSelected: (slot: number) => void;
   onReadToneSlot?: (slot: number) => Promise<string | null>;
@@ -41,7 +42,7 @@ export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot,toneSlotNames,onLoadToneSlot,currentToneSlot}:Props) {
+export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot,toneSlotNames,onLoadToneSlot,currentToneSlot}:Props) {
   usePreloadHardware();
 
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -139,6 +140,16 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   };
   const timbreBtn=useRef<HTMLButtonElement>(null);
   const [timbreAt,setTimbreAt]=useState<{top:number;left:number}|null>(null);
+  useEffect(() => {
+    if (!timbreAt && !storeAt) return;
+    const outside = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('.timbre-card, .store-card, .store-btn, [data-setting-menu]')) return;
+      setTimbreAt(null); setStoreAt(null);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [timbreAt, storeAt]);
   const openTimbre=()=>{
     const r=timbreBtn.current?.getBoundingClientRect();
     if(!r) return;
@@ -196,6 +207,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
     </section>
     <div className="editor-toolbar">
       <span className="toolbar-model">{page?.title ?? 'EMPTY'}</span>
+      {effectsPresets}
       <div className="toolbar-actions">
         <div className="model-picker">
           <Select value={group?.id ?? 'none'} onValueChange={changeGroup}><SelectTrigger aria-label="效果类型"><SelectValue/></SelectTrigger><SelectContent className="group-menu"><SelectItem className="opt-item" value="none">空</SelectItem>{PICKER_GROUPS.map(g=>{const opts=groupOptions(g);return <SelectItem key={g.id} className="opt-item" value={g.id} disabled={g.id!==group?.id && opts.every(o=>usedElsewhere(o.category))}><span className="opt-row"><span>{g.name}</span><span className="opt-num">{opts.length}</span></span></SelectItem>;})}</SelectContent></Select>

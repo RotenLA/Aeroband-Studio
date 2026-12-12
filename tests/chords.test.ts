@@ -20,4 +20,9 @@ describe('one-touch chords', () => {
     expect(parseChordRules(chordRuleList(chords).payload)?.map(chordName)).toEqual(chords.map(chordName));
     expect(parseChordRules([0])).toBeNull();
   });
+  test('C major keeps workbook string 6 first and string 1 last, piano unchanged', () => {
+    const { payload } = chordRuleList([{letter:0,acc:0,attr:0}]);
+    expect(Array.from(payload.slice(4,10))).toEqual([127,3,2,0,1,0]);
+    expect(Array.from(payload.slice(10,15))).toEqual([0,4,7,127,127]);
+  });
 });

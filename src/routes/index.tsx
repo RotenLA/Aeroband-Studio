@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from '@/components/ui/button';
 import { RefreshCw, FileDown, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { presetEnables, presetToneCommand } from "@/lib/presetPolicy";
 import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { initializeToneCommands, INITIAL_TONE } from '@/lib/initializeTone';
@@ -482,11 +483,12 @@ function Index() {
       if (!page || !vals) return;
       params.push({ slot: i, algoId: page.algoId, values: vals });
     });
+    const enabled = presetEnables(order, bypassed);
     const commands = buildTileScript({
       tile: CHAIN_TILE,
       slotCount: CHAIN_MAX_SLOTS,
       algoIds,
-      enables: Array.from({ length: CHAIN_MAX_SLOTS }, (_, s) => s < order.length),
+      enables: enabled,
       params,
       intro: wrap.introCmd,
       outro: wrap.outroCmd,
@@ -494,13 +496,14 @@ function Index() {
 
     return {
       tile1Order: order,
+      enabled,
       paramValues: subset,
       activeModel: { ...activeModel },
       commands,
       muteIntroCmd: wrap.introCmd,
       muteOutroCmd: wrap.outroCmd,
     };
-  }, [paramValues, tile1Order, activeModel]);
+  }, [paramValues, tile1Order, activeModel, bypassed]);
 
   // Tile 1 bus (internal scope "tile0"): builds ordered command script.
   const buildTile0Preset = useCallback(() => {
@@ -587,7 +590,9 @@ function Index() {
     // Sync UI state regardless of replay mode. Reset this tile's pages first so
     // the previous preset's AMP/CAB/DIST model can't stay "on" alongside the new one.
     const nextOrder = [...preset.tile1Order];
-    setBypassed({}); bypassedRef.current = {};
+    const enabled = preset.enabled ?? presetEnables(nextOrder, {});
+    const nextBypassed = Object.fromEntries(Array.from({length:5}, (_, slot) => [slot, !!nextOrder[slot] && !enabled[slot]]));
+    setBypassed(nextBypassed); bypassedRef.current = nextBypassed;
     const nextActive = { ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
     tile1OrderRef.current = nextOrder;
@@ -610,8 +615,17 @@ function Index() {
       const page=pid ? PAGE_BY_ID.get(pid) : undefined;
       return page ? [{slot,algoId:page.algoId,values:mergedParams[page.id]}] : [];
     });
-    await replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:nextOrder.map(id=>id!==0),params}));
+    await replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:enabled,params}));
   }, []);
+
+  const applyTonePreset = async (preset: Tile1Preset) => {
+    const command = presetToneCommand('tone', preset.timbre);
+    if (!command || !preset.timbre) throw new Error('音色预设缺少有效 Timbre');
+    if (connected) await sendStrict(command);
+    setTimbre(preset.timbre);
+    await applyTile1Preset(preset);
+    if (connected) await flushSlots();
+  };
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
@@ -847,12 +861,12 @@ function Index() {
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>
-            <PresetBar scope="tile1" buildCurrent={buildTile1Preset} onInitialize={()=>{void initializeTone();}} initializing={initializing}
-              onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
+            <PresetBar library="tone" scope="tile1" buildCurrent={()=>({...buildTile1Preset(), ...(timbre ? {timbre} : {})})} onInitialize={()=>{void initializeTone();}} initializing={initializing}
+              onLoad={(p) => { void applyTonePreset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
             <button type="button" className="fx-window-close fx-collapse" aria-label="收回效果器" onClick={() => setView('home')}><Minimize2 />收回</button>
           </div>
-          <StudioEditor selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} toneSlotNames={toneSlotNames} currentToneSlot={currentToneSlot} onLoadToneSlot={connected?loadToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
+          <StudioEditor effectsPresets={<PresetBar scope="tile1" buildCurrent={buildTile1Preset} onLoad={p=>{void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e)));}} />} selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} toneSlotNames={toneSlotNames} currentToneSlot={currentToneSlot} onLoadToneSlot={connected?loadToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} presetName={snapshot?.presetName} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}

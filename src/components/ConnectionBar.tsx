@@ -1,3 +1,4 @@
+import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
@@ -21,7 +22,7 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
   // Clicking anywhere outside the card (and its button) closes it.
   useEffect(() => {
     if (!pos) return;
-    const down = (e: PointerEvent) => { const t = e.target instanceof Element ? e.target : null; if (t && !t.closest('.conn-card, .connect-btn')) setPos(null); };
+    const down = (e: PointerEvent) => { const t = e.target instanceof Element ? e.target : null; if (t && !t.closest('.conn-card, .connect-btn, [data-setting-menu]')) setPos(null); };
     document.addEventListener('pointerdown', down, true);
     return () => document.removeEventListener('pointerdown', down, true);
   }, [pos]);
@@ -41,17 +42,17 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
         <div className="conn-actions">{supported && !connected && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描串口" title="扫描串口" onClick={serial.onScan}><RefreshCw /></Button>}
         <button type="button" className={cn('conn-btn', connected && 'on')} disabled={!supported || (serial.native && !connected && !serial.value)} onClick={() => connected ? onDisconnect() : onConnect(BAUD, serial.value || undefined)}>{connected ? '断开' : '连接'}</button></div>
       </div>
-      {supported && <select className="conn-select" aria-label="串口" value={serial.value} disabled={connected} onChange={e => serial.onChange(e.target.value)}>
+      {supported && <SettingSelect className="conn-select" aria-label="串口" value={serial.value} disabled={connected} onChange={e => serial.onChange(e.target.value)}>
         {serial.native && !serial.ports.length && <option value="">未发现串口</option>}
         {serial.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        {!serial.native && <option value={serial.ports.length ? 'web:new' : ''}>授权新串口…</option>}</select>}
+        {!serial.native && <option value={serial.ports.length ? 'web:new' : ''}>授权新串口…</option>}</SettingSelect>}
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
         <div className="conn-actions">{midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
         {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}</div>
       </div>
-      {midi.supported && <select className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
-        <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
+      {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
+        <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</SettingSelect>}
     </div>, document.body)}
   </header>;
 }

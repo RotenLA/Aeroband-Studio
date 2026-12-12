@@ -1,3 +1,4 @@
+import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -135,7 +136,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
   const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
-  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 420); setChordFret(i); setDraft(chords[i] ?? { letter: 0, acc: 0, attr: 0 }); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
+  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(chords[i] ?? { letter: 0, acc: 0, attr: 0 }); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
@@ -190,7 +191,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>
         <div className="chord-drawer-inner">{chords.map((c, i) => <button type="button" key={i} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === i && 'on')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品和弦 ${chordName(c)}`} onClick={e => openChord(i, e)}><small>{i + 1}</small><b>{chordName(c)}</b></button>)}</div>
       </div>
-      <Button variant="ghost" type="button" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 516, 1600, 566)} aria-label={`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?'}</Button>
+      <Button variant="ghost" type="button" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?'}</Button>
 
       {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret + 1} 品和弦`} sub={chordName(draft)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
         <h3 className="hp-section-title">根音</h3>
@@ -205,8 +206,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
         <Seg label="输出目标" items={[{ v: 'ag', t: 'to AG' }, { v: 'midi', t: 'to MIDI' }] as const} value={tapTab} onChange={v => setTapTab(v)} />
         {tapTab === 'ag' ? <>
-          <Field label="模式"><select className="hp-select" value={zone.mode} onChange={e => setZone({ mode: +e.target.value }, [tapZoneMode(zoneIdx, +e.target.value), tapRefresh])}>{TAP_MODE_ORDER.map(i => <option key={i} value={i}>{TAP_MODES[i]}</option>)}</select></Field>
-          {zone.mode === 1 && <Field label="音色"><select className="hp-select" value={zone.sound} onChange={e => setZone({ sound: +e.target.value }, [tapZoneSound(zoneIdx, +e.target.value), tapRefresh])}>{PLATE_SOUNDS.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></Field>}
+          <Field label="模式"><SettingSelect className="hp-select" value={zone.mode} onChange={e => setZone({ mode: +e.target.value }, [tapZoneMode(zoneIdx, +e.target.value), tapRefresh])}>{TAP_MODE_ORDER.map(i => <option key={i} value={i}>{TAP_MODES[i]}</option>)}</SettingSelect></Field>
+          {zone.mode === 1 && <Field label="音色"><SettingSelect className="hp-select" value={zone.sound} onChange={e => setZone({ sound: +e.target.value }, [tapZoneSound(zoneIdx, +e.target.value), tapRefresh])}>{PLATE_SOUNDS.map((m, i) => <option key={m} value={i}>{m}</option>)}</SettingSelect></Field>}
 
         </> : <>
           <div className="hp-row"><span className="hp-label">发送 MIDI</span><Toggle label="发送 MIDI" on={zone.midiOn} onChange={v => setZone({ midiOn: v }, [tapMidiEnable(zoneIdx, v)])} /></div>
@@ -220,12 +221,12 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
         <h3 className="hp-section-title">输出模式</h3>
         <div className="hp-row"><span className="hp-label">本地控制开关</span><Toggle label="本地控制开关" on={midi.local} onChange={v => { setMidi(m => ({ ...m, local: v })); onSend([midiLocalControl(v)]); }} /></div>
         <Seg label="输出模式" items={[{ v: 0, t: '标准 MIDI' }, { v: 1, t: 'MPE' }]} value={midi.mpe ? 1 : 0} onChange={v => { setMidi(m => ({ ...m, mpe: v === 1 })); onSend([mpeMode(v === 1), ...(v === 1 ? [pitchBendRange(midi.bend)] : [])]); }} />
-        {!midi.mpe ? <Field label="MIDI 通道"><select className="hp-select" value={midi.channel} onChange={e => { const ch = +e.target.value; setMidi(m => ({ ...m, channel: ch })); onSend([midiOutputChannel(ch)]); }}>
-          <option value={0}>分弦多通道</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>通道 {i + 1}</option>)}</select></Field> :
+        {!midi.mpe ? <Field label="MIDI 通道"><SettingSelect className="hp-select" value={midi.channel} onChange={e => { const ch = +e.target.value; setMidi(m => ({ ...m, channel: ch })); onSend([midiOutputChannel(ch)]); }}>
+          <option value={0}>分弦多通道</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>通道 {i + 1}</option>)}</SettingSelect></Field> :
           <Field label="弯音范围"><Seg label="弯音范围" items={[{ v: 12, t: '±12 半音' }, { v: 24, t: '±24 半音' }] as const} value={midi.bend} onChange={v => { setMidi(m => ({ ...m, bend: v })); onSend([pitchBendRange(v)]); }} /></Field>}
         <h3 className="hp-section-title">Clock 设置</h3>
         <div className="hp-row"><span className="hp-label">硬件 Clock</span><Toggle label="硬件 Clock" on={midi.clockOn} onChange={v => { setMidi(m => ({ ...m, clockOn: v })); onSend([midiClockMode(v ? midi.clock : 0)]); }} /></div>
-        <Field label="Clock 模式"><select className="hp-select" value={midi.clock} disabled={!midi.clockOn} onChange={e => { const clock = +e.target.value; setMidi(m => ({ ...m, clock })); if (midi.clockOn) onSend([midiClockMode(clock)]); }}>{[1, 2, 3].map(i => <option key={i} value={i}>{CLOCK_MODES[i]}</option>)}</select></Field>
+        <Field label="Clock 模式"><SettingSelect className="hp-select" value={midi.clock} disabled={!midi.clockOn} onChange={e => { const clock = +e.target.value; setMidi(m => ({ ...m, clock })); if (midi.clockOn) onSend([midiClockMode(clock)]); }}>{[1, 2, 3].map(i => <option key={i} value={i}>{CLOCK_MODES[i]}</option>)}</SettingSelect></Field>
       </Panel>}
 
       {shown === 'neck' && <Panel closing={closing} title="指板调整" className="hp-neck" style={anchor} onClose={() => setOpen(null)}>
