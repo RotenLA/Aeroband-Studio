@@ -142,6 +142,16 @@ async def main(bundle=None):
         assert [frame[13] for frame in clear[1:6]]==[0,0,0,0,0]
         print('PASS whole-chain UI: add AMP, bypass, replace while bypassed, enable, own power, knob release, add cabinet, reorder, clear')
         assert not errors, errors
+        # Reports flagged as replies (0x80/0xC0), inst-prefixed payloads and a bare tone slot are applied too.
+        await page.evaluate('window.notify(3,146,[133,0],128);window.notify(3,149,[0,254],192);window.notify(3,158,[0,2],128);window.notify(3,236,[9],128);window.notify(3,0x77,[1,2,3],0);')
+        await page.wait_for_function('Array.from(document.querySelectorAll(".pdl-display")).some(e=>e.textContent.includes("133 BPM"))', timeout=15000)
+        await page.wait_for_timeout(400)
+        flagged = await page.locator('.pdl-display').all_text_contents()
+        assert sum('移调 -2' in t for t in flagged)==2, flagged
+        assert await page.locator('.mode-badge').inner_text()=='自动'
+        assert await page.locator('.pdl-display').filter(has_text='T 09').count()==1
+        await page.get_by_role('button',name='通讯日志',exact=True).click()
+        await page.wait_for_function('document.body.innerText.includes("硬件上报（未识别，未应用） OP03 CMD77 Flags00 载荷[01 02 03]")', timeout=5000)
         print('PASS native bridge notifications, fragmented reads, two transpose boards, bilingual and log burst; errors=',errors)
         await browser.close()
 

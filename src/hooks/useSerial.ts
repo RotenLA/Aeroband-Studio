@@ -11,6 +11,7 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
+import { hex } from '@/lib/protocol/frame';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -186,9 +187,10 @@ export function useSerial() {
         client.onNotify = f => {
           if (connectionEpoch.current !== epoch) return;
           const patch = notificationPatch(f);
-          if (!patch) return;
+          const tag = `OP${f.op.toString(16).padStart(2,'0').toUpperCase()} CMD${f.cmd.toString(16).padStart(2,'0').toUpperCase()} Flags${f.flags.toString(16).padStart(2,'0').toUpperCase()}`;
+          if (!patch) { log('info', `硬件上报（未识别，未应用） ${tag} 载荷[${hex(f.payload)}]`); return; }
           mergeSettings(patch);
-          log('info', `实时上报 OP${f.op.toString(16)} CMD${f.cmd.toString(16)} ${JSON.stringify(patch)}`);
+          log('info', `实时上报 ${tag} ${JSON.stringify(patch)}`);
           if (f.op === 3 && f.cmd === 0xEC) {
             const name = new TextDecoder().decode(f.payload.slice(5)).split('\0')[0]?.trim();
             if (name) setLiveToneName(name);

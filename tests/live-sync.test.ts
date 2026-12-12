@@ -30,7 +30,18 @@ test('ACKed pedal writes merge capo BPM drum and tone slot; GET is never applied
 test('malformed events and one-byte ACKs cannot masquerade as drum or tone states',()=>{
  expect(notificationPatch(event(18,5,[0]))).toBeNull();
  expect(notificationPatch(event(3,0xEC,[0]))).toBeNull();
- expect(notificationPatch(event(3,0x95,[0,255]))).toBeNull();
+ expect(notificationPatch(event(3,0x95,[0,13]))).toBeNull();
+});
+test('hardware reports decode whatever flags they carry and with an inst_id prefix',()=>{
+ expect(notificationPatch(event(3,0x95,[0,255]))).toEqual({capo:-1});
+ expect(notificationPatch(event(3,0x95,[0xFD,0xFF]))).toEqual({capo:-3});
+ expect(notificationPatch(event(17,0x13,[5]))).toEqual({capo:5});
+ expect(notificationPatch(event(3,0x9E,[0,1]))).toEqual({musicMode:1});
+ expect(notificationPatch(event(3,0xEC,[9]))).toEqual({toneSlot:9});
+ expect(notificationPatch(event(3,0x91,[96]))).toBeNull();
+ const client=new ProtocolClient(async()=>{},()=>{});const got:Frame[]=[];client.onNotify=f=>got.push(f);
+ for(const flags of [0x00,0x40,0x80,0xC0]) client.receive(encodeFrame({...event(3,0x92,[120]),flags}));
+ expect(got.map(f=>notificationPatch(f))).toEqual([{bpm:120},{bpm:120},{bpm:120},{bpm:120}]);
 });
 test('REQ_ACK drum event is acknowledged without stealing or releasing pending BPM GET',async()=>{
  const sent:Frame[]=[];const decoder=new FrameDecoder();const client=new ProtocolClient(async b=>{sent.push(...decoder.push(b));},()=>{});
@@ -42,5 +53,5 @@ test('REQ_ACK drum event is acknowledged without stealing or releasing pending B
  expect(got).toHaveLength(1);
  client.receive(encodeFrame({...event(3,0x91,[105]),idx:request.idx,flags:128}));
  expect(Array.from(await result)).toEqual([105]);
- client.receive(encodeFrame({...event(3,0x91,[96]),flags:192}));expect(got).toHaveLength(1);
+ client.receive(encodeFrame({...event(3,0x91,[96]),flags:192}));expect(got).toHaveLength(2);expect(sent).toHaveLength(2);expect(notificationPatch(got[1]!)).toBeNull();
 });
