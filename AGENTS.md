@@ -2,7 +2,7 @@
 - StudioEditor owns the pinned five-slot presentation and model-specific editor; retain the existing index state callbacks and protocol engine so UI redesigns do not alter serial transactions.
 - Keep preset JSON as slot/algo/parameter hex rows; create AG02 frames at runtime so transaction IDs and CRCs are never persisted.
 - Route all Web Serial and JUCE serial traffic through the same browser protocol engine so native and web behavior stay identical.
-- Use a JUCE GUI host with embedded SPA resources and native serial I/O, no audio devices (audio_devices: MIDI IN only).
+- Use a JUCE GUI host with embedded SPA resources and native serial I/O, no audio devices (audio_devices: MIDI IN/OUT only).
 - AG02 CRC-8 uses poly 0x07, init/xorout 0, no reflection; workbook example frames serve as regression vectors.
 
 - Chain ends (timbre, STORE) are matching buttons opening anchored tile-grid cards, centred on the chain line, because nested dropdowns inside cards got clipped. The chain input and complete tone presets send the chosen timbre as SET TONE 0x20; FX-only presets never send SET TONE; the toolbar groups chain categories as Stomps/AMPs/Cabinets/Others in src/config/pickerGroups.ts without touching firmware IDs.

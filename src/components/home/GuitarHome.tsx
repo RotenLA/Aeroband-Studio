@@ -251,7 +251,7 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <VinylPlayer style={area(1230, 350, 1455, 590)} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1230, 375, 1455, 615)} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

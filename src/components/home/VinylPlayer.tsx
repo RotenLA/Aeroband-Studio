@@ -3,14 +3,9 @@ import { createPortal } from 'react-dom';
 import { ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { discPosition, DISCS_PER_STYLE, initialVinylState, vinylReducer, VINYL_STYLES } from '@/lib/vinyl';
-import jazz from '@/assets/vinyl/jazz.wav';
-import rock from '@/assets/vinyl/rock.wav';
-import funk from '@/assets/vinyl/funk.wav';
-import pop from '@/assets/vinyl/pop.wav';
-import blues from '@/assets/vinyl/blues.wav';
-const DEMOS = [jazz, rock, funk, pop, blues];
 
 function PlaybackIcon({ playing }: { playing: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">{playing ? <><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></> : <path d="M8 5 20 12 8 19Z"/>}</svg>;
@@ -37,15 +32,13 @@ export function VinylPlayer({ style, closeSignal, onOpen }: { style: CSSProperti
   const [changing, setChanging] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const audio = useRef<HTMLAudioElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wheelTime = useRef(0);
-  useEffect(() => { const a = new Audio(); a.loop = true; audio.current = a; return () => { a.pause(); audio.current = null; if(timer.current) clearTimeout(timer.current); }; }, []);
-  useEffect(() => { const a = audio.current; if(!a) return; a.pause(); if(s.playing === null) return; a.src = DEMOS[s.style] ?? jazz; a.playbackRate = .9 + s.playing * .025; void a.play().catch(() => dispatch({type:'stop'})); },[s.playing,s.style]);
+  useEffect(() => () => { if(timer.current) clearTimeout(timer.current); },[]);
   useEffect(() => { dispatch({type:'close'}); setMenu(null); },[closeSignal]);
   useEffect(() => { const outside = (e: PointerEvent) => { if(e.target instanceof Node && !root.current?.contains(e.target) && !menuRef.current?.contains(e.target)) { setMenu(null); dispatch({type:'close'}); } }; document.addEventListener('pointerdown',outside); const escape = (e:KeyboardEvent) => { if(e.key === 'Escape') {setMenu(null);dispatch({type:'close'});} }; document.addEventListener('keydown',escape); return () => {document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);}; },[]);
   const switchStyle = (genre:number) => { if(timer.current) clearTimeout(timer.current); setMenu(null); dispatch({type:'stop'}); if(!s.expanded) { dispatch({type:'style',style:genre}); return; } setChanging(true); timer.current = setTimeout(() => {dispatch({type:'style',style:genre});setChanging(false);},420); };
-  const play = (disc:number) => dispatch({type:'play',disc});
+  const play = (_disc:number) => toast.info(t('缺少原始鼓 MIDI 素材，暂不能播放')); 
   return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && !changing && 'expanded', changing && 'changing')} style={style} data-style={s.style} data-selected={s.selected} data-playing={s.playing ?? 'none'}>
     <div className="vp-machine"><div className="vp-frame"><div className="vp-inner-edge"/>
       <div className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={s.playing === s.selected}/>

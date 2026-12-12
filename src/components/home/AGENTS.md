@@ -19,7 +19,9 @@
 - Graphics tier lives in src/lib/renderTier.ts (GPU probe, frame-time probe for masked Apple GPUs); lite swaps the live chalk SVG filter for baked guitar-line-lite.webp and lighter blur. The only switch is the hidden Aeroband nameplate hit area.
 - Serial ports are listed inside the connection card (useSerial.scanSerial); the browser can only list already-allowed ports, so 授权新串口 still uses the browser chooser.
 
-- VinylPlayer uses a demo-only reducer and local synthesized loops; style/disc/playback state never emits protocol commands, so visual development cannot alter guitar accompaniment.
+- VinylPlayer never emits guitar protocol commands; real drum playback stays unavailable until source MIDI and mapping are supplied, so metadata is never misrepresented as playable grooves.
 - Vinyl playback icons share one centred SVG geometry and grid alignment so shell and disc controls keep identical optical balance.
 
 - Vinyl record artwork, label and number share the rotating layer; the stationary spindle playback button overlays its centre in both shell and orbit, so numbering rotates without moving the control.
+
+- MIDI OUT uses JUCE or timestamped Web MIDI, separate from serial; drumPlayback defines beat-domain sections with explicit GM mappings to prevent guessed articulations.

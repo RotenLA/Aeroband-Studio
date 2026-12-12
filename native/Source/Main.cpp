@@ -10,6 +10,7 @@ class Console : public Component, private MidiInputCallback {
     std::unique_ptr<ab::SerialPort> serial;
     std::unique_ptr<WebBrowserComponent> web;
     std::unique_ptr<MidiInput> midiIn;
+    std::unique_ptr<MidiOutput> midiOut;
     // Native MIDI (CoreMIDI / WinMM): no WebView permission prompt and works in WKWebView, which has no Web MIDI.
     void handleIncomingMidiMessage(MidiInput*,const MidiMessage& m) override {
         if(m.isSysEx()||m.isActiveSense()||m.isMidiClock()) return;
@@ -73,6 +74,25 @@ public:
               midiIn->start();done(var(true));
           })
           .withNativeFunction("midiClose",[this](Args,Done done){midiIn.reset();done(var(true));})
+          .withNativeFunction("midiOutList",[](Args,Done done){
+              Array<var> rows;for(const auto& d:MidiOutput::getAvailableDevices()){auto* o=new DynamicObject();o->setProperty("id",d.identifier);o->setProperty("name",d.name);rows.add(var(o));}done(var(rows));
+          })
+          .withNativeFunction("midiOutOpen",[this](Args args,Done done){
+              if(args.size()!=1){done(errorResult("MIDI OUT 参数错误"));return;}
+              if(midiOut){midiOut->clearAllPendingMessages();midiOut->sendMessageNow(MidiMessage::allNotesOff(10));midiOut->stopBackgroundThread();}
+              midiOut.reset();midiOut=MidiOutput::openDevice(args[0].toString());
+              if(!midiOut){done(errorResult("无法打开 MIDI 输出口"));return;}midiOut->startBackgroundThread();done(var(true));
+          })
+          .withNativeFunction("midiOutSend",[this](Args args,Done done){
+              if(!midiOut){done(errorResult("MIDI OUT 未连接"));return;}
+              if(args.size()!=2 || !args[0].isArray() || args[0].getArray()->size()!=3){done(errorResult("MIDI OUT 参数错误"));return;}
+              auto& a=*args[0].getArray();int status=(int)a[0],note=(int)a[1],vel=(int)a[2];
+              if((status!=0x99 && status!=0x89) || note<35 || note>81 || vel<0 || vel>127){done(errorResult("只允许 CH10 GM 鼓音符"));return;}
+              uint8 bytes[]{(uint8)status,(uint8)note,(uint8)vel};double delay=(double)args[1];
+              if(delay<0 || delay>1000){done(errorResult("MIDI 时间越界"));return;}
+              MidiBuffer buffer;buffer.addEvent(bytes,3,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+jmax(1.0,delay),1000.0);done(var(true));
+          })
+          .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();midiOut->sendMessageNow(MidiMessage::allNotesOff(10));midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
@@ -81,7 +101,7 @@ public:
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
         web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
     }
-    ~Console() override {midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
+    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();midiOut->sendMessageNow(MidiMessage::allNotesOff(10));midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
     void resized() override {if(web)web->setBounds(getLocalBounds());}
 };
 class Application : public JUCEApplication {
@@ -94,7 +114,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.3.18";}
+    const String getApplicationVersion() override {return "1.3.19";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

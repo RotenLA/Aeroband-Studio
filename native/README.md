@@ -26,3 +26,5 @@ Tile 0使用0x22：slot(1B)+algo_id(u8)+参数(20B)，共22B；回读0x23，固�
 JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商业许可或AGPL条款。
 
 此沙盒没有Windows/MSVC环境，未完成原生链接及真实板子联调；请本地build.bat编译后测试。网页与JUCE均使用同一会话引擎，不依赖ASIO。
+
+1.3.19：MIDI OUT 与墙面修复已加入；真实鼓素材与播放调度尚未接通，详见 RELEASE-1.3.19.md。
