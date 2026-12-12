@@ -56,7 +56,7 @@ async def main():
   await page.locator('.home-view').screenshot(path='/tmp/browser/live-sync/pedal.png')
   await page.wait_for_timeout(400)
   before=await page.evaluate('window.sent.length')
-  await page.locator('.language-pick-en').click()
+  await page.get_by_role('button',name='English',exact=True).click()
   await page.wait_for_timeout(1000)
   assert await page.evaluate('window.sent.length')==before, 'Language change sends no hardware commands'
   assert await page.locator('.pdl-display').filter(has_text='300 BPM').count()>0
@@ -69,7 +69,7 @@ async def main():
   assert await page.locator('.pdl-display').filter(has_text='Transpose +3').count()>0
   assert await page.locator('.pdl-display').filter(has_text='Drum Machine OFF').count()>0
   assert await page.locator('.mode-badge').inner_text()=='Semi-auto'
-  await page.locator('.language-pick-zh').click()
+  await page.get_by_role('button',name='中文',exact=True).click()
   await page.wait_for_timeout(1000)
   assert await page.locator('.pdl-display').filter(has_text='200 BPM').count()>0
   assert await page.locator('.pdl-display').filter(has_text='移调 +3').count()>0

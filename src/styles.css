@@ -4,14 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Pick prints are local overlays: the approved wall bitmap is never repainted. */
-:root { --pick-black: #302729; --pick-red: #814734; --pick-ink-zh: #d3b579; --pick-ink-en: #eee5dc; }
-.language-pick{position:absolute;z-index:5;padding:0;min-width:0;height:auto;border:0;background:transparent;display:flex;align-items:center;justify-content:center;container-type:size;color:var(--pick-ink-zh)}
-.language-pick:hover,.language-pick[aria-pressed=true]{background:transparent}
-.language-pick img{width:76%;height:76%;object-fit:contain;pointer-events:none}
-.language-pick-en img{width:88%;height:68%}
-.language-pick:hover img{filter:drop-shadow(0 0 2px currentColor)}
-.language-pick:focus-visible{outline:1px solid var(--ring);outline-offset:2px}
+.header-language{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.header-language .header-btn{height:32px;padding:0 8px;min-width:0;font-size:12px;white-space:nowrap}
+@media(max-width:800px){.header-connection{flex-wrap:wrap;gap:6px}}
 html[lang=en] .mode-badge{font-size:12px;line-height:1.1;white-space:normal}
 html[lang=en] .hp-label{gap:8px;line-height:1.4}
 html[lang=en] .scene-memory .studio-presets{gap:2px;flex-wrap:wrap;justify-content:center}

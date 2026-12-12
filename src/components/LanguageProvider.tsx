@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { LANGUAGE_KEY, type Language } from '@/lib/language';
+import { DEFAULT_LANGUAGE, type Language } from '@/lib/language';
 import { LanguageSurface } from '@/lib/i18n/surface';
 import { translateText } from '@/lib/i18n/translate';
 
@@ -9,12 +9,11 @@ export const useLanguage = () => useContext(LanguageContext);
 
 /** Shared by web and JUCE; changing language never remounts the control surface. */
 export function LanguageProvider({children}: {children: ReactNode}) {
-  const [language, updateLanguage] = useState<Language>('zh');
+  const [language, updateLanguage] = useState<Language>(DEFAULT_LANGUAGE);
   const surface = useRef<LanguageSurface | null>(null);
-  const requested = useRef<Language>('zh');
+  const requested = useRef<Language>(DEFAULT_LANGUAGE);
   useEffect(() => {
-    let saved: Language = 'zh';
-    try { if (localStorage.getItem(LANGUAGE_KEY) === 'en') saved = 'en'; } catch { /* language is still usable */ }
+    const saved = DEFAULT_LANGUAGE;
     requested.current = saved;
     // A lazy Start route can hydrate after its parent effect; wait for the leaf's effect.
     const timer = setInterval(() => {
@@ -31,7 +30,6 @@ export function LanguageProvider({children}: {children: ReactNode}) {
     requested.current = next;
     surface.current?.switch(next, () => {
       updateLanguage(next);
-      try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* in-memory selection remains available */ }
     });
   };
   return <LanguageContext.Provider value={{language, setLanguage, t: source => translateText(source, language)}}>{children}</LanguageContext.Provider>;

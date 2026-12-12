@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
-import { LANGUAGE_FADE_MS, LANGUAGE_KEY, createTranslator } from '../src/lib/language';
+import { DEFAULT_LANGUAGE, LANGUAGE_FADE_MS, LANGUAGE_KEY, createTranslator } from '../src/lib/language';
 import { preferredName } from '../src/lib/i18n/translate';
+
+test('each application launch starts in Chinese', () => {
+  expect(DEFAULT_LANGUAGE).toBe('zh');
+});
 
 test('language transition has the requested 0.8 second duration', () => {
   expect(LANGUAGE_FADE_MS).toBe(800);

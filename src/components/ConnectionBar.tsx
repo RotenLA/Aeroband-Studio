@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/components/LanguageProvider';
 export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
 export type SerialState = { ports: { id: string; name: string }[]; value: string; onChange: (id: string) => void; onScan: () => void; native: boolean };
 interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; children?:ReactNode }
@@ -11,6 +12,7 @@ interface Props { serial: SerialState; supported:boolean; connected:boolean; onC
 const BAUD = 921600;
 // Header: wordmark left; log and connect buttons right. Connect opens an anchored card for USB serial and MIDI IN.
 export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,children}:Props) {
+  const { language, setLanguage } = useLanguage();
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (pos) { setPos(null); return; }
@@ -32,6 +34,10 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
     <div className="brand-and-status"><h1><span className="brand-word" data-no-translate="">Aeroband Studio</span></h1></div>
     <div className="header-presets">{children}</div>
     <div className="header-connection">
+      <div className="header-language" data-no-translate="">
+        <Button type="button" variant="ghost" className={cn('header-btn', language === 'zh' && 'on')} aria-pressed={language === 'zh'} onClick={() => setLanguage('zh')}>中文</Button>
+        <Button type="button" variant="ghost" className={cn('header-btn', language === 'en' && 'on')} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</Button>
+      </div>
       <button type="button" className={cn('header-btn',logsOpen && 'on')} aria-expanded={logsOpen} onClick={onLogs}><Terminal/><span>通讯日志</span></button>
       <button type="button" className={cn('header-btn connect-btn',!!pos && 'on')} aria-expanded={!!pos} aria-label="连接" onClick={toggle}><Plug/><span>连接</span></button>
     </div>

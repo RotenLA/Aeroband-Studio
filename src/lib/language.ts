@@ -1,4 +1,5 @@
 export type Language = 'zh' | 'en';
+export const DEFAULT_LANGUAGE: Language = 'zh';
 export const LANGUAGE_KEY = 'aeroband.language.v1';
 export const LANGUAGE_FADE_MS = 800;
 export const BRAND_NAMES = new Set(['Aeroband', 'Aeroband Studio']);
