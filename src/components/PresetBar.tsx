@@ -25,13 +25,9 @@ import {
 import { buildTileScript } from '@/lib/protocol/refresh';
 import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
-import { validTimbre, type PresetLibrary } from "@/lib/presetPolicy";
-import { useLanguage } from './LanguageProvider';
-
 export type PresetScope = "tile1" | "tile0";
 
 export type Tile1Preset = {
-  timbre?: string;
   name: string;
   savedAt: number;
   tile1Order: number[];
@@ -68,11 +64,9 @@ const STORAGE_KEYS: Record<PresetScope, string> = {
 const SCOPE_TILE: Record<PresetScope, 0 | 1> = { tile1: 0, tile0: 1 };
 const SCOPE_SLOTS: Record<PresetScope, number> = { tile1: 5, tile0: 3 };
 
-const libraryKey = (scope: PresetScope, library: PresetLibrary) => library === "tone" ? "aeroband.presets.tone.v1" : STORAGE_KEYS[scope];
-
-export function loadPresets<T extends Preset = Preset>(scope: PresetScope, library: PresetLibrary = "fx"): T[] {
+export function loadPresets<T extends Preset = Preset>(scope: PresetScope): T[] {
   try {
-    const raw = localStorage.getItem(libraryKey(scope, library));
+    const raw = localStorage.getItem(STORAGE_KEYS[scope]);
     if (!raw) return [];
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? (arr as T[]) : [];
@@ -81,8 +75,8 @@ export function loadPresets<T extends Preset = Preset>(scope: PresetScope, libra
   }
 }
 
-export function savePresets(scope: PresetScope, list: Preset[], library: PresetLibrary = "fx") {
-  localStorage.setItem(libraryKey(scope, library), JSON.stringify(list));
+export function savePresets(scope: PresetScope, list: Preset[]) {
+  localStorage.setItem(STORAGE_KEYS[scope], JSON.stringify(list));
 }
 
 /** Built-in Tile 0 presets supplied by the user (minimal hex JSON rows). */
@@ -92,7 +86,6 @@ const BUILTIN_TILE0_PRESETS: { name: string; commands: string[] }[] = [
 ];
 
 type Props = {
-  library?: PresetLibrary;
   scope: PresetScope;
   buildCurrent: () => Omit<Preset, "name" | "savedAt">;
   onLoad: (preset: Preset) => void;
@@ -158,7 +151,7 @@ const hex8 = (n: number) => (n & 0xff).toString(16).toUpperCase().padStart(2, "0
  * Build the hex command lines for export by scanning the preset's saved
  * `cmd_xmos_*` script for `set_algo_params` rows. Missing slots → "<slot> 00".
  */
-export function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
+function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
   const tile = SCOPE_TILE[scope];
   const slotCount = SCOPE_SLOTS[scope];
   const perSlot: (string | null)[] = Array(slotCount).fill(null);
@@ -187,7 +180,7 @@ export function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
  * Parse hex command lines back into a Preset stub (firmware-replay script).
  * Throws on malformed input.
  */
-export function parseHexCommands(lines: unknown, scope: PresetScope): {
+function parseHexCommands(lines: unknown, scope: PresetScope): {
   algoPerSlot: number[];
   paramsPerSlot: Record<number, number[]>;
 } {
@@ -266,7 +259,7 @@ const PAGE_KNOB_COUNT: Record<string, number> = Object.fromEntries(
   EFFECT_PAGES.map((p) => [p.id, p.knobs.length]),
 );
 
-export function rebuildPresetFromHex(
+function rebuildPresetFromHex(
   name: string,
   scope: PresetScope,
   algoPerSlot: number[],
@@ -331,9 +324,7 @@ export function rebuildPresetFromHex(
   return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
-export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMuteWrap, onInitialize, initializing }: Props) {
-  const { t } = useLanguage();
-  const label = library === "tone" ? "音色预设" : "效果预设";
+export function PresetBar({ scope, buildCurrent, onLoad, getMuteWrap, onInitialize, initializing }: Props) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
@@ -343,33 +334,32 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   useEffect(() => {
     // Seed built-in Tile 0 presets once so they appear without importing a file.
     if (scope === "tile1") {
-      const list = loadPresets(scope, library);
+      const list = loadPresets(scope);
       const names = new Set(list.map((p) => p.name));
       const missing = BUILTIN_TILE0_PRESETS.filter((b) => !names.has(b.name)).map((b) => {
         const { algoPerSlot, paramsPerSlot } = parseHexCommands(b.commands, scope);
-        return { ...rebuildPresetFromHex(b.name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot)), ...(library === "tone" ? { timbre: "GA000" } : {}) };
+        return rebuildPresetFromHex(b.name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot));
       });
-      if (missing.length) savePresets(scope, [...list, ...missing].sort((a, b) => a.name.localeCompare(b.name)), library);
+      if (missing.length) savePresets(scope, [...list, ...missing].sort((a, b) => a.name.localeCompare(b.name)));
     }
-    setPresets(loadPresets(scope, library));
-  }, [scope, library]);
+    setPresets(loadPresets(scope));
+  }, [scope]);
 
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const cur = buildCurrent();
     const wrap = getMuteWrap ? getMuteWrap(scope) : null;
-    if (library === "tone" && !("timbre" in cur && validTimbre(cur.timbre))) { toast.error("请先选择音色，再保存音色预设"); return; }
     const next = {
       name: trimmed,
       savedAt: Date.now(),
       ...cur,
       ...(wrap ? { muteIntroCmd: wrap.introCmd, muteOutroCmd: wrap.outroCmd } : {}),
     } as Preset;
-    const list = loadPresets(scope, library).filter((p) => p.name !== trimmed);
+    const list = loadPresets(scope).filter((p) => p.name !== trimmed);
     list.push(next);
     list.sort((a, b) => a.name.localeCompare(b.name));
-    savePresets(scope, list, library);
+    savePresets(scope, list);
     setPresets(list);
     setSelected(trimmed);
     setName("");
@@ -384,8 +374,8 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
 
   const handleDelete = () => {
     if (!selected) return;
-    const list = loadPresets(scope, library).filter((p) => p.name !== selected);
-    savePresets(scope, list, library);
+    const list = loadPresets(scope).filter((p) => p.name !== selected);
+    savePresets(scope, list);
     setPresets(list);
     setSelected("");
   };
@@ -398,7 +388,6 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
     name: p.name,
     tile: SCOPE_TILE[scope],
     commands: buildHexCommands(p, scope),
-    ...(library === "tone" && "timbre" in p && validTimbre(p.timbre) ? { timbre: p.timbre } : {}),
     enabled: Array.from({length:SCOPE_SLOTS[scope]},(_,i)=>{
       const command=p.commands?.find(cmd=>cmd.startsWith(`cmd_xmos_set_slot_enable ${SCOPE_TILE[scope]} ${i} 1`));
       return p.enabled?.[i] ?? !!command;
@@ -408,7 +397,7 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   const handleExportSelected = () => {
     const p = presets.find((x) => x.name === selected);
     if (!p) return;
-    downloadJSON(`${library === "tone" ? "tone" : UI_TILE[scope]}-${safeName(p.name)}.json`, {
+    downloadJSON(`${UI_TILE[scope]}-${safeName(p.name)}.json`, {
       preset: minimalPreset(p),
     });
     toast.success(`Exported "${p.name}"`);
@@ -416,7 +405,7 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    downloadJSON(`${library === "tone" ? "tone" : UI_TILE[scope]}-all-presets.json`, {
+    downloadJSON(`${UI_TILE[scope]}-all-presets.json`, {
       presets: presets.map(minimalPreset),
     });
     toast.success(`Exported ${presets.length} preset(s)`);
@@ -432,11 +421,11 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
       const text = await file.text();
       const data = JSON.parse(text);
 
-      const items: { name: string; commands: unknown; tile?: number; enabled?: boolean[]; timbre?: unknown }[] = [];
+      const items: { name: string; commands: unknown; tile?: number; enabled?: boolean[] }[] = [];
       if (data?.preset && typeof data.preset === "object") {
-        items.push({ name: data.preset.name, commands: data.preset.commands, tile:data.preset.tile, enabled:data.preset.enabled, timbre:data.preset.timbre });
+        items.push({ name: data.preset.name, commands: data.preset.commands, tile:data.preset.tile, enabled:data.preset.enabled });
       } else if (Array.isArray(data?.presets)) {
-        for (const it of data.presets) items.push({ name: it?.name, commands: it?.commands, tile:it?.tile, enabled:it?.enabled, timbre:it?.timbre });
+        for (const it of data.presets) items.push({ name: it?.name, commands: it?.commands, tile:it?.tile, enabled:it?.enabled });
       } else {
         toast.error("Unsupported preset format");
         return;
@@ -452,10 +441,9 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
           const { algoPerSlot, paramsPerSlot } = parseHexCommands(it.commands, scope);
           if(it.tile !== undefined && it.tile !== SCOPE_TILE[scope]) throw new Error('预设Tile与当前导入目标不一致');
           if(it.enabled && (!Array.isArray(it.enabled) || it.enabled.length!==algoPerSlot.length || it.enabled.some(v=>typeof v!=='boolean'))) throw new Error('enabled格式错误');
-          if (library === "tone" && !validTimbre(it.timbre)) throw new Error("音色预设需要有效的 timbre；旧文件请导入效果预设");
           const script = rebuildScript(scope, algoPerSlot, paramsPerSlot,it.enabled);
           incoming.push(
-            {...rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script), ...(it.enabled ? {enabled:it.enabled} : {}), ...(library === "tone" && validTimbre(it.timbre) ? {timbre:it.timbre} : {})},
+            {...rebuildPresetFromHex(it.name.trim(), scope, algoPerSlot, paramsPerSlot, script), ...(it.enabled ? {enabled:it.enabled} : {})},
           );
         } catch (err) {
           console.error(err);
@@ -465,15 +453,14 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
       }
 
       const map = new Map<string, Preset>();
-      loadPresets(scope, library).forEach((p) => map.set(p.name, p));
+      loadPresets(scope).forEach((p) => map.set(p.name, p));
       incoming.forEach((p) => map.set(p.name, p));
       const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-      savePresets(scope, list, library);
+      savePresets(scope, list);
       setPresets(list);
-      const first = incoming[0];
-      if (incoming.length === 1 && first) {
-        setSelected(first.name);
-        onLoad(first);
+      if (incoming.length === 1) {
+        setSelected(incoming[0].name);
+        onLoad(incoming[0]);
       }
       toast.success(`Imported ${incoming.length} preset(s)`);
     } catch (err) {
@@ -483,16 +470,16 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   };
 
   const stepPreset=(direction:number)=>{if(!presets.length)return;const i=presets.findIndex(p=>p.name===selected);const next=presets[(i+direction+presets.length)%presets.length];if(next)handleSelect(next.name);};
-  return <div className={`studio-presets ${library}-presets`} aria-label={label}>
+  return <div className="studio-presets">
     <Button variant="ghost" size="icon" aria-label="上一个预设" title="上一个预设" disabled={!presets.length} onClick={()=>stepPreset(-1)}><ChevronLeft/></Button>
-    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`}/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}><span data-language-value="">{String(i+1).padStart(2,'0')} {BUILTIN_TILE0_PRESETS.some(b => b.name === p.name) ? t(p.name) : p.name}</span></SelectItem>)}</SelectContent></Select>
+    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label="预设" className="preset-select"><SelectValue placeholder="选择预设"/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}>{String(i+1).padStart(2,'0')} {p.name}</SelectItem>)}</SelectContent></Select>
     <Button variant="ghost" size="icon" aria-label="下一个预设" title="下一个预设" disabled={!presets.length} onClick={()=>stepPreset(1)}><ChevronRight/></Button>
     {onInitialize && <Button variant="ghost" size="icon" title="初始化音色" aria-label="初始化音色" disabled={initializing} onClick={()=>{setSelected('');onInitialize();}}><RotateCcw/></Button>}
-    <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title={`保存${label}`} aria-label={`保存${label}`}><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存{label}</DialogTitle></DialogHeader><Input aria-label={`${label}名称`} value={name} onChange={e=>setName(e.target.value)} placeholder={`${label}名称`} onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>
-    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleDelete} title={`删除${label}`} aria-label={`删除${label}`}><Trash2/><span className="preset-action-label">删除</span></Button>
-    <Button variant="ghost" size="sm" onClick={handleImportClick} title={`导入${label}`} aria-label={`导入${label}`}><FileUp/><span className="preset-action-label">导入</span></Button>
-    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleExportSelected} title={`导出当前${label}`} aria-label={`导出当前${label}`}><FileDown/><span className="preset-action-label">导出当前</span></Button>
-    <Button variant="ghost" size="sm" disabled={!presets.length} onClick={handleExportAll} title={`导出全部${label}`} aria-label={`导出全部${label}`}><FileDown/><span className="preset-action-label">导出全部</span></Button>
+    <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title="保存预设"><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存预设</DialogTitle></DialogHeader><Input aria-label="预设名称" value={name} onChange={e=>setName(e.target.value)} placeholder="预设名称" onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>
+    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleDelete} title="删除预设" aria-label="删除预设"><Trash2/><span className="preset-action-label">删除</span></Button>
+    <Button variant="ghost" size="sm" onClick={handleImportClick} title="导入预设" aria-label="导入预设"><FileUp/><span className="preset-action-label">导入</span></Button>
+    <Button variant="ghost" size="sm" disabled={!selected} onClick={handleExportSelected} title="导出当前预设" aria-label="导出当前预设"><FileDown/><span className="preset-action-label">导出当前</span></Button>
+    <Button variant="ghost" size="sm" disabled={!presets.length} onClick={handleExportAll} title="导出全部预设" aria-label="导出全部预设"><FileDown/><span className="preset-action-label">导出全部</span></Button>
     <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportFile}/>
   </div>;
 }

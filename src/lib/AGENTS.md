@@ -4,6 +4,4 @@
 - Normalize pedal controls to one action, force F tempo, and share runtime readouts between both boards.
 - Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
 - Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.
-- Documented notifications (including OP11 BPM and OP12 drum) and acknowledged pedal writes merge into shared guitar state; ACK device REQ_ACK independently of pending GETs, and coalesce tone-change readback outside the initial slot scan so all displays stay synchronized.
-- One-click chords use App-captured absolute MIDI notes (strings 1→6), a 14-entry 0x80 table then 0x84; preserve raw unreadable voicings and device key, mirror k/k+7 only in basic mode. Mode switches queue 0x82→0x83→0x81 and advanced edits preserve the other half.
-- ProtocolClient consumes only the exact awaited reply; every other device frame goes to onNotify regardless of flags, and notificationPatch decides by OP/CMD, because firmware reports may carry 0x80/0xC0 flags. Unrecognised reports are logged as raw HEX, never silently dropped.
+- Device-initiated frames go to ProtocolClient.onNotify; BPM 0x92/Capo 0x95 merge into guitarSettings and tone change 0xEC re-reads 0xEE, so pedal readouts and the 音色 card follow the guitar live.

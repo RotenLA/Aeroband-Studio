@@ -1,5 +1,3 @@
-import { useLanguage } from '@/components/LanguageProvider';
-import { SettingSelect } from "@/components/ui/setting-select";
 import { TemplateBar } from '@/components/home/TemplateBar';
 import { defaultPedalConfig, validatePedalConfig } from '@/lib/pedal';
 import { Lock, Maximize2, Minimize2 } from 'lucide-react';
@@ -17,8 +15,6 @@ type BoardProps = { config: PedalConfig; leds: Record<ControlId, LedState>; exp:
 
 /** Readout text that ping-pongs left/right only when it is wider than the window. */
 function Marquee({ text }: { text: string }) {
-  const { t } = useLanguage();
-  const shown = t(text);
   const box = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
@@ -28,17 +24,16 @@ function Marquee({ text }: { text: string }) {
     measure();
     const ro = new ResizeObserver(measure); ro.observe(b);
     return () => ro.disconnect();
-  }, [shown]);
-  return <span data-language-value="" ref={box} className="pdl-display-fn"><span ref={inner} className={cn('pdl-marquee', shift > 0 && 'run')}
-    style={{ '--shift': `-${shift}px`, '--dur': `${Math.max(3, shift / 12 + 2)}s` } as React.CSSProperties}>{shown}</span></span>;
+  }, [text]);
+  return <span ref={box} className="pdl-display-fn"><span ref={inner} className={cn('pdl-marquee', shift > 0 && 'run')}
+    style={{ '--shift': `-${shift}px`, '--dur': `${Math.max(3, shift / 12 + 2)}s` } as React.CSSProperties}>{text}</span></span>;
 }
 
 /** One footswitch: readout window above the real hex-nut foot, with an LED halo. */
 function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlId; label: string; color: string; led: LedState; selected: boolean; beat?: number | null; onPress: () => void }) {
-  const { t } = useLanguage();
   return <div className={cn('pdl-unit', selected && 'sel', beat && 'beat')} style={{ '--led': color, ...(beat ? { '--beat': `${Math.round(60000 / beat)}ms` } : {}) } as React.CSSProperties}>
     <div className="pdl-display"><span className="pdl-display-id">{id}</span><Marquee text={label} /></div>
-    <button type="button" className={cn('pdl-foot', `led-${led}`)} data-language-value="" aria-label={t(`${CONTROL_NAMES[id]}：${label}`)} onClick={onPress}>
+    <button type="button" className={cn('pdl-foot', `led-${led}`)} aria-label={`${CONTROL_NAMES[id]}：${label}`} onClick={onPress}>
       <span className="pdl-led" /><span className="pdl-led-core" />
       <img src={footImg} alt="" draggable={false} decoding="sync" />
     </button>
@@ -46,9 +41,8 @@ function Foot({ id, label, color, led, selected, beat, onPress }: { id: ControlI
 }
 
 function Exp({ value, label, color, onChange }: { value: number; label: string; color: string; onChange: (v: number) => void }) {
-  const { t } = useLanguage();
   return <div className="pdl-exp" style={{ '--led': color } as React.CSSProperties}>
-    <div className="pdl-display"><span className="pdl-display-id">EXP</span><span data-language-value="" className="pdl-display-fn">{t(label)}</span></div>
+    <div className="pdl-display"><span className="pdl-display-id">EXP</span><span className="pdl-display-fn">{label}</span></div>
     <div className="pdl-exp-body">
       <input type="range" min={0} max={127} value={value} aria-label="表情踏板" onChange={e => onChange(Number(e.target.value))} />
       <div className="pdl-exp-plate" style={{ transform: `perspective(300px) rotateX(${(value / 127) * 22}deg)` }} />
@@ -95,10 +89,10 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         <table className="pdl-table"><thead><tr><th>部件</th><th>类型</th><th>通道</th><th>编号</th><th>触发</th><th /></tr></thead>
           <tbody>{CONTROL_IDS.map(id => { const m = config.inputs[id]; return <tr key={id} className={cn(sel === id && 'sel')} onClick={() => onSelect(id)}>
             <td>{CONTROL_NAMES[id]}</td>
-            <td><SettingSelect aria-label={`${CONTROL_NAMES[id]} 类型`} value={m.type} onChange={e => setInput(id, { type: e.target.value as InputMap['type'] })}><option value="cc">CC</option><option value="note">Note</option></SettingSelect></td>
-            <td><SettingSelect aria-label={`${CONTROL_NAMES[id]} 通道`} value={m.channel} onChange={e => setInput(id, { channel: Number(e.target.value) })}><option value={0}>全部</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</SettingSelect></td>
+            <td><select aria-label={`${CONTROL_NAMES[id]} 类型`} value={m.type} onChange={e => setInput(id, { type: e.target.value as InputMap['type'] })}><option value="cc">CC</option><option value="note">Note</option></select></td>
+            <td><select aria-label={`${CONTROL_NAMES[id]} 通道`} value={m.channel} onChange={e => setInput(id, { channel: Number(e.target.value) })}><option value={0}>全部</option>{Array.from({ length: 16 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></td>
             <td><input aria-label={`${CONTROL_NAMES[id]} 编号`} type="number" min={0} max={127} value={m.number} onChange={e => setInput(id, { number: Math.max(0, Math.min(127, Number(e.target.value) || 0)) })} /></td>
-            <td>{id === 'EXP' ? <span className="pdl-muted">连续</span> : <SettingSelect aria-label={`${CONTROL_NAMES[id]} 触发`} value={m.release ? 1 : 0} onChange={e => setInput(id, { release: e.target.value === '1' })}><option value={1}>值 0</option><option value={0}>值 &gt; 0</option></SettingSelect>}</td>
+            <td>{id === 'EXP' ? <span className="pdl-muted">连续</span> : <select aria-label={`${CONTROL_NAMES[id]} 触发`} value={m.release ? 1 : 0} onChange={e => setInput(id, { release: e.target.value === '1' })}><option value={1}>值 0</option><option value={0}>值 &gt; 0</option></select>}</td>
             <td><button type="button" className={cn('pdl-learn', learning === id && 'on')} title={inputLabel(m)} onClick={e => { e.stopPropagation(); onLearn(learning === id ? null : id); }}>{learning === id ? '等待…' : '学习'}</button></td>
           </tr>; })}</tbody></table>
       </section>
@@ -106,10 +100,10 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         <div className="pdl-card-title">功能分配 · {CONTROL_NAMES[sel]}</div>
         {isLocked(sel) ? <div className="pdl-locked"><Lock size={14} /><span>踩钉 F 固定为 BPM 测速，不可自定义。连续踩踏即测速{bpm ? `，当前 ${bpm} BPM` : ''}。</span></div> : config.actions[sel].slice(0,1).map((a, i) => <div key={i} className="pdl-action">
           <span className="pdl-action-no">{i + 1}</span>
-          <SettingSelect aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; const others = config.actions[sel].filter((_, j) => j !== i); const free = (from: number, to: number) => { for (let n = from; n <= to; n++) if (!others.some(o => sameAction(o, { type: t, number: n }))) return n; return from; }; setAction(i, t === 'fxBypass' ? { type: t, number: free(0, 4) } : t === 'timbreSlot' ? { type: t, number: free(TIMBRE_SLOT_MIN, TIMBRE_SLOT_MAX) } : { type: t }); }}>
-            {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{ACTION_LABELS[t]}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>
-          {a.type === 'fxBypass' && <SettingSelect aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'fxBypass', number: s })); return <option key={s} value={s} disabled={taken}>Slot {s}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
-          {a.type === 'timbreSlot' && <SettingSelect aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'timbreSlot', number: s + 1 })); return <option key={s} value={s + 1} disabled={taken}>槽位 {s + 1}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
+          <select aria-label={`动作 ${i + 1}`} value={a.type} onChange={e => { const t = e.target.value as ActionType; const others = config.actions[sel].filter((_, j) => j !== i); const free = (from: number, to: number) => { for (let n = from; n <= to; n++) if (!others.some(o => sameAction(o, { type: t, number: n }))) return n; return from; }; setAction(i, t === 'fxBypass' ? { type: t, number: free(0, 4) } : t === 'timbreSlot' ? { type: t, number: free(TIMBRE_SLOT_MIN, TIMBRE_SLOT_MAX) } : { type: t }); }}>
+            {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{ACTION_LABELS[t]}{taken ? '（已使用）' : ''}</option>; })}</select>
+          {a.type === 'fxBypass' && <select aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'fxBypass', number: s })); return <option key={s} value={s} disabled={taken}>Slot {s}{taken ? '（已使用）' : ''}</option>; })}</select>}
+          {a.type === 'timbreSlot' && <select aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'timbreSlot', number: s + 1 })); return <option key={s} value={s + 1} disabled={taken}>槽位 {s + 1}{taken ? '（已使用）' : ''}</option>; })}</select>}
           {a.type === 'playMode' && <span className="pdl-muted">{PLAY_MODES.join(' → ')}</span>}
         </div>)}
       </section>

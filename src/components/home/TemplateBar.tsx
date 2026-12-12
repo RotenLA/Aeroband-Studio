@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { useLanguage } from '@/components/LanguageProvider';
 type Entry<T> = { id: string; name: string; value: T };
 const DEFAULT_ID = 'default';
 const newId = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -16,7 +15,6 @@ function download(filename: string, data: unknown) {
 const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_');
 /** Offline templates with the same controls as the effects preset bar: prev/next, select, save dialog, delete, import, export current/all. */
 export function TemplateBar<T>({ storageKey, label, value, defaults, validate, onLoad }: { storageKey: string; label: string; value: T; defaults: () => T; validate: (v: unknown) => v is T; onLoad: (v: T) => void }) {
-  const { t } = useLanguage();
   const [entries, setEntries] = useState<Entry<T>[]>([]);
   const [active, setActive] = useState('');
   const [name, setName] = useState('');
@@ -51,7 +49,7 @@ export function TemplateBar<T>({ storageKey, label, value, defaults, validate, o
   };
   return <div className="studio-presets template-bar" aria-label={label}>
     <Button variant="ghost" size="icon" aria-label={`上一个${label}`} title={`上一个${label}`} onClick={() => step(-1)}><ChevronLeft /></Button>
-    <Select value={active} onValueChange={select}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`} /></SelectTrigger><SelectContent>{options.map((o, i) => <SelectItem key={o.id} value={o.id}><span data-language-value="">{String(i + 1).padStart(2, '0')} {o.id === DEFAULT_ID ? t(o.name) : o.name}</span></SelectItem>)}</SelectContent></Select>
+    <Select value={active} onValueChange={select}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`} /></SelectTrigger><SelectContent>{options.map((o, i) => <SelectItem key={o.id} value={o.id}>{String(i + 1).padStart(2, '0')} {o.name}</SelectItem>)}</SelectContent></Select>
     <Button variant="ghost" size="icon" aria-label={`下一个${label}`} title={`下一个${label}`} onClick={() => step(1)}><ChevronRight /></Button>
     <Dialog open={saveOpen} onOpenChange={o => { setSaveOpen(o); if (o) setName(current?.name ?? ''); }}><DialogTrigger asChild><Button variant="ghost" size="sm" title={`保存${label}`} aria-label={`保存${label}`}><Save /><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存{label}</DialogTitle></DialogHeader><Input aria-label={`${label}名称`} value={name} maxLength={32} onChange={e => setName(e.target.value)} placeholder={`${label}名称`} onKeyDown={e => { if (e.key === 'Enter') save(); }} /><Button disabled={!name.trim()} onClick={save}><Save />保存</Button></DialogContent></Dialog>
     <Button variant="ghost" size="sm" disabled={!current} title={`删除${label}`} aria-label={`删除${label}`} onClick={() => { if (persist(entries.filter(e => e.id !== active))) setActive(''); }}><Trash2 /><span className="preset-action-label">删除</span></Button>

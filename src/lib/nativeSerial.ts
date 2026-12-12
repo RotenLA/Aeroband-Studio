@@ -14,16 +14,9 @@ export async function nativeCall(name:string,...params:unknown[]):Promise<unknow
   if (result && typeof result === 'object' && '__error' in result) throw new Error(String(result.__error));
   return result;
 }
-export const NATIVE_PORT_KEY = 'xmos.lastNativePort.v1';
-/** Port list for the connection card (desktop host). */
-export async function listNativePorts():Promise<{id:string;name:string}[]> {
-  const result = await nativeCall('serialList');
-  return Array.isArray(result) ? result.map(p => { const o = p as {path?:string;name?:string}; return { id: o.path ?? '', name: o.name || o.path || '' }; }).filter(p => p.id) : [];
-}
-export async function chooseNativePort(preferred?:string):Promise<string> {
+export async function chooseNativePort():Promise<string> {
   const result = await nativeCall('serialList');
   if (!Array.isArray(result) || !result.length) throw new Error('没有找到串口');
-  if (preferred && result.some(p => (p as {path?:string}).path === preferred)) { localStorage.setItem(NATIVE_PORT_KEY, preferred); return preferred; }
   // Same port as last time and still plugged in → connect without asking.
   const last = localStorage.getItem('xmos.lastNativePort.v1');
   if (last && result.some(p => (p as {path?:string}).path === last)) return last;

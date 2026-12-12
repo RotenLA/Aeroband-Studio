@@ -156,8 +156,7 @@ export class SlotMirror {
   }
   hasPending() { return this.dirty.size > 0 || this.tone !== null; }
   /** Whole-slot writes for changed slots, followed by one refresh per touched tile. */
-  flush(fullTile0 = false): Command[] {
-    if (fullTile0) for (let slot = 0; slot < 5; slot++) this.dirty.add(`0:${slot}`);
+  flush(): Command[] {
     const out: Command[] = []; const touched = new Set<0|1>(); 
     for (const key of [...this.dirty].sort()) {
       const [t,s] = key.split(':').map(Number) as [0|1,number];
@@ -167,7 +166,7 @@ export class SlotMirror {
       const algo = r.enabled && r.select ? r.select : 0;
       const values = algo && r.algo === algo ? r.values : [];
       const c = slotWrite(t, s, algo, values); const sig = Array.from(c.payload).join(',');
-      if (!(fullTile0 && t === 0) && sent[s] === sig) continue;
+      if (sent[s] === sig) continue;
       sent[s] = sig; out.push(c); touched.add(t);
     }
     this.dirty.clear();

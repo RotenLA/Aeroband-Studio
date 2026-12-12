@@ -1,2 +1,0 @@
-- Keep tone and FX preset libraries separate: FX retains legacy storage and hex rows; tone JSON adds validated Timbre, preventing old FX files from changing tone.
-- SettingSelect uses the shared Radix portal with native-style option data; outside-click handlers ignore its portal so menus work in floating cards.

@@ -1,4 +1,0 @@
-- New interface strings must have Chinese and English dictionary entries and use useLanguage at render time; translated text must never determine protocol bytes or saved preset keys.
-- LanguageSurface only mutates text values and display attributes, never DOM topology; preserve React reconciliation, portals, and live serial sessions.
-- Mark user names and hardware-reported names with data-language-value; prefer the corresponding Chinese/English device name rather than machine-translating user data.
-- Live pedal and guitar status text uses useLanguage during React rendering; LanguageSurface skips these nodes and raw serial frames to keep display changes separate from communication.

@@ -11,11 +11,11 @@ describe('device notifications', () => {
     expect(got).toHaveLength(1);
     expect(got[0]?.cmd).toBe(0x92);
   });
-  it('offers unmatched replies (flags 0x80) without applying them', () => {
+  it('does not treat replies (flags 0x80) as notifications', () => {
     const client = new ProtocolClient(async () => {}, () => {});
     const got: Frame[] = [];
     client.onNotify = f => got.push(f);
     client.receive(encodeFrame({ source: 2, target: 0x0B, flags: 0x80, op: 3, cmd: 0x91, idx: 1, payload: new Uint8Array([0]) }));
-    expect(got).toHaveLength(1);
+    expect(got).toHaveLength(0);
   });
 });
