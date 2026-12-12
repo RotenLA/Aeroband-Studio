@@ -1,9 +1,11 @@
+import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LogEntry } from "@/hooks/useSerial";
 import { GET_CATALOG, buildDebugGet } from "@/lib/protocol/getDebug";
 import type { Command } from "@/lib/protocol/xmos";
 import { cn } from "@/lib/utils";
+import { useLanguage } from './LanguageProvider';
 
 type Props = {
   logs: LogEntry[];
@@ -43,6 +45,7 @@ function fmtTime(ts: number) {
 }
 
 export function CommandLog({ logs, onClear, connected, onGet }: Props) {
+  const { t } = useLanguage();
   const [selected, setSelected] = useState('03-AA');
   const item = GET_CATALOG.find(i => i.id === selected);
   const [payload, setPayload] = useState('00 00');
@@ -51,7 +54,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
   const [error, setError] = useState('');
   const get = async () => {
     if (!item || busy || !connected) return;
-    if (item.destructive && !window.confirm('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？')) return;
+    if (item.destructive && !window.confirm(t('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？'))) return;
     setError('');
     try {
       const command = buildDebugGet(item, payload, flags);
@@ -106,10 +109,10 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
 
       <div className="shrink-0 border-b border-border/60 px-3 py-2 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" disabled={!connected || busy || !item} onClick={() => void get()}>{busy ? '获取中…' : '获取'}</Button>
-        <select aria-label="获取内容" disabled={busy} value={selected} onChange={e => { const next = GET_CATALOG.find(i => i.id === e.target.value); if(next) { setSelected(next.id); setPayload(next.defaults); setError(''); } }} className="min-w-0 flex-1 basis-56 rounded border border-border bg-background text-foreground px-2 py-1 text-xs">
+        <SettingSelect aria-label="获取内容" disabled={busy} value={selected} onChange={e => { const next = GET_CATALOG.find(i => i.id === e.target.value); if(next) { setSelected(next.id); setPayload(next.defaults); setError(''); } }} className="min-w-0 flex-1 basis-56 rounded border border-border bg-background text-foreground px-2 py-1 text-xs">
           {Array.from(new Set(GET_CATALOG.map(i=>i.group))).map(group => <optgroup key={group} label={group}>{GET_CATALOG.filter(i=>i.group===group).map(i=><option key={i.id} value={i.id}>{i.id} · {i.label}</option>)}</optgroup>)}
-        </select>
-        <select aria-label="请求 Flags" disabled={busy} value={flags} onChange={e=>setFlags(Number(e.target.value))} className="rounded border border-border bg-background text-foreground px-2 py-1 text-xs"><option value={0}>Flags 00</option><option value={64}>Flags 40 · ACK</option></select>
+        </SettingSelect>
+        <SettingSelect aria-label="请求 Flags" disabled={busy} value={flags} onChange={e=>setFlags(Number(e.target.value))} className="rounded border border-border bg-background text-foreground px-2 py-1 text-xs"><option value={0}>Flags 00</option><option value={64}>Flags 40 · ACK</option></SettingSelect>
         <input aria-label="请求参数 HEX" disabled={busy} value={payload} onChange={e=>setPayload(e.target.value)} placeholder="无参数" className="w-32 rounded border border-border bg-background text-foreground px-2 py-1 text-xs font-mono" />
         {item && <div className="w-full text-xs text-muted-foreground break-words whitespace-pre-wrap">{item.name} · 请求参数：{item.request || '无'}</div>}
         {error && <div role="alert" className="w-full text-xs text-destructive">{error}</div>}
@@ -149,7 +152,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
             <span className={cn("inline-block w-1 shrink-0 rounded-full", BG[l.dir])} />
             <span className="text-muted-foreground/60 shrink-0 tabular-nums">{fmtTime(l.ts)}</span>
             <span className="font-bold shrink-0 opacity-80">{PREFIX[l.dir]}</span>
-            <span className="min-w-0">{l.text}</span>
+            <span data-language-value="" className="min-w-0">{l.dir === 'rx' || l.dir === 'tx' ? l.text : t(l.text)}</span>
           </div>
         ))}
       </div>

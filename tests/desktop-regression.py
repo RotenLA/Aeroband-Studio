@@ -36,7 +36,8 @@ async def main(bundle):
             await page.get_by_role('dialog', name='连接设置').wait_for()
             assert await page.evaluate('window.midiRequests') == 1, 'Opening connection settings automatically scans MIDI once'
             await page.get_by_role('button', name='扫描 MIDI 设备').click()
-            await page.get_by_role('combobox', name='MIDI 输入口').select_option('test-port')
+            await page.get_by_role('combobox', name='MIDI 输入口').click()
+            await page.get_by_role('option', name='Test pedal', exact=True).click()
             assert await page.evaluate('window.midiRequests') == 1, 'Manual refresh reuses already granted MIDI access'
             assert await page.get_by_text('正在接收踏板信号', exact=True).is_visible()
             await page.get_by_role('button', name='关闭连接设置').click()

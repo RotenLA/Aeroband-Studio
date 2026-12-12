@@ -15,9 +15,16 @@ export class ProtocolClient {
     for (const f of this.decoder.push(chunk)) {
       this.log('rx',hex(encodeFrame(f)));
       const p = this.pending;
-      // Keep legacy APP-targeted replies compatible, but never consume notifications as replies.
-      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) p.resolve(f);
-      else if ((f.flags & 0xC0) !== 0x80) this.onNotify?.(f);
+      const isReply = (f.flags & 0x80) !== 0;
+      // Only the exact awaited reply (OP/CMD/sequence, host destination) is consumed.
+      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) { p.resolve(f); continue; }
+      // Every other device frame is offered as a report whatever its flags; notificationPatch decides by OP/CMD.
+      this.onNotify?.(f);
+      // Device requests with REQ_ACK need a response, without consuming the pending GET; never ACK a reply.
+      if (!isReply && (f.flags & 0x40) !== 0) {
+        const ack = encodeFrame({...f, source:f.target, target:f.source, flags:0x80, payload:new Uint8Array([0])});
+        this.log('tx',hex(ack)); void this.write(ack).catch(e => this.log('err',String(e)));
+      }
     }
   }
   close() { this.closed = true; this.pending?.reject(new Error('串口已断开')); }

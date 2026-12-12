@@ -2,6 +2,7 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
+import { LanguageProvider } from '@/components/LanguageProvider';
 
 function NotFoundComponent() {
   return (
@@ -31,15 +32,15 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Aeroband Studio" },
-      { name: "description", content: "Aeroband Studio 1.3.2 — guitar tone and effects chain editor." },
+      { name: "description", content: "Aeroband Studio 1.3.11 — bilingual guitar tone and effects chain editor." },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Aeroband Studio" },
-      { property: "og:description", content: "Aeroband Studio 1.3.2 — guitar tone and effects chain editor." },
+      { property: "og:description", content: "Aeroband Studio 1.3.11 — bilingual guitar tone and effects chain editor." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Aeroband Studio" },
-      { name: "twitter:description", content: "Aeroband Studio 1.3.2 — guitar tone and effects chain editor." },
+      { name: "twitter:description", content: "Aeroband Studio 1.3.11 — bilingual guitar tone and effects chain editor." },
     ],
     links: [
       { rel: "icon", type: "image/png", href: "/favicon.png" },
@@ -69,5 +70,5 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  return <><Outlet /><Toaster theme="dark" /></>;
+  return <LanguageProvider><Outlet /><Toaster theme="dark" /></LanguageProvider>;
 }

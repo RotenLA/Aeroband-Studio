@@ -4,6 +4,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.header-language{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.header-language .header-btn{height:32px;padding:0 8px;min-width:0;font-size:12px;white-space:nowrap}
+@media(max-width:800px){.header-connection{flex-wrap:wrap;gap:6px}}
+html[lang=en] .mode-badge{line-height:1.1;white-space:normal}
+html[lang=en] .hp-label{gap:8px;line-height:1.4}
+html[lang=en] .scene-memory .studio-presets{gap:2px;flex-wrap:wrap;justify-content:center}
+html[lang=en] .studio-presets>button{padding-inline:6px}
+html[lang=en] .preset-action-label{white-space:nowrap}
+html[lang=en] .pdl-display-id{flex-shrink:0}
+
 /*
  * Design system — "Modern DAW Plugin × Studio Rack" hybrid.
  * Twin-accent system:
@@ -79,6 +89,8 @@
   --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground); --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground); --sidebar-border: var(--border); --sidebar-ring: var(--ring);
   --brand-orange: #eb5e14; --panel-top: #303335; --panel-bottom: #1b1d1e; --panel-highlight: #ffffff24; --panel-shadow: #00000070; --stage-surface: radial-gradient(ellipse 22% 38% at 22% -6%,#ffd9a838,transparent 70%),radial-gradient(ellipse 22% 38% at 50% -6%,#ffd9a830,transparent 70%),radial-gradient(ellipse 22% 38% at 80% -6%,#ffd9a838,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .48 0 0 0 0 .45 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(90deg,transparent 0 318px,#0009 318px 320px,#ffffff0d 320px 321px),repeating-linear-gradient(0deg,transparent 0 278px,#0009 278px 280px,#ffffff0d 280px 281px),radial-gradient(ellipse at 50% 40%,#2c2b29,#1c1b1a 70%,#121211);
+  --chord-erase: #0d0b0a;
+  --chord-label-ink: #f3eee8;
   --studio-black: #080909; --studio-highlight: #777f7a; --studio-shadow: #000000b3;
   --studio-light: #f1f0d9; --studio-metal: #b8b8b0; --studio-metal-dark: #555b57;
   --studio-green: #25603b; --studio-green-light: #47815b; --studio-blue: #315d6c; --studio-blue-light: #528592;
@@ -628,3 +640,42 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
 .slot-grid .pick-tile.has-name{border-color:color-mix(in oklab,var(--primary) 40%,transparent);background:linear-gradient(color-mix(in oklab,var(--primary) 16%,#24282c),color-mix(in oklab,var(--primary) 8%,#1a1d20));color:var(--foreground)}
 .slot-grid .pick-tile.is-empty{border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.025);color:color-mix(in oklab,var(--foreground) 38%,transparent)}
 .slot-grid .pick-tile.on{border-color:var(--primary);color:#fff;background:color-mix(in oklab,var(--primary) 42%,#1c1e21);box-shadow:0 0 0 1px var(--primary),0 0 10px color-mix(in oklab,var(--primary) 55%,transparent)}
+/* One-touch chord drawer + headstock mode badge (transform-only animation, 0.6s). */
+.chord-drawer{position:absolute;z-index:3;overflow:hidden;pointer-events:none;border-radius:6px}
+.chord-drawer-inner{display:flex;flex-direction:row-reverse;height:100%;gap:3px;transform:translateX(101%);transition:transform .6s cubic-bezier(.65,0,.35,1);will-change:transform}
+.chord-drawer.open{pointer-events:auto}
+.chord-drawer.open .chord-drawer-inner{transform:none;transition-timing-function:cubic-bezier(.16,1,.3,1)}
+.chord-cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:84%;align-self:center;cursor:pointer;border:0;color:var(--chord);font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;
+  position:relative;isolation:isolate;background:transparent;border-radius:40% 30% 45% 35%/30% 45% 35% 40%}
+.chord-cell::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(ellipse closest-side at center,var(--chord-erase) 0%,color-mix(in srgb,var(--chord-erase) 90%,transparent) 28%,color-mix(in srgb,var(--chord-erase) 55%,transparent) 60%,transparent 100%)}
+.chord-cell b,.chord-cell small{filter:url(#chalk)}
+.chord-cell:hover b{text-shadow:0 0 8px color-mix(in srgb,var(--chord) 70%,transparent)}
+.chord-cell.on b{text-decoration:underline wavy color-mix(in srgb,var(--chord) 60%,transparent);text-underline-offset:3px}
+.chord-cell small{font-size:11px;font-weight:700;opacity:.88;line-height:1;color:var(--chord-label-ink)}
+.chord-cell b{font-size:18px;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap;opacity:1}
+.mode-badge{position:absolute;z-index:4;padding:0;min-width:0;height:auto;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1.1;font-weight:800;color:var(--chord-label-ink);background:transparent;border:0;font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;text-shadow:0 0 1px currentColor}
+.mode-badge:hover{background:transparent;color:var(--chord-label-ink)}
+.mode-badge.chord{color:var(--chord-label-ink)}
+.hp-chord .chord-grid{display:grid;gap:6px;margin-bottom:10px}
+.chord-grid.g7{grid-template-columns:repeat(7,1fr)}.chord-grid.g5{grid-template-columns:repeat(5,1fr)}
+.chord-opt{height:30px;border-radius:6px;border:1px solid var(--border);background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--foreground);font-size:12px;cursor:pointer}
+.chord-opt.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.chord-apply{width:100%}
+
+/* Shared preset-style setting menus; keep portals above floating windows. */
+.setting-menu{z-index:100;max-height:min(340px,var(--radix-select-content-available-height));user-select:none}
+.setting-select{min-width:0;height:30px;background:var(--background);font-size:12px;padding:0 8px;color:var(--foreground)}
+.pdl-table .setting-select{height:26px;min-width:60px;padding:0 6px;font-size:12px}
+.pdl-action .setting-select:first-of-type{flex:1;min-width:0}
+.pdl-action .setting-select:not(:first-of-type){width:110px}
+.editor-toolbar>.fx-presets{min-width:0;flex:0 1 auto}
+@media(max-width:1100px){.editor-toolbar{gap:8px;flex-wrap:wrap}.editor-toolbar>.fx-presets{flex:1}.editor-toolbar .toolbar-actions{flex:0 1 auto}.model-picker>[role=combobox]{min-width:100px}.toolbar-model{max-width:100px;overflow:hidden;text-overflow:ellipsis}}
+
+.chord-fret{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;height:100%;gap:1px}
+.chord-fret .chord-cell{flex:1 1 0;width:100%;max-height:84%;padding:0;min-height:0}
+.chord-fret:has(> .chord-cell:nth-child(2)) .chord-cell{gap:0}
+.chord-fret:has(> .chord-cell:nth-child(2)) .chord-cell small{font-size:10px}
+.chord-fret:has(> .chord-cell:nth-child(2)) .chord-cell b{font-size:16px}
+.occ-mode{color:var(--chord-label-ink);font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;font-size:18px;font-weight:800;line-height:1.1;padding:0;letter-spacing:0;text-shadow:0 0 1px currentColor}
+.occ-mode span{flex-shrink:0}
+html[lang=en] .occ-mode span{transform:scaleX(.72)}

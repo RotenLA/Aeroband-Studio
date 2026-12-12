@@ -1,5 +1,7 @@
 import { toast } from 'sonner';
-import { useEffect, useRef, useState } from 'react';
+import { useLanguage } from './LanguageProvider';
+import { preferredName } from '@/lib/i18n/translate';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,6 +13,7 @@ import { TIMBRES, GUITAR_TONE_SLOTS } from '@/config/timbres';
 import { HARDWARE_TEXTURES, ScaledDevice, usePreloadHardware } from '@/components/hardware/DeviceFace';
 
 interface Props {
+  effectsPresets?: ReactNode;
   selected: number;
   onSelected: (slot: number) => void;
   onReadToneSlot?: (slot: number) => Promise<string | null>;
@@ -41,7 +44,8 @@ export function MiniDevice({page,values,enabled}:{page:EffectPage;values:number[
   return <div className="mini-device" aria-hidden="true"><ScaledDevice page={page} values={values} enabled={enabled} box={{w:150,h:92}}/></div>;
 }
 
-export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot,toneSlotNames,onLoadToneSlot,currentToneSlot}:Props) {
+export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,onOrderChange,onModelChange,onChange,onBypass,onClearAll,timbre,onTimbre,onStore,presetName,selected,onSelected:setSelected,onReadToneSlot,toneSlotNames,onLoadToneSlot,currentToneSlot}:Props) {
+  const { language, t } = useLanguage();
   usePreloadHardware();
 
   const [dragFrom,setDragFrom]=useState<number|null>(null);
@@ -139,6 +143,16 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
   };
   const timbreBtn=useRef<HTMLButtonElement>(null);
   const [timbreAt,setTimbreAt]=useState<{top:number;left:number}|null>(null);
+  useEffect(() => {
+    if (!timbreAt && !storeAt) return;
+    const outside = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('.timbre-card, .store-card, .store-btn, [data-setting-menu]')) return;
+      setTimbreAt(null); setStoreAt(null);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [timbreAt, storeAt]);
   const openTimbre=()=>{
     const r=timbreBtn.current?.getBoundingClientRect();
     if(!r) return;
@@ -184,9 +198,9 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
         <span className="chain-end-label">写入琴</span>
       </div>
       {storeAt && <div className="float-card store-card" role="dialog" aria-label="写入琴" style={{top:storeAt.top,right:storeAt.right}} onKeyDown={e=>{if(e.key==='Escape')setStoreAt(null);}}>
-        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName ? ` · 吉他当前：${presetName}` : ''}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
-        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v ? 'on' : slotNames[i+1] ? 'has-name' : 'is-empty')} title={slotNames[i+1]?.zh ?? (slotIds[i+1] ? `配置ID ${slotIds[i+1]}`:'名称未读取')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
-        <div className="store-field"><span>槽 {storeSlot}</span><span>{slotNames[Number(storeSlot)]?.zh ?? (slotIds[Number(storeSlot)] ? `配置ID ${slotIds[Number(storeSlot)]}` : '名称未读取')}</span><Button variant="ghost" size="icon" aria-label="获取所选音色槽配置ID" title="获取所选音色槽配置ID" disabled={!onReadToneSlot||slotReading} onClick={()=>{void readSlot();}}><RefreshCw className={slotReading?'animate-spin':''}/></Button></div>
+        <div className="float-card-head"><span>写入琴<small> · 当前音色 + 效果链{presetName && <> · 吉他当前：<span data-language-value="">{presetName}</span></>}</small></span><button className="float-close" aria-label="关闭写入" onClick={()=>setStoreAt(null)}>×</button></div>
+        <div className="store-field store-slots"><span>音色槽</span><div className="slot-grid" role="radiogroup" aria-label="音色槽">{Array.from({length:GUITAR_TONE_SLOTS},(_,i)=>{const v=String(i+1);return <button key={v} type="button" role="radio" aria-checked={storeSlot===v} className={cn('pick-tile',storeSlot===v ? 'on' : slotNames[i+1] ? 'has-name' : 'is-empty')} data-language-value="" title={preferredName(slotNames[i+1], language) || t(slotIds[i+1] ? `配置ID ${slotIds[i+1]}`:'名称未读取')} onClick={()=>setStoreSlot(v)}>{v}</button>;})}</div></div>
+        <div className="store-field"><span>槽 {storeSlot}</span><span data-language-value="">{preferredName(slotNames[Number(storeSlot)], language) || t(slotIds[Number(storeSlot)] ? `配置ID ${slotIds[Number(storeSlot)]}` : '名称未读取')}</span><Button variant="ghost" size="icon" aria-label="获取所选音色槽配置ID" title="获取所选音色槽配置ID" disabled={!onReadToneSlot||slotReading} onClick={()=>{void readSlot();}}><RefreshCw className={slotReading?'animate-spin':''}/></Button></div>
         <label className="store-field"><span>中文名</span><input className="store-input" value={nameZh} onChange={e=>setNameZh(e.target.value)} placeholder="例如 清音电吉他混响"/></label>
         <label className="store-field"><span>英文名</span><input className="store-input" value={nameEn} onChange={e=>setNameEn(e.target.value)} placeholder="e.g. Clean Hall"/></label>
         <div className="store-actions"><Button size="sm" variant="outline" disabled={!onLoadToneSlot||loading||storing} onClick={()=>{void loadSlot();}}>{loading?'读取中…':`读取槽位 ${storeSlot}`}</Button>
@@ -195,7 +209,7 @@ export function StudioEditor({order,activeModel,values,bypassed,onOrderChange,on
       </div>}
     </section>
     <div className="editor-toolbar">
-      <span className="toolbar-model">{page?.title ?? 'EMPTY'}</span>
+      {effectsPresets}
       <div className="toolbar-actions">
         <div className="model-picker">
           <Select value={group?.id ?? 'none'} onValueChange={changeGroup}><SelectTrigger aria-label="效果类型"><SelectValue/></SelectTrigger><SelectContent className="group-menu"><SelectItem className="opt-item" value="none">空</SelectItem>{PICKER_GROUPS.map(g=>{const opts=groupOptions(g);return <SelectItem key={g.id} className="opt-item" value={g.id} disabled={g.id!==group?.id && opts.every(o=>usedElsewhere(o.category))}><span className="opt-row"><span>{g.name}</span><span className="opt-num">{opts.length}</span></span></SelectItem>;})}</SelectContent></Select>

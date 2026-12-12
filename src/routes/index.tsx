@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from '@/components/ui/button';
 import { RefreshCw, FileDown, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLanguage } from '@/components/LanguageProvider';
+import { preferredName } from '@/lib/i18n/translate';
+import { presetEnables, presetToneCommand } from "@/lib/presetPolicy";
 import { buildTileScript } from '@/lib/protocol/refresh';
 import type { DeviceSnapshot } from '@/lib/protocol/xmos';
 import { initializeToneCommands, INITIAL_TONE } from '@/lib/initializeTone';
@@ -113,7 +116,9 @@ function withTilePagesReset(
 
 
 function Index() {
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, applyScene, flushSlots, syncProgress, finishInitialSync, reportScan } = useSerial();
+  const { language } = useLanguage();
+  useEffect(() => { const shell = document.querySelector('.studio-shell'); shell?.setAttribute('data-language-ready', ''); return () => {shell?.removeAttribute('data-language-ready');}; }, []);
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -210,6 +215,15 @@ function Index() {
   },[selectToneSlot,applyDevice,readDevice]);
   useEffect(()=>{ if(connected) void synchronize(); else {setSnapshot(null);setToneSlotNames({});setCurrentToneSlot(null);} },[connected,synchronize]);
 
+  useEffect(() => {
+    if (!connected || toneRevision === 0 || syncProgress !== null) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void readDevice(false).then(raw => {if(active) applyDevice(raw);}).catch(e => {if(active) log('err',String(e));});
+    }, 120);
+    return () => {active = false; window.clearTimeout(timer);};
+  }, [connected,toneRevision,syncProgress,readDevice,applyDevice,log]);
+
   const exportDevice = () => {
     if(!snapshot) return;
     for(const t of snapshot.tiles) {
@@ -237,6 +251,17 @@ function Index() {
     if (!page) return null;
     return slotForPage(page, tile1OrderRef.current);
   };
+
+  const commitChainSnapshot = useCallback(async () => {
+    const order = tile1OrderRef.current, active = activeModelRef.current;
+    const ids = chainSlotAlgoIds(order, active);
+    const params = order.flatMap((cat, slot) => {
+      const pid = active[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
+      const page = pid ? PAGE_BY_ID.get(pid) : undefined;
+      return page ? [{slot, algoId:page.algoId, values:paramValuesRef.current[page.id] ?? page.knobs.map(k => k.initial)}] : [];
+    });
+    await commitChain(buildTileScript({tile:0, slotCount:5, algoIds:ids, enables:ids.map((id, slot) => id !== 0 && !bypassedRef.current[slot]), params}));
+  }, [commitChain]);
 
   const handleKnobChange = useCallback(
     (pageId: string, idx: number, v: number) => {
@@ -280,15 +305,7 @@ function Index() {
         setParamValues(paramValuesRef.current);
 
         if (slot !== null && slot >= 0) {
-          const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-          void (async () => {
-            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-            await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-            await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-            const cmd = buildCommand(page, nextArr, slot);
-            if (cmd) await sendRef.current(cmd);
-            await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-          })().catch(e=>toast.error(String(e)));
+          void commitChainSnapshot().catch(e => toast.error(String(e)));
           return;
         }
       }
@@ -298,9 +315,10 @@ function Index() {
 
       const slot = slotForPageNow(pageId);
       const cmd = buildCommand(page, nextArr, slot);
-      if (cmd) send(cmd);
+      if (page.tile === CHAIN_TILE && slot !== null && slot >= 0) void commitChainSnapshot().catch(e => toast.error(String(e)));
+      else if (cmd) send(cmd);
     },
-    [send],
+    [send, commitChainSnapshot],
   );
 
   // Tab change in EffectStack — purely UI, no serial.
@@ -330,59 +348,8 @@ function Index() {
     setActiveModelState(nextActive);
     const slot = slotForPageNow(newPageId);
     if (slot === null || slot < 0) return;
-    const vals = paramValuesRef.current[newPageId] ?? page.knobs.map((k) => k.initial);
-    const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-    void (async () => {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      const cmd = buildCommand(page, vals, slot);
-      if (cmd) await sendRef.current(cmd);
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-    })().catch((e) => toast.error(String(e)));
-  }, []);
-
-  // Push every model's ON/OFF state for an exclusive category (used on chain add / preset load).
-  const syncExclusiveAlgoModels = useCallback(
-    async (algoId: number, activePageId?: string) => {
-      const ids = getAlgoModelPageIds(algoId);
-      if (ids.length === 0) return;
-      const active = activePageId ?? activeModelRef.current[algoId] ?? ids[0];
-      const nextActive = { ...activeModelRef.current, [algoId]: active };
-      activeModelRef.current = nextActive;
-      const algoIds = chainSlotAlgoIds(tile1OrderRef.current, nextActive);
-
-      // UI: only the active model stays ON.
-      const nextParams = { ...paramValuesRef.current };
-      for (const pid of ids) {
-        const page = PAGE_BY_ID.get(pid);
-        if (!page) continue;
-        const offIdx = findOnOffKnobIndex(page);
-        if (offIdx < 0) continue;
-        const cur = nextParams[pid]?.slice() ?? page.knobs.map((k) => k.initial);
-        cur[offIdx] = pid === active ? 0 : 255;
-        nextParams[pid] = cur;
-      }
-      paramValuesRef.current = nextParams;
-      setParamValues(nextParams);
-
-      // Serial: standard refresh for this one slot.
-      const activePage = PAGE_BY_ID.get(active);
-      const slot = slotForPageNow(active);
-      if (!activePage || slot === null || slot < 0) return;
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, false));
-      await sleep(20);
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, slot));
-      await sleep(20);
-      await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-      await sleep(20);
-      const cmd = buildCommand(activePage, nextParams[active], slot);
-      if (cmd) await sendRef.current(cmd);
-      await sleep(20);
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, slot, !bypassedRef.current[slot]));
-    },
-    [],
-  );
+    void commitChainSnapshot().catch(e => toast.error(String(e)));
+  }, [commitChainSnapshot]);
 
   // Slot switch under each chain slot: physical slot bypass via slot enable. A device's own
   // footswitch/power switch is its ON/OFF parameter instead (sent through handleParamChange).
@@ -391,8 +358,8 @@ function Index() {
     const next = { ...bypassedRef.current, [slot]: !bypassedRef.current[slot] };
     bypassedRef.current = next;
     setBypassed(next);
-    if (tile1OrderRef.current[slot]) send(cmdSetSlotEnable(CHAIN_TILE, slot, !next[slot]));
-  }, [send]);
+    if (tile1OrderRef.current[slot]) void commitChainSnapshot().catch(e => toast.error(String(e)));
+  }, [commitChainSnapshot]);
 
   // Chain order change wrapper.
   const handleSetTile1Order = useCallback(
@@ -414,15 +381,9 @@ function Index() {
         cur[idx] = 0; withOn[page.id] = cur; turnedOn = true;
       }
       if (turnedOn) { paramValuesRef.current = withOn; setParamValues(withOn); }
-      const ids = chainSlotAlgoIds(next,activeModelRef.current);
-      const params = next.flatMap((cat,slot) => {
-        const pid=activeModelRef.current[cat] ?? TILE1_ALGO_PAGES[cat]?.[0];
-        const page=pid ? PAGE_BY_ID.get(pid) : undefined;
-        return page ? [{slot,algoId:page.algoId,values:paramValuesRef.current[page.id] ?? page.knobs.map(k=>k.initial)}] : [];
-      });
-      void replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:ids,enables:ids.map((id,i)=>id!==0 && !bypassedRef.current[i]),params})).catch(e=>toast.error(String(e)));
+      void commitChainSnapshot().catch(e => toast.error(String(e)));
     },
-    [syncExclusiveAlgoModels],
+    [commitChainSnapshot],
   );
 
   const tile1Count = useMemo(() => {
@@ -482,11 +443,12 @@ function Index() {
       if (!page || !vals) return;
       params.push({ slot: i, algoId: page.algoId, values: vals });
     });
+    const enabled = presetEnables(order, bypassed);
     const commands = buildTileScript({
       tile: CHAIN_TILE,
       slotCount: CHAIN_MAX_SLOTS,
       algoIds,
-      enables: Array.from({ length: CHAIN_MAX_SLOTS }, (_, s) => s < order.length),
+      enables: enabled,
       params,
       intro: wrap.introCmd,
       outro: wrap.outroCmd,
@@ -494,13 +456,14 @@ function Index() {
 
     return {
       tile1Order: order,
+      enabled,
       paramValues: subset,
       activeModel: { ...activeModel },
       commands,
       muteIntroCmd: wrap.introCmd,
       muteOutroCmd: wrap.outroCmd,
     };
-  }, [paramValues, tile1Order, activeModel]);
+  }, [paramValues, tile1Order, activeModel, bypassed]);
 
   // Tile 1 bus (internal scope "tile0"): builds ordered command script.
   const buildTile0Preset = useCallback(() => {
@@ -540,15 +503,6 @@ function Index() {
     };
   }, [paramValues, tile0Slots]);
 
-  // ---- Raw "push chain definition" helpers (used by legacy preset load + clear) ----
-  const pushChain = async (order: number[], activeMap: Record<number, string>) => {
-    const algoIds = chainSlotAlgoIds(order, activeMap);
-    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, algoIds));
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, s < order.length && !bypassedRef.current[s]));
-    }
-  };
-
   const pushBus = async (slots: [boolean, boolean, boolean]) => {
     await sendRef.current(cmdSetSlotAlgoSelect(BUS_TILE, BUS_SLOT_ALGOIDS));
     await sendRef.current(cmdSetSlotEnable(BUS_TILE, 0, slots[0]));
@@ -561,6 +515,7 @@ function Index() {
   const replayCommands = async (commands: string[]) => {
     const first=commands.find(cmd=>cmd.startsWith('cmd_xmos_set_slot_') || cmd.startsWith('cmd_xmos_set_algo_params'));
     const tile=Number(first?.split(/\s+/)[1] ?? 0);
+    if (tile === 0) { await commitChain(commands); return; }
     const wrap=getMuteWrap(tile===0?'tile1':'tile0');
     // Tile 0: send only slot data (no gain mute wrap) — extra 0x78 disturbed the firmware sequence.
     // Tile 0: one transaction START → 0x22×N → END1 → END2. No SET TONE: presets change only the FX, never the current tone.
@@ -587,7 +542,9 @@ function Index() {
     // Sync UI state regardless of replay mode. Reset this tile's pages first so
     // the previous preset's AMP/CAB/DIST model can't stay "on" alongside the new one.
     const nextOrder = [...preset.tile1Order];
-    setBypassed({}); bypassedRef.current = {};
+    const enabled = preset.enabled ?? presetEnables(nextOrder, {});
+    const nextBypassed = Object.fromEntries(Array.from({length:5}, (_, slot) => [slot, !!nextOrder[slot] && !enabled[slot]]));
+    setBypassed(nextBypassed); bypassedRef.current = nextBypassed;
     const nextActive = { ...(preset.activeModel ?? {}) };
     setTile1Order(nextOrder);
     tile1OrderRef.current = nextOrder;
@@ -601,7 +558,7 @@ function Index() {
     activeModelRef.current = nextActive;
 
     if (preset.commands && preset.commands.length > 0) {
-      await replayCommands(preset.commands);
+      await commitChain(preset.commands);
       return;
     }
 
@@ -610,8 +567,17 @@ function Index() {
       const page=pid ? PAGE_BY_ID.get(pid) : undefined;
       return page ? [{slot,algoId:page.algoId,values:mergedParams[page.id]}] : [];
     });
-    await replayCommands(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:nextOrder.map(id=>id!==0),params}));
-  }, []);
+    await commitChain(buildTileScript({tile:0,slotCount:5,algoIds:chainSlotAlgoIds(nextOrder,nextActive),enables:enabled,params}));
+  }, [commitChain]);
+
+  const applyTonePreset = async (preset: Tile1Preset) => {
+    const command = presetToneCommand('tone', preset.timbre);
+    if (!command || !preset.timbre) throw new Error('音色预设缺少有效 Timbre');
+    if (connected) await sendStrict(command);
+    setTimbre(preset.timbre);
+    await applyTile1Preset(preset);
+    if (connected) await flushSlots();
+  };
 
   const applyTile0Preset = useCallback(async (preset: Tile0Preset) => {
     const nextSlots = [...preset.tile0Slots] as [boolean, boolean, boolean];
@@ -636,13 +602,6 @@ function Index() {
   }, []);
 
   const handleClearTile1 = useCallback(async () => {
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotEnable(CHAIN_TILE, s, false));
-    }
-    for (let s = 0; s < CHAIN_MAX_SLOTS; s++) {
-      await sendRef.current(cmdSetSlotClean(CHAIN_TILE, s));
-    }
-    await sendRef.current(cmdSetSlotAlgoSelect(CHAIN_TILE, Array(CHAIN_MAX_SLOTS).fill(0)));
     setTile1Order([]);
     tile1OrderRef.current = [];
     setBypassed({}); bypassedRef.current = {};
@@ -654,7 +613,8 @@ function Index() {
       paramValuesRef.current = next;
       return next;
     });
-  }, []);
+    await commitChainSnapshot();
+  }, [commitChainSnapshot]);
 
   const handleClearTile0 = useCallback(async () => {
     for (let s = 0; s < 3; s++) {
@@ -737,6 +697,7 @@ function Index() {
     if(guitarSettings.musicMode!==undefined) next.mode=guitarSettings.musicMode;
     if(guitarSettings.drum!==undefined) next.drum=guitarSettings.drum;
     if(guitarSettings.dual!==undefined) next.dual=guitarSettings.dual;
+    if(guitarSettings.toneSlot!==undefined) {next.slot=guitarSettings.toneSlot;setCurrentToneSlot(guitarSettings.toneSlot);}
     pedalState.current=next;setLatch(next);
   },[guitarSettings]);
   useEffect(() => {if(musicMode!==null) {pedalState.current={...pedalState.current,mode:musicMode};setLatch(s=>({...s,mode:musicMode}));}},[musicMode]);
@@ -775,7 +736,7 @@ function Index() {
       switch (a.type) {
         case 'capoDown': case 'capoUp': case 'capoZero': st.capo = a.type === 'capoZero' ? 0 : stepCapo(st.capo, a.type === 'capoUp' ? 1 : -1); sendPedal([PEDAL_CMD.capo(st.capo)]); break;
         case 'playMode': st.mode = (st.mode + 1) % 3; sendPedal([PEDAL_CMD.playMode(st.mode)]); break;
-        case 'drumToggle': st.drum = !st.drum; sendPedal([PEDAL_CMD.drum(st.drum)]); break;
+        case 'drumToggle': st.drum = !st.drum; sendPedal([PEDAL_CMD.drum(st.drum), {cmd:0x19,payload:new Uint8Array([0,2])}]); break;
         case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
         case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
         case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
@@ -839,20 +800,20 @@ function Index() {
     <div className="studio-shell">
       {fxEgg.open && <BackgroundCard bg={fxEgg.bg} save={fxEgg.save} onClose={()=>fxEgg.setOpen(false)}/>}
       <SerialPortPicker />
-      <ConnectionBar supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
+      <ConnectionBar serial={{ ports: serialPorts, value: serialPort, onChange: setSerialPort, onScan: () => { void scanSerial().catch(e => log('info', `串口扫描失败: ${String(e)}`)); }, native: typeof window !== 'undefined' && !!window.__JUCE__ }} supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { midi.close(); log('info', 'MIDI IN 已断开'); } }} />
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? liveToneName : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass}
+      <div className="home-view"><GuitarHome resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }}
           renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>
-            <PresetBar scope="tile1" buildCurrent={buildTile1Preset} onInitialize={()=>{void initializeTone();}} initializing={initializing}
-              onLoad={(p) => { void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
+            <PresetBar library="tone" scope="tile1" buildCurrent={()=>({...buildTile1Preset(), ...(timbre ? {timbre} : {})})} onInitialize={()=>{void initializeTone();}} initializing={initializing}
+              onLoad={(p) => { void applyTonePreset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>
             <button type="button" className="fx-window-close fx-collapse" aria-label="收回效果器" onClick={() => setView('home')}><Minimize2 />收回</button>
           </div>
-          <StudioEditor selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} toneSlotNames={toneSlotNames} currentToneSlot={currentToneSlot} onLoadToneSlot={connected?loadToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
+          <StudioEditor effectsPresets={<PresetBar scope="tile1" buildCurrent={buildTile1Preset} onLoad={p=>{void applyTile1Preset(p as Tile1Preset).catch(e=>toast.error(String(e)));}} />} selected={selectedFx} onSelected={setSelectedFx} onReadToneSlot={connected?readToneSlot:undefined} toneSlotNames={toneSlotNames} currentToneSlot={currentToneSlot} onLoadToneSlot={connected?loadToneSlot:undefined} order={tile1Order} activeModel={activeModel} values={paramValues}
             onOrderChange={handleSetTile1Order} onModelChange={setActiveModel} onChange={handleKnobChange}
             bypassed={bypassed} onBypass={handleBypass} timbre={timbre} presetName={snapshot?.presetName} onTimbre={handleTimbre} onStore={connected ? (slot,nameZh,nameEn) => storeToGuitar({slot,tone:timbre ?? '',nameZh,nameEn}) : undefined} onClearAll={() => { void handleClearTile1().catch(e=>toast.error(String(e))); }}/>
         </div>}

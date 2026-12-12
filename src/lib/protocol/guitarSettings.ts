@@ -27,7 +27,7 @@ export function describeGetValue(command: Command, data: Uint8Array): string | n
 
 export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
 export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
-export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; dual?: boolean; leftMode?: number; rightMode?: number };
+export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; toneSlot?: number; dual?: boolean; leftMode?: number; rightMode?: number };
 type Query = { command: Command; max: number; zone?: number; key: 'mode' | 'sound' | 'velMax' | 'local' | 'channel' | 'sensitivity' | 'muteEnabled' | 'bpm' | 'capo' | 'musicMode' | 'drum' | 'dual' | 'leftMode' | 'rightMode' };
 /** Supported MUSIC reads only; MUSIC_EXT settings are deferred, resource writes are unchanged. */
 export function guitarSettingsQueries(): Query[] {
@@ -37,7 +37,7 @@ export function guitarSettingsQueries(): Query[] {
     [3, 0x97, 'leftMode', 1], [3, 0x9A, 'rightMode', 1],
     [3, 0xD9, 'sensitivity', 2], [3, 0xDC, 'muteEnabled', 1],
     [3, 0x11, 'drum', 1], [3, 0xB1, 'dual', 1],
-  ] as const) queries.push({command:{op,cmd,payload:new Uint8Array(),read:true,flags:0x40},key,max});
+  ] as const) queries.push({command:{op,cmd,payload:new Uint8Array(key==='drum' || key==='dual' ? [0] : []),read:true,flags:0x40},key,max});
   for (const zone of [0, 1, 2]) {
     for (const [cmd,key,max] of [[0xAA,'mode',4],[0xAC,'sound',9]] as const)
       queries.push({command:{op:3,cmd,payload:new Uint8Array([0,zone]),read:true,flags:0x40},zone,key,max});
@@ -65,6 +65,7 @@ export function decodeGuitarSetting(settings: GuitarSettings, query: Query, data
   if(command.payload.length===1) {
     if(data.length!==2 || data[0]!==0) return false;
     const value=data[1]; if(value===undefined || value>max) return false;
+    if(key==='drum' || key==='dual') settings[key]=value===1;
     if(key==='velMax') settings.velMax=value;
     if(key==='local') settings.midi.local=value===1;
     if(key==='channel') settings.midi.channel=value;
