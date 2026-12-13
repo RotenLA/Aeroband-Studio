@@ -37,3 +37,5 @@
 - Bass switch uses the locally bundled, alpha-masked owner reference photo in both states rather than approximate metal gradients, retaining the supplied metal detail offline.
 
 - The lower-bout expression panel uses the same anchored Panel/Slider as tap controls and MIDI CC11 only; never route it through guitar serial commands.
+
+- The expression hotspot follows the lower-bout line art with an SVG path in original guitar pixels; only that path receives pointer hits, so no rectangle can overlay the contour.

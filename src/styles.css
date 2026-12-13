@@ -804,3 +804,9 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-drawer[data-length="4"] .ct-bars{grid-template-rows:1fr}
 
 .hp-expression-fields{display:flex;flex-direction:column;gap:18px}
+
+/* The control outline follows the original lower-bout line art; no rectangular hit fill. */
+.hp-expression-hit{position:absolute;display:block;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;pointer-events:none;overflow:visible;box-shadow:none!important}
+.hp-expression-hit svg{width:100%;height:100%;overflow:visible;display:block}
+.hp-expression-hit path{pointer-events:all;cursor:pointer;fill:transparent;stroke:transparent;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;transition:fill .15s,stroke .15s}
+.hp-expression-hit:hover path,.hp-expression-hit.on path,.hp-expression-hit:focus-visible path{stroke:var(--primary);fill:color-mix(in srgb,var(--primary) 10%,transparent)}

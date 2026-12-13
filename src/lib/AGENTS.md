@@ -31,3 +31,5 @@
 - Splices start at the strictly next denominator beat; a zero-remaining FILL enters the target directly, while OUTRO retains a full two-bar start at that boundary.
 - Clear MIDI channels with tracked Note Off plus CC64/123/120; always include the configured bass channel at transport finish because the release queue cannot prove a synth is silent.
 - MIDI expression channel groups and defaults live in midiExpression.ts; all channel IDs are zero-based so labels cannot offset routing.
+
+- Generative guitar patterns live in guitarAccompaniment.ts and are explicitly authored, not Scarbee extracts; DrumTransport emits strum triggers on its existing source clock, DrumEngine dispatches CH8 notes/bends only when due and cancels them on section/mute boundaries.

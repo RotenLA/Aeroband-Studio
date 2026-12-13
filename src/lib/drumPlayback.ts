@@ -1,10 +1,11 @@
+import { guitarEvents } from './guitarAccompaniment';
 /** Quarter-note timeline, with meter-denominator beats for splice boundaries. */
 export type LoopKey = 'verse' | 'chorus' | 'bridge';
 export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
 export type DiscSection = { beats: number; notes: [number, number, number, number?, number?, number?][]; src?: string };
 export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean; guitar?: boolean; slide?: boolean; up?: boolean };
 /** Break hit velocities: kick, open hat, foot hat. */
 export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
@@ -153,6 +154,13 @@ export class DrumTransport {
       const s = this.seg, until = Math.min(s.end, to);
       const tracks = s.d.tracks ?? [{ channel: DRUM_CHANNEL, sections: s.d.sections }];
       for (const track of tracks) {
+        if (track.channel === 8) {
+          if (this.bassKey && s.key !== 'introA' && s.key !== 'introB') {
+            const finalBar = s.key === 'outro' ? s.start + barBeats(s.d.ts) : null;
+            out.push(...guitarEvents(track, this.bassKey, this.bassOrigin, this.cursor, until, finalBar).map(e => e.outroRoot ? { ...e, duration: s.end - e.beat } : e));
+          }
+          continue;
+        }
         if (track.channel !== DRUM_CHANNEL) {
           if (!this.bassKey || s.key === 'introA' || s.key === 'introB') continue;
           const finalBar = s.start + barBeats(s.d.ts);
