@@ -4,8 +4,16 @@ import type { AccompanimentTrack, DrumDisc, LoopKey, SectionKey, DrumEvent } fro
 export const GUITAR_CHANNEL = 8;
 export const GUITAR_PROGRAM = 83;
 export const GUITAR_LAYERS = [[1,32],[33,64],[65,127]] as const;
-// MIDI-only dynamic control, not audio compression: retain technique bands and accent order.
-const STROKE_VELOCITY = { p: 28, x: 56, s: 75, S: 81, '/': 85 } as const;
+// Author performance first; sample selection is a separate, single mapping step.
+export const GUITAR_OUTPUT_RANGES = [[24,30],[56,62],[106,120]] as const;
+export function mapGuitarVelocity(base: number, technique: number): number {
+  const [lo,hi] = GUITAR_OUTPUT_RANGES[technique] ?? GUITAR_OUTPUT_RANGES[2];
+  return Math.round(lo + (Math.max(80, Math.min(110, base))-80)/30*(hi-lo));
+}
+function strokeBaseVelocity(cell: number, accent: boolean): number {
+  // One common right-hand grid, independent of the selected sample technique.
+  return accent ? 110 : [104,84,94,88,100,82,96,86,106,84,98,90,102,80,94,88][cell] ?? 90;
+}
 // Authored selected 16th strokes: S = held chord, s = clipped sustain, p/x = sample mute layers.
 // Sustains get breathing room rather than being immediately cut by a dead stroke.
 const PATTERNS = {
@@ -56,7 +64,7 @@ export function guitarTrack(d: DrumDisc, style: number, disc: number): Accompani
           const token=row[cell]; if (!token || token==='-') continue;
           const at=b*bar+cell*bar/16; if(at>=beats) continue;
           const layer=token==='p'?0:token==='x'?1:2;
-          const velocity=STROKE_VELOCITY[token as keyof typeof STROKE_VELOCITY];
+          const velocity=mapGuitarVelocity(strokeBaseVelocity(cell,token==='/'),layer);
           const next=Array.from({length:15-cell},(_,i)=>cell+i+1).find(i=>row[i]!=='-') ?? 16;
           const space=(next-cell)*bar/16;
           const gate=layer===1?.09:layer===0?.17:token==='s'?.28:style===6?1.05:1.45;
@@ -104,14 +112,17 @@ export function guitarVoicing(chord: Chord, previous: readonly number[] = []): n
 }
 export function strumNotes(chord:Chord, velocity:number, up:boolean, random:()=>number=Math.random, previous:readonly number[]=[]): StrumNote[] {
   const notes=guitarVoicing(chord,previous);if(up)notes.reverse();
-  const layer=velocity<=32?GUITAR_LAYERS[0]:velocity<=64?GUITAR_LAYERS[1]:GUITAR_LAYERS[2];
+  const technique=velocity<=32?0:velocity<=64?1:2;
+  const layer=GUITAR_LAYERS[technique];
+  const target=GUITAR_OUTPUT_RANGES[technique];
+  const bounds=velocity>=target[0] && velocity<=target[1] ? target : layer;
   const span=20+Math.max(0,Math.min(1,random()))*10;
-  return notes.map((note,i)=>({note,delayMs:i*span/Math.max(1,notes.length-1),velocity:Math.max(layer[0],Math.min(layer[1],velocity+Math.round(Math.max(0,Math.min(1,random()))*2-1)))}));
+  return notes.map((note,i)=>({note,delayMs:i*span/Math.max(1,notes.length-1),velocity:Math.max(bounds[0],Math.min(bounds[1],velocity+Math.round(Math.max(0,Math.min(1,random()))*2-1)))}));
 }
 /** Shared transport calls this with its source section origin; FILL continues that source, INTRO stays silent. */
 export function guitarEvents(track:AccompanimentTrack, section:LoopKey, origin:number, from:number, until:number, outroBar:number|null):DrumEvent[] {
   const sec=track.sections[section], out:DrumEvent[]=[];
-  if(outroBar!==null && outroBar>=from-1e-7 && outroBar<until-1e-7)out.push({beat:outroBar,note:0,velocity:81,channel:8,guitar:true,outroRoot:true,position:0,bassSection:section,duration:Math.max(.1,until-outroBar)});
+  if(outroBar!==null && outroBar>=from-1e-7 && outroBar<until-1e-7)out.push({beat:outroBar,note:0,velocity:mapGuitarVelocity(80,2),channel:8,guitar:true,outroRoot:true,position:0,bassSection:section,duration:Math.max(.1,until-outroBar)});
   const limit=outroBar===null?until:Math.min(until,outroBar);
   if(sec.beats<=0)return out;
   for(let cycle=Math.max(0,Math.floor((from-origin)/sec.beats));cycle<=Math.floor((limit-origin)/sec.beats);cycle++)for(const n of sec.notes){

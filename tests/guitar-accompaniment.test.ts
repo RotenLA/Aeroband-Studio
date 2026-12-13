@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
-import { guitarTrack, guitarVoicing, strumNotes, guitarEvents } from '../src/lib/guitarAccompaniment';
+import { guitarTrack, guitarVoicing, strumNotes, guitarEvents, mapGuitarVelocity, GUITAR_OUTPUT_RANGES } from '../src/lib/guitarAccompaniment';
 import { DrumEngine, DRUM_DISCS, discAt } from '../src/lib/drumEngine';
 import { DrumTransport } from '../src/lib/drumPlayback';
 import { CHORD_ATTRS, chordPiano, MUTE } from '../src/lib/chords';
@@ -25,25 +25,27 @@ test('Strums span 20..30ms, reverse sweep, microdynamics stay in the exact layer
   const [lo,hi]=v<=32?[1,32]:v<=64?[33,64]:[65,127];for(const n of down){expect(n.velocity).toBeGreaterThanOrEqual(lo!);expect(n.velocity).toBeLessThanOrEqual(hi!);}
  }
 });
-test('Fusion and Funk tighten each technique without crossing sample layers or losing accents',()=>{
- const seen=new Set<number>();
+test('Base performance maps once into the requested final technique ranges',()=>{
+ for(const [layer,lo,hi] of [[0,24,30],[1,56,62],[2,106,120]]){
+  expect(mapGuitarVelocity(80,layer!)).toBe(lo!);expect(mapGuitarVelocity(110,layer!)).toBe(hi!);
+  expect(mapGuitarVelocity(95,layer!)).toBe(Math.round((lo!+hi!)/2));
+  for(let base=80;base<=110;base++)expect(mapGuitarVelocity(base,layer!)).toBeGreaterThanOrEqual(mapGuitarVelocity(base-1,layer!));
+ }
+});
+test('All authored Fusion/Funk strokes and actual strings stay in final ranges',()=>{
+ const seen=[new Set<number>(),new Set<number>(),new Set<number>()];
  for(const style of [5,6])for(const d of DRUM_DISCS[style]!){
   const track=d.tracks!.find(t=>t.channel===8)!;
   for(const key of ['verse','chorus','bridge'] as const)for(const n of track.sections[key].notes){
-   seen.add(n[2]);
-   if(n[5]===0)expect(n[2]).toBe(28);
-   else if(n[5]===1)expect(n[2]).toBe(56);
-   else {expect([75,81,85]).toContain(n[2]);if(n[4]===1)expect(n[2]).toBe(85);}
+   const layer=n[5] ?? 2, [lo,hi]=GUITAR_OUTPUT_RANGES[layer]!; seen[layer]!.add(n[2]);
+   expect(n[2]).toBeGreaterThanOrEqual(lo);expect(n[2]).toBeLessThanOrEqual(hi);
+   for(const r of [0,.5,1])for(const x of strumNotes({letter:5,acc:0,attr:21},n[2],false,()=>r)){
+    expect(x.velocity).toBeGreaterThanOrEqual(lo);expect(x.velocity).toBeLessThanOrEqual(hi);expect(Math.abs(x.velocity-n[2])).toBeLessThanOrEqual(1);
+   }
+   if(n[4]===1)expect(n[2]).toBe(120);
   }
  }
- expect([...seen].sort((a,b)=>a-b)).toEqual([28,56,75,81,85]);
-});
-test('Every string stays within one velocity point of its stroke including the soft OUTRO',()=>{
- for(const v of [28,56,75,81,85])for(const r of [0,.25,.5,.75,1])for(const up of [false,true]){
-  const notes=strumNotes({letter:5,acc:0,attr:21},v,up,()=>r);
-  expect(notes.length).toBeGreaterThanOrEqual(3);
-  for(const n of notes){expect(n.velocity).toBe(v+Math.round(r*2-1));expect(Math.abs(n.velocity-v)).toBeLessThanOrEqual(1);}
- }
+ for(const values of seen)expect(values.size).toBeGreaterThan(1);
 });
 test('Guitar follows source clock through FILL, second-bar OUTRO closes on first chord',()=>{
  const d=discAt(6,0)!;const t=new DrumTransport(d,false,'chorus');
@@ -92,10 +94,10 @@ test('Every Funk/Fusion bar leaves space and has sustained/short contrast withou
   }
  }
 });
-test('OUTRO first-chord closure stays at the same boundary and is softer than former 105',()=>{
+test('OUTRO closure keeps its boundary and uses the soft end of final Sustain',()=>{
  const d=discAt(6,0)!,track=d.tracks!.find(t=>t.channel===8)!;
  const es=guitarEvents(track,'verse',0,7.99,8.1,8).filter(e=>e.outroRoot);
- expect(es).toHaveLength(1);expect(es[0]!.beat).toBe(8);expect(es[0]!.velocity).toBe(81);
+ expect(es).toHaveLength(1);expect(es[0]!.beat).toBe(8);expect(es[0]!.velocity).toBe(106);
 });
 test('Voicings fit actual ordered upper strings within a three-fret reach for every chord',()=>{
  for(let letter=0;letter<7;letter++)for(let attr=0;attr<CHORD_ATTRS.length;attr++){

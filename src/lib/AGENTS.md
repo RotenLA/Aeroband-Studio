@@ -36,7 +36,8 @@
 
 - Expression mute is an effective CC11 mix in midiExpression.ts; keep fader values separate and initialize reconnect from that mix so muted strips never resume unexpectedly.
 - Guitar phrases use drum/bass source-grid scoring and non-overlapping short/held gates; voicings prioritize guide tones, fret reach and previous grip so variation never changes transport or source bass gestures.
-- Guitar MIDI dynamics are authored per stroke in guitarAccompaniment.ts and vary by at most one point per string within the same technique band; this stabilizes velocity without claiming audio compression or changing phrase timing.
+- Guitar dynamics author a common base grid before a single technique mapping in guitarAccompaniment.ts; clamp string variation to the final output range so accents cannot select another sample.
+- Vinyl favorites use validated style/disc identities and the existing transport; native desktop saves a dedicated JSON file, while browser preview keeps session state without changing protocol or adding a Cloud dependency.
 
 - Songbook schemas/timeline live in songbook.ts and run on DrumTransport's existing beat clock, so song sections never create a competing transport; Songbook code remains dormant while the compact ChordTrack has no song or library entry points.
 - Track playback respects each loop category's independent 4/8-bar length; song playback reads per-section chords with explicit section origins, so repeat sections reset without changing legacy Fill/Break timing.

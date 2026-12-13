@@ -40,6 +40,17 @@ public:
             }
             return std::nullopt;
           })
+          .withNativeFunction("favoritesRead",[this](Args,Done done){job([]{
+              auto file=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/favorites.json");
+              return file.existsAsFile()?JSON::parse(file):var(Array<var>{});
+          },std::move(done));})
+          .withNativeFunction("favoritesWrite",[this](Args args,Done done){
+              if(args.size()!=1 || !args[0].isArray() || args[0].getArray()->size()>400){done(errorResult("Invalid favorites"));return;}
+              const auto json=JSON::toString(args[0]);
+              job([json]{auto file=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/favorites.json");
+                  if(file.getParentDirectory().createDirectory().failed() || !file.replaceWithText(json))return errorResult("Could not save favorites");return var(true);
+              },std::move(done));
+          })
           .withNativeFunction("serialList",[this](Args,Done done){job([]{
               Array<var> rows;
               for(const auto& p:ab::SerialPort::list()) {auto* o=new DynamicObject();o->setProperty("path",String::fromUTF8(p.path.c_str()));o->setProperty("name",String::fromUTF8(p.name.c_str()));rows.add(var(o));}
@@ -119,7 +130,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.5.7";}
+    const String getApplicationVersion() override {return "1.5.12";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

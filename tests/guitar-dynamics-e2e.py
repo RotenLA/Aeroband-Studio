@@ -31,7 +31,7 @@ async def main():
     await page.clock.run_for(20000)
     await page.wait_for_function('window.__sent.filter(d=>d[0]===152&&d[2]>0).length>=60')
     sent=await page.evaluate('window.__sent'); velocities=[d[2] for d in sent if d[0]==152 and d[2]>0]
-    assert all(v in [27,28,29,55,56,57,74,75,76,80,81,82,84,85,86] for v in velocities),velocities
+    assert all((24<=v<=30 or 56<=v<=62 or 106<=v<=120) for v in velocities),velocities
     assert any(v<=32 for v in velocities) and any(33<=v<=64 for v in velocities) and any(v>=65 for v in velocities),velocities
     assert [200,83] in sent
     await page.get_by_role('button',name='关闭贝斯',exact=True).click()
