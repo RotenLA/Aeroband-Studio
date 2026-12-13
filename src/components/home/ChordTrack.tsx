@@ -63,7 +63,7 @@ export function ChordTrack({ pages, onPages, style, bass, ts, usable, closeSigna
     <i className="ct-screw tl"/><i className="ct-screw tr"/><i className="ct-screw bl"/><i className="ct-screw br"/>
     </div>
     <div className="ct-side">
-      <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>BASS</button>
+      <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>
       <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
       <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><img className="ct-switch-photo" src={bassSwitchPhoto} width={116} height={107} alt="" draggable={false} /></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>

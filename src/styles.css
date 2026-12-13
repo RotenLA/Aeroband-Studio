@@ -802,3 +802,5 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-screw.tl{top:.6cqw;left:.6cqw}.ct-screw.tr{top:.6cqw;right:.6cqw}.ct-screw.bl{bottom:.6cqw;left:.6cqw}.ct-screw.br{bottom:.6cqw;right:.6cqw}
 .ct-playhead{top:15%;bottom:8%}
 .ct-drawer[data-length="4"] .ct-bars{grid-template-rows:1fr}
+
+.hp-expression-fields{display:flex;flex-direction:column;gap:18px}

@@ -28,12 +28,16 @@ import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordN
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
-type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | null;
+import { EXPRESSION_GROUPS, EXPRESSION_LABELS, type ExpressionValues, type ExpressionGroup } from '@/lib/midiExpression';
+
+type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
 import { TemplateBar } from './TemplateBar';
 import { SCENE_KEY, defaultScene, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
+  expression: ExpressionValues;
+  onExpression: (group: ExpressionGroup, value: number) => void;
   /** Changing this closes any open guitar-part window (another window opened). */
   resetSignal?: number;
   disconnecting?: boolean;
@@ -90,7 +94,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ expression, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -201,6 +205,11 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={gArea(398, 488, 741, 595)} onClick={e => toggle('strings', e)} />
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'neck' && 'on')} data-tip="指板调整" aria-label="指板调整" style={gArea(860, 494, 1518, 588)} onClick={e => toggle('neck', e)} />
+
+      <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-area hp-expression-hit', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(160, 610, 820, 770)} onClick={e => toggle('expression', e)} />
+      {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} sub="MIDI OUT · CC11" className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
+        <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <Field key={group} label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>)}</div>
+      </Panel>}
 
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>

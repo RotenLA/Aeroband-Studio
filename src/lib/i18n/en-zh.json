@@ -1,4 +1,9 @@
 {
+  "Drums": "鼓",
+  "Guitar": "吉他",
+  "Performance": "演奏",
+  "ACC": "伴奏",
+  "Part expression": "声部音量",
   "3-band multiband comp · Tile 0": "三段多频段压缩 · Tile 0",
   "30 Top Boost": "30 高频提升",
   "3band Comp": "三段压缩",
@@ -26,7 +31,7 @@
   "BLACK": "黑色",
   "BPM lock": "BPM 锁定",
   "BYPASS": "旁通",
-  "Bass": "低频",
+  "Bass": "贝斯",
   "Black Rodent": "黑鼠失真",
   "Blues Driver · transparent OD": "布鲁斯过载 · 透明音色",
   "Brit": "英式",

@@ -1,0 +1,13 @@
+import { expect, test } from 'bun:test';
+import { DEFAULT_EXPRESSION, expressionMessages, allExpressionMessages } from '../src/lib/midiExpression';
+test('Performance CC11 targets only zero-based 0..5,7,14 at 100', () => {
+ expect(expressionMessages('performance',100)).toEqual([0,1,2,3,4,5,7,14].map(ch=>[0xb0|ch,11,100]));
+});
+test('Guitar is index 8, bass 6, drums 9 with initial expression 100/100/80', () => {
+ expect(allExpressionMessages(DEFAULT_EXPRESSION).slice(8)).toEqual([[0xb8,11,100],[0xb6,11,100],[0xb9,11,80]]);
+});
+test('Expression has MIDI bounds and preserves zero/full scale', () => {
+ expect(expressionMessages('guitar',0)).toEqual([[0xb8,11,0]]);
+ expect(expressionMessages('guitar',127)).toEqual([[0xb8,11,127]]);
+ for (const v of [-1,128,NaN,1.5]) expect(()=>expressionMessages('guitar',v)).toThrow();
+});

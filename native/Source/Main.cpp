@@ -89,7 +89,7 @@ public:
               auto& a=*args[0].getArray();const int count=a.size();int status=(int)a[0],note=(int)a[1],vel=count==3?(int)a[2]:0;
               const int kind=status & 0xF0;
               const bool noteMessage=(kind==0x90 || kind==0x80) && count==3;
-              const bool control=kind==0xB0 && count==3 && (((note==123 || note==120 || note==64) && vel==0) || (note==0 && vel==0) || (note==126 && vel==1));
+              const bool control=kind==0xB0 && count==3 && (((note==123 || note==120 || note==64) && vel==0) || (note==0 && vel==0) || (note==126 && vel==1) || note==11);
               const bool program=kind==0xC0 && count==2 && note==82;
               if(status<0x80 || status>0xEF || note<0 || note>127 || vel<0 || vel>127 || (!noteMessage && !control && !program)){done(errorResult("MIDI 输出消息无效"));return;}
               uint8 bytes[]{(uint8)status,(uint8)note,(uint8)vel};double delay=(double)args[1];
@@ -118,7 +118,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.5.5";}
+    const String getApplicationVersion() override {return "1.5.6";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

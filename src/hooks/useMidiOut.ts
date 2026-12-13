@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_EXPRESSION, allExpressionMessages, expressionMessages, type ExpressionGroup } from '@/lib/midiExpression';
 import { hasNativeHost, nativeCall } from '@/lib/nativeSerial';
 type Port = { id: string; name: string };
 type Output = { id: string; name?: string | null; open(): Promise<unknown>; close(): Promise<unknown>; send(data: number[], timestamp?: number): void; clear(): void };
@@ -7,6 +8,8 @@ export function useMidiOut() {
   const [supported,setSupported] = useState(false);
   const [ports,setPorts] = useState<Port[]>([]);
   const [active,setActive] = useState<string | null>(null);
+  const [expression, setExpression] = useState({ ...DEFAULT_EXPRESSION });
+  const expressionRef = useRef({ ...DEFAULT_EXPRESSION });
   const access = useRef<Access | null>(null);
   const output = useRef<Output | null>(null);
   const native = useRef(false);
@@ -28,11 +31,22 @@ export function useMidiOut() {
     await close();
     if(native.current) await nativeCall('midiOutOpen',id);
     else { const p=access.current?.outputs.get(id);if(!p) throw new Error('MIDI OUT unavailable');await p.open();output.current=p; }
+    // Initialize before exposing the output as connected (native and Web MIDI).
+    for (const data of allExpressionMessages(expressionRef.current)) {
+      if (native.current) await nativeCall('midiOutSend', data, 0);
+      else output.current?.send(data);
+    }
     setActive(id);
   },[close]);
   const send = useCallback(async(data:number[], timestamp=performance.now())=>{
     if(native.current) await nativeCall('midiOutSend',data,Math.max(0,timestamp-performance.now()));
     else {if(!output.current) throw new Error('MIDI OUT unavailable');output.current.send(data,timestamp);}
   },[]);
-  return {supported,ports,active,scan,open,close,send};
+  const changeExpression = useCallback((group: ExpressionGroup, value: number) => {
+    const messages = expressionMessages(group, value);
+    expressionRef.current = { ...expressionRef.current, [group]: value };
+    setExpression(expressionRef.current);
+    if (active) for (const data of messages) void send(data).catch(() => undefined);
+  }, [active, send]);
+  return {supported,ports,active,scan,open,close,send,expression,changeExpression};
 }

@@ -30,3 +30,4 @@
 - Break mutes output but preserves the beat grid and source chord origin; resume uses a remaining-bar FILL and preserves origin only for the held section, so silent bars still count.
 - Splices start at the strictly next denominator beat; a zero-remaining FILL enters the target directly, while OUTRO retains a full two-bar start at that boundary.
 - Clear MIDI channels with tracked Note Off plus CC64/123/120; always include the configured bass channel at transport finish because the release queue cannot prove a synth is silent.
+- MIDI expression channel groups and defaults live in midiExpression.ts; all channel IDs are zero-based so labels cannot offset routing.

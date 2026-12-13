@@ -35,3 +35,5 @@
 - GuitarHome translates art and hotspots together using GX; position the right-edge player within the cropped wall frame, not the raw image edge, so desktop controls remain visible.
 
 - Bass switch uses the locally bundled, alpha-masked owner reference photo in both states rather than approximate metal gradients, retaining the supplied metal detail offline.
+
+- The lower-bout expression panel uses the same anchored Panel/Slider as tap controls and MIDI CC11 only; never route it through guitar serial commands.

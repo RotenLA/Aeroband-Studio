@@ -1,4 +1,9 @@
 {
+  "鼓": "Drums",
+  "贝斯": "Bass",
+  "吉他": "Guitar",
+  "伴奏": "ACC",
+  "声部音量": "Part expression",
   "-全部.json": "-All.json",
   "0x03 协议暂无 Mute 指令，已跳过:": "0x03 protocol has no Mute command; skipped:",
   "0x03协议暂无Mute指令，未发送": "0x03 protocol has no Mute command; not sent",
@@ -275,7 +280,7 @@
   "清音电吉他2": "Clean Electric Guitar 2",
   "溢出 ERR_OVERFLOW": "Overflow ERR_OVERFLOW",
   "满血": "Full Power",
-  "演奏": "Play",
+  "演奏": "Performance",
   "演奏模式切换": "Switch Performance Mode",
   "演奏模式：": "Performance mode：",
   "现代失真4": "Modern Distortion 4",
