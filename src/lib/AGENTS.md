@@ -14,7 +14,10 @@
 
 - DrumEngine owns tempo lock, material/manual tempo and the LED phase epoch; pedal rings align animation startTime to the same epoch to prevent remount drift.
 
-- Bass material uses finite offline bassTracks.json plus a source manifest; only Single Chord EZbass sources are selected and estimated roots are explicit, because no timed harmony exists in the database.
+- Bass material uses finite bassTracks.json plus a source manifest; rich EZbass progressions are opt-in and carry explicit estimated bar roots because the database has no verified timed harmony. Offline conversion shifts each span to Ax without snapping; runtime alone snaps to the selected chord.
 - Bass notes carry duration and technique anchor pitch; bassMapping maps root first then anchor/chord tones, preserving technique-group offsets. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
 
 - Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only at loop entry, so notes and chord cursor never start during INTRO.
+
+- Classify EZbass annotations before scaling original velocity once into the target technique band; connected gestures override to Sustain, so source dynamics cannot be flattened or double-mapped.
+- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes and group intervals remain untouched. Shared loop entries reset splice and bass origins together, preventing tail-length divergence.

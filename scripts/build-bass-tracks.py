@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Build fixed offline A9 bass material from Toontrack EZbass SQLite.
-Only Single Chord sources are selected: no guessed progression is accepted.
-Root is inferred from stable notes, with evidence stored in the manifest.
-Usage: python3 scripts/build-bass-tracks.py database output-dir
+"""Build offline Ax bass material from Toontrack EZbass SQLite.
+Rich progression estimation is opt-in; the default release retains Single Chord sources.
+Only root shifts happen offline; chord-tone snapping is runtime-only.
+Usage: python3 scripts/build-bass-tracks.py database output-dir [--estimated-progressions]
 """
 import sys,json,sqlite3,math,re,collections
 from pathlib import Path
-A9={9,1,4,7,11}
 def near(delta): return (delta+6)%12-6
-def snap(p,allowed): return min((p+d for d in range(-6,6) if (p+d)%12 in allowed),key=lambda n:(abs(n-p),n))
+VELOCITY_LAYERS={'ghost':(1,16),'slapGhost':(17,32),'mute':(33,48),'sustain':(49,110),'slap':(111,127)}
+def layer_velocity(v,kind):
+    lo,hi=VELOCITY_LAYERS[kind];v=max(1,min(127,v))
+    return lo+((v-1)*(hi-lo)+63)//126
+
 def parse(text):
     notes=[]; marks=[]; end=0
     for line in text.splitlines():
@@ -20,42 +23,45 @@ def parse(text):
             while i<len(a):
                 x=int(a[i]);status=x&255
                 if status==0x90:
-                    notes.append({'p':(x>>8)&127,'v':(x>>16)&127,'s':float(a[i+1]),'e':float(a[i+2])});i+=3
+                    notes.append({'p':(x>>8)&127,'v':(x>>16)&127,'s':float(a[i+1]),'e':float(a[i+2]),'flags':set()});i+=3
                 elif status in (0xa0,0xb0,0xd0,0xe0):i+=2
                 else:raise ValueError(f'Unknown event status {status}')
         else: marks.append(a)
-    # Union explicit techniques and actual overlaps. Group direction is preserved.
     parent=list(range(len(notes))); directions={}
     def find(i):
         while parent[i]!=i: i=parent[i]
         return i
     def union(a,b):
         if 0<=a<len(notes) and 0<=b<len(notes):parent[find(b)]=find(a)
+    # Original note IDs are retained across Events rows. Damp is not an index list.
     for m in marks:
         if m[0] in ('SlideSeq','LegatoSeq') and len(m)>=3 and 'kTypeNonLegato' not in m:
             a,b=int(m[1]),int(m[2]);union(a,b)
             if m[0]=='SlideSeq' and 'kTypeSlideOut' in m: directions[a]='out'
         elif m[0]=='Slide' and len(m)>=4: union(int(m[2]),int(m[3]))
-        elif m[0] in ('GraceUp','GraceDown'):
-            for ix in m[1:]:
-                if ix.isdigit():
-                    i=int(ix)
-                    if i<len(notes):notes[i]['grace']=-1 if m[0]=='GraceUp' else 1
-        elif m[0] in ('Ghost','Muted','LoudMute','Slap','Pop'):
+        elif m[0] in ('Ghost','Muted','LoudMute','Slap','Pop','GraceUp','GraceDown'):
             for ix in m[1:]:
                 if ix.isdigit() and int(ix)<len(notes):
-                    n=notes[int(ix)]; n['v']= min(16,max(1,n['v']//8)) if m[0]=='Ghost' else min(48,max(33,n['v']//3)) if m[0] in ('Muted','LoudMute') else min(127,max(111,n['v']))
-    for i in range(len(notes)-1):
-        if notes[i]['e']>notes[i+1]['s']+.001 and notes[i+1]['s']>=notes[i]['s']: union(i,i+1)
+                    n=notes[int(ix)];n['flags'].add(m[0])
+                    if m[0] in ('GraceUp','GraceDown'):n['grace']=-1 if m[0]=='GraceUp' else 1
+    # Short connected pitched runs can render as legato; lingering sustains and
+    # simultaneous/chord notes are not joined into a clip-wide technique group.
+    ordered=sorted(range(len(notes)),key=lambda i:notes[i]['s'])
+    for a,b in zip(ordered,ordered[1:]):
+        x,y=notes[a],notes[b]
+        if 0<y['s']-x['s']<=.5 and x['e']>y['s']+.001 and abs(x['p']-y['p'])<=4 and not ((x['flags']|y['flags']) & {'Ghost','Muted','LoudMute','Slap','Pop'}):union(a,b)
     groups=collections.defaultdict(list)
     for i in range(len(notes)):groups[find(i)].append(i)
     for ids in groups.values():
         if len(ids)<2: continue
-        ids.sort(key=lambda i:notes[i]['s']); anchor=ids[0] if any(directions.get(i)=='out' for i in ids) else ids[-1]
+        ids.sort(key=lambda i:notes[i]['s']);anchor=ids[0] if any(directions.get(i)=='out' for i in ids) else ids[-1]
         for j,i in enumerate(ids):
             notes[i]['anchor']=anchor
-            notes[i]['v']=max(49,min(110,notes[i]['v']))
-            if j<len(ids)-1: notes[i]['e']=max(notes[i]['e'],notes[ids[j+1]]['s']+.03)
+            if j<len(ids)-1:notes[i]['e']=max(notes[i]['e'],notes[ids[j+1]]['s']+.03)
+    for n in notes:
+        flags=n['flags'];n['originalVelocity']=n['v']
+        kind='sustain' if 'anchor' in n or 'grace' in n else 'slapGhost' if 'Ghost' in flags and ('Slap' in flags or 'Pop' in flags) else 'ghost' if 'Ghost' in flags else 'mute' if flags & {'Muted','LoudMute'} else 'slap' if flags & {'Slap','Pop'} else 'sustain'
+        n['technique']=kind;n['v']=layer_velocity(n['originalVelocity'],kind)
     return notes,end
 
 def root_of(notes):
@@ -70,18 +76,33 @@ def root_of(notes):
         scores.append((score,r))
     ranked=sorted(scores,reverse=True);return ranked[0][1],round((ranked[0][0]-ranked[1][0])/max(1,ranked[0][0]),3)
 
+def harmony_of(notes,end,bar):
+    """Estimated bar-aligned roots, never presented as Toontrack chord metadata."""
+    spans=[];previous=None
+    for start in range(math.ceil(end/bar)):
+        a=start*bar;b=min(end,a+bar)
+        stable=[n for n in notes if a<=n['s']<b and n['technique'] in ('sustain','slap') and n['p']>=24 and 'grace' not in n and 'anchor' not in n]
+        if not stable:stable=[n for n in notes if a<=n['s']<b and n['p']>=24 and n['technique'] not in ('ghost','slapGhost')]
+        if stable:root,confidence=root_of(stable)
+        elif previous is not None:root,confidence=previous,0
+        else:root,confidence=root_of(notes)
+        spans.append({'start':a,'end':b,'root':root,'confidence':confidence,'evidenceCount':len(stable)})
+        previous=root
+    return spans
+
 def normalize(notes,root):
-    delta=near(9-root);out=[]
+    # One root shift for each harmony span, including all members of a gesture.
+    spans=root if isinstance(root,list) else [{'start':0,'end':float('inf'),'root':root}]
+    out=[]
     for i,n in enumerate(notes):
-        anchor=notes[n.get('anchor',i)]['p']+delta; shift=snap(anchor,A9)-anchor
-        p=n['p']+delta+shift
+        anchor_note=notes[n.get('anchor',i)];at=anchor_note['s']
+        span=next((r for r in spans if r['start']<=at<r['end']),spans[-1])
+        delta=near(9-span['root']);p=n['p']+delta;anchor=anchor_note['p']+delta
         if not 0<=p<=127:raise ValueError('Pitch outside MIDI range')
-        out.append([n['s'],p,n['v'],max(.01,n['e']-n['s']),snap(anchor,A9),notes[n.get('anchor',i)]['s']])
+        out.append([n['s'],p,n['v'],max(.01,n['e']-n['s']),anchor,at])
         if 'grace' in n:
-            # Short MIDI overlap rendition, not a claim about Toontrack's internal synthesis.
-            start=max(0,n['s']-.06);velocity=max(49,min(110,n['v']))
-            out[-1][2]=velocity
-            out.append([start,p+n['grace'],velocity,n['s']-start+.03,snap(anchor,A9),notes[n.get('anchor',i)]['s']])
+            start=max(0,n['s']-.06)
+            out.append([start,p+n['grace'],n['v'],n['s']-start+.03,anchor,at])
     return out
 
 def fit(notes,srcbeats,beats,key,bar):
@@ -95,17 +116,24 @@ def fit(notes,srcbeats,beats,key,bar):
             if 0<=t<beats and round(t*480)<round(beats*480):result.append([round(t*480),p,v,max(1,round(min(d,beats-t)*480)),a,round((anchor_time-start+repeat*srcbeats)*480)])
     return sorted(result)
 
-def build(database,outdir):
+def build(database,outdir,estimated_progressions=False):
     c=sqlite3.connect(f'file:{database}?mode=ro',uri=True)
-    rows=c.execute("""select e.ID,e.Name,g.Name,ts.Name,e.Tempo,e.Keysign,h.Name,m.MIDI from MIDIENTITY e join GENRE g on g.ID=e.GenreID join TIMESIGS ts on ts.ID=e.TimeSigID join HEADER h on h.ID=e.HeaderID join MIDI_INFO m on m.EntID=e.ID where e.ID in(select r.EntID from REL_ENT_TAGS r join TAGS t on t.ID=r.TagID where t.Name='Single Chord')""").fetchall()
+    rows=c.execute("""select e.ID,e.Name,g.Name,ts.Name,e.Tempo,e.Keysign,h.Name,m.MIDI from MIDIENTITY e join GENRE g on g.ID=e.GenreID join TIMESIGS ts on ts.ID=e.TimeSigID join HEADER h on h.ID=e.HeaderID join MIDI_INFO m on m.EntID=e.ID""").fetchall()
     tags={}
     for id,name in c.execute('select r.EntID,t.Name from REL_ENT_TAGS r join TAGS t on t.ID=r.TagID'):tags.setdefault(id,set()).add(name)
     pool=[]
     for id,name,genre,ts,bpm,keys,header,text in rows:
+        if not estimated_progressions and 'Single Chord' not in tags.get(id,set()):continue
         ns,end=parse(text)
         if ts not in ('4/4','3/4','2/4','6/8') or not ns or end<=0:continue
+        bar=int(ts.split('/')[0])*4/int(ts.split('/')[1]);harmony=harmony_of(ns,end,bar)
         root,confidence=root_of(ns)
-        pool.append(dict(id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,root),beats=end,root=root,confidence=confidence,slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
+        if 'Single Chord' in tags.get(id,set()) and 'Chord Progression' not in tags.get(id,set()):
+            for h in harmony:h['root']=root;h['confidence']=confidence
+        supported=[h for h in harmony if h['evidenceCount']>0]
+        # Reject heavily ambiguous progression estimates, rather than inventing certainty.
+        if 'Chord Progression' in tags.get(id,set()) and (not supported or sum(h['confidence']>=.08 for h in supported)<len(supported)*.5):continue
+        pool.append(dict(id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
     genres=[['Pop/Rock','Soul/R&B','Disco'],['Pop/Rock','Hard Rock','Metal'],['Country','Pop/Rock'],['Jazz','Boogie'],['Blues','Boogie','Pop/Rock'],['Fusion','Funk'],['Funk','Fusion','Disco'],['Latin'],['Latin','Jazz'],['House','Disco','Funk']]
     drums=json.loads(Path('src/data/drumDiscs.json').read_text());result=[];manifest=[];used=collections.Counter()
     for si,style in enumerate(drums['styles']):
@@ -119,7 +147,7 @@ def build(database,outdir):
                 def score(r):
                     genre=genres[si].index(r['genre']) if r['genre'] in genres[si] else 5
                     match=labels[key] in r['name'].lower() or (key=='fill' and 'Fill' in tags.get(r['id'],set()))
-                    return genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(10 if si in (5,6) and r['slap'] else 0)
+                    return genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(6 if r['progression'] else 0)-(10 if si in (5,6) and r['slap'] else 0)
                 source=min(candidates,key=score);used[source['id']]+=1
                 notes=fit(source['notes'],source['beats'],section['beats'],key,bar)
                 if key=='outro':
@@ -132,11 +160,11 @@ def build(database,outdir):
                     for n in notes:n[3]=max(1,min(n[3],round(bar*480-n[0])))
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
-                sources[key]={'rootStatus':'estimated_from_single_chord', **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap')}}
-            tracks.append({'channel':10,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
+                sources[key]={'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts')}}
+            tracks.append({'channel':7,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
         result.append(tracks)
     out=Path(outdir);out.mkdir(parents=True,exist_ok=True)
     (out/'bassTracks.json').write_text(json.dumps(result,separators=(',',':')))
     (out/'bassSources.json').write_text(json.dumps(manifest,separators=(',',':')))
     print('195 bass tracks; unique sources',len(used),'technique notes',sum(1 for s in result for d in s for sec in d['sections'].values() for n in sec['notes'] if n[1]!=n[4]))
-if __name__=='__main__': build(sys.argv[1],sys.argv[2])
+if __name__=='__main__': build(sys.argv[1],sys.argv[2],'--estimated-progressions' in sys.argv[3:])

@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
-import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift } from '../src/lib/bassMapping';
+import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift, harmonicPosition } from '../src/lib/bassMapping';
 import { DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
 import { canUseBass } from '../src/lib/chordTrack';
 import { barBeats } from '../src/lib/drumPlayback';
@@ -24,10 +24,10 @@ test('slide-in group moves by its target and preserves semitone intervals', () =
 test('slide-out group moves by its first note and preserves departure intervals', () => {
  expect([45,44,43].map(n=>mapBassPitch(n,45,cm7))).toEqual([48,47,46]);
 });
-test('every disc has same-length bass sections, and intro/fill preserve rests', () => {
+test('every disc has same-length Ax bass sections, and intro/fill preserve rests', () => {
  let rests=0;
- for(const d of DRUM_DISCS.flat()) {const bass=d.tracks?.[1];expect(bass?.channel).toBe(10);
- for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(A9_PITCHES).toContain((n[4]??n[1])%12);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
+ for(const d of DRUM_DISCS.flat()) {const bass=d.tracks?.[1];expect(bass?.channel).toBe(7);
+ for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(n[2]).toBeGreaterThanOrEqual(1);expect(n[2]).toBeLessThanOrEqual(127);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
  }expect(rests).toBeGreaterThan(0);
 });
 test('bass outro final bar root releases at Foot44 or sixteenth before end', () => {
@@ -46,3 +46,37 @@ test('bass channel can be selected from 1 to 16 and releases old channel', () =>
 });
 
 test('bass only usable disconnected or confirmed manual mode', () => {expect(canUseBass(false,null)).toBe(true);expect(canUseBass(true,0)).toBe(true);for(const mode of [1,2,null])expect(canUseBass(true,mode)).toBe(false);});
+
+test('D7 ordinary notes always use D F# A C; techniques preserve their chromatic approach',()=>{
+ const d7={letter:1,acc:0,attr:6};
+ for(let n=24;n<72;n++)expect([2,6,9,0]).toContain(mapBassPitch(n,n,d7)%12);
+ expect(mapBassPitch(46,46,d7)).toBe(50); // ordinary Bb must not become Eb
+ expect(mapBassPitch(46,45,d7)).toBe(51); // explicit chromatic approach stays a semitone from D
+});
+test('harmonic anticipation covers 30 ticks before downbeat, not earlier, and wraps at loop end',()=>{
+ expect(harmonicPosition(472/480,1)).toBe(1);
+ expect(harmonicPosition(450/480,1)).toBe(1);
+ expect(harmonicPosition(449/480,1)).toBe(449/480);
+ expect(harmonicPosition(1,1)).toBe(1);
+ expect(harmonicPosition(31.99,1)).toBe(32);
+});
+
+test('engine changes only upcoming notes to anticipated D7; earlier sounding C stays untouched',()=>{
+ const d=DRUM_DISCS[0]![0]!;
+ const bass=d.tracks![1]!,original=bass.sections.verse;
+ bass.sections.verse={beats:16,notes:[[432,45,80,960,45,432],[472,45,80,960,45,472],[480,52,80,240,52,480]]};
+ try{
+ const {e,sent,time}=setup();e.setBass(true);const pages=Array.from({length:8},()=>[cm7,{letter:1,acc:0,attr:6},null,null]);e.setChordTrack(pages,[4,4]);e.pedal(2);sent.length=0;
+ time(1450);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,48,80]]);sent.length=0;
+ time(1492);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,50,80]]);expect(sent.filter(x=>x[0]===0x87&&x[1]===48)).toHaveLength(0);
+ sent.length=0;time(1501);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,57,80]]);
+ }finally{bass.sections.verse=original;}
+});
+
+test('Folk01 D7 no longer emits Eb in MAIN CHORUS or BRIDGE',()=>{
+ const folk=DRUM_DISCS[2]![0]!;
+ for(const key of ['verse','chorus','bridge'] as const)for(const n of folk.tracks![1]!.sections[key].notes){
+  const mapped=mapBassPitch(n[1],n[4]??n[1],{letter:1,acc:0,attr:6});expect(mapped%12).not.toBe(3);
+  if(n[1]===n[4])expect([2,6,9,0]).toContain(mapped%12);
+ }
+});

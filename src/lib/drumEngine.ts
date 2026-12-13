@@ -1,7 +1,7 @@
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import { cellsPerBar, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
-import { mapBassPitch } from './bassMapping';
+import { mapBassPitch, harmonicPosition } from './bassMapping';
 import type { Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
 import { DrumTransport, drumMessage, type DrumDisc, type SectionKey } from './drumPlayback';
@@ -39,7 +39,7 @@ export class DrumEngine {
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
     const page = this.pages[section], bars = page.bars, count = page.length;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], n = cellsPerBar(this.trackTs);
-    const index = Math.max(0, Math.floor(position / (bar / n)));
+    const index = Math.max(0, Math.floor(harmonicPosition(position, bar / n) / (bar / n)));
     for (let i = 0; i < count * n; i++) { const slot = ((index - i) % (count * n) + count * n) % (count * n); const c = bars[Math.floor(slot / n)]?.[slot % n]; if (c) return c; }
     return { letter: 5, acc: 0, attr: 21 };
   }
@@ -52,7 +52,7 @@ export class DrumEngine {
   private applyTempo(bpm: number) {
     if (!Number.isFinite(bpm) || bpm <= 0 || bpm === this.bpm) return;
     const now = performance.now(); this.anchorBeat = this.beatAt(now); this.anchorTime = now; this.bpm = bpm;
-    this.set({ tempo: bpm, phaseOrigin: now - this.anchorBeat * 60000 / bpm });
+    this.set({ tempo: bpm, phaseOrigin: now + ((this.transport?.musicalOrigin ?? 0) - this.anchorBeat) * 60000 / bpm });
   }
   setTempoLocked(locked: boolean) {
     if (locked === this.snap.tempoLocked) return;
@@ -120,6 +120,8 @@ export class DrumEngine {
       }
 
     }
+    const phaseOrigin = this.anchorTime + (tr.musicalOrigin - this.anchorBeat) * 60000 / this.bpm;
+    if (Math.abs(phaseOrigin - this.snap.phaseOrigin) > .1) this.set({ phaseOrigin });
     const trackBeat = tr.chordBeat;
     if (Math.floor(trackBeat * 16) !== Math.floor(this.snap.trackBeat * 16)) this.set({ trackBeat });
     if (tr.chordSection !== this.snap.chordSection) this.set({ chordSection: tr.chordSection });

@@ -33,3 +33,5 @@
 
 - ChordTrack uses lifted eight-bar chord state and DrumEngine trackBeat; its edit/tempo/channel panels ignore the shared setting portal so selecting channels does not close the parent.
 - GuitarHome translates art and hotspots together using GX; position the right-edge player within the cropped wall frame, not the raw image edge, so desktop controls remain visible.
+
+- Bass switch uses the locally bundled, alpha-masked owner reference photo in both states rather than approximate metal gradients, retaining the supplied metal detail offline.

@@ -52,3 +52,12 @@ test('INTRO swap finishes intro then new disc MAIN',()=>{const t=new DrumTranspo
 test('OUTRO swap finishes two bars then new disc MAIN instead of stopping',()=>{const t=new DrumTransport(disc,false,'verse');t.render(1.5);t.stop(1.5);t.swap(other,2);t.render(8.1);expect(t.done).toBe(false);expect(t.section).toBe('verse');expect(t.current).toBe(other);});
 test('Break swap resumes with new disc FILL then prior section',()=>{const t=new DrumTransport(disc,false,'chorus');t.render(1);t.break_(1);t.render(2);t.swap(other,2);t.break_(2);t.render(2.1);expect(t.current).toBe(other);t.render(6.1);expect(t.section).toBe('chorus');expect(t.current).toBe(other);});
 test('preview swap changes disc at next bar',()=>{const t=new DrumTransport(disc,true);t.render(1);t.swap(other,1);t.render(4.1);expect(t.current).toBe(other);expect(t.section).toBe('verse');});
+
+test('exact final beat waits for next bar, preserving a full two-bar OUTRO in all meters',()=>{
+ for(const ts of [[4,4],[3,4],[2,4],[6,8]] as [number,number][]){const bar=barBeats(ts),last=bar-4/ts[1];const d={...disc,ts,sections:{...disc.sections,fill:{beats:bar,notes:marks(bar,41)},outro:{beats:2*bar,notes:marks(2*bar,49)}}};
+ const tr=new DrumTransport(d,false,'verse');tr.render(last);tr.stop(last);const out=tr.render(4*bar);expect(out.find(e=>e.note===49)?.beat).toBe(bar);expect(tr.cursor).toBe(3*bar);expect(tr.done).toBe(true);
+ }
+});
+test('loop restart also resets splice downbeat so chord loop and tail agree',()=>{
+ const tr=new DrumTransport(disc,false,'verse');tr.setLoopLengths({verse:6});tr.render(7.5);expect(tr.musicalOrigin).toBe(6);tr.stop(7.5);const out=tr.render(20);expect(out.find(e=>e.note===49)?.beat).toBe(8);expect(tr.cursor).toBe(14);
+});

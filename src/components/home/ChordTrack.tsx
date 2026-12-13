@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
+import bassSwitchPhoto from '@/assets/home/bass-switch-reference.png';
 import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { drumEngine } from '@/lib/drumEngine';
@@ -64,7 +65,7 @@ export function ChordTrack({ pages, onPages, style, bass, ts, usable, closeSigna
     <div className="ct-side">
       <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>BASS</button>
       <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
-      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><span className="ct-lever"><i /></span></Button>
+      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><img className="ct-switch-photo" src={bassSwitchPhoto} width={116} height={107} alt="" draggable={false} /></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>
       <hr />
       <Button variant="ghost" type="button" className="ct-ts" disabled={!active} aria-label={`${t('拍号')} ${ts[0]}/${ts[1]}`} aria-expanded={!!tsMenu} onClick={e => { setEdit(null); setChannelMenu(null); if (tsMenu) { setTsMenu(null); return; } onOpen(); setTsMenu(anchor(e, 150, 260)); }}>{ts[0]}/{ts[1]}</Button>

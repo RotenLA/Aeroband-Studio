@@ -54,8 +54,9 @@ export class DrumTransport {
   get outroLocked() { return !this.done && (this.seg.key === 'outro' || this.queued?.key === 'outro'); }
   private splice(key: 'fill' | 'outro', beat: number, then: LoopKey = 'verse') {
     const now = Math.max(beat, this.cursor);
-    const at = this.phaseOrigin + Math.ceil((now - this.phaseOrigin) / this.unit - EPS) * this.unit;
-    const pos = ((at - this.phaseOrigin) % this.bar + this.bar) % this.bar;
+    let at = this.phaseOrigin + Math.ceil((now - this.phaseOrigin) / this.unit - EPS) * this.unit;
+    let pos = ((at - this.phaseOrigin) % this.bar + this.bar) % this.bar;
+    if (pos >= this.bar - this.unit - EPS) { at += this.bar - pos; pos = 0; }
     const next: Seg = { key, start: at - pos, from: pos, end: at - pos + this.disc.sections[key].beats, then: key === 'outro' ? 'stop' : then, d: this.disc };
     this.breakEvents = []; this.breakAt = null;
     this.seg.end = at; this.queued = next;
@@ -104,9 +105,9 @@ export class DrumTransport {
     const at = this.seg.end;
     if (this.pending) this.adopt(this.pending, at);
     else if (this.seg.d !== this.disc) this.phaseOrigin = at;
-    if (this.seg.then === 'stop') { if (this.seg.d !== this.disc) { this.seg = this.make('verse', at); this.bassKey = 'verse'; this.bassOrigin = at; return; } this.done = true; return; }
+    if (this.seg.then === 'stop') { if (this.seg.d !== this.disc) { this.seg = this.make('verse', at); this.bassKey = 'verse'; this.bassOrigin = at; this.phaseOrigin = at; return; } this.done = true; return; }
     this.seg = this.make(this.seg.then, at);
-    if (loopKey(this.seg.key)) { this.bassKey = this.seg.key; this.bassOrigin = at; }
+    if (loopKey(this.seg.key)) { this.bassKey = this.seg.key; this.bassOrigin = at; this.phaseOrigin = at; }
   }
   render(to: number): DrumEvent[] {
     const out: DrumEvent[] = [];

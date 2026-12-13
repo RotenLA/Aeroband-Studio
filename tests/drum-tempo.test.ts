@@ -57,3 +57,8 @@ test('Break standby swap follows new speed but remains silent until resumed', ()
 test('locking freezes the currently displayed tempo without a hidden BPM jump', () => {
  const e = setup(); e.select(0,1); expect(e.tempo).toBe(60); e.setTempoLocked(true); expect(e.tempo).toBe(60); e.select(0,2); e.pedal(2); expect(e.tempo).toBe(60); e.setBpm(144); expect(e.tempo).toBe(144);
 });
+
+test('tempo after Break resume retains the shared musical LED origin',()=>{
+ let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=setup();e.setTempoLocked(true);e.setBpm(120);e.pedal(2);now=1600;e.pedal(4);now=3000;e.pedal(4);now=3200;e.setBpm(180);
+ expect(e.getSnapshot().phaseOrigin).toBeCloseTo(3200-.4*60000/180,1);
+});
