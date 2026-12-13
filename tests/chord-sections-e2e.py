@@ -26,7 +26,7 @@ async def main():
    r=await page.get_by_role('button',name='关闭贝斯',exact=True).bounding_box();assert abs(r['width']-r['height'])<1
    await page.get_by_role('button',name='播放选中碟片',exact=True).click();await expect(page.locator('.vinyl-player')).to_have_attribute('data-section','introA');await expect(page.locator('.ct-playhead')).to_have_count(0)
    await expect(page.locator('.vinyl-player')).to_have_attribute('data-section','verse');await expect(page.locator('.ct-playhead')).to_have_count(1)
-   assert await page.evaluate('window.__sent.some(d=>d[0]===183&&d[1]===126&&d[2]===1)&&window.__sent.some(d=>d[0]===199&&d[1]===82)&&window.__sent.some(d=>d[0]===151)')
+   assert await page.evaluate('window.__sent.some(d=>d[0]===182&&d[1]===126&&d[2]===1)&&window.__sent.some(d=>d[0]===198&&d[1]===82)&&window.__sent.some(d=>d[0]===150)')
    await page.get_by_role('tab',name='桥段',exact=True).click()
    await page.locator('.pdl-preview').get_by_role('button',name=re.compile('^左踩钉：')).click()
    await expect(page.locator('.vinyl-player')).to_have_attribute('data-section','chorus')
@@ -34,7 +34,7 @@ async def main():
    await expect(page.get_by_role('button',name='8 小节',exact=True)).to_have_attribute('aria-pressed','true')
    await page.locator('.pdl-preview').get_by_role('button',name=re.compile('^踩钉 C：')).click()
    await expect(page.locator('.vinyl-player')).to_have_attribute('data-section','break')
-   await page.wait_for_function('window.__sent.some(d=>d[0]===151&&d[1]===8&&d[2]===70)')
+   await page.wait_for_function('window.__sent.some(d=>d[0]===150&&d[1]===8&&d[2]===70)')
    await expect(page.locator('.ct-playhead')).to_have_count(0)
    await page.get_by_label('和弦轨',exact=True).screenshot(path=str(ROOT/'chorus.png'))
    await page.get_by_role('button',name='关闭贝斯',exact=True).click();await expect(page.get_by_role('tab',name='主歌',exact=True)).not_to_be_visible()
@@ -44,7 +44,7 @@ async def main():
    await expect(page.locator('.ct-playhead')).to_have_count(0)
    assert await page.evaluate('window.__sent.some(d=>d[0]===185&&d[1]===123&&d[2]===0)')
    assert not errors,errors
-   print('PASS drawer/4-8 independent pages/round switch/INTRO no cursor/CH8 Mono/bass output/auto chorus/Break Note8')
+   print('PASS drawer/4-8 independent pages/round switch/INTRO no cursor/ch6 Mono/bass output/auto chorus/Break Note8')
   except Exception:
    print(await page.locator('body').aria_snapshot());await page.screenshot(path=str(ROOT/'failure.png'));raise
   await b.close()

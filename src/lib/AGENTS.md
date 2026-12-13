@@ -21,3 +21,5 @@
 
 - Classify EZbass annotations before scaling original velocity once into the target technique band; connected gestures override to Sustain, so source dynamics cannot be flattened or double-mapped.
 - Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes and group intervals remain untouched. Shared loop entries reset splice and bass origins together, preventing tail-length divergence.
+
+- Runtime bass pitch mapping lifts a low anchor and its entire technique group by one octave before chord snapping; this preserves intervals and leaves offline Ax normalization unchanged.

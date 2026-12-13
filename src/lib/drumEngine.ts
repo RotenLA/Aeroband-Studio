@@ -16,7 +16,7 @@ type Send = (data: number[], timestamp: number) => void;
 /** Note-ons are dispatched only when due: no un-cancellable future MIDI survives a section/tempo change. */
 export class DrumEngine {
   private listeners = new Set<() => void>();
-  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null, display: null, tempo: discAt(0, 0)?.bpm ?? 120, tempoLocked: false, phaseOrigin: 0, trackBeat: 0, bassEnabled: false, bassChannel: 7, chordSection: null };
+  private snap: DrumSnapshot = { selected: { style: 0, disc: 0 }, playing: null, section: null, display: null, tempo: discAt(0, 0)?.bpm ?? 120, tempoLocked: false, phaseOrigin: 0, trackBeat: 0, bassEnabled: false, bassChannel: 6, chordSection: null };
   private transport: DrumTransport | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private anchorTime = 0; private anchorBeat = 0; private bpm = discAt(0, 0)?.bpm ?? 120;

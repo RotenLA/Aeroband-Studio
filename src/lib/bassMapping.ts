@@ -14,8 +14,10 @@ export function nearestAllowed(note: number, allowed: readonly number[]): number
 export function mapBassPitch(note: number, anchor: number, chord: Chord): number {
   const delta = nearestRootShift(9, pitchClass(chord));
   const allowed = chordPiano(chord).filter(n => n !== MUTE);
-  const target = anchor + delta;
-  return note + delta + nearestAllowed(target, allowed) - target;
+  // Lift the anchor and every member once, before snapping; never retune sounding notes.
+  const octave = anchor + delta < 36 ? 12 : 0;
+  const target = anchor + delta + octave;
+  return note + delta + octave + nearestAllowed(target, allowed) - target;
 }
 
 /** Harmonic anticipation only: never changes the note's timestamp or sounding notes. */

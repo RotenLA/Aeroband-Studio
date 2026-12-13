@@ -161,7 +161,7 @@ def build(database,outdir,estimated_progressions=False):
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
                 sources[key]={'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts')}}
-            tracks.append({'channel':7,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
+            tracks.append({'channel':6,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
         result.append(tracks)
     out=Path(outdir);out.mkdir(parents=True,exist_ok=True)
     (out/'bassTracks.json').write_text(json.dumps(result,separators=(',',':')))

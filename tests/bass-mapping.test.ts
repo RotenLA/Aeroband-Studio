@@ -26,7 +26,7 @@ test('slide-out group moves by its first note and preserves departure intervals'
 });
 test('every disc has same-length Ax bass sections, and intro/fill preserve rests', () => {
  let rests=0;
- for(const d of DRUM_DISCS.flat()) {const bass=d.tracks?.[1];expect(bass?.channel).toBe(7);
+ for(const d of DRUM_DISCS.flat()) {const bass=d.tracks?.[1];expect(bass?.channel).toBe(6);
  for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(n[2]).toBeGreaterThanOrEqual(1);expect(n[2]).toBeLessThanOrEqual(127);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
  }expect(rests).toBeGreaterThan(0);
 });
@@ -35,11 +35,11 @@ test('bass outro final bar root releases at Foot44 or sixteenth before end', () 
  if(end>bar*480){expect(endnotes).toHaveLength(1);expect(endnotes[0]![1]).toBe(45);expect(endnotes[0]![0]+endnotes[0]![3]!).toBe(Math.round(end));}else expect(endnotes).toHaveLength(0);}
 });
 function setup(){let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=new DrumEngine();engine=e;const sent:number[][]=[];e.setOutput(d=>sent.push(d));e.setTempoLocked(true);e.setBpm(120);return {e,sent,time:(t:number)=>{now=t;e.setBpm(120);}};}
-test('bass off suppresses bass, enabled sends CH8 CC0=0 PG82 and duration note-offs', () => {
- const {e,sent,time}=setup();e.pedal(2);time(2000);expect(sent.some(d=>d[0]===0x97)).toBe(false);e.halt();sent.length=0;e.setBass(true);e.pedal(2);time(3000);expect(sent).toContainEqual([0xb7,0,0]);expect(sent).toContainEqual([0xc7,82]);expect(sent).toContainEqual([0xb7,126,1]);expect(sent.some(d=>d[0]===0x97)).toBe(true);time(4000);expect(sent.some(d=>d[0]===0x87)).toBe(true);
+test('bass off suppresses bass, enabled sends ch6 CC0=0 PG82 and duration note-offs', () => {
+ const {e,sent,time}=setup();e.pedal(2);time(2000);expect(sent.some(d=>d[0]===0x96)).toBe(false);e.halt();sent.length=0;e.setBass(true);e.pedal(2);time(3000);expect(sent).toContainEqual([0xb6,0,0]);expect(sent).toContainEqual([0xc6,82]);expect(sent).toContainEqual([0xb6,126,1]);expect(sent.some(d=>d[0]===0x96)).toBe(true);time(4000);expect(sent.some(d=>d[0]===0x86)).toBe(true);
 });
 test('Break fixed Note8 velocity70 ignores chord offset and has note-off', () => {
- const {e,sent,time}=setup();e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[cm7]),[4,4]);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);expect(sent.filter(d=>d[0]===0x97)).toEqual([[0x97,8,70]]);time(2300);expect(sent).toContainEqual([0x87,8,0]);e.pedal(4);expect(e.getSnapshot().section).toBe('fill');
+ const {e,sent,time}=setup();e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[cm7]),[4,4]);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);expect(sent.filter(d=>d[0]===0x96)).toEqual([[0x96,8,70]]);time(2300);expect(sent).toContainEqual([0x86,8,0]);e.pedal(4);expect(e.getSnapshot().section).toBe('fill');
 });
 test('bass channel can be selected from 1 to 16 and releases old channel', () => {
  const {e,sent}=setup();e.setBass(true,15);expect(sent).toContainEqual([0xbf,0,0]);expect(sent).toContainEqual([0xcf,82]);expect(e.getSnapshot().bassChannel).toBe(15);e.setBass(true,0);expect(sent).toContainEqual([0xbf,123,0]);expect(e.getSnapshot().bassChannel).toBe(0);
@@ -67,9 +67,9 @@ test('engine changes only upcoming notes to anticipated D7; earlier sounding C s
  bass.sections.verse={beats:16,notes:[[432,45,80,960,45,432],[472,45,80,960,45,472],[480,52,80,240,52,480]]};
  try{
  const {e,sent,time}=setup();e.setBass(true);const pages=Array.from({length:8},()=>[cm7,{letter:1,acc:0,attr:6},null,null]);e.setChordTrack(pages,[4,4]);e.pedal(2);sent.length=0;
- time(1450);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,48,80]]);sent.length=0;
- time(1492);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,50,80]]);expect(sent.filter(x=>x[0]===0x87&&x[1]===48)).toHaveLength(0);
- sent.length=0;time(1501);expect(sent.filter(x=>x[0]===0x97)).toEqual([[0x97,57,80]]);
+ time(1450);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,48,80]]);sent.length=0;
+ time(1492);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);expect(sent.filter(x=>x[0]===0x86&&x[1]===48)).toHaveLength(0);
+ sent.length=0;time(1501);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,57,80]]);
  }finally{bass.sections.verse=original;}
 });
 
@@ -79,4 +79,30 @@ test('Folk01 D7 no longer emits Eb in MAIN CHORUS or BRIDGE',()=>{
   const mapped=mapBassPitch(n[1],n[4]??n[1],{letter:1,acc:0,attr:6});expect(mapped%12).not.toBe(3);
   if(n[1]===n[4])expect([2,6,9,0]).toContain(mapped%12);
  }
+});
+test('after root shift, below36 lifts once before snapping; exact36 stays',()=>{
+ expect(mapBassPitch(32,32,cm7)).toBe(46); // 32+3=35, lift to47, snap to46
+ expect(mapBassPitch(33,33,cm7)).toBe(36);
+ expect(mapBassPitch(0,0,cm7)).toBe(15); // one octave, not an octave-folding loop
+});
+test('low slide-in target and slide-out anchor lift all group notes together',()=>{
+ expect([30,31,32].map(n=>mapBassPitch(n,32,cm7))).toEqual([44,45,46]);
+ expect([32,31,30].map(n=>mapBassPitch(n,32,cm7))).toEqual([46,45,44]);
+ // A low approach does not independently lift when the anchor is already high enough.
+ expect([31,33].map(n=>mapBassPitch(n,33,cm7))).toEqual([34,36]);
+});
+test('Funk12 low shifted anchors lift by twelve before allowed-note snapping',()=>{
+ const funk=DRUM_DISCS[6]![11]!;
+ let raised=0;
+ for(const key of ['verse','chorus','bridge'] as const)for(const n of funk.tracks![1]!.sections[key].notes){
+  for(let letter=0;letter<7;letter++)for(const acc of [-1,0,1]){
+   const chord={letter,acc,attr:6};const root=[0,2,4,5,7,9,11][letter]!+acc;
+   const target=(n[4]??n[1])+nearestRootShift(9,(root+12)%12);
+   const allowed=[0,4,7,10].map(x=>(x+root+12)%12);
+   const before=n[1]+nearestRootShift(9,(root+12)%12)+nearestAllowed(target,allowed)-target;
+   expect(mapBassPitch(n[1],n[4]??n[1],chord)).toBe(before+(target<36?12:0));
+   if(target<36)raised++;
+  }
+ }
+ expect(raised).toBeGreaterThan(0);
 });

@@ -2,6 +2,7 @@
 Usage: python3 scripts/build-drum-discs.py 'Mega Pack GM.zip'
 """
 import sys, re, json, zipfile, io, functools, mido, os
+from drum_outro import clean_outro, outro_score
 def tempo_of(path):
   "Tempo from the file's own Set Tempo meta event; never guessed from the file name."
   v=read(path).get('bpm'); return v if v and 40<=v<=300 else None
@@ -34,6 +35,7 @@ def section(p,bars=None,tail=False,half=False):
  s=read(p); length=(s['bar']//2 if half else s['bar']) if bars is None else bars*s['bar']
  start=max(0,s['len']-length) if tail else 0
  notes=cut(s,start,length) if tail else loop(s,length)
+ if bars==2 and tail:notes=clean_outro(notes,s['bar'])
  return dict(beats=length/PPQ,notes=notes,src=p)
 def choose(pool,ts,kind,half=False):
  eligible=[]
@@ -44,9 +46,28 @@ def choose(pool,ts,kind,half=False):
   if not sec['notes']:continue
   # Choose alternatives before ever shifting notes. Leading rests kept if every candidate has them.
   full=section(p,tail=True)
-  score=(sec['notes'][0][0]!=0, 0 if kind in p.lower() else 1, abs(s['len']-s['bar']*(2 if kind=='outro' else 1)))
+  score=((sec['notes'][0][0]!=0, *outro_score(sec['notes'],s['bar'],4*PPQ/ts[1],s['len']), 0 if kind in p.lower() else 1)
+         if kind=='outro' else (sec['notes'][0][0]!=0, 0 if kind in p.lower() else 1, abs(s['len']-s['bar'])))
   eligible.append((score,p))
  return min(eligible)[1] if eligible else None
+if '--outros-only' in sys.argv:
+ data=json.load(open('src/data/drumDiscs.json'));report=[]
+ for group in data['styles']:
+  pool=[p for p in FILES if p.split('/')[1] in group['packs']]
+  if group['style']=='bossa':pool=[p for p in pool if 'bossa' in p.lower()]
+  if group['style']=='latin':pool=[p for p in pool if 'bossa' not in p.lower() and any(x in p.lower() for x in ['samba','rumba','mambo','cha cha','tumbao','songo','baiao','merengue','mozambique','bembe'])]
+  candidates=[p for p in pool if re.search(r'outro|ending',p,re.I)] or [p for p in pool if isfill(p)]
+  for d in group['discs']:
+   old=d['sections']['outro']['src']
+   p=choose(sorted(set(candidates+[old])),d['ts'],'outro') or old
+   d['sections']['outro']=section(p,bars=2,tail=True)
+   d['bpm']=disc_bpm([s['src'] for s in d['sections'].values()])
+   s=read(p);score=outro_score(d['sections']['outro']['notes'],s['bar'],4*PPQ/d['ts'][1],s['len'])
+   report.append({'style':group['style'],'disc':d['name'],'src':p,'preferredFinish':not score[0]})
+ with open('src/data/drumDiscs.json','w') as f:json.dump(data,f,separators=(',',':'))
+ with open('src/data/drumOutroSources.json','w') as f:json.dump(report,f,ensure_ascii=False,indent=2)
+ print('outros',len(report),'preferred endings',sum(r['preferredFinish'] for r in report),flush=True)
+ raise SystemExit(0)
 out=[]; used=set(); reports=[]
 for style,count,packs in STYLES:
  pool=[p for p in FILES if p.split('/')[1] in packs]
