@@ -25,6 +25,26 @@ test('Strums span 20..30ms, reverse sweep, microdynamics stay in the exact layer
   const [lo,hi]=v<=32?[1,32]:v<=64?[33,64]:[65,127];for(const n of down){expect(n.velocity).toBeGreaterThanOrEqual(lo!);expect(n.velocity).toBeLessThanOrEqual(hi!);}
  }
 });
+test('Fusion and Funk tighten each technique without crossing sample layers or losing accents',()=>{
+ const seen=new Set<number>();
+ for(const style of [5,6])for(const d of DRUM_DISCS[style]!){
+  const track=d.tracks!.find(t=>t.channel===8)!;
+  for(const key of ['verse','chorus','bridge'] as const)for(const n of track.sections[key].notes){
+   seen.add(n[2]);
+   if(n[5]===0)expect(n[2]).toBe(28);
+   else if(n[5]===1)expect(n[2]).toBe(56);
+   else {expect([75,81,85]).toContain(n[2]);if(n[4]===1)expect(n[2]).toBe(85);}
+  }
+ }
+ expect([...seen].sort((a,b)=>a-b)).toEqual([28,56,75,81,85]);
+});
+test('Every string stays within one velocity point of its stroke including the soft OUTRO',()=>{
+ for(const v of [28,56,75,81,85])for(const r of [0,.25,.5,.75,1])for(const up of [false,true]){
+  const notes=strumNotes({letter:5,acc:0,attr:21},v,up,()=>r);
+  expect(notes.length).toBeGreaterThanOrEqual(3);
+  for(const n of notes){expect(n.velocity).toBe(v+Math.round(r*2-1));expect(Math.abs(n.velocity-v)).toBeLessThanOrEqual(1);}
+ }
+});
 test('Guitar follows source clock through FILL, second-bar OUTRO closes on first chord',()=>{
  const d=discAt(6,0)!;const t=new DrumTransport(d,false,'chorus');
  t.render(2.2);t.section_('bridge',2.2);const fill=t.render(3.99).filter(e=>e.guitar);expect(fill.length).toBeGreaterThan(0);expect(fill.every(e=>e.bassSection==='chorus')).toBe(true);

@@ -4,6 +4,8 @@ import type { AccompanimentTrack, DrumDisc, LoopKey, SectionKey, DrumEvent } fro
 export const GUITAR_CHANNEL = 8;
 export const GUITAR_PROGRAM = 83;
 export const GUITAR_LAYERS = [[1,32],[33,64],[65,127]] as const;
+// MIDI-only dynamic control, not audio compression: retain technique bands and accent order.
+const STROKE_VELOCITY = { p: 28, x: 56, s: 75, S: 81, '/': 85 } as const;
 // Authored selected 16th strokes: S = held chord, s = clipped sustain, p/x = sample mute layers.
 // Sustains get breathing room rather than being immediately cut by a dead stroke.
 const PATTERNS = {
@@ -54,7 +56,7 @@ export function guitarTrack(d: DrumDisc, style: number, disc: number): Accompani
           const token=row[cell]; if (!token || token==='-') continue;
           const at=b*bar+cell*bar/16; if(at>=beats) continue;
           const layer=token==='p'?0:token==='x'?1:2;
-          const velocity=layer===0?19:layer===1?40:token==='/'?97:token==='S'?86:79;
+          const velocity=STROKE_VELOCITY[token as keyof typeof STROKE_VELOCITY];
           const next=Array.from({length:15-cell},(_,i)=>cell+i+1).find(i=>row[i]!=='-') ?? 16;
           const space=(next-cell)*bar/16;
           const gate=layer===1?.09:layer===0?.17:token==='s'?.28:style===6?1.05:1.45;
@@ -104,7 +106,7 @@ export function strumNotes(chord:Chord, velocity:number, up:boolean, random:()=>
   const notes=guitarVoicing(chord,previous);if(up)notes.reverse();
   const layer=velocity<=32?GUITAR_LAYERS[0]:velocity<=64?GUITAR_LAYERS[1]:GUITAR_LAYERS[2];
   const span=20+Math.max(0,Math.min(1,random()))*10;
-  return notes.map((note,i)=>({note,delayMs:i*span/Math.max(1,notes.length-1),velocity:Math.max(layer[0],Math.min(layer[1],velocity+Math.round(random()*6-3)-(i%2)))}));
+  return notes.map((note,i)=>({note,delayMs:i*span/Math.max(1,notes.length-1),velocity:Math.max(layer[0],Math.min(layer[1],velocity+Math.round(Math.max(0,Math.min(1,random()))*2-1)))}));
 }
 /** Shared transport calls this with its source section origin; FILL continues that source, INTRO stays silent. */
 export function guitarEvents(track:AccompanimentTrack, section:LoopKey, origin:number, from:number, until:number, outroBar:number|null):DrumEvent[] {
