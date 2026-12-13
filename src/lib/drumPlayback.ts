@@ -4,7 +4,7 @@ export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
 export type DiscSection = { beats: number; notes: [number, number, number, number?, number?, number?][]; src?: string };
 export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean };
 /** Break hit velocities: kick, open hat, foot hat. */
 export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
@@ -34,7 +34,7 @@ export class DrumTransport {
   private bassOrigin = 0;
   private lengths: Partial<Record<LoopKey, number>> = {};
   setLoopLengths(lengths: Partial<Record<LoopKey, number>>) { this.lengths = lengths; if (loopKey(this.seg.key) && !this.queued && !this.preview) this.seg.end = this.seg.start + (lengths[this.seg.key] ?? this.disc.sections[this.seg.key].beats); }
-  get chordSection() { return this.paused || this.seg.key === 'outro' ? null : this.bassKey; }
+  get chordSection() { return this.paused || this.done ? null : this.bassKey; }
   get chordBeat() { return this.chordSection ? Math.max(0, this.cursor - this.bassOrigin) : 0; }
   get musicalOrigin() { return this.phaseOrigin; }
   private breakEvents: DrumEvent[] = [];
@@ -106,8 +106,12 @@ export class DrumTransport {
     if (this.pending) this.adopt(this.pending, at);
     else if (this.seg.d !== this.disc) this.phaseOrigin = at;
     if (this.seg.then === 'stop') { if (this.seg.d !== this.disc) { this.seg = this.make('verse', at); this.bassKey = 'verse'; this.bassOrigin = at; this.phaseOrigin = at; return; } this.done = true; return; }
+    const previous = this.seg;
     this.seg = this.make(this.seg.then, at);
-    if (loopKey(this.seg.key)) { this.bassKey = this.seg.key; this.bassOrigin = at; this.phaseOrigin = at; }
+    if (loopKey(this.seg.key)) {
+      if (previous.key !== this.seg.key || previous.d !== this.seg.d) this.bassOrigin = at;
+      this.bassKey = this.seg.key; this.phaseOrigin = at;
+    }
   }
   render(to: number): DrumEvent[] {
     const out: DrumEvent[] = [];
@@ -131,15 +135,22 @@ export class DrumTransport {
       const tracks = s.d.tracks ?? [{ channel: DRUM_CHANNEL, sections: s.d.sections }];
       for (const track of tracks) {
         if (track.channel !== DRUM_CHANNEL) {
-          if (!this.bassKey || s.key === 'introA' || s.key === 'introB' || s.key === 'outro') continue;
+          if (!this.bassKey || s.key === 'introA' || s.key === 'introB') continue;
+          const finalBar = s.start + barBeats(s.d.ts);
+          if (s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
+            const foot = s.d.sections.outro.notes.find(n => n[1] === 44 && n[0] / PPQ >= barBeats(s.d.ts));
+            const end = Math.min(s.end, foot ? s.start + foot[0] / PPQ : s.end);
+            if (end > finalBar) out.push({ beat: finalBar, note: 45, anchor: 45, velocity: 85, channel: track.channel, duration: end - finalBar, position: 0, bassSection: this.bassKey, outroRoot: true });
+          }
+          const bassUntil = s.key === 'outro' ? Math.min(until, finalBar) : until;
           const sec = track.sections[this.bassKey], length = sec.beats;
           if (length <= 0) continue;
           const first = Math.max(0, Math.floor((this.cursor - this.bassOrigin) / length));
-          const last = Math.floor((until - this.bassOrigin) / length);
+          const last = Math.floor((bassUntil - this.bassOrigin) / length);
           for (let cycle = first; cycle <= last; cycle++) for (const n of sec.notes) {
             const origin = this.bassOrigin + cycle * length, beat = origin + n[0] / PPQ;
-            if (beat < this.cursor - EPS || beat >= until - EPS) continue;
-            out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, duration: n[3] !== undefined ? n[3] / PPQ : .12, anchor: n[4] ?? n[1], position: origin + (n[5] ?? n[0]) / PPQ - this.bassOrigin, bassSection: this.bassKey });
+            if (beat < this.cursor - EPS || beat >= bassUntil - EPS) continue;
+            out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, duration: n[3] !== undefined ? Math.min(n[3] / PPQ, s.key === 'outro' ? finalBar - beat : Infinity) : .12, anchor: n[4] ?? n[1], position: origin + (n[5] ?? n[0]) / PPQ - this.bassOrigin, bassSection: this.bassKey });
           }
           continue;
         }

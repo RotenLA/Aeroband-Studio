@@ -1,8 +1,8 @@
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import { cellsPerBar, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
-import { mapBassPitch, harmonicPosition } from './bassMapping';
-import type { Chord } from './chords';
+import { mapBassPitch, harmonicPosition, nearestRootShift } from './bassMapping';
+import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
 import { DrumTransport, drumMessage, type DrumDisc, type SectionKey } from './drumPlayback';
 export const DRUM_DISCS: DrumDisc[][] = (data as unknown as { styles: { style: string; discs: DrumDisc[] }[] }).styles.map((s, style) => s.discs.map((d, disc) => ({ ...d, tracks: [{ channel: 9, sections: d.sections }, ...((bassData as unknown as AccompanimentTrack[][])[style]?.[disc] ? [(bassData as unknown as AccompanimentTrack[][])[style]![disc]!] : [])] })));
@@ -27,14 +27,13 @@ export class DrumEngine {
   private bassBreak = false;
   
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
-  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; this.transport?.setLoopLengths(this.snap.bassEnabled ? this.loopLengths() : {}); }
-  private loopLengths() { const b = this.trackTs[0] * 4 / this.trackTs[1]; return { verse: this.pages.verse.length * b, chorus: this.pages.chorus.length * b, bridge: this.pages.bridge.length * b }; }
+  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
   private bassOff() { this.send([0xB0 | this.snap.bassChannel, 123, 0], performance.now()); this.releases = this.releases.filter(r => r.channel !== this.snap.bassChannel); }
   private bassSetup() { if (this.snap.bassEnabled) { this.send([0xB0 | this.snap.bassChannel, 0, 0], performance.now()); this.send([0xC0 | this.snap.bassChannel, 82], performance.now()); this.send([0xB0 | this.snap.bassChannel, 126, 1], performance.now()); } }
   setBass(enabled: boolean, channel = this.snap.bassChannel) {
     if (!Number.isInteger(channel) || channel < 0 || channel > 15) return;
     if (enabled === this.snap.bassEnabled && channel === this.snap.bassChannel) return;
-    this.bassOff(); this.set({ bassEnabled: enabled, bassChannel: channel }); this.bassSetup(); this.transport?.setLoopLengths(enabled ? this.loopLengths() : {});
+    this.tick(); this.bassOff(); this.set({ bassEnabled: enabled, bassChannel: channel }); this.bassSetup();
   }
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
     const page = this.pages[section], bars = page.bars, count = page.length;
@@ -83,7 +82,6 @@ export class DrumEngine {
     if (!this.out) this.onMissingOutput?.();
     this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
-    this.transport.setLoopLengths(this.snap.bassEnabled ? this.loopLengths() : {});
     this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.bassSetup();
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
     this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display, phaseOrigin: this.anchorTime }); this.tick();
@@ -104,7 +102,11 @@ export class DrumEngine {
       if (bass && (!this.snap.bassEnabled || inBreak)) continue;
       const ch = bass ? this.snap.bassChannel : 9;
       let note = e.note, duration = e.duration ?? .12;
-      if (bass) note = mapBassPitch(note, e.anchor ?? note, this.chordAt(e.position ?? e.beat, e.bassSection));
+      if (bass && e.outroRoot) this.bassOff();
+      if (bass) {
+        const chord = this.chordAt(e.position ?? e.beat, e.bassSection);
+        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord);
+      }
       if (!Number.isInteger(note) || note < 0 || note > 127) continue;
       if (e.note === 44 && inBreak && !bass) this.send([0x89, 46, 0], now);
       if (bass) {

@@ -45,4 +45,25 @@ class Extraction(unittest.TestCase):
  def test_simultaneous_and_lingering_notes_do_not_form_one_long_slide(self):
   ns,_=bass.parse(f'EndTime 4\nEvents {note(45)} 0 2 {note(52)} 0 2 {note(50)} 1 2')
   self.assertTrue(all('anchor' not in n for n in ns))
+ def test_material_profile_prefers_active_not_long_sparse(self):
+  rich=[dict(s=i*.5,e=i*.5+.2,p=45+i%3,technique='sustain') for i in range(32)]
+  sparse=[dict(s=i*4,e=i*4+3,p=45,technique='sustain') for i in range(4)]
+  a=bass.material_profile(rich,16,4);b=bass.material_profile(sparse,16,4)
+  self.assertGreater(a['density'],b['density']);self.assertLess(a['longRatio'],b['longRatio'])
+ def test_walking_requires_quarter_step_motion_not_density_alone(self):
+  walking=[dict(s=i,e=i+.5,p=45+i%4,technique='sustain') for i in range(16)]
+  dense=[dict(s=i*.5,e=i*.5+.2,p=45,technique='sustain') for i in range(32)]
+  self.assertTrue(bass.material_profile(walking,16,4)['walking']);self.assertFalse(bass.material_profile(dense,16,4)['walking'])
+ def test_heavy_verse_requires_same_techniques_otherwise_free(self):
+  plain=dict(heavySlap=False,walking=False);slap=dict(heavySlap=True,walking=False);walk=dict(heavySlap=False,walking=True)
+  self.assertTrue(bass.compatible_material(slap,plain));self.assertTrue(bass.compatible_material(walk,plain))
+  self.assertFalse(bass.compatible_material(plain,slap));self.assertFalse(bass.compatible_material(slap,walk));self.assertTrue(bass.compatible_material(slap,slap))
+ def test_delivered_sections_match_heavy_verse_features(self):
+  import json
+  sources=json.loads((Path(__file__).resolve().parents[1]/'src/data/bassSources.json').read_text())
+  self.assertEqual(len(sources),195)
+  self.assertTrue(any(x['sources']['verse']['heavySlap'] for x in sources))
+  self.assertTrue(any(x['sources']['verse']['walking'] for x in sources))
+  for x in sources:
+   for section in ('chorus','bridge'):self.assertTrue(bass.compatible_material(x['sources'][section],x['sources']['verse']))
 if __name__=='__main__':unittest.main()

@@ -17,9 +17,12 @@
 - Bass material uses finite bassTracks.json plus a source manifest; rich EZbass progressions are opt-in and carry explicit estimated bar roots because the database has no verified timed harmony. Offline conversion shifts each span to Ax without snapping; runtime alone snaps to the selected chord.
 - Bass notes carry duration and technique anchor pitch; bassMapping maps root first then anchor/chord tones, preserving technique-group offsets. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
 
-- Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only at loop entry, so notes and chord cursor never start during INTRO.
+- Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only on explicit section transitions/restarts, not automatic drum repetitions, so notes and chord cursor never start during INTRO.
 
 - Classify EZbass annotations before scaling original velocity once into the target technique band; connected gestures override to Sustain, so source dynamics cannot be flattened or double-mapped.
-- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes and group intervals remain untouched. Shared loop entries reset splice and bass origins together, preventing tail-length divergence.
+- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes and group intervals remain untouched. Automatic loop entries reset only splice phase; the independent bass/chord origin keeps long chord cycles continuous while muted.
 
 - Runtime bass pitch mapping lifts a low anchor and its entire technique group by one octave before chord snapping; this preserves intervals and leaves offline Ax normalization unchanged.
+
+- OUTRO uses the source loop until its second-bar boundary, then emits an explicit first-chord root event; an INTRO without a loop source stays bass silent. This keeps spliced tails and full tails on the same timeline.
+- Material selection measures density and explicit slap/derived walking features before matching chorus/bridge to verse, retaining the same source as a valid fallback rather than relaxing technique constraints.

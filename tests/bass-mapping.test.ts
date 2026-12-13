@@ -30,8 +30,8 @@ test('every disc has same-length Ax bass sections, and intro/fill preserve rests
  for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(n[2]).toBeGreaterThanOrEqual(1);expect(n[2]).toBeLessThanOrEqual(127);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
  }expect(rests).toBeGreaterThan(0);
 });
-test('bass outro final bar root releases at Foot44 or sixteenth before end', () => {
- for(const d of DRUM_DISCS.flat()){const bar=barBeats(d.ts);const notes=d.tracks![1]!.sections.outro.notes;const endnotes=notes.filter(n=>n[0]>=bar*480);const foot=d.sections.outro.notes.filter(n=>n[1]===44&&n[0]>=bar*480).map(n=>n[0]);const end=Math.min(2*bar*480-120,...foot);
+test('bass outro final bar root releases at Foot44 or full bar end', () => {
+ for(const d of DRUM_DISCS.flat()){const bar=barBeats(d.ts);const notes=d.tracks![1]!.sections.outro.notes;const endnotes=notes.filter(n=>n[0]>=bar*480);const foot=d.sections.outro.notes.filter(n=>n[1]===44&&n[0]>=bar*480).map(n=>n[0]);const end=Math.min(2*bar*480,...foot);
  if(end>bar*480){expect(endnotes).toHaveLength(1);expect(endnotes[0]![1]).toBe(45);expect(endnotes[0]![0]+endnotes[0]![3]!).toBe(Math.round(end));}else expect(endnotes).toHaveLength(0);}
 });
 function setup(){let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=new DrumEngine();engine=e;const sent:number[][]=[];e.setOutput(d=>sent.push(d));e.setTempoLocked(true);e.setBpm(120);return {e,sent,time:(t:number)=>{now=t;e.setBpm(120);}};}

@@ -116,6 +116,21 @@ def fit(notes,srcbeats,beats,key,bar):
             if 0<=t<beats and round(t*480)<round(beats*480):result.append([round(t*480),p,v,max(1,round(min(d,beats-t)*480)),a,round((anchor_time-start+repeat*srcbeats)*480)])
     return sorted(result)
 
+def material_profile(notes, beats, bar):
+    ordered=sorted(notes,key=lambda n:n['s'])
+    bars=max(beats/bar,1)
+    density=len(ordered)/bars
+    long_ratio=sum(n['e']-n['s']>=2 for n in ordered)/max(1,len(ordered))
+    slap_ratio=sum(n['technique'] in ('slap','slapGhost') for n in ordered)/max(1,len(ordered))
+    # Walking is a measured rhythmic/pitch feature, not a database tag.
+    pairs=list(zip(ordered,ordered[1:]))
+    quarters=sum(abs(b['s']-a['s']-1)<.12 for a,b in pairs)/max(1,len(pairs))
+    steps=sum(0<abs(b['p']-a['p'])<=2 for a,b in pairs)/max(1,len(pairs))
+    return dict(density=round(density,3),longRatio=round(long_ratio,3),heavySlap=slap_ratio>=.2,walking=density>=3 and quarters>=.7 and steps>=.6)
+
+def compatible_material(source, verse):
+    return all(not verse[k] or source[k] for k in ('heavySlap','walking'))
+
 def build(database,outdir,estimated_progressions=False):
     c=sqlite3.connect(f'file:{database}?mode=ro',uri=True)
     rows=c.execute("""select e.ID,e.Name,g.Name,ts.Name,e.Tempo,e.Keysign,h.Name,m.MIDI from MIDIENTITY e join GENRE g on g.ID=e.GenreID join TIMESIGS ts on ts.ID=e.TimeSigID join HEADER h on h.ID=e.HeaderID join MIDI_INFO m on m.EntID=e.ID""").fetchall()
@@ -133,7 +148,8 @@ def build(database,outdir,estimated_progressions=False):
         supported=[h for h in harmony if h['evidenceCount']>0]
         # Reject heavily ambiguous progression estimates, rather than inventing certainty.
         if 'Chord Progression' in tags.get(id,set()) and (not supported or sum(h['confidence']>=.08 for h in supported)<len(supported)*.5):continue
-        pool.append(dict(id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
+        profile=material_profile(ns,end,bar)
+        pool.append(dict(**profile,id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
     genres=[['Pop/Rock','Soul/R&B','Disco'],['Pop/Rock','Hard Rock','Metal'],['Country','Pop/Rock'],['Jazz','Boogie'],['Blues','Boogie','Pop/Rock'],['Fusion','Funk'],['Funk','Fusion','Disco'],['Latin'],['Latin','Jazz'],['House','Disco','Funk']]
     drums=json.loads(Path('src/data/drumDiscs.json').read_text());result=[];manifest=[];used=collections.Counter()
     for si,style in enumerate(drums['styles']):
@@ -142,25 +158,32 @@ def build(database,outdir,estimated_progressions=False):
             ts='/'.join(map(str,disc['ts']));bar=disc['ts'][0]*4/disc['ts'][1];sections={};sources={}
             candidates=[r for r in pool if r['ts']==ts]
             if not candidates:raise ValueError(f'No bass sources for {ts}')
-            for key,section in disc['sections'].items():
+            verse_source=None
+            for key in ('verse','chorus','bridge','introA','introB','fill','outro'):
+                section=disc['sections'][key]
                 labels={'introA':'intro','introB':'intro','verse':'verse','chorus':'chorus','bridge':'bridge','fill':'fill','outro':'ending'}
                 def score(r):
                     genre=genres[si].index(r['genre']) if r['genre'] in genres[si] else 5
                     match=labels[key] in r['name'].lower() or (key=='fill' and 'Fill' in tags.get(r['id'],set()))
-                    return genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(6 if r['progression'] else 0)-(10 if si in (5,6) and r['slap'] else 0)
-                source=min(candidates,key=score);used[source['id']]+=1
+                    return max(0,4-r['density'])*6+r['longRatio']*30+genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(6 if r['progression'] else 0)-(10 if si in (5,6) and r['slap'] else 0)
+                eligible=candidates
+                if key in ('chorus','bridge') and verse_source:
+                    eligible=[r for r in candidates if compatible_material(r,verse_source)]
+                # Verse itself always remains an eligible same-type fallback.
+                source=min(eligible,key=score);used[source['id']]+=1
+                if key=='verse':verse_source=source
                 notes=fit(source['notes'],source['beats'],section['beats'],key,bar)
                 if key=='outro':
-                    # The final bar is a single root with a sixteenth-note release gap,
+                    # The final bar is a single root held for the final bar,
                     # or a simultaneous release at the earliest drum Foot after its onset.
-                    end=2*bar-.25
+                    end=2*bar
                     feet=[n[0]/480 for n in section['notes'] if n[1]==44 and n[0]/480>=bar]
                     if feet:end=min(end,min(feet))
                     notes=[n for n in notes if n[0]<bar*480]
                     for n in notes:n[3]=max(1,min(n[3],round(bar*480-n[0])))
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
-                sources[key]={'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts')}}
+                sources[key]={'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','walking')}}
             tracks.append({'channel':6,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
         result.append(tracks)
     out=Path(outdir);out.mkdir(parents=True,exist_ok=True)
