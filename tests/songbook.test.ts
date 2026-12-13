@@ -8,9 +8,9 @@ test('Track presets are always eight bars; malformed chords and song marks are r
  expect(progressionSchema.safeParse({version:1,name:'four',ts:s.ts,bars:s.sections[0].bars.slice(0,4)}).success).toBe(false);
  s.sections[0].marks=[{bar:9,beat:0,kind:'fill'}];expect(songSchema.safeParse(s).success).toBe(false);
 });
-test('Scale pitch classes match owner workbook and preserve existing chord-only mapping',()=>{
+test('Scale pitch classes match owner workbook and extend Dorian mapping only when song scale adds pitches',()=>{
  expect(scalePitches(0,0)).toEqual([0,2,4,5,7,9,11]);expect(scalePitches(9,2)).toEqual([9,11,0,2,4,5,7]);
- const am={letter:5,acc:0,attr:1};expect(mapBassPitch(47,47,am)).toBe(48);expect(mapBassPitch(47,47,am,scalePitches(9,2))).toBe(47);
+ const am={letter:5,acc:0,attr:1};expect(mapBassPitch(47,47,am)).toBe(47);expect(mapBassPitch(47,47,am,scalePitches(9,2))).toBe(47);
  expect(mapBassPitch(35,35,am,scalePitches(9,2))).toBe(47);
 });
 test('Song speed overrides material unless lock keeps user tempo',()=>{expect(songTempo(false,146,110)).toBe(110);expect(songTempo(true,146,110)).toBe(146);

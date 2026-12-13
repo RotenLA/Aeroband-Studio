@@ -28,10 +28,10 @@ async def main():
    panel=page.get_by_role('dialog',name='声部音量',exact=True);await expect(panel).to_be_visible()
    await expect(panel.get_by_text('MIDI OUT · CC11',exact=True)).to_have_count(0)
    await expect(panel.get_by_role('button',name=re.compile('独奏'))).to_have_count(0)
-   g=panel.get_by_role('slider',name='吉他',exact=True);await g.focus();await g.press('ArrowRight');await expect(g).to_have_value('101')
-   mute=panel.get_by_role('button',name='吉他 静音',exact=True);await mute.click();await expect(g).to_be_disabled();assert (await page.evaluate('window.__sent'))[-1]==[184,11,0]
+   g=panel.get_by_role('slider',name='贝斯',exact=True);await g.focus();await g.press('ArrowRight');await expect(g).to_have_value('101')
+   mute=panel.get_by_role('button',name='贝斯 静音',exact=True);await mute.click();await expect(g).to_be_disabled();assert (await page.evaluate('window.__sent'))[-1]==[182,11,0]
    await expect(panel.get_by_role('slider',name='鼓',exact=True)).to_be_enabled()
-   await mute.click();await expect(g).to_be_enabled();assert (await page.evaluate('window.__sent'))[-1]==[184,11,101]
+   await mute.click();await expect(g).to_be_enabled();assert (await page.evaluate('window.__sent'))[-1]==[182,11,101]
    await panel.screenshot(path=str(ROOT/'mixer.png'));await panel.get_by_role('button',name='关闭声部音量',exact=True).click();await expect(panel).not_to_be_visible()
    ring=page.get_by_role('button',name='敲击区 3',exact=True);await ring.hover();assert await ring.evaluate("e=>getComputedStyle(e).borderStyle")=='dashed'
    await page.get_by_role('button',name='打开贝斯',exact=True).click();track=page.get_by_label('和弦轨',exact=True)

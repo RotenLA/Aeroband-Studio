@@ -687,7 +687,7 @@ html[lang=en] .occ-mode span{transform:scaleX(.72)}
 .vp-frame{position:relative;width:86%;height:100%;border-radius:8px;border:2px solid var(--vinyl-rim);background:var(--vinyl-shell-gradient);box-shadow:inset 0 0 0 2px var(--vinyl-ink),inset 0 0 0 4px var(--vinyl-rim),inset 0 0 0 5px var(--vinyl-smoke),0 1px 2px var(--vinyl-shadow)}
 .vp-inner-edge{position:absolute;inset:4% 5%;border:1px solid var(--vinyl-shine);border-radius:5px;opacity:.25}
 .vp-loaded{position:absolute;width:91%;aspect-ratio:1;top:50%;left:4.5%;transition:opacity .4s,transform .55s;transform:translateY(-50%)}
-.expanded .vp-loaded,.changing .vp-loaded{opacity:0;transform:translateY(-62%);pointer-events:none}
+.expanded .vp-loaded{opacity:0;transform:translateY(-62%);pointer-events:none}
 .vp-record{position:absolute;inset:0;border-radius:50%;background:var(--vinyl-disc-gradient);border:1px solid var(--vinyl-rim);box-shadow:inset 0 0 0 4px var(--vinyl-ink),inset 0 0 0 5px var(--vinyl-groove),3px 5px 8px var(--vinyl-shadow);overflow:hidden}
 .vp-record-spin{position:absolute;inset:0;animation:vp-rotation 3s linear infinite;animation-play-state:paused}
 .vp-record.spinning .vp-record-spin{animation-play-state:running}
@@ -714,6 +714,16 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .vp-port{position:absolute;left:78%;width:24%;height:12%;background:var(--vinyl-glass-frost);border-right:1px solid var(--vinyl-rim);border-radius:50%;opacity:0;filter:blur(9px);transition:opacity .35s;pointer-events:none}.vp-port.top{top:5%}.vp-port.bottom{bottom:5%}.expanded .vp-port{opacity:.5}
 .vp-scroll{position:absolute;left:82%;top:78%;display:flex;flex-direction:column;align-items:center;color:var(--vinyl-highlight);opacity:0;transition:opacity .3s;pointer-events:none;gap:0;font:10px var(--font-mono);white-space:nowrap}.expanded .vp-scroll{opacity:1;pointer-events:auto}.vp-scroll button{height:25px;width:28px;color:var(--vinyl-highlight)}
 .vp-style-menu{max-height:calc(100dvh - 96px);overflow-y:auto;position:fixed;z-index:140;width:210px;padding:8px;background:var(--vinyl-shell-gradient);border-color:var(--vinyl-rim);color:var(--vinyl-highlight)}.vp-style-menu .float-card-head{margin-bottom:4px}.vp-style-option{display:flex;width:100%;height:45px!important;padding:5px 8px!important;justify-content:flex-start;gap:10px;color:var(--vinyl-highlight);border-radius:4px}.vp-style-option[aria-pressed=true]{background:var(--vinyl-fog)}.vp-style-cover{position:relative;width:32px;height:32px;flex-shrink:0}.vp-style-cover .vp-cover{inset:0;width:100%;height:100%}.vp-style-option small{margin-left:auto;opacity:.6}.vp-style-option>svg{width:12px;height:12px}
+/* Style-only exchange: old disc exits right, replacement follows the upper port arc. */
+.changing:not(.expanded) .vp-loaded:not(.vp-departing){animation:vp-style-arrive .4s cubic-bezier(.22,.7,.22,1) both;pointer-events:none}
+.vp-loaded.vp-departing{animation:vp-style-depart .18s ease-in both;pointer-events:none;z-index:4;transition:none}
+.changing.expanded .vp-orbit-disc.visible{animation:vp-orbit-arrive .4s cubic-bezier(.22,.7,.22,1) both;pointer-events:none}
+.expanded .vp-orbit-disc.vp-orbit-departing{animation:vp-orbit-depart .18s ease-in both;pointer-events:none;z-index:3;transition:none}
+@keyframes vp-style-depart{from{opacity:1;transform:translateY(-50%) rotate(0)}to{opacity:0;transform:translate(65%,-62%) rotate(18deg) scale(.8)}}
+@keyframes vp-style-arrive{0%,35%{opacity:0;transform:translate(60%,-125%) rotate(-22deg) scale(.72)}65%{opacity:.85;transform:translate(20%,-92%) rotate(-10deg) scale(.9)}100%{opacity:1;transform:translateY(-50%) rotate(0) scale(1)}}
+@keyframes vp-orbit-arrive{0%,30%{opacity:0;transform:translate(calc(-50% + .85*85cqw),calc(-50% - 1.18*90cqw)) scale(.65) rotate(-18deg)}100%{opacity:1;transform:translate(calc(-50% + var(--dx)*85cqw),calc(-50% + var(--dy)*90cqw)) scale(1) rotate(0)}}
+@keyframes vp-orbit-depart{from{opacity:1;transform:translate(calc(-50% + var(--dx)*85cqw),calc(-50% + var(--dy)*90cqw)) scale(1)}to{opacity:0;transform:translate(calc(-50% + .85*85cqw),calc(-50% + var(--dy)*90cqw)) scale(.65) rotate(18deg)}}
+@media(prefers-reduced-motion:reduce){.changing:not(.expanded) .vp-loaded:not(.vp-departing),.changing.expanded .vp-orbit-disc.visible{animation:none}.vp-departing,.vp-orbit-departing{display:none}}
 @keyframes vp-rotation{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.vp-orbit-disc,.vp-loaded,.vp-port,.vp-scroll{transition:none}.vp-record-spin{animation:none}}
 @media(max-width:600px){.vinyl-player{width:150px!important;height:150px!important;left:auto!important;right:30px;top:25%!important}.vp-side-key{height:55px!important}.vp-scroll{top:84%}.vp-orbit-disc{width:44cqw}.expanded .vp-orbit-disc.visible{transform:translate(calc(-50% + var(--dx)*70cqw),calc(-50% + var(--dy)*75cqw)) scale(1)}}

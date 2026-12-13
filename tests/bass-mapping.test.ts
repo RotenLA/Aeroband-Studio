@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
-import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift, harmonicPosition } from '../src/lib/bassMapping';
+import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift, harmonicPosition, bassAllowedPitches } from '../src/lib/bassMapping';
 import { DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
 import { canUseBass } from '../src/lib/chordTrack';
 import { barBeats } from '../src/lib/drumPlayback';
@@ -14,15 +14,15 @@ test('root shifts use [-6,+5]: D to A is -5, A to C is +3, A stays put', () => {
 test('A9 is A C# E G B, nearest-note ties go downward', () => {
  expect(A9_PITCHES).toEqual([9,1,4,7,11]);expect(nearestAllowed(48,A9_PITCHES)).toBe(47);
 });
-test('Cm7 maps A root to C and excludes ninth D', () => {
- expect(mapBassPitch(45,45,cm7)).toBe(48);expect(mapBassPitch(47,47,cm7)).toBe(51);
- for(const n of A9_PITCHES){expect([0,3,7,10]).toContain(mapBassPitch(36+n,36+n,cm7)%12);}
+test('Cm7 maps A root to C and allows Dorian ninth D', () => {
+ expect(mapBassPitch(45,45,cm7)).toBe(48);expect(mapBassPitch(47,47,cm7)).toBe(50);
+ for(const n of A9_PITCHES){expect([0,2,3,5,7,9,10]).toContain(mapBassPitch(36+n,36+n,cm7)%12);}
 });
-test('slide-in group moves by its target and preserves semitone intervals', () => {
- const mapped=[45,46,47].map(n=>mapBassPitch(n,47,cm7));expect(mapped).toEqual([49,50,51]);
+test('slide-in group keeps anchor shift but corrects chromatic members', () => {
+ const mapped=[45,46,47].map(n=>mapBassPitch(n,47,cm7));expect(mapped).toEqual([48,48,50]);
 });
-test('slide-out group moves by its first note and preserves departure intervals', () => {
- expect([45,44,43].map(n=>mapBassPitch(n,45,cm7))).toEqual([48,47,46]);
+test('slide-out anchor stays at root and chromatic departures comply', () => {
+ expect([45,44,43].map(n=>mapBassPitch(n,45,cm7))).toEqual([48,46,46]);
 });
 test('every disc has same-length Ax bass sections, and intro/fill preserve rests', () => {
  let rests=0;
@@ -47,11 +47,11 @@ test('bass channel can be selected from 1 to 16 and releases old channel', () =>
 
 test('bass only usable disconnected or confirmed manual mode', () => {expect(canUseBass(false,null)).toBe(true);expect(canUseBass(true,0)).toBe(true);for(const mode of [1,2,null])expect(canUseBass(true,mode)).toBe(false);});
 
-test('D7 ordinary notes always use D F# A C; techniques preserve their chromatic approach',()=>{
+test('D7 ordinary and technique notes all use D Mixolydian',()=>{
  const d7={letter:1,acc:0,attr:6};
- for(let n=24;n<72;n++)expect([2,6,9,0]).toContain(mapBassPitch(n,n,d7)%12);
+ for(let n=24;n<72;n++)expect([2,4,6,7,9,11,0]).toContain(mapBassPitch(n,n,d7)%12);
  expect(mapBassPitch(46,46,d7)).toBe(50); // ordinary Bb must not become Eb
- expect(mapBassPitch(46,45,d7)).toBe(51); // explicit chromatic approach stays a semitone from D
+ expect(mapBassPitch(46,45,d7)).toBe(50); // Eb approach is corrected to D
 });
 test('harmonic anticipation covers 30 ticks before downbeat, not earlier, and wraps at loop end',()=>{
  expect(harmonicPosition(472/480,1)).toBe(1);
@@ -77,7 +77,7 @@ test('Folk01 D7 no longer emits Eb in MAIN CHORUS or BRIDGE',()=>{
  const folk=DRUM_DISCS[2]![0]!;
  for(const key of ['verse','chorus','bridge'] as const)for(const n of folk.tracks![1]!.sections[key].notes){
   const mapped=mapBassPitch(n[1],n[4]??n[1],{letter:1,acc:0,attr:6});expect(mapped%12).not.toBe(3);
-  if(n[1]===n[4])expect([2,6,9,0]).toContain(mapped%12);
+  if(n[1]===n[4])expect([2,4,6,7,9,11,0]).toContain(mapped%12);
  }
 });
 test('after root shift, below36 lifts once before snapping; exact36 stays',()=>{
@@ -86,8 +86,8 @@ test('after root shift, below36 lifts once before snapping; exact36 stays',()=>{
  expect(mapBassPitch(0,0,cm7)).toBe(15); // one octave, not an octave-folding loop
 });
 test('low slide-in target and slide-out anchor lift all group notes together',()=>{
- expect([30,31,32].map(n=>mapBassPitch(n,32,cm7))).toEqual([44,45,46]);
- expect([32,31,30].map(n=>mapBassPitch(n,32,cm7))).toEqual([46,45,44]);
+ expect([30,31,32].map(n=>mapBassPitch(n,32,cm7))).toEqual([43,45,46]);
+ expect([32,31,30].map(n=>mapBassPitch(n,32,cm7))).toEqual([46,45,43]);
  // A low approach does not independently lift when the anchor is already high enough.
  expect([31,33].map(n=>mapBassPitch(n,33,cm7))).toEqual([34,36]);
 });
@@ -98,9 +98,9 @@ test('Funk12 low shifted anchors lift by twelve before allowed-note snapping',()
   for(let letter=0;letter<7;letter++)for(const acc of [-1,0,1]){
    const chord={letter,acc,attr:6};const root=[0,2,4,5,7,9,11][letter]!+acc;
    const target=(n[4]??n[1])+nearestRootShift(9,(root+12)%12);
-   const allowed=[0,4,7,10].map(x=>(x+root+12)%12);
+   const allowed=[0,2,4,5,7,9,10].map(x=>(x+root+12)%12);
    const before=n[1]+nearestRootShift(9,(root+12)%12)+nearestAllowed(target,allowed)-target;
-   expect(mapBassPitch(n[1],n[4]??n[1],chord)).toBe(before+(target<36?12:0));
+   expect(mapBassPitch(n[1],n[4]??n[1],chord)).toBe(nearestAllowed(before+(target<36?12:0),allowed));
    if(target<36)raised++;
   }
  }

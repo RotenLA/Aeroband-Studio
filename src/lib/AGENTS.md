@@ -15,14 +15,14 @@
 - DrumEngine owns tempo lock, material/manual tempo and the LED phase epoch; pedal rings align animation startTime to the same epoch to prevent remount drift.
 
 - Bass material uses finite bassTracks.json plus a source manifest; rich EZbass progressions are opt-in and carry explicit estimated bar roots because the database has no verified timed harmony. Offline conversion shifts each span to Ax without snapping; runtime alone snaps to the selected chord.
-- Bass notes carry duration and technique anchor pitch; bassMapping maps root first then anchor/chord tones, preserving technique-group offsets. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
+- Bass notes carry duration and technique anchor pitch; bassMapping maps root and anchor first, then validates each sounding member against the chord scale; legal pitches take priority over chromatic group intervals. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
 
 - Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only on explicit section transitions/restarts, not automatic drum repetitions, so notes and chord cursor never start during INTRO.
 
 - Classify EZbass annotations before scaling original velocity once into the target technique band; connected gestures override to Sustain, so source dynamics cannot be flattened or double-mapped.
-- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes and group intervals remain untouched. Automatic loop entries reset only splice phase; the independent bass/chord origin keeps long chord cycles continuous while muted.
+- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes remain untouched. Automatic loop entries reset only splice phase; the independent bass/chord origin keeps long chord cycles continuous while muted.
 
-- Runtime bass pitch mapping lifts a low anchor and its entire technique group by one octave before chord snapping; this preserves intervals and leaves offline Ax normalization unchanged.
+- Runtime bass pitch mapping lifts a low anchor and its entire technique group by one octave before chord snapping; this leaves offline Ax normalization unchanged.
 
 - OUTRO uses the source loop until its second-bar boundary, then emits an explicit first-chord root event; an INTRO without a loop source stays bass silent. This keeps spliced tails and full tails on the same timeline.
 - Material selection measures density and explicit slap/derived walking features before matching chorus/bridge to verse, retaining the same source as a valid fallback rather than relaxing technique constraints.
@@ -32,13 +32,14 @@
 - Clear MIDI channels with tracked Note Off plus CC64/123/120; always include the configured bass channel at transport finish because the release queue cannot prove a synth is silent.
 - MIDI expression channel groups and defaults live in midiExpression.ts; all channel IDs are zero-based so labels cannot offset routing.
 
-- Generative guitar patterns live in guitarAccompaniment.ts and are explicitly authored, not Scarbee extracts; DrumTransport emits strum triggers on its existing source clock, DrumEngine dispatches CH8 notes/bends only when due and cancels them on section/mute boundaries.
 
 - Expression mute is an effective CC11 mix in midiExpression.ts; keep fader values separate and initialize reconnect from that mix so muted strips never resume unexpectedly.
-- Guitar phrases use drum/bass source-grid scoring and non-overlapping short/held gates; voicings prioritize guide tones, fret reach and previous grip so variation never changes transport or source bass gestures.
-- Guitar dynamics author a common base grid before a single technique mapping in guitarAccompaniment.ts; clamp string variation to the final output range so accents cannot select another sample.
 - Vinyl favorites use validated style/disc identities and the existing transport; native desktop saves a dedicated JSON file, while browser preview keeps session state without changing protocol or adding a Cloud dependency.
 
 - Songbook schemas/timeline live in songbook.ts and run on DrumTransport's existing beat clock, so song sections never create a competing transport; Songbook code remains dormant while the compact ChordTrack has no song or library entry points.
 - Track playback respects each loop category's independent 4/8-bar length; song playback reads per-section chords with explicit section origins, so repeat sections reset without changing legacy Fill/Break timing.
-- Song BPM overrides material only when tempo is unlocked; the manual lock wins. Song scale pitch classes extend bass snapping only, preserving technique-group offsets and guitar voicings.
+- Song BPM overrides material only when tempo is unlocked; the manual lock wins. Song scale pitch classes extend bass snapping only, without changing the beat clock.
+
+- Accompaniment has drum and bass tracks only; no generated guitar channel is set up or dispatched, because the owner removed that voice.
+- Chord-scale defaults live in bassMapping.ts and follow chord attribute names, never firmware IDs; all technique members are validated after the anchor shift to prevent illegal approach notes.
+- Vinyl style swaps use transient old-record snapshots plus CSS entrance/exit paths, separate from the existing musical-boundary disc swap so animation cannot alter transport.

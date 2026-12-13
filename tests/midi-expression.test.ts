@@ -3,27 +3,27 @@ import { DEFAULT_EXPRESSION, expressionMessages, allExpressionMessages, createEx
 test('Performance CC11 targets only zero-based 0..5,7,14 at 100', () => {
  expect(expressionMessages('performance',100)).toEqual([0,1,2,3,4,5,7,14].map(ch=>[0xb0|ch,11,100]));
 });
-test('Guitar is index 8, bass 6, drums 9 with initial expression 100/100/80', () => {
- expect(allExpressionMessages(DEFAULT_EXPRESSION).slice(8)).toEqual([[0xb8,11,100],[0xb6,11,100],[0xb9,11,80]]);
+test('Only performance, bass 6 and drums 9 initialize; no guitar channel', () => {
+ expect(allExpressionMessages(DEFAULT_EXPRESSION).slice(8)).toEqual([[0xb6,11,100],[0xb9,11,80]]);
 });
 test('Expression has MIDI bounds and preserves zero/full scale', () => {
- expect(expressionMessages('guitar',0)).toEqual([[0xb8,11,0]]);
- expect(expressionMessages('guitar',127)).toEqual([[0xb8,11,127]]);
- for (const v of [-1,128,NaN,1.5]) expect(()=>expressionMessages('guitar',v)).toThrow();
+ expect(expressionMessages('bass',0)).toEqual([[0xb6,11,0]]);
+ expect(expressionMessages('bass',127)).toEqual([[0xb6,11,127]]);
+ for (const v of [-1,128,NaN,1.5]) expect(()=>expressionMessages('bass',v)).toThrow();
 });
 
 test('Mute sends CC11 zero and restoring mute retains the fader, all performance channels included',()=>{
- const values={...DEFAULT_EXPRESSION,guitar:93},mix=createExpressionMix();mix.mute.guitar=true;mix.mute.performance=true;
- expect(mixedExpressionMessages(values,mix)).toContainEqual([0xb8,11,0]);
+ const values={...DEFAULT_EXPRESSION,bass:93},mix=createExpressionMix();mix.mute.bass=true;mix.mute.performance=true;
+ expect(mixedExpressionMessages(values,mix)).toContainEqual([0xb6,11,0]);
  for(const ch of [0,1,2,3,4,5,7,14])expect(mixedExpressionMessages(values,mix)).toContainEqual([0xb0|ch,11,0]);
- mix.mute.guitar=false;expect(mixedExpressionMessages(values,mix)).toContainEqual([0xb8,11,93]);expect(values.guitar).toBe(93);
+ mix.mute.bass=false;expect(mixedExpressionMessages(values,mix)).toContainEqual([0xb6,11,93]);expect(values.bass).toBe(93);
 });
 test('Legacy solo flags have no effect, only independent mute determines audibility',()=>{
- const mix=createExpressionMix();mix.solo.guitar=true;mix.mute.bass=true;
+ const mix=createExpressionMix();mix.solo.bass=true;mix.mute.bass=true;
  expect(expressionAudible('drums',mix)).toBe(true);expect(expressionAudible('bass',mix)).toBe(false);
  expect(mixedExpressionMessages(DEFAULT_EXPRESSION,mix)).toContainEqual([0xb9,11,80]);
 });
 test('Reconnect restores mute independently of discarded solo flags',()=>{
- const mix=createExpressionMix();mix.solo.drums=true;mix.mute.guitar=true;
- expect(mixedExpressionMessages(DEFAULT_EXPRESSION,mix).slice(8)).toEqual([[0xb8,11,0],[0xb6,11,100],[0xb9,11,80]]);
+ const mix=createExpressionMix();mix.solo.drums=true;mix.mute.bass=true;
+ expect(mixedExpressionMessages(DEFAULT_EXPRESSION,mix).slice(8)).toEqual([[0xb6,11,0],[0xb9,11,80]]);
 });

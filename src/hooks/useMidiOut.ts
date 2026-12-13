@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_EXPRESSION, createExpressionMix, expressionAudible, mixedExpressionMessages, expressionMessages, type ExpressionGroup } from '@/lib/midiExpression';
+import { DEFAULT_EXPRESSION, createExpressionMix, expressionAudible, mixedExpressionMessages, expressionMessages, EXPRESSION_GROUPS, type ExpressionGroup } from '@/lib/midiExpression';
 import { hasNativeHost, nativeCall } from '@/lib/nativeSerial';
 type Port = { id: string; name: string };
 type Output = { id: string; name?: string | null; open(): Promise<unknown>; close(): Promise<unknown>; send(data: number[], timestamp?: number): void; clear(): void };
@@ -15,10 +15,10 @@ export function useMidiOut() {
   const access = useRef<Access | null>(null);
   const output = useRef<Output | null>(null);
   const native = useRef(false);
-  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])p.send([0xB0|ch,cc,0]);p.send([0xE8,0,64]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
+  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])p.send([0xB0|ch,cc,0]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
   const close = useCallback(async () => {
     if(native.current) await nativeCall('midiOutClose');
-    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])output.current.send([0xB0|ch,cc,0]);output.current.send([0xE8,0,64]);await output.current.close();output.current=null; }
+    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])output.current.send([0xB0|ch,cc,0]);await output.current.close();output.current=null; }
     setActive(null);
   },[]);
   const scan = useCallback(async () => {
@@ -56,7 +56,7 @@ export function useMidiOut() {
     const next = { ...old, [kind]: { ...old[kind], [group]: !old[kind][group] } };
     mixRef.current = next; setExpressionMix(next);
     // Re-send the touched strip even if the effective value stays zero (mute takes priority).
-    if (active) for (const g of ['performance','guitar','bass','drums'] as const) {
+    if (active) for (const g of EXPRESSION_GROUPS) {
       if (g === group || expressionAudible(g,old) !== expressionAudible(g,next))
         for (const data of expressionMessages(g, expressionAudible(g,next) ? expressionRef.current[g] : 0)) void send(data).catch(() => undefined);
     }
