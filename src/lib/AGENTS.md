@@ -16,3 +16,5 @@
 
 - Bass material uses finite offline bassTracks.json plus a source manifest; only Single Chord EZbass sources are selected and estimated roots are explicit, because no timed harmony exists in the database.
 - Bass notes carry duration and technique anchor pitch; bassMapping maps root first then anchor/chord tones, preserving technique-group offsets. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
+
+- Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only at loop entry, so notes and chord cursor never start during INTRO.

@@ -35,11 +35,11 @@ test('bass outro final bar root releases at Foot44 or sixteenth before end', () 
  if(end>bar*480){expect(endnotes).toHaveLength(1);expect(endnotes[0]![1]).toBe(45);expect(endnotes[0]![0]+endnotes[0]![3]!).toBe(Math.round(end));}else expect(endnotes).toHaveLength(0);}
 });
 function setup(){let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=new DrumEngine();engine=e;const sent:number[][]=[];e.setOutput(d=>sent.push(d));e.setTempoLocked(true);e.setBpm(120);return {e,sent,time:(t:number)=>{now=t;e.setBpm(120);}};}
-test('bass off suppresses bass, enabled sends CH11 CC0=0 PG82 and duration note-offs', () => {
- const {e,sent,time}=setup();e.pedal(2);time(2000);expect(sent.some(d=>d[0]===0x9a)).toBe(false);e.halt();sent.length=0;e.setBass(true);e.pedal(2);time(3000);expect(sent).toContainEqual([0xba,0,0]);expect(sent).toContainEqual([0xca,82]);expect(sent.some(d=>d[0]===0x9a)).toBe(true);time(4000);expect(sent.some(d=>d[0]===0x8a)).toBe(true);
+test('bass off suppresses bass, enabled sends CH8 CC0=0 PG82 and duration note-offs', () => {
+ const {e,sent,time}=setup();e.pedal(2);time(2000);expect(sent.some(d=>d[0]===0x97)).toBe(false);e.halt();sent.length=0;e.setBass(true);e.pedal(2);time(3000);expect(sent).toContainEqual([0xb7,0,0]);expect(sent).toContainEqual([0xc7,82]);expect(sent).toContainEqual([0xb7,126,1]);expect(sent.some(d=>d[0]===0x97)).toBe(true);time(4000);expect(sent.some(d=>d[0]===0x87)).toBe(true);
 });
-test('Break bass emits only one eighth-note A and restores a full fill', () => {
- const {e,sent,time}=setup();e.setBass(true);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);const bass=sent.filter(d=>d[0]===0x9a);expect(bass).toEqual([[0x9a,45,85]]);time(2300);expect(sent).toContainEqual([0x8a,45,0]);e.pedal(4);expect(e.getSnapshot().section).toBe('fill');
+test('Break fixed Note8 velocity70 ignores chord offset and has note-off', () => {
+ const {e,sent,time}=setup();e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[cm7]),[4,4]);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);expect(sent.filter(d=>d[0]===0x97)).toEqual([[0x97,8,70]]);time(2300);expect(sent).toContainEqual([0x87,8,0]);e.pedal(4);expect(e.getSnapshot().section).toBe('fill');
 });
 test('bass channel can be selected from 1 to 16 and releases old channel', () => {
  const {e,sent}=setup();e.setBass(true,15);expect(sent).toContainEqual([0xbf,0,0]);expect(sent).toContainEqual([0xcf,82]);expect(e.getSnapshot().bassChannel).toBe(15);e.setBass(true,0);expect(sent).toContainEqual([0xbf,123,0]);expect(e.getSnapshot().bassChannel).toBe(0);

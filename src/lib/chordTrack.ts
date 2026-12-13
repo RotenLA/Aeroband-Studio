@@ -18,3 +18,8 @@ export const DEMO_TRACK: (Chord | null)[][] = [
 
 /** Unknown connected mode is not manual: fail closed for bass playback. */
 export const canUseBass = (connected: boolean, mode: number | null) => !connected || mode === 0;
+
+export type ChordSection = 'verse' | 'chorus' | 'bridge';
+export type SectionChords = { bars: (Chord | null)[][]; length: 4 | 8 };
+export type ChordPages = Record<ChordSection, SectionChords>;
+export const createChordPages = (): ChordPages => Object.fromEntries(['verse','chorus','bridge'].map(k => [k, { bars: DEMO_TRACK.map(b => [...b]), length: 8 }])) as ChordPages;

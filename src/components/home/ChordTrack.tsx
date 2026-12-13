@@ -6,13 +6,17 @@ import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { drumEngine } from '@/lib/drumEngine';
 import { SettingSelect } from '@/components/ui/setting-select';
-import { TRACK_BARS, TRACK_TS, cellsPerBar, type TrackTs } from '@/lib/chordTrack';
+import { TRACK_TS, cellsPerBar, type TrackTs, type ChordPages, type ChordSection } from '@/lib/chordTrack';
 
-type Props = { bars: (Chord | null)[][]; onBars: (bars: (Chord | null)[][]) => void; style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
+type Props = { pages: ChordPages; onPages: (pages: ChordPages) => void; style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
 
-export function ChordTrack({ bars, onBars, style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
+export function ChordTrack({ pages, onPages, style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
   const { t } = useLanguage();
   const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
+  const [tab, setTab] = useState<ChordSection>('verse');
+  const page = pages[tab], bars = page.bars;
+  const onBars = (bars: (Chord | null)[][]) => onPages({ ...pages, [tab]: { ...page, bars } });
+  useEffect(() => { if (drum.chordSection) setTab(drum.chordSection); }, [drum.chordSection]);
   const [channelMenu, setChannelMenu] = useState<CSSProperties | null>(null);
   const [edit, setEdit] = useState<{ bar: number; cell: number; pos: CSSProperties } | null>(null);
   const [draft, setDraft] = useState<Chord>({ letter: 5, acc: 0, attr: 1 });
@@ -40,12 +44,14 @@ export function ChordTrack({ bars, onBars, style, bass, ts, usable, closeSignal,
   };
   const put = (c: Chord | null) => { if (!edit) return; onBars(bars.map((bar, i) => i === edit.bar ? bar.map((x, j) => (j === edit.cell ? c : x)) : bar)); setEdit(null); };
   const barLength = ts[0] * 4 / ts[1];
-  const playBar = Math.floor(drum.trackBeat / barLength) % 8;
+  const playBar = Math.floor(drum.trackBeat / barLength) % page.length;
   const playCell = Math.floor((drum.trackBeat % barLength) / (barLength / n));
-  const playing = active && !!drum.playing && drum.section !== 'break';
+  const playing = active && !!drum.playing && drum.chordSection === tab;
   const beat = (i: number) => (ts[1] === 8 ? i % 3 === 0 : true);
-  return <div ref={root} data-language-value="" className={cn('chord-track', !active && 'off')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
-    <div className="ct-bars">{Array.from({ length: TRACK_BARS }, (_, bar) => <div className={cn("ct-bar", playing && playBar === bar && "playing")} key={bar} data-bar={bar + 1}>
+  return <div ref={root} data-language-value="" className={cn('chord-track', !active && 'off', active && 'expanded')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
+    <div className="ct-drawer" data-length={page.length} aria-hidden={!active}>
+    <div className="ct-tabs" role="tablist" aria-label={t('伴奏段落')}>{(['verse','chorus','bridge'] as const).map(k => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => setTab(k)}>{t(k === 'verse' ? '主歌' : k === 'chorus' ? '副歌' : '桥段')}</button>)}<div className="ct-length">{([4,8] as const).map(length => <button type="button" key={length} aria-pressed={page.length === length} onClick={() => onPages({ ...pages, [tab]: { ...page, length } })}>{length} {t('小节')}</button>)}</div></div>
+    <div className="ct-bars">{Array.from({ length: page.length }, (_, bar) => <div className={cn("ct-bar", playing && playBar === bar && "playing")} key={bar} data-bar={bar + 1}>
       <span className="ct-num">{bar + 1}</span>{playing && playBar === bar && <i className="ct-playhead" style={{ left: `${playCell / n * 100}%` }} aria-hidden="true" />}
       <span className="ct-dots" aria-hidden="true">{Array.from({ length: ts[0] }, (_, i) => <i key={i} className={cn(beat(i) && 'strong')} />)}</span>
       <div className="ct-cells" style={{ ['--cells' as string]: n } as CSSProperties}>{Array.from({ length: n }, (_, cell) => {
@@ -53,10 +59,12 @@ export function ChordTrack({ bars, onBars, style, bass, ts, usable, closeSignal,
         return <Button variant="ghost" type="button" key={cell} disabled={!active} className={cn('ct-cell', !c && 'empty', edit?.bar === bar && edit.cell === cell && 'on', playing && playBar === bar && playCell === cell && 'playing')} aria-label={`${t('第')} ${bar + 1} ${t('小节')} ${t('第')} ${cell + 1} ${t('拍')} ${c ? chordName(c) : t('空')}`} onClick={e => openCell(bar, cell, e)}><b>{c ? <>{chordName(c).match(/^[A-G](?:##|bb|#|b)?/)?.[0]}<small>{chordName(c).replace(/^[A-G](?:##|bb|#|b)?/, '')}</small></> : '—'}</b></Button>;
       })}</div>
     </div>)}</div>
+    <i className="ct-screw tl"/><i className="ct-screw tr"/><i className="ct-screw bl"/><i className="ct-screw br"/>
+    </div>
     <div className="ct-side">
       <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>BASS</button>
       <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
-      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><span /></Button>
+      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><span className="ct-lever"><i /></span></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>
       <hr />
       <Button variant="ghost" type="button" className="ct-ts" disabled={!active} aria-label={`${t('拍号')} ${ts[0]}/${ts[1]}`} aria-expanded={!!tsMenu} onClick={e => { setEdit(null); setChannelMenu(null); if (tsMenu) { setTsMenu(null); return; } onOpen(); setTsMenu(anchor(e, 150, 260)); }}>{ts[0]}/{ts[1]}</Button>

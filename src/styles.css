@@ -778,3 +778,27 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-playhead::before{content:'';position:absolute;top:0;left:-3px;width:7px;height:7px;border-radius:50%;background:#ffde8c;box-shadow:0 0 8px 2px var(--chord-lamp)}
 .ct-cell.playing{color:#ffe8bb!important;text-shadow:0 0 4px #ffa52e55}
 .chord-track.off .ct-bars{opacity:.45}
+/* Section drawer shares the vinyl shell; the control dock stays accessible when closed. */
+.chord-track{display:block;overflow:visible}
+.ct-drawer{position:absolute;inset:0 9% 0 0;border:1px solid var(--vinyl-rim);border-radius:6px;background:var(--vinyl-glass-gradient);box-shadow:inset 1px 1px 1px var(--vinyl-shine),inset -1px -1px 1px var(--vinyl-rim),0 7px 12px var(--vinyl-shadow);padding:1.6cqw 1.8cqw 1cqw;display:flex;flex-direction:column;transform-origin:right center;transition:transform .35s cubic-bezier(.22,.7,.22,1),opacity .3s}
+.chord-track.off .ct-drawer{transform:scaleX(.04);opacity:0;pointer-events:none;visibility:hidden;transition:transform .35s,opacity .3s,visibility 0s .35s}
+.ct-tabs{display:flex;align-items:center;gap:1cqw;margin-bottom:.8cqw;font-size:1.55cqw;flex-shrink:0}
+.ct-tabs button{border:0;background:none;color:var(--chord-ink);opacity:.6;padding:.3cqw .5cqw}
+.ct-tabs button[aria-selected=true],.ct-tabs button[aria-pressed=true]{opacity:1;color:var(--chord-lamp);text-shadow:0 0 3px var(--chord-shadow)}
+.ct-length{margin-left:auto;display:flex;gap:.6cqw}
+.ct-bars{flex:1;min-height:0;background:none;padding:0;row-gap:8%;grid-auto-rows:1fr}
+.ct-bar{border:0!important;box-shadow:none;padding:0 .6cqw}
+.ct-bar::before,.ct-bar:nth-child(4n)::after{content:'';position:absolute;top:7%;bottom:8%;width:1px;background:var(--chord-etched);left:0}
+.ct-bar:nth-child(4n)::after{left:auto;right:0}
+.ct-dots{margin:.25cqw 0}
+.ct-side{position:absolute;inset:0 0 0 92%;border:0;box-shadow:none;gap:.45cqw}
+.ct-ts{font-size:1.4cqw!important;padding:.25cqw .6cqw!important}
+.ct-toggle{width:3.6cqw!important;height:3.6cqw!important;min-width:0;flex-shrink:0;border-radius:0!important;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);background:conic-gradient(from 22deg,#e9dbbd,#665744 12%,#b6a78d 25%,#ede3ca 40%,#6b5d4c 53%,#b7a98e 70%,#e5d7b9 86%,#887760)!important;box-shadow:inset 0 0 0 1px #6d604c}
+.ct-toggle::before{content:'';position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#c4b69a 0 12%,#554a3c 25%,#17130f 48%,#453b30 64%,#dac9a9 68%,#7e6d55 80%);box-shadow:inset 0 2px 3px #000b,0 1px 1px #fff5}
+.ct-toggle .ct-lever{position:absolute;left:50%;top:50%;width:1.15cqw;height:2.35cqw;border-radius:.55cqw;background:linear-gradient(90deg,#4f473c,#eadfcb 34%,#b7aa92 60%,#6b5c47 95%);transform:translate(-50%,-84%) rotate(-6deg);transform-origin:50% 85%;box-shadow:2px 3px 3px #0009,inset 0 1px 1px #fff9;transition:transform .22s}
+.ct-toggle.on .ct-lever{transform:translate(-50%,-25%) rotate(6deg);transform-origin:50% 15%}
+.ct-lever i{position:absolute;left:-9%;right:-9%;top:-4%;height:1.2cqw;border-radius:50%;background:radial-gradient(ellipse at 32% 25%,#fff9da,#b8a88a 45%,#5e5140 80%);box-shadow:0 1px 2px #0009}
+.ct-screw{position:absolute;width:.7cqw;height:.7cqw;border-radius:50%;background:var(--vinyl-screw-gradient);box-shadow:0 1px 2px var(--vinyl-shadow)}
+.ct-screw.tl{top:.6cqw;left:.6cqw}.ct-screw.tr{top:.6cqw;right:.6cqw}.ct-screw.bl{bottom:.6cqw;left:.6cqw}.ct-screw.br{bottom:.6cqw;right:.6cqw}
+.ct-playhead{top:15%;bottom:8%}
+.ct-drawer[data-length="4"] .ct-bars{grid-template-rows:1fr}

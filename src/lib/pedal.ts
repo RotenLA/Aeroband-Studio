@@ -31,8 +31,8 @@ export const SLOTS_PER_CONTROL = 1;
 
 export function defaultActions(): Record<ControlId, Action[]> {
   const first: Record<ControlId, Action> = {
-    A: { type: 'fxBypass', number: 0 }, B: { type: 'fxBypass', number: 1 }, L: { type: 'capoDown' }, R: { type: 'capoUp' },
-    C: { type: 'playMode' }, D: { type: 'drumToggle' }, E: { type: 'timbreNext' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
+    A: { type: 'drumToggle', number: 0 }, B: { type: 'drumToggle', number: 2 }, L: { type: 'drumToggle', number: 3 }, R: { type: 'drumToggle', number: 5 },
+    C: { type: 'drumToggle', number: 4 }, D: { type: 'drumToggle' }, E: { type: 'timbreNext' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
   };
   const out = {} as Record<ControlId, Action[]>;
   for (const id of CONTROL_IDS) out[id] = [first[id]];
