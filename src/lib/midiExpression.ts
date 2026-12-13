@@ -10,3 +10,12 @@ export function expressionMessages(group: ExpressionGroup, value: number): numbe
   return EXPRESSION_CHANNELS[group].map(ch => [0xB0 | ch, 11, value]);
 }
 export const allExpressionMessages = (values: ExpressionValues) => EXPRESSION_GROUPS.flatMap(g => expressionMessages(g, values[g]));
+
+export type ExpressionFlags = Record<ExpressionGroup, boolean>;
+export type ExpressionMix = { mute: ExpressionFlags; solo: ExpressionFlags };
+export const createExpressionMix = (): ExpressionMix => ({ mute: { performance:false,guitar:false,bass:false,drums:false }, solo: { performance:false,guitar:false,bass:false,drums:false } });
+/** Explicit mute wins over solo; several solos may coexist without erasing mute or fader values. */
+export function expressionAudible(group: ExpressionGroup, mix: ExpressionMix): boolean {
+  return !mix.mute[group] && (!EXPRESSION_GROUPS.some(g => mix.solo[g]) || mix.solo[group]);
+}
+export const mixedExpressionMessages = (values: ExpressionValues, mix: ExpressionMix) => EXPRESSION_GROUPS.flatMap(g => expressionMessages(g, expressionAudible(g,mix) ? values[g] : 0));

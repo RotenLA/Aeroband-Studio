@@ -6,7 +6,7 @@ import { mapBassPitch, harmonicPosition, nearestRootShift } from './bassMapping'
 import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
 import { DrumTransport, drumMessage, type DrumDisc, type SectionKey } from './drumPlayback';
-export const DRUM_DISCS: DrumDisc[][] = (data as unknown as { styles: { style: string; discs: DrumDisc[] }[] }).styles.map((s, style) => s.discs.map((d, disc) => ({ ...d, tracks: [{ channel: 9, sections: d.sections }, ...((bassData as unknown as AccompanimentTrack[][])[style]?.[disc] ? [(bassData as unknown as AccompanimentTrack[][])[style]![disc]!] : []), ...(guitarTrack(d, style, disc) ? [guitarTrack(d, style, disc)!] : [])] })));
+export const DRUM_DISCS: DrumDisc[][] = (data as unknown as { styles: { style: string; discs: DrumDisc[] }[] }).styles.map((s, style) => s.discs.map((d, disc) => ({ ...d, tracks: [{ channel: 9, sections: d.sections }, ...((bassData as unknown as AccompanimentTrack[][])[style]?.[disc] ? [(bassData as unknown as AccompanimentTrack[][])[style]![disc]!] : []), ...(guitarTrack({ ...d, tracks: (bassData as unknown as AccompanimentTrack[][])[style]?.[disc] ? [(bassData as unknown as AccompanimentTrack[][])[style]![disc]!] : [] }, style, disc) ? [guitarTrack({ ...d, tracks: (bassData as unknown as AccompanimentTrack[][])[style]?.[disc] ? [(bassData as unknown as AccompanimentTrack[][])[style]![disc]!] : [] }, style, disc)!] : [])] })));
 export const discAt = (style: number, disc: number): DrumDisc | null => DRUM_DISCS[style]?.[disc] ?? null;
 export type DrumSnapshot = { selected: { style: number; disc: number }; playing: { style: number; disc: number; preview: boolean } | null; section: SectionKey | 'break' | null; display: SectionKey | 'break' | null; tempo: number; tempoLocked: boolean; phaseOrigin: number; trackBeat: number; bassEnabled: boolean; bassChannel: number; chordSection: 'verse' | 'chorus' | 'bridge' | null };
 /** Hi-hats, crashes, rides, china, bell, splash: played at 0.8x because the guitar's speaker makes cymbals stand out. Break hits keep fixed velocities. */
@@ -26,10 +26,11 @@ export class DrumEngine {
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private bassBreak = false;
+  private lastGuitarGrip: number[] = [];
   private guitarQueue: { beat: number; data: number[]; end?: number }[] = [];
   private guitarSource: DrumDisc | null = null;
   private guitarSection: string | null = null;
-  private guitarOff() { this.guitarQueue = []; this.clearChannel(GUITAR_CHANNEL); this.send([0xE8,0,64],performance.now()); }
+  private guitarOff(resetGrip = true) { if(resetGrip)this.lastGuitarGrip=[]; this.guitarQueue = []; this.clearChannel(GUITAR_CHANNEL); this.send([0xE8,0,64],performance.now()); }
   private guitarSetup() {
     if (!this.snap.bassEnabled) return;
     const now=performance.now();
@@ -37,8 +38,9 @@ export class DrumEngine {
     for(const data of [[0xB8,0,0],[0xC8,GUITAR_PROGRAM],[0xB8,127,0],[0xB8,101,0],[0xB8,100,0],[0xB8,6,2],[0xB8,38,0],[0xB8,101,127],[0xB8,100,127],[0xE8,0,64]])this.send(data,now);
   }
   private playGuitar(e: import('./drumPlayback').DrumEvent) {
-    this.guitarOff();
-    const notes=strumNotes(this.chordAt(e.position ?? e.beat,e.bassSection),e.velocity,e.up ?? false);
+    this.guitarOff(false);
+    const notes=strumNotes(this.chordAt(e.position ?? e.beat,e.bassSection),e.velocity,e.up ?? false,Math.random,this.lastGuitarGrip);
+    this.lastGuitarGrip=notes.map(n=>n.note).sort((a,b)=>a-b);
     const duration=Math.max(e.duration ?? .2, .045*this.bpm/60);
     const end=e.beat+duration;
     if(e.slide) {

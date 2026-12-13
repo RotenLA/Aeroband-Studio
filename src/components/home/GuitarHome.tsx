@@ -28,7 +28,7 @@ import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordN
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
-import { EXPRESSION_GROUPS, EXPRESSION_LABELS, type ExpressionValues, type ExpressionGroup } from '@/lib/midiExpression';
+import { EXPRESSION_GROUPS, EXPRESSION_LABELS, expressionAudible, type ExpressionMix, type ExpressionValues, type ExpressionGroup } from '@/lib/midiExpression';
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
 import { TemplateBar } from './TemplateBar';
@@ -37,6 +37,8 @@ export type ChainChip = { label: string; name: string; on: boolean; page?: Effec
 
 interface Props {
   expression: ExpressionValues;
+  expressionMix: ExpressionMix;
+  onExpressionToggle: (group: ExpressionGroup, kind: 'mute' | 'solo') => void;
   onExpression: (group: ExpressionGroup, value: number) => void;
   /** Changing this closes any open guitar-part window (another window opened). */
   resetSignal?: number;
@@ -94,7 +96,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ expression, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -140,13 +142,13 @@ export function GuitarHome({ expression, onExpression, resetSignal, disconnectin
   useEffect(()=>{if(resetSignal) {loadScene(defaultScene());setOpen(null);setNoteDraft(null);setVelDraft(null);setTapTab('ag');}},[resetSignal]);
   const scene: GuitarScene = {zones,velMax,midi,curve,advanced,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
   useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced,sensitivity,muteEnabled})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,ready]);
-  const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false) => {
+  const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false, lower = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
     const h = Math.min(height, window.innerHeight - 92);
     const vh = window.innerHeight;
     // Prefer below, then above; otherwise slide up so the whole panel stays on screen (no scrolling).
-    const top = (below && r.bottom + h + 12 <= vh) || r.bottom + h + 20 <= vh ? r.bottom + 8 : r.top - h - 8 >= 72 ? r.top - h - 8 : Math.max(72, vh - h - 12);
+    const top = lower ? Math.max(72,Math.min(r.bottom+8,vh-h-12)) : (below && r.bottom + h + 12 <= vh) || r.bottom + h + 20 <= vh ? r.bottom + 8 : r.top - h - 8 >= 72 ? r.top - h - 8 : Math.max(72, vh - h - 12);
     setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top, width: w, maxHeight: vh - 84 });
   };
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
@@ -154,7 +156,7 @@ export function GuitarHome({ expression, onExpression, resetSignal, disconnectin
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : 440, p === 'strings'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 290 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
   const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(chords[i] ?? { letter: 0, acc: 0, attr: 0 }); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
@@ -208,7 +210,10 @@ export function GuitarHome({ expression, onExpression, resetSignal, disconnectin
 
       <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-expression-hit', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(128, 588, 868, 816)} onClick={e => toggle('expression', e)}><svg viewBox="0 0 740 228" preserveAspectRatio="none" aria-hidden="true"><path d="M 29 15 L 703 13 C 706 52 706 100 685 126 C 664 147 626 143 589 143 C 526 142 482 136 447 145 C 398 156 366 178 320 195 C 277 211 231 218 190 210 C 126 203 89 171 65 128 C 45 94 35 57 29 15 Z" /></svg></Button>
       {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} sub="MIDI OUT · CC11" className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
-        <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <Field key={group} label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>)}</div>
+        <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <div key={group} className={cn('hp-expression-strip', !expressionAudible(group,expressionMix) && 'muted')}>
+          <Field label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider disabled={!expressionAudible(group,expressionMix)} label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>
+          <div className="hp-expression-switches">{(['mute','solo'] as const).map(kind => <Button variant="ghost" key={kind} type="button" aria-pressed={expressionMix[kind][group]} aria-label={`${t(EXPRESSION_LABELS[group])} ${t(kind==='mute'?'静音':'独奏')}`} title={t(kind==='mute'?'静音':'独奏')} className={cn('hp-expression-ms', kind, expressionMix[kind][group] && 'on')} onClick={()=>onExpressionToggle(group,kind)}>{kind==='mute'?'M':'S'}</Button>)}</div>
+        </div>)}</div>
       </Panel>}
 
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}

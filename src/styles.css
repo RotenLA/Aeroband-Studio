@@ -804,6 +804,14 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-drawer[data-length="4"] .ct-bars{grid-template-rows:1fr}
 
 .hp-expression-fields{display:flex;flex-direction:column;gap:18px}
+.hp-expression-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px}
+.hp-expression-strip .hp-field{min-width:0}
+.hp-expression-strip.muted .hp-field{opacity:.38}
+.hp-expression-switches{display:flex;gap:5px}
+.hp-expression-ms{width:30px;height:30px;padding:0;border:1px solid var(--border);border-radius:5px;color:var(--muted-foreground)}
+.hp-expression-ms.mute.on{background:color-mix(in srgb,var(--primary) 25%,transparent);color:var(--primary);border-color:var(--primary)}
+.hp-expression-ms.solo.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.hp-expression-strip .hp-range:disabled{cursor:not-allowed}
 
 /* The control outline follows the original lower-bout line art; no rectangular hit fill. */
 .hp-expression-hit{position:absolute;display:block;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;pointer-events:none;overflow:visible;box-shadow:none!important}
