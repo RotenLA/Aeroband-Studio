@@ -66,7 +66,7 @@ export class DrumEngine {
   }
   
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
-  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = Object.fromEntries(Object.entries(pages).map(([key,p])=>[key,{bars:Array.from({length:8},(_,i)=>p.bars[i]??[]),length:8}])) as ChordPages; this.trackTs = ts; }
+  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
   private clearChannel(ch: number) {
     const now = performance.now();
     for (const r of this.releases) if (r.channel === ch) this.send([0x80 | ch, r.note, 0], now);
@@ -82,7 +82,7 @@ export class DrumEngine {
   }
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
     if(this.songMode&&this.song&&this.transport?.songSection!=null){const c=songChord(this.song,this.transport?.songSection??0,position+(this.transport?.songChordOffset??0));if(c)return c;}
-    const page = this.pages[section], bars = page.bars, count = 8;
+    const page = this.pages[section], bars = page.bars, count = page.length;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], n = cellsPerBar(this.trackTs);
     const index = Math.max(0, Math.floor(harmonicPosition(position, bar / n) / (bar / n)));
     for (let i = 0; i < count * n; i++) { const slot = ((index - i) % (count * n) + count * n) % (count * n); const c = bars[Math.floor(slot / n)]?.[slot % n]; if (c) return c; }
