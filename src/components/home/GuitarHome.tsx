@@ -21,7 +21,8 @@ import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
-import type { TrackTs } from '@/lib/chordTrack';
+import { DEMO_TRACK, canUseBass, type TrackTs } from '@/lib/chordTrack';
+import { drumEngine } from '@/lib/drumEngine';
 import { usePresence } from '@/hooks/usePresence';
 import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
@@ -74,7 +75,7 @@ const RINGS = [{ zone: 2, x: 459 }, { zone: 1, x: 569 }, { zone: 0, x: 680 }];
 const RING_Y = 425, RING_R = 43;
 const area = (x1: number, y1: number, x2: number, y2: number): CSSProperties => ({ left: fx(x1), top: fy(y1), width: `${((x2 - x1) / FW) * 100}%`, height: `${((y2 - y1) / FH) * 100}%` });
 // The line art keeps its own drawing coordinates (origin 128, 268; 1536 × 548), drawn at G and placed where the render shows it.
-const G = 0.677, GX = 187, GY = 233;
+const G = 0.677, GX = 170, GY = 233;
 const gX = (x: number) => GX + (x - 128) * G;
 const gY = (y: number) => GY + (y - 268) * G;
 const gArea = (x1: number, y1: number, x2: number, y2: number) => area(gX(x1), gY(y1), gX(x2), gY(y2));
@@ -89,7 +90,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -97,7 +98,11 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
   const [draft, setDraft] = useState<Chord>(DEFAULT_CHORDS[0] ?? { letter: 0, acc: 0, attr: 0 });
   const [open, setOpen] = useState<PanelId>(null);
   const [bass, setBass] = useState(false);
+  const [trackBars, setTrackBars] = useState(DEMO_TRACK);
+  const bassUsable = canUseBass(connected, musicMode);
+  useEffect(() => { drumEngine.setBass(bass && bassUsable); return () => { drumEngine.setBass(false); }; }, [bass, bassUsable]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
+  useEffect(() => { drumEngine.setChordTrack(trackBars, trackTs); }, [trackBars, trackTs]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
   const prevSync = useRef(lineSync);
@@ -255,8 +260,8 @@ export function GuitarHome({ resetSignal, disconnecting, lineSync, closeSignal, 
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <ChordTrack style={area(700, 470, 1222, 606)} bass={bass} ts={trackTs} usable={musicMode === null || musicMode === 0} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
-      <VinylPlayer style={area(1230, 375, 1455, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack style={area(372, 470, 1222, 618)} bars={trackBars} onBars={setTrackBars} bass={bass} ts={trackTs} usable={bassUsable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass && bassUsable} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

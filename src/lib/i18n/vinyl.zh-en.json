@@ -59,5 +59,8 @@
   "打开贝斯": "Turn bass on",
   "关闭贝斯": "Turn bass off",
   "仅手动挡或未连接时可用": "Available in manual mode or when disconnected",
-  "该拍号暂无碟片": "No discs in this time signature"
+  "该拍号暂无碟片": "No discs in this time signature",
+  "贝斯输出设置": "Bass output settings",
+  "关闭贝斯设置": "Close bass settings",
+  "MIDI 通道": "MIDI channel"
 }

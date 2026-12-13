@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
 import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
-import { DEMO_TRACK, TRACK_BARS, TRACK_TS, cellsPerBar, type TrackTs } from '@/lib/chordTrack';
+import { drumEngine } from '@/lib/drumEngine';
+import { SettingSelect } from '@/components/ui/setting-select';
+import { TRACK_BARS, TRACK_TS, cellsPerBar, type TrackTs } from '@/lib/chordTrack';
 
-type Props = { style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
+type Props = { bars: (Chord | null)[][]; onBars: (bars: (Chord | null)[][]) => void; style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
 
-export function ChordTrack({ style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
+export function ChordTrack({ bars, onBars, style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
   const { t } = useLanguage();
-  const [bars, setBars] = useState(DEMO_TRACK);
+  const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
+  const [channelMenu, setChannelMenu] = useState<CSSProperties | null>(null);
   const [edit, setEdit] = useState<{ bar: number; cell: number; pos: CSSProperties } | null>(null);
   const [draft, setDraft] = useState<Chord>({ letter: 5, acc: 0, attr: 1 });
   const [tsMenu, setTsMenu] = useState<CSSProperties | null>(null);
@@ -18,10 +21,10 @@ export function ChordTrack({ style, bass, ts, usable, closeSignal, onBass, onTs,
   const root = useRef<HTMLDivElement>(null);
   const active = bass && usable;
   const n = cellsPerBar(ts);
-  useEffect(() => { setEdit(null); setTsMenu(null); }, [closeSignal]);
-  useEffect(() => { if (!active) setEdit(null); }, [active]);
+  useEffect(() => { setEdit(null); setTsMenu(null); setChannelMenu(null); }, [closeSignal]);
+  useEffect(() => { if (!active) { setEdit(null); setTsMenu(null); setChannelMenu(null); } }, [active]);
   useEffect(() => {
-    const out = (e: PointerEvent) => { if (e.target instanceof Node && !card.current?.contains(e.target) && !root.current?.contains(e.target)) { setEdit(null); setTsMenu(null); } };
+    const out = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest('[data-radix-popper-content-wrapper]')) return; if (e.target instanceof Node && !card.current?.contains(e.target) && !root.current?.contains(e.target)) { setEdit(null); setTsMenu(null); setChannelMenu(null); } };
     document.addEventListener('pointerdown', out); return () => document.removeEventListener('pointerdown', out);
   }, []);
   const anchor = (e: MouseEvent<HTMLElement>, w: number, h: number): CSSProperties => {
@@ -30,34 +33,43 @@ export function ChordTrack({ style, bass, ts, usable, closeSignal, onBass, onTs,
     return { left: Math.max(12, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 12)), top, width: w };
   };
   const openCell = (bar: number, cell: number, e: MouseEvent<HTMLElement>) => {
-    onOpen(); setTsMenu(null);
+    onOpen(); setTsMenu(null); setChannelMenu(null);
     setDraft(bars[bar]?.[cell] ?? { letter: 5, acc: 0, attr: 1 });
     const pos = anchor(e, 360, 470);
     setEdit(o => (o && o.bar === bar && o.cell === cell ? null : { bar, cell, pos }));
   };
-  const put = (c: Chord | null) => { if (!edit) return; setBars(b => b.map((bar, i) => i === edit.bar ? bar.map((x, j) => (j === edit.cell ? c : x)) : bar)); setEdit(null); };
+  const put = (c: Chord | null) => { if (!edit) return; onBars(bars.map((bar, i) => i === edit.bar ? bar.map((x, j) => (j === edit.cell ? c : x)) : bar)); setEdit(null); };
+  const barLength = ts[0] * 4 / ts[1];
+  const playBar = Math.floor(drum.trackBeat / barLength) % 8;
+  const playCell = Math.floor((drum.trackBeat % barLength) / (barLength / n));
+  const playing = active && !!drum.playing && drum.section !== 'break';
   const beat = (i: number) => (ts[1] === 8 ? i % 3 === 0 : true);
   return <div ref={root} data-language-value="" className={cn('chord-track', !active && 'off')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
-    <div className="ct-bars">{Array.from({ length: TRACK_BARS }, (_, bar) => <div className="ct-bar" key={bar}>
-      <span className="ct-num">{bar + 1}</span>
+    <div className="ct-bars">{Array.from({ length: TRACK_BARS }, (_, bar) => <div className={cn("ct-bar", playing && playBar === bar && "playing")} key={bar} data-bar={bar + 1}>
+      <span className="ct-num">{bar + 1}</span>{playing && playBar === bar && <i className="ct-playhead" style={{ left: `${playCell / n * 100}%` }} aria-hidden="true" />}
       <span className="ct-dots" aria-hidden="true">{Array.from({ length: ts[0] }, (_, i) => <i key={i} className={cn(beat(i) && 'strong')} />)}</span>
       <div className="ct-cells" style={{ ['--cells' as string]: n } as CSSProperties}>{Array.from({ length: n }, (_, cell) => {
         const c = bars[bar]?.[cell] ?? null;
-        return <Button variant="ghost" type="button" key={cell} disabled={!active} className={cn('ct-cell', !c && 'empty', edit?.bar === bar && edit.cell === cell && 'on')} aria-label={`${t('第')} ${bar + 1} ${t('小节')} ${t('第')} ${cell + 1} ${t('拍')} ${c ? chordName(c) : t('空')}`} onClick={e => openCell(bar, cell, e)}><b>{c ? chordName(c) : '—'}</b></Button>;
+        return <Button variant="ghost" type="button" key={cell} disabled={!active} className={cn('ct-cell', !c && 'empty', edit?.bar === bar && edit.cell === cell && 'on', playing && playBar === bar && playCell === cell && 'playing')} aria-label={`${t('第')} ${bar + 1} ${t('小节')} ${t('第')} ${cell + 1} ${t('拍')} ${c ? chordName(c) : t('空')}`} onClick={e => openCell(bar, cell, e)}><b>{c ? <>{chordName(c).match(/^[A-G](?:##|bb|#|b)?/)?.[0]}<small>{chordName(c).replace(/^[A-G](?:##|bb|#|b)?/, '')}</small></> : '—'}</b></Button>;
       })}</div>
     </div>)}</div>
     <div className="ct-side">
-      <span className="ct-cap">BASS</span>
+      <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>BASS</button>
       <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
-      <Button variant="ghost" type="button" className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><span /></Button>
+      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><span /></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>
       <hr />
-      <Button variant="ghost" type="button" className="ct-ts" disabled={!bass} aria-label={`${t('拍号')} ${ts[0]}/${ts[1]}`} aria-expanded={!!tsMenu} onClick={e => { setEdit(null); if (tsMenu) { setTsMenu(null); return; } onOpen(); setTsMenu(anchor(e, 150, 168)); }}>{ts[0]}/{ts[1]}</Button>
+      <Button variant="ghost" type="button" className="ct-ts" disabled={!active} aria-label={`${t('拍号')} ${ts[0]}/${ts[1]}`} aria-expanded={!!tsMenu} onClick={e => { setEdit(null); setChannelMenu(null); if (tsMenu) { setTsMenu(null); return; } onOpen(); setTsMenu(anchor(e, 150, 260)); }}>{ts[0]}/{ts[1]}</Button>
     </div>
     {!usable && <span className="ct-note">{t('仅手动挡或未连接时可用')}</span>}
+    {channelMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={channelMenu} role="dialog" aria-label={t('贝斯输出设置')}>
+      <div className="float-card-head">{t('贝斯输出设置')}<Button variant="ghost" className="float-close" aria-label={t('关闭贝斯设置')} onClick={() => setChannelMenu(null)}>×</Button></div>
+      <label>{t('MIDI 通道')}<SettingSelect value={drum.bassChannel} onChange={e => drumEngine.setBass(active, +e.target.value)}>{Array.from({length:16}, (_,i) => <option key={i} value={i}>{i+1}</option>)}</SettingSelect></label>
+      <p className="ct-midi-info">CC0 = 0 · PG = 82</p>
+    </div>, document.body)}
     {tsMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={tsMenu} role="dialog" aria-label={t('拍号')}>
       <div className="float-card-head">{t('拍号')}<Button variant="ghost" className="float-close" aria-label={t('关闭拍号选择')} onClick={() => setTsMenu(null)}>×</Button></div>
-      <div className="chord-grid g2">{TRACK_TS.map(x => <button type="button" key={`${x[0]}/${x[1]}`} className={cn('chord-opt', x[0] === ts[0] && x[1] === ts[1] && 'on')} onClick={() => { onTs(x); setTsMenu(null); }}>{x[0]}/{x[1]}</button>)}</div>
+      <div className="ct-ts-options">{TRACK_TS.map(x => <button type="button" key={`${x[0]}/${x[1]}`} className={cn('chord-opt', x[0] === ts[0] && x[1] === ts[1] && 'on')} onClick={() => { onTs(x); setTsMenu(null); }}>{x[0]}/{x[1]}</button>)}</div>
     </div>, document.body)}
     {edit && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel hp-chord" style={edit.pos} role="dialog" aria-label={t('选择和弦')}>
       <div className="float-card-head"><span>{`${t('第')} ${edit.bar + 1} ${t('小节')} · ${t('第')} ${edit.cell + 1} ${t('拍')}`}<small> {chordName(draft)}</small></span><Button variant="ghost" className="float-close" aria-label={t('关闭和弦选择')} onClick={() => setEdit(null)}>×</Button></div>

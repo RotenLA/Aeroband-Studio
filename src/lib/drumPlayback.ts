@@ -1,10 +1,10 @@
 /** Quarter-note timeline, with meter-denominator beats for splice boundaries. */
 export type LoopKey = 'verse' | 'chorus' | 'bridge';
 export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
-export type DiscSection = { beats: number; notes: [number, number, number][]; src?: string };
+export type DiscSection = { beats: number; notes: [number, number, number, number?, number?, number?][]; src?: string };
 export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number };
 /** Break hit velocities: kick, open hat, foot hat. */
 export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
@@ -30,6 +30,7 @@ export class DrumTransport {
   private paused = false;
   private returnTo: LoopKey = 'verse';
   private phaseOrigin: number;
+  get musicalOrigin() { return this.phaseOrigin; }
   private breakEvents: DrumEvent[] = [];
   private breakAt: number | null = null;
   constructor(disc: DrumDisc, readonly preview: boolean, initial: SectionKey = 'introA') {
@@ -128,7 +129,7 @@ export class DrumTransport {
         for (let i = lo; i < notes.length; i++) {
           const n = notes[i]; if (!n) continue;
           const beat = s.start + n[0] / PPQ; if (beat >= until - EPS) break;
-          out.push({ beat, note: n[1], velocity: n[2], channel: track.channel });
+          out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, ...(n[3] !== undefined ? { duration: Math.min(n[3] / PPQ, s.end - beat), anchor: n[4] ?? n[1], position: s.start + (n[5] ?? n[0]) / PPQ - this.phaseOrigin } : {}) });
         }
       }
       this.cursor = until;

@@ -730,7 +730,7 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 /* Chord track: chalk on leather, two rows of four equal bars; metre only changes the inside of a bar. */
 .chord-track{position:absolute;display:grid;grid-template-columns:1fr 13%;gap:2.2%;container-type:inline-size;color:var(--brand-orange);transition:opacity .35s}
 .ct-bars{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;row-gap:6%}
-.ct-bar{position:relative;display:flex;flex-direction:column;border-left:1px solid color-mix(in srgb,var(--brand-orange) 65%,transparent);padding:0 2.5cqw 0 1.6cqw;min-width:0}
+.ct-bar{position:relative;display:flex;flex-direction:column;border-left:1px solid color-mix(in srgb,var(--brand-orange) 65%,transparent);padding:0 .6cqw 0 .6cqw;min-width:0}
 .ct-bar:nth-child(4n){border-right:1px solid color-mix(in srgb,var(--brand-orange) 65%,transparent)}
 .ct-num{font:600 2.3cqw/1 Georgia,"Times New Roman",serif;color:color-mix(in srgb,var(--brand-orange) 80%,#fff 0%);filter:url(#chalk)}
 .ct-dots{display:flex;justify-content:space-around;margin:1.1cqw 0 .4cqw;filter:url(#chalk)}.ct-dots i{width:.8cqw;height:.8cqw;border-radius:50%;background:color-mix(in srgb,var(--brand-orange) 45%,transparent)}.ct-dots i.strong{background:color-mix(in srgb,var(--brand-orange) 85%,transparent)}
@@ -748,5 +748,33 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .chord-track.off .ct-bars{opacity:.38}.chord-track.off .ct-cell{cursor:default}
 .ct-note{position:absolute;left:0;bottom:-2.6cqw;font-size:1.5cqw;color:color-mix(in srgb,var(--brand-orange) 70%,transparent)}
 .ct-ts-menu{position:fixed;z-index:60}.chord-grid.g2{grid-template-columns:repeat(2,1fr)}.ct-actions{display:grid;grid-template-columns:1fr 2fr;gap:8px}
-.ct-cell{container-type:inline-size;overflow:visible!important}.ct-cell b{font-size:clamp(7px,30cqi,16px);overflow:visible;letter-spacing:-.02em}
+.ct-cell{overflow:visible!important}.ct-cell b{font-size:clamp(10px,2.15cqw,18px);overflow:visible;letter-spacing:-.04em}
 .ct-num{font-size:2.8cqw}.ct-dots i{width:1cqw;height:1cqw}
+
+/* Engraved warm chalk and recessed nickel hardware: no extra media load. */
+:root,.dark{--chord-ink:#e1c6a3;--chord-etched:#93724f;--chord-metal:#b4a38d;--chord-shadow:#100b08;--chord-lamp:#ffa52e}
+.chord-track{grid-template-columns:minmax(0,1fr) 8%;gap:1.6%;color:var(--chord-ink)}
+.ct-bars{row-gap:10%;padding:1.2% 0;background:linear-gradient(180deg,#0001,#0000);border-radius:5px}
+.ct-bar{border-color:var(--chord-etched);box-shadow:inset 1px 0 #f7d4a516}
+.ct-bar:nth-child(4n){border-color:var(--chord-etched)}
+.ct-num{font-size:1.9cqw;color:var(--chord-ink);text-shadow:0 1px 1px var(--chord-shadow);margin-bottom:.3cqw}
+.ct-dots{margin:.4cqw 0 .35cqw;justify-content:space-around}
+.ct-dots i{width:.46cqw;height:.46cqw;background:var(--chord-etched);box-shadow:0 1px 2px #0008,inset 0 1px #efd0a240}
+.ct-dots i.strong{background:var(--chord-ink)}
+.ct-cell{font-size:clamp(10px,2.15cqw,18px)!important;text-shadow:0 1px 1px #000c}
+.ct-cell b{display:flex;align-items:baseline;justify-content:center;filter:url(#chalk);line-height:1;max-width:100%}
+.ct-cell b small{font-size:.7em;letter-spacing:-.045em;margin-left:.02em}
+.ct-side{border-color:var(--chord-etched);gap:.5cqw;box-shadow:inset 1px 0 #f7d4a512}
+.ct-cap{font-size:1.65cqw;color:var(--chord-ink);text-shadow:0 1px 2px #000;background:none;border:0;padding:0}
+.ct-cap.small{font-size:1.25cqw}
+.ct-led{width:2.1cqw;height:2.1cqw;border:2px solid var(--chord-metal);background:radial-gradient(circle at 35% 30%,#a87430,#573610 45%,#1d110a 75%);box-shadow:0 1px 3px #000a,inset 0 0 0 1px #2e1a0b,0 0 0 1px #1a110c}
+.ct-led.on{background:radial-gradient(circle at 35% 25%,#fffbdc 2%,#ffcf62 25%,#e88209 65%,#7f3a08);box-shadow:0 0 1.2cqw #ff991a99,inset 0 0 2px #fff7,0 0 0 1px #1a110c}
+.ct-toggle{width:3.6cqw;height:4.5cqw!important;background:conic-gradient(from 25deg,#c8bba5,#55483c,#c2b398,#5b5045,#c8bba5)!important;border:1px solid #241b15;box-shadow:0 2px 3px #000a,inset 0 0 0 .35cqw #766655,inset 0 0 0 .6cqw #251e18}
+.ct-toggle span{width:1.05cqw;height:2.8cqw;border-radius:.6cqw;background:linear-gradient(90deg,#62574a,#e0d7c8 38%,#ad9d86 65%,#5b5146);box-shadow:0 3px 3px #000a,inset 0 1px #fff9}
+.ct-ts{font-size:1.75cqw!important;color:var(--chord-ink)!important;border-color:var(--chord-etched)}
+.ct-ts-options{display:flex;flex-direction:column;gap:6px}.ct-ts-options button{min-height:38px;font-size:18px}
+.ct-midi-info{font-size:12px;opacity:.65;margin-top:10px}
+.ct-playhead{position:absolute;top:22%;bottom:0;width:1px;background:var(--chord-lamp);box-shadow:0 0 5px var(--chord-lamp);transition:left .12s;pointer-events:none;z-index:1}
+.ct-playhead::before{content:'';position:absolute;top:0;left:-3px;width:7px;height:7px;border-radius:50%;background:#ffde8c;box-shadow:0 0 8px 2px var(--chord-lamp)}
+.ct-cell.playing{color:#ffe8bb!important;text-shadow:0 0 4px #ffa52e55}
+.chord-track.off .ct-bars{opacity:.45}

@@ -1,4 +1,4 @@
-/** Chord-track presentation state (8 bars, ≤4 chords per bar). Bass playback is not wired yet. */
+/** Chord-track presentation state (8 bars, ≤4 chords per bar). Bass shares the accompaniment clock. */
 import type { Chord } from '@/lib/chords';
 export type TrackTs = readonly [number, number];
 /** 12/8 is excluded: a bar cannot hold its subdivisions. */
@@ -15,3 +15,6 @@ const C = (letter: number, attr: number, acc = 0): Chord => ({ letter, acc, attr
 export const DEMO_TRACK: (Chord | null)[][] = [
   [C(5, 20)], [C(1, 5)], [C(4, 6)], [C(0, 4)], [C(3, 4)], [C(2, 5), null, C(2, 6)], [C(5, 20)], [],
 ].map(b => Array.from({ length: 4 }, (_, i) => b[i] ?? null));
+
+/** Unknown connected mode is not manual: fail closed for bass playback. */
+export const canUseBass = (connected: boolean, mode: number | null) => !connected || mode === 0;

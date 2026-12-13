@@ -30,3 +30,6 @@
 
 - Disc swaps during accompaniment go through DrumTransport.swap: each segment carries its own disc, pending discs apply at the next segment boundary (loops splice the old FILL first), so the shared clock never jumps.
 - Chord track metre filtering lives in src/lib/chordTrack.ts (visibleDiscs); VinylPlayer keeps filtered discs at their last orbit position while fading so remaining discs slide after them.
+
+- ChordTrack uses lifted eight-bar chord state and DrumEngine trackBeat; its edit/tempo/channel panels ignore the shared setting portal so selecting channels does not close the parent.
+- GuitarHome translates art and hotspots together using GX; position the right-edge player within the cropped wall frame, not the raw image edge, so desktop controls remain visible.
