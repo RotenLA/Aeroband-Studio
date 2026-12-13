@@ -1,3 +1,4 @@
+import { songTimeline, songChord, scalePitches, songTempo, type Song } from './songbook';
 import { guitarTrack, strumNotes, GUITAR_CHANNEL, GUITAR_PROGRAM } from './guitarAccompaniment';
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
@@ -23,6 +24,12 @@ export class DrumEngine {
   private anchorTime = 0; private anchorBeat = 0; private bpm = discAt(0, 0)?.bpm ?? 120;
   private releases: { beat: number; note: number; channel: number }[] = [];
   private out: Send | null = null;
+  private song: Song | null = null;
+  private songMode = false;
+  get songSection(){return this.transport?.songSection??null;}
+  setSongMode(song:Song|null){if(this.snap.playing)this.halt();this.songMode=!!song;this.song=song;if(song&&!this.snap.tempoLocked)this.applyTempo(song.bpm);else if(!song)this.followTempo(discAt(this.snap.selected.style,this.snap.selected.disc));}
+  updateSong(song:Song){this.song=song;if(this.songMode&&!this.snap.playing&&!this.snap.tempoLocked)this.applyTempo(song.bpm);}
+  playSong(song:Song){this.halt();this.songMode=true;this.song=song;this.applyTempo(songTempo(this.snap.tempoLocked,this.bpm,song.bpm));this.start(this.snap.selected.style,this.snap.selected.disc,false,song.sections[0].type);}
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private bassBreak = false;
@@ -39,7 +46,7 @@ export class DrumEngine {
   }
   private playGuitar(e: import('./drumPlayback').DrumEvent) {
     this.guitarOff(false);
-    const notes=strumNotes(this.chordAt(e.position ?? e.beat,e.bassSection),e.velocity,e.up ?? false,Math.random,this.lastGuitarGrip);
+    const notes=strumNotes(e.outroRoot&&this.songMode&&this.song?(songChord(this.song,this.transport?.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat,e.bassSection),e.velocity,e.up ?? false,Math.random,this.lastGuitarGrip);
     this.lastGuitarGrip=notes.map(n=>n.note).sort((a,b)=>a-b);
     const duration=Math.max(e.duration ?? .2, .045*this.bpm/60);
     const end=e.beat+duration;
@@ -59,7 +66,7 @@ export class DrumEngine {
   }
   
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
-  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
+  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = Object.fromEntries(Object.entries(pages).map(([key,p])=>[key,{bars:Array.from({length:8},(_,i)=>p.bars[i]??[]),length:8}])) as ChordPages; this.trackTs = ts; }
   private clearChannel(ch: number) {
     const now = performance.now();
     for (const r of this.releases) if (r.channel === ch) this.send([0x80 | ch, r.note, 0], now);
@@ -74,7 +81,8 @@ export class DrumEngine {
     this.tick(); this.bassOff(); this.guitarOff(); this.set({ bassEnabled: enabled, bassChannel: channel }); this.bassSetup(); this.guitarSetup();
   }
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
-    const page = this.pages[section], bars = page.bars, count = page.length;
+    if(this.songMode&&this.song&&this.transport?.songSection!=null){const c=songChord(this.song,this.transport?.songSection??0,position+(this.transport?.songChordOffset??0));if(c)return c;}
+    const page = this.pages[section], bars = page.bars, count = 8;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], n = cellsPerBar(this.trackTs);
     const index = Math.max(0, Math.floor(harmonicPosition(position, bar / n) / (bar / n)));
     for (let i = 0; i < count * n; i++) { const slot = ((index - i) % (count * n) + count * n) % (count * n); const c = bars[Math.floor(slot / n)]?.[slot % n]; if (c) return c; }
@@ -97,7 +105,7 @@ export class DrumEngine {
     if (!locked) this.followTempo(this.transport?.section === 'break' ? this.transport.disc : this.transport?.current ?? discAt(this.snap.selected.style, this.snap.selected.disc));
     this.tick();
   }
-  private followTempo(d: DrumDisc | null) { if (d && !this.snap.tempoLocked) this.applyTempo(d.bpm); }
+  private followTempo(d: DrumDisc | null) { if (!this.snap.tempoLocked) { if(this.songMode&&this.song)this.applyTempo(this.song.bpm);else if(d)this.applyTempo(d.bpm); } }
   get tempo() { return this.bpm; }
   get locked() { return this.transport?.outroLocked ?? false; }
   private beatAt(t: number) { return this.anchorBeat + (t - this.anchorTime) * this.bpm / 60000; }
@@ -120,6 +128,7 @@ export class DrumEngine {
     if (!this.out) this.onMissingOutput?.();
     this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
+    if(this.songMode&&this.song&&!preview)this.transport.loadSong(songTimeline(this.song));
     this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.bassSetup(); this.guitarSetup(); this.guitarSource = d; this.guitarSection = this.transport.chordSection;
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
     this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display, phaseOrigin: this.anchorTime }); this.tick();
@@ -147,8 +156,8 @@ export class DrumEngine {
       let note = e.note, duration = e.duration ?? .12;
       if (bass && e.outroRoot) this.bassOff();
       if (bass) {
-        const chord = this.chordAt(e.position ?? e.beat, e.bassSection);
-        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord);
+        const chord = e.outroRoot&&this.songMode&&this.song?(songChord(this.song,tr.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat, e.bassSection);
+        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):[]);
       }
       if (!Number.isInteger(note) || note < 0 || note > 127) continue;
       if (e.note === 44 && inBreak && !bass) this.send([0x89, 46, 0], now);
@@ -168,7 +177,7 @@ export class DrumEngine {
     this.flushGuitar(beat,now);
     const phaseOrigin = this.anchorTime + (tr.musicalOrigin - this.anchorBeat) * 60000 / this.bpm;
     if (Math.abs(phaseOrigin - this.snap.phaseOrigin) > .1) this.set({ phaseOrigin });
-    const trackBeat = tr.chordBeat;
+    const trackBeat = this.songMode ? tr.songPosition : tr.chordBeat;
     if (Math.floor(trackBeat * 16) !== Math.floor(this.snap.trackBeat * 16)) this.set({ trackBeat });
     if (tr.chordSection !== this.snap.chordSection) this.set({ chordSection: tr.chordSection });
     if (tr.done && beat >= tr.cursor) { this.finish(); return; }
@@ -186,9 +195,10 @@ export class DrumEngine {
     if (p?.preview && tr && d) { if (tr.disc === d || (p.style === style && p.disc === disc)) this.stop(); else { tr.swap(d, this.beatAt(performance.now())); this.tick(); } return; }
     this.start(style, disc, true);
   }
-  toggleSelected() { if (this.snap.playing) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false); }
+  toggleSelected() { if(this.songMode&&this.song){if(this.snap.playing)this.halt();else this.playSong(this.song);return;} if (this.snap.playing) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false); }
   /** 0 Toggle A, 1 Toggle B, 2 MAIN, 3 CHORUS, 4 Break, 5 BRIDGE. */
   pedal(sub: number) {
+    if(this.songMode)return;
     const tr = this.transport;
     if (tr?.outroLocked) return;
     if (sub === 0 || sub === 1) { if (tr) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false, sub === 0 ? 'introA' : 'introB'); return; }

@@ -348,7 +348,7 @@ html[lang=en] .pdl-display-id{flex-shrink:0}
 .hp-rowlabel{position:absolute;transform:translate(-100%,-50%);font-size:12px;color:var(--muted-foreground);white-space:nowrap}
 .hp-colnum{position:absolute;transform:translate(-50%,-50%);font-family:var(--font-mono);font-size:11px;color:var(--muted-foreground)}
 .hp-lead{position:absolute;width:1px;background:color-mix(in srgb,var(--muted-foreground) 55%,transparent);pointer-events:none!important}
-.hp-ring{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;border:1.5px solid transparent;background:transparent;cursor:pointer;transition:border-color .15s,background .15s}
+.hp-ring{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;border:1.5px dashed transparent;background:transparent;cursor:pointer;transition:border-color .15s,background .15s}
 .hp-ring:hover,.hp-ring.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,transparent)}
 .hp-panel{--primary:var(--brand-orange);--ring:var(--brand-orange);position:fixed;width:340px;gap:14px;padding:16px;z-index:60;cursor:default;overflow-y:auto;user-select:none;font-family:var(--font-sans);letter-spacing:0}.hp-section-title{font-size:12px;color:var(--foreground);font-weight:600;border-bottom:1px solid var(--border);padding-bottom:8px}
 .hp-panel .float-card-head{font-size:13px;padding-bottom:10px;border-bottom:1px solid var(--border)}
@@ -818,3 +818,48 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .hp-expression-hit svg{width:100%;height:100%;overflow:visible;display:block}
 .hp-expression-hit path{pointer-events:all;cursor:pointer;fill:transparent;stroke:transparent;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;transition:fill .15s,stroke .15s}
 .hp-expression-hit:hover path,.hp-expression-hit.on path,.hp-expression-hit:focus-visible path{stroke:var(--primary);fill:color-mix(in srgb,var(--primary) 10%,transparent)}
+
+/* Songbook: portrait score over the live studio, independent of wall scaling. */
+.ct-library{display:flex;align-items:center;gap:5px;min-width:0;flex:1;font-size:11px}
+.ct-library input:not([hidden]){width:80px;min-width:0;background:transparent;border:1px solid var(--border);border-radius:4px;padding:3px 5px;color:var(--foreground)}
+.ct-library button{white-space:nowrap;color:var(--muted-foreground);padding:3px}
+.ct-library button:disabled{opacity:.35}
+.ct-library [role=combobox]{min-width:95px;max-width:145px;height:26px;font-size:11px}
+.ct-tabs{gap:8px}.ct-length{flex-shrink:0}
+.songbook-panel{position:fixed;z-index:58;top:80px;bottom:20px;left:0;right:0;margin:auto;width:min(calc((100dvh - 100px)*9/16),calc(100vw - 32px));border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:0 24px 65px var(--vinyl-shadow);padding:18px;display:flex;flex-direction:column;gap:14px;color:var(--foreground);font-size:12px}
+.songbook-panel header{display:flex;justify-content:space-between;align-items:center;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.songbook-panel fieldset{border:0;margin:0;padding:0;min-width:0}
+.songbook-panel button{border:1px solid var(--border);border-radius:5px;padding:5px 8px;color:var(--foreground)}
+.songbook-panel button:disabled{opacity:.4}
+.songbook-panel input{background:transparent;border:1px solid var(--border);border-radius:4px;padding:4px 6px;color:var(--foreground);min-width:0}
+.songbook-meta{display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:12px;margin-top:14px}
+.songbook-meta label{display:flex;flex-direction:column;gap:6px;color:var(--muted-foreground)}
+.songbook-meta input{width:100%}
+.songbook-transport{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px}
+.songbook-transport button{color:var(--primary);border-color:var(--primary)}
+.songbook-score{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px}
+.songbook-section-head{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.songbook-section-head>input{width:90px;flex:1}
+.songbook-section-head input[type=number]{width:48px;margin-left:5px}
+.songbook-section-head [role=combobox]{width:100px}
+.songbook-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.songbook-bar{border:1px solid var(--border);background:var(--background);border-radius:7px;padding:8px;min-width:0}
+.songbook-bar.playing{border-color:var(--primary);box-shadow:inset 0 0 12px color-mix(in srgb,var(--primary) 15%,transparent)}
+.songbook-bar strong{display:block;font-size:11px;color:var(--muted-foreground);margin-bottom:7px}
+.songbook-chords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.songbook-bar [role=combobox]{width:100%;height:27px;font-size:11px;min-width:0;padding:3px 4px}
+.songbook-panel .ct-library{flex-wrap:wrap}.songbook-panel .ct-library input{flex:1;width:110px}
+@media(max-width:700px){.songbook-panel{padding:12px}.songbook-meta{gap:5px}.songbook-section-head{flex-wrap:wrap}.songbook-chords{grid-template-columns:1fr}.ct-tabs .ct-library input{display:none}.ct-library{gap:1px;font-size:9px}}
+
+.songbook-chords button{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 2px;color:var(--primary)}
+.songbook-chord-editor{position:absolute;left:20px;right:20px;top:180px;background:var(--card);border:1px solid var(--border);padding:18px;border-radius:10px;box-shadow:0 15px 40px var(--vinyl-shadow);display:flex;flex-direction:column;gap:12px;z-index:2}
+
+.chord-track{z-index:2}
+.songbook-panel{--primary:var(--brand-orange);--ring:var(--brand-orange)}
+
+.chord-track{pointer-events:none}.chord-track .ct-side,.chord-track.expanded .ct-drawer{pointer-events:auto}
+.ct-section-tabs{position:absolute;left:20px;top:38px;display:flex;gap:15px;font-size:12px;z-index:1}.ct-section-tabs button{color:var(--chord-ink);opacity:.6}.ct-section-tabs button[aria-selected=true]{color:var(--chord-lamp);opacity:1}
+.ct-drawer:has(.ct-section-tabs) .ct-bars{margin-top:14px}
+.ct-drawer:has(.ct-section-tabs){bottom:-28px}
+.ct-drawer:has(.ct-section-tabs) .ct-bars{flex:1;min-height:0;margin-top:15px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);row-gap:8px}
+.ct-drawer:has(.ct-section-tabs) .ct-dots{margin:2px 0}

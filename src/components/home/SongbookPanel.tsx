@@ -1,0 +1,35 @@
+import { useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { useLanguage } from '@/components/LanguageProvider';
+import { SettingSelect } from '@/components/ui/setting-select';
+import { ProgressionLibrary } from './ProgressionLibrary';
+import { SCALE_NAMES, songSchema, type Song } from '@/lib/songbook';
+import { TRACK_TS, cellsPerBar } from '@/lib/chordTrack';
+import { CHORD_ATTRS, chordName } from '@/lib/chords';
+import { drumEngine, discAt } from '@/lib/drumEngine';
+const ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const CHORD_ROOTS=[{letter:0,acc:0},{letter:0,acc:1},{letter:1,acc:0},{letter:2,acc:-1},{letter:2,acc:0},{letter:3,acc:0},{letter:3,acc:1},{letter:4,acc:0},{letter:5,acc:-1},{letter:5,acc:0},{letter:6,acc:-1},{letter:6,acc:0}];
+export function SongbookPanel({song,onSong,onClose,usable,active,onTs}:{song:Song;onSong:(s:Song)=>void;onClose:()=>void;usable:boolean;active:boolean;onTs:(ts:readonly[number,number])=>void}){
+ const {t}=useLanguage();const [edit,setEdit]=useState<{section:number;bar:number;cell:number}|null>(null);const [chord,setChord]=useState({letter:5,acc:0,attr:1});const drum=useSyncExternalStore(drumEngine.subscribe,drumEngine.getSnapshot,drumEngine.getSnapshot);const playing=!!drum.playing;const update=(s:Song)=>{onSong(s);drumEngine.updateSong(s);};const n=cellsPerBar(song.ts), bar=song.ts[0]*4/song.ts[1];const d=discAt(drum.selected.style,drum.selected.disc);const meterOk=d?.ts[0]===song.ts[0]&&d?.ts[1]===song.ts[1];
+ return createPortal(<div className="songbook-panel float-card" role="dialog" aria-label={t('歌本模式')} data-language-value="">
+ <header><strong>{t('歌本模式')}</strong><button type="button" aria-label={t('关闭歌本')} onClick={onClose}>×</button></header>
+ <fieldset disabled={playing}>
+ <ProgressionLibrary kind="song" value={song} onChange={s=>{update(s);onTs(s.ts);}} schema={songSchema}/>
+ <div className="songbook-meta"><label>{t('拍号')}<SettingSelect value={`${song.ts[0]}/${song.ts[1]}`} onChange={e=>{const ts=TRACK_TS.find(x=>`${x[0]}/${x[1]}`===e.target.value)!;update({...song,ts:[...ts]});onTs(ts);}}>{TRACK_TS.map(ts=><option key={ts.join('/')} value={ts.join('/')}>{ts.join('/')}</option>)}</SettingSelect></label>
+ <label>{t('速度')}<input type="number" min={40} max={300} value={song.bpm} onChange={e=>{const bpm=+e.target.value;if(bpm>=40&&bpm<=300)update({...song,bpm});}}/></label>
+ <label>{t('根音')}<SettingSelect value={song.root} onChange={e=>update({...song,root:+e.target.value})}>{ROOTS.map((r,i)=><option key={r} value={i}>{r}</option>)}</SettingSelect></label>
+ <label>{t('音阶')}<SettingSelect value={song.scale} onChange={e=>update({...song,scale:+e.target.value})}>{SCALE_NAMES.map((r,i)=><option key={r} value={i}>{t(r)}</option>)}</SettingSelect></label></div>
+ </fieldset>
+ <div className="songbook-transport"><button type="button" disabled={!usable||!active||(!playing&&!meterOk)} onClick={()=>playing?drumEngine.halt():drumEngine.playSong(song)}>{t(playing?'停止':'播放歌曲')}</button><span>{t('速度')} {drum.tempo} {drum.tempoLocked?'🔒':''}</span>{!meterOk&&<span>{t('请选择匹配拍号的碟片')}</span>}</div>
+ <fieldset className="songbook-score" disabled={playing}>{song.sections.map((sec,si)=><section key={si} className="songbook-section">
+ <div className="songbook-section-head"><span>{si+1}</span><input aria-label={`${t('段落名称')} ${si+1}`} value={sec.name} onChange={e=>update({...song,sections:song.sections.map((s,i)=>i===si?{...s,name:e.target.value}:s)})}/>
+ <SettingSelect aria-label={`${t('段落类型')} ${si+1}`} value={sec.type} onChange={e=>update({...song,sections:song.sections.map((s,i)=>i===si?{...s,type:e.target.value as typeof sec.type}:s)})}>{(['introA','introB','verse','chorus','bridge','outro'] as const).map((k,i)=><option key={k} value={k}>{t(['前奏A','前奏B','主歌','副歌','桥段','尾奏'][i])}</option>)}</SettingSelect>
+ <label>{t('小节')}<input aria-label={`${t('段落小节数')} ${si+1}`} type="number" min={1} max={64} value={sec.bars.length} onChange={e=>{const count=+e.target.value;if(count<1||count>64)return;update({...song,sections:song.sections.map((s,i)=>i===si?{...s,bars:Array.from({length:count},(_,b)=>s.bars[b]??Array(4).fill(null)),marks:s.marks.filter(m=>m.bar<count)}:s)});}}/></label>
+ <button type="button" disabled={si===0} aria-label={`${t('上移段落')} ${si+1}`} onClick={()=>{const sections=[...song.sections];[sections[si-1],sections[si]]=[sections[si],sections[si-1]];update({...song,sections});}}>↑</button><button type="button" disabled={song.sections.length===1} aria-label={`${t('删除段落')} ${si+1}`} onClick={()=>update({...song,sections:song.sections.filter((_,i)=>i!==si)})}>×</button></div>
+ <div className="songbook-bars">{sec.bars.map((chords,bi)=><div key={bi} className={playing&&drumEngine.songSection===si&&Math.floor(drum.trackBeat/bar)===bi?"songbook-bar playing":"songbook-bar"}><strong>{bi+1}</strong><div className="songbook-chords">{Array.from({length:n},(_,ci)=>{const c=chords[ci];return <button type="button" key={ci} aria-label={`${t('段落')} ${si+1} ${t('小节')} ${bi+1} ${t('和弦')} ${ci+1}`} onClick={()=>{setEdit({section:si,bar:bi,cell:ci});setChord(c??{letter:5,acc:0,attr:1});}}>{c?chordName(c):'—'}</button>})}</div>
+ <SettingSelect aria-label={`${t('段落')} ${si+1} ${t('小节')} ${bi+1} ${t('加花骤停')}`} value={(()=>{const m=sec.marks.find(m=>m.bar===bi);return m?`${m.kind}:${m.beat}`:'';})()} onChange={e=>{const [kind,beat]=e.target.value.split(':');update({...song,sections:song.sections.map((s,i)=>i===si?{...s,marks:[...s.marks.filter(m=>m.bar!==bi),...(kind?[{bar:bi,beat:+beat,kind:kind as 'fill'|'break'}]:[])]}:s)});}}><option value="">—</option>{(['fill','break'] as const).flatMap(k=>Array.from({length:n},(_,beat)=><option key={`${k}:${beat}`} value={`${k}:${beat}`}>{t(k==='fill'?'加花':'骤停')} · {beat+1}</option>))}</SettingSelect>
+ </div>)}</div></section>)}<button type="button" onClick={()=>update({...song,sections:[...song.sections,{name:t('新段落'),type:'verse',bars:Array.from({length:8},()=>Array(4).fill(null)),marks:[]}]})}>{t('添加段落')}</button></fieldset>
+ {edit&&<div className="songbook-chord-editor float-card" role="dialog" aria-label={t('选择和弦')}><header>{t('选择和弦')}<button type="button" aria-label={t('关闭和弦选择')} onClick={()=>setEdit(null)}>×</button></header><label>{t('根音')}<SettingSelect value={`${chord.letter},${chord.acc}`} onChange={e=>{const [letter,acc]=e.target.value.split(',').map(Number);setChord({...chord,letter,acc});}}>{CHORD_ROOTS.map((r,i)=><option key={i} value={`${r.letter},${r.acc}`}>{ROOTS[i]}</option>)}</SettingSelect></label><label>{t('属性')}<SettingSelect value={chord.attr} onChange={e=>setChord({...chord,attr:+e.target.value})}>{CHORD_ATTRS.map((attr,i)=><option key={attr} value={i}>{attr}</option>)}</SettingSelect></label>{[false,true].map(clear=><button type="button" key={String(clear)} onClick={()=>{update({...song,sections:song.sections.map((s,i)=>i===edit.section?{...s,bars:s.bars.map((b,j)=>j===edit.bar?Array.from({length:4},(_,k)=>k===edit.cell?(clear?null:chord):b[k]??null):b)}:s)});setEdit(null);}}>{t(clear?'清除':'填入')}</button>)}</div>}
+
+ </div>,document.body);
+}

@@ -34,5 +34,9 @@
 
 - Generative guitar patterns live in guitarAccompaniment.ts and are explicitly authored, not Scarbee extracts; DrumTransport emits strum triggers on its existing source clock, DrumEngine dispatches CH8 notes/bends only when due and cancels them on section/mute boundaries.
 
-- Expression mute/solo is an effective CC11 mix in midiExpression.ts; keep fader values separate and initialize reconnect from that mix so muted strips never resume unexpectedly.
+- Expression mute is an effective CC11 mix in midiExpression.ts; keep fader values separate and initialize reconnect from that mix so muted strips never resume unexpectedly.
 - Guitar phrases use drum/bass source-grid scoring and non-overlapping short/held gates; voicings prioritize guide tones, fret reach and previous grip so variation never changes transport or source bass gestures.
+
+- Songbook schemas/timeline live in songbook.ts and run on DrumTransport's existing beat clock, so song sections never create a competing transport; Songbook libraries remain validated offline JSON alongside existing desktop preset libraries.
+- Track playback reads separate fixed eight-bar progressions for each loop category; song playback reads per-section chords with explicit section origins, so repeat sections reset without changing legacy Fill/Break timing.
+- Song BPM overrides material only when tempo is unlocked; the manual lock wins. Song scale pitch classes extend bass snapping only, preserving technique-group offsets and guitar voicings.

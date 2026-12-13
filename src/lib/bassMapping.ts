@@ -11,9 +11,9 @@ export function nearestAllowed(note: number, allowed: readonly number[]): number
   }
   return note;
 }
-export function mapBassPitch(note: number, anchor: number, chord: Chord): number {
+export function mapBassPitch(note: number, anchor: number, chord: Chord, scale: readonly number[] = []): number {
   const delta = nearestRootShift(9, pitchClass(chord));
-  const allowed = chordPiano(chord).filter(n => n !== MUTE);
+  const allowed = [...new Set([...chordPiano(chord).filter(n => n !== MUTE), ...scale])];
   // Lift the anchor and every member once, before snapping; never retune sounding notes.
   const octave = anchor + delta < 36 ? 12 : 0;
   const target = anchor + delta + octave;

@@ -51,7 +51,7 @@ export function useMidiOut() {
     setExpression(expressionRef.current);
     if (active) for (const data of messages) void send(data).catch(() => undefined);
   }, [active, send]);
-  const toggleExpression = useCallback((group: ExpressionGroup, kind: 'mute' | 'solo') => {
+  const toggleExpression = useCallback((group: ExpressionGroup, kind: 'mute') => {
     const old = mixRef.current;
     const next = { ...old, [kind]: { ...old[kind], [group]: !old[kind][group] } };
     mixRef.current = next; setExpressionMix(next);
