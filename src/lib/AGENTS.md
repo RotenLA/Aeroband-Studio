@@ -15,7 +15,7 @@
 - DrumEngine owns tempo lock, material/manual tempo and the LED phase epoch; pedal rings align animation startTime to the same epoch to prevent remount drift.
 
 - Bass material uses finite bassTracks.json plus a source manifest; rich EZbass progressions are opt-in and carry explicit estimated bar roots because the database has no verified timed harmony. Offline conversion shifts each span to Ax without snapping; runtime alone snaps to the selected chord.
-- Bass notes carry duration and technique anchor pitch; bassMapping maps root and anchor first, then validates each sounding member against the chord scale; legal pitches take priority over chromatic group intervals. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
+- Bass notes carry duration and technique anchor pitch; bassMapping shifts roots, snaps ordinary notes once, and applies a stable anchor correction to gestures before validating each member against pitch-class sets; legal pitches take priority over chromatic group intervals. DrumEngine owns bass channel, note-offs and the chord clock so there is no second transport.
 
 - Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only on explicit section transitions/restarts, not automatic drum repetitions, so notes and chord cursor never start during INTRO.
 
@@ -41,5 +41,7 @@
 - Song BPM overrides material only when tempo is unlocked; the manual lock wins. Song scale pitch classes extend bass snapping only, without changing the beat clock.
 
 - Accompaniment has drum and bass tracks only; no generated guitar channel is set up or dispatched, because the owner removed that voice.
-- Chord-scale defaults live in bassMapping.ts and follow chord attribute names, never firmware IDs; all technique members are validated after the anchor shift to prevent illegal approach notes.
+- Chord-scale defaults live in bassMapping.ts and follow chord attribute names, never firmware IDs; ordinary ties use previous sounding pitch then 80/20 lower/upper; gesture ties ignore previous pitch and use a stable anchor correction, so every member is legal without per-member anchor randomness.
 - Vinyl style swaps use transient old-record snapshots plus CSS entrance/exit paths, separate from the existing musical-boundary disc swap so animation cannot alter transport.
+
+- DrumTransport derives gesture membership from anchor pitch/tick for all members, including the anchor itself; DrumEngine owns previous sounding bass context and clears it on silence/restart so slides never inherit ordinary-note direction.

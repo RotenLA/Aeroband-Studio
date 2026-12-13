@@ -1,11 +1,13 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift, harmonicPosition, bassAllowedPitches } from '../src/lib/bassMapping';
 import { DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
 import { canUseBass } from '../src/lib/chordTrack';
 import { barBeats } from '../src/lib/drumPlayback';
 let engine: DrumEngine | null = null;
 let clock: ReturnType<typeof spyOn> | null = null;
-afterEach(() => { engine?.halt(); clock?.mockRestore(); });
+let random: ReturnType<typeof spyOn>;
+beforeEach(() => { random = spyOn(Math, 'random').mockReturnValue(.5); });
+afterEach(() => { engine?.halt(); clock?.mockRestore(); random.mockRestore(); });
 const cm7 = { letter: 0, acc: 0, attr: 5 };
 test('root shifts use [-6,+5]: D to A is -5, A to C is +3, A stays put', () => {
  expect(nearestRootShift(2,9)).toBe(-5); expect(nearestRootShift(9,0)).toBe(3); expect(nearestRootShift(9,9)).toBe(0);

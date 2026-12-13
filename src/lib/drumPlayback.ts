@@ -5,7 +5,7 @@ export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
 export type DiscSection = { beats: number; notes: [number, number, number, number?, number?, number?][]; src?: string };
 export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean; gesture?: boolean };
 /** Break hit velocities: kick, open hat, foot hat. */
 export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
@@ -188,7 +188,9 @@ export class DrumTransport {
           for (let cycle = first; cycle <= last; cycle++) for (const n of sec.notes) {
             const origin = this.bassOrigin + cycle * length, beat = origin + n[0] / PPQ;
             if (beat < this.cursor - EPS || beat >= bassUntil - EPS) continue;
-            out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, duration: n[3] !== undefined ? Math.min(n[3] / PPQ, s.key === 'outro' ? finalBar - beat : Infinity) : .12, anchor: n[4] ?? n[1], position: origin + (n[5] ?? n[0]) / PPQ - this.bassOrigin, bassSection: this.bassKey });
+            const anchorTick = n[5] ?? n[0];
+            const gesture = (n[4] ?? n[1]) !== n[1] || anchorTick !== n[0] || sec.notes.some(m => (m[5] ?? m[0]) === anchorTick && m[0] !== n[0]);
+            out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, duration: n[3] !== undefined ? Math.min(n[3] / PPQ, s.key === 'outro' ? finalBar - beat : Infinity) : .12, anchor: n[4] ?? n[1], position: origin + anchorTick / PPQ - this.bassOrigin, bassSection: this.bassKey, gesture });
           }
           continue;
         }

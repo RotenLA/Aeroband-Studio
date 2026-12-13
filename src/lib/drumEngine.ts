@@ -32,6 +32,7 @@ export class DrumEngine {
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private bassBreak = false;
+  private previousBass: number | undefined;
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
   setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
   private clearChannel(ch: number) {
@@ -40,7 +41,7 @@ export class DrumEngine {
     for (const cc of [64, 123, 120]) this.send([0xB0 | ch, cc, 0], now);
     this.releases = this.releases.filter(r => r.channel !== ch);
   }
-  private bassOff() { this.clearChannel(this.snap.bassChannel); }
+  private bassOff() { this.clearChannel(this.snap.bassChannel); this.previousBass = undefined; }
   private bassSetup() { if (this.snap.bassEnabled) { this.send([0xB0 | this.snap.bassChannel, 0, 0], performance.now()); this.send([0xC0 | this.snap.bassChannel, 82], performance.now()); this.send([0xB0 | this.snap.bassChannel, 126, 1], performance.now()); } }
   setBass(enabled: boolean, channel = this.snap.bassChannel) {
     if (!Number.isInteger(channel) || channel < 0 || channel > 15) return;
@@ -96,11 +97,11 @@ export class DrumEngine {
     this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
     if(this.songMode&&this.song&&!preview)this.transport.loadSong(songTimeline(this.song));
-    this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.bassSetup();
+    this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.previousBass = undefined; this.bassSetup();
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
     this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display, phaseOrigin: this.anchorTime }); this.tick();
   }
-  private finish() { if (this.timer) clearInterval(this.timer); this.timer = null; this.transport = null; this.silence(); this.set({ playing: null, section: null, display: null, trackBeat: 0, chordSection: null }); }
+  private finish() { if (this.timer) clearInterval(this.timer); this.timer = null; this.transport = null; this.previousBass = undefined; this.silence(); this.set({ playing: null, section: null, display: null, trackBeat: 0, chordSection: null }); }
   private tick() {
     const tr = this.transport; if (!tr) return;
     const now = performance.now(), beat = this.beatAt(now);
@@ -119,7 +120,7 @@ export class DrumEngine {
       if (bass && e.outroRoot) this.bassOff();
       if (bass) {
         const chord = e.outroRoot&&this.songMode&&this.song?(songChord(this.song,tr.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat, e.bassSection);
-        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):[]);
+        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):[], e.gesture ? { gesture: true } : this.previousBass !== undefined ? { previous: this.previousBass } : {});
       }
       if (!Number.isInteger(note) || note < 0 || note > 127) continue;
       if (e.note === 44 && inBreak && !bass) this.send([0x89, 46, 0], now);
@@ -128,6 +129,7 @@ export class DrumEngine {
         if (this.releases.some(r => r.channel === ch && r.note === note)) { this.send([0x80 | ch, note, 0], now); this.releases = this.releases.filter(r => r.channel !== ch || r.note !== note); }
       }
       this.send(bass ? [0x90 | ch, note, e.velocity] : drumMessage(note, scaledVelocity(note, e.velocity, e.fixed), true), now);
+      if (bass) this.previousBass = note;
       if (!bass && e.note === 46 && inBreak) duration = .5;
       this.releases.push({ beat: e.beat + duration, note, channel: ch });
       if (!bass && e.fixed && e.note === 36 && this.snap.bassEnabled) {
