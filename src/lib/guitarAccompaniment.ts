@@ -4,13 +4,13 @@ import type { AccompanimentTrack, DrumDisc, LoopKey, SectionKey, DrumEvent } fro
 export const GUITAR_CHANNEL = 8;
 export const GUITAR_PROGRAM = 83;
 export const GUITAR_LAYERS = [[1,32],[33,64],[65,127]] as const;
-// Authored selected 16th strokes: S = held chord, s = clipped sustain, p/x = sample mute layers.
+// Authored sparse 16th grids: S = held chord, s = clipped sustain, p/x = sample mute layers.
 // Sustains get breathing room rather than being immediately cut by a dead stroke.
 const PATTERNS = {
   funk: {
-    verse: ['S---xs-p--s-x-s-', 's-xp--S---x-s-p-', '--s-x-S---px--s-', 'S---xp-s--x-p-s-'],
-    chorus: ['/---xs-p--S-x-s-', 's-xp--S---x-s-xs', '--S---xs--p-s-xp', 'S---xp-s--x-S---'],
-    bridge: ['p-xs--S---x-s-p-', '--S---xp-s--x-s-', 'S---x-p-s--x--s-', 'p-x-S---xp-s--x-'],
+    verse: ['S---x--s--p--s--','s--x--S---p--s--','--s-x---S---p--s','S-----p-s--x--s-'],
+    chorus: ['/---x--s--S---x-','s--p--S---x--s--','--S---x-s---p-s-','S---p--s--x--S--'],
+    bridge: ['p--s--x-S-----p-','--S---p--s--x---','S-----x--p--s---','p---S-----x--s--'],
   },
   fusion: {
     verse: ['S-----p--s--x---','--S-----x--s--p-','s---x---S-----p-','S-------p--s--x-'],
@@ -54,7 +54,7 @@ export function guitarTrack(d: DrumDisc, style: number, disc: number): Accompani
           const token=row[cell]; if (!token || token==='-') continue;
           const at=b*bar+cell*bar/16; if(at>=beats) continue;
           const layer=token==='p'?0:token==='x'?1:2;
-          const velocity=layer===0?19:layer===1?40:token==='/'?97:token==='S'?86:79;
+          const velocity=layer===0?22:layer===1?46:token==='/'?97:token==='S'?86:79;
           const next=Array.from({length:15-cell},(_,i)=>cell+i+1).find(i=>row[i]!=='-') ?? 16;
           const space=(next-cell)*bar/16;
           const gate=layer===1?.09:layer===0?.17:token==='s'?.28:style===6?1.05:1.45;

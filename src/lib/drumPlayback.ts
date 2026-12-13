@@ -1,4 +1,3 @@
-import type { SongSpan } from './songbook';
 import { guitarEvents } from './guitarAccompaniment';
 /** Quarter-note timeline, with meter-denominator beats for splice boundaries. */
 export type LoopKey = 'verse' | 'chorus' | 'bridge';
@@ -17,26 +16,13 @@ export function drumMessage(note: number, velocity: number, on: boolean): number
 }
 export const barBeats = (ts: [number, number]) => ts[0] * 4 / ts[1];
 const EPS = 1e-7;
-type Seg = { key: SectionKey; start: number; from: number; end: number; then: SectionKey | 'stop'; d: DrumDisc; preserveClock?: boolean; song?: SongSpan };
+type Seg = { key: SectionKey; start: number; from: number; end: number; then: SectionKey | 'stop'; d: DrumDisc; preserveClock?: boolean };
 const loopKey = (k: SectionKey): k is LoopKey => k === 'verse' || k === 'chorus' || k === 'bridge';
 export class DrumTransport {
   bar: number;
   unit: number;
   /** Disc for segments made from now on; pending swaps apply at the next segment boundary. */
   disc: DrumDisc;
-  private script: SongSpan[] | null = null;
-  private scriptIndex = 0;
-  get songSection() { return this.seg.song?.section ?? null; }
-  get songChordOffset(){return this.seg.song?this.bassOrigin-this.seg.song.sectionStart:0;}
-  get songPosition() { return this.seg.song ? Math.max(0,this.cursor-this.seg.song.sectionStart) : 0; }
-  loadSong(spans: SongSpan[]) { this.script=spans;this.scriptIndex=0;this.enterSong(); }
-  private enterSong() {
-    const span=this.script?.[this.scriptIndex];if(!span){this.done=true;return;}
-    const old=this.seg?.song;
-    this.seg={key:span.key,start:span.start-span.from,from:span.from,end:span.end,then:'stop',d:this.disc,song:span};
-    if(!old||old.section!==span.section){this.phaseOrigin=span.sectionStart;if(span.key==='verse'||span.key==='chorus'||span.key==='bridge'){this.bassKey=span.key;this.bassOrigin=span.sectionStart;}else if(span.key!=='outro')this.bassKey=null;}
-    if(span.silent){const v=BREAK_VELOCITY;this.breakEvents=[{beat:span.start,note:36,velocity:v.kick,fixed:true},{beat:span.start,note:46,velocity:v.open,fixed:true},{beat:span.start+.5,note:44,velocity:v.foot,fixed:true}];}
-  }
   private pending: DrumDisc | null = null;
   cursor = 0;
   done = false;
@@ -72,9 +58,9 @@ export class DrumTransport {
     }
     return { ...next, preserveClock };
   }
-  get section(): SectionKey | 'break' | null { return this.done ? null : this.paused || this.seg.song?.silent ? 'break' : this.seg.key; }
+  get section(): SectionKey | 'break' | null { return this.done ? null : this.paused ? 'break' : this.seg.key; }
   /** Section to light on the pedal: a FILL shows its destination, a pending Break shows the current loop. */
-  get display(): SectionKey | 'break' | null { if (this.done) return null; if (this.paused || this.seg.song?.silent) return 'break'; if (this.seg.key === 'fill') return this.queued ? this.queued.then as SectionKey : this.seg.then === 'stop' ? 'outro' : this.seg.then; if (this.queued?.key === 'fill') return this.queued.then as SectionKey; return this.seg.key; }
+  get display(): SectionKey | 'break' | null { if (this.done) return null; if (this.paused) return 'break'; if (this.seg.key === 'fill') return this.queued ? this.queued.then as SectionKey : this.seg.then === 'stop' ? 'outro' : this.seg.then; if (this.queued?.key === 'fill') return this.queued.then as SectionKey; return this.seg.key; }
   get outroLocked() { return !this.done && (this.seg.key === 'outro' || this.queued?.key === 'outro'); }
   private splice(key: 'fill' | 'outro', beat: number, then: LoopKey = 'verse') {
     const now = Math.max(beat, this.cursor);
@@ -126,7 +112,6 @@ export class DrumTransport {
     this.breakEvents = [{ beat: at, note: 36, velocity: v.kick, fixed: true }, { beat: at, note: 46, velocity: v.open, fixed: true }, { beat: at + .5, note: 44, velocity: v.foot, fixed: true }];
   }
   private advance() {
-    if(this.script){this.scriptIndex++;this.enterSong();return;}
     if (this.queued) { const enteredAt = this.seg.end; this.seg = this.queued; this.queued = null;
       if (loopKey(this.seg.key)) {
         const at = enteredAt;
@@ -167,22 +152,18 @@ export class DrumTransport {
     const out: DrumEvent[] = [];
     while (!this.done && this.cursor < to - EPS) {
       const s = this.seg, until = Math.min(s.end, to);
-      if(s.song?.silent){
-        out.push(...this.breakEvents.filter(e=>e.beat>=this.cursor-EPS&&e.beat<until-EPS));
-        this.breakEvents=this.breakEvents.filter(e=>e.beat>=until-EPS);this.cursor=until;if(this.cursor>=s.end-EPS)this.advance();continue;
-      }
       const tracks = s.d.tracks ?? [{ channel: DRUM_CHANNEL, sections: s.d.sections }];
       for (const track of tracks) {
         if (track.channel === 8) {
           if (this.bassKey && s.key !== 'introA' && s.key !== 'introB') {
-            const finalBar = s.key === 'outro' ? (s.song?.sectionStart ?? s.start) + barBeats(s.d.ts) : null;
+            const finalBar = s.key === 'outro' ? s.start + barBeats(s.d.ts) : null;
             out.push(...guitarEvents(track, this.bassKey, this.bassOrigin, this.cursor, until, finalBar).map(e => e.outroRoot ? { ...e, duration: s.end - e.beat } : e));
           }
           continue;
         }
         if (track.channel !== DRUM_CHANNEL) {
           if (!this.bassKey || s.key === 'introA' || s.key === 'introB') continue;
-          const finalBar = (s.song?.sectionStart ?? s.start) + barBeats(s.d.ts);
+          const finalBar = s.start + barBeats(s.d.ts);
           if (s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
             const foot = s.d.sections.outro.notes.find(n => n[1] === 44 && n[0] / PPQ >= barBeats(s.d.ts));
             const end = Math.min(s.end, foot ? s.start + foot[0] / PPQ : s.end);
@@ -203,8 +184,8 @@ export class DrumTransport {
         const sec = track.sections[s.key], notes = sec.notes;
         const length = sec.beats;
         if (length <= 0) continue;
-        const first = (loopKey(s.key) || (s.song && s.key!=='outro')) ? Math.max(0, Math.floor((this.cursor - s.start) / length)) : 0;
-        const last = (loopKey(s.key) || (s.song && s.key!=='outro')) ? Math.floor((until - s.start) / length) : 0;
+        const first = loopKey(s.key) ? Math.max(0, Math.floor((this.cursor - s.start) / length)) : 0;
+        const last = loopKey(s.key) ? Math.floor((until - s.start) / length) : 0;
         for (let cycle = first; cycle <= last; cycle++) {
           const origin = s.start + cycle * length;
           const localFrom = Math.max(s.from, this.cursor - origin) * PPQ;

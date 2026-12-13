@@ -38,7 +38,7 @@ export type ChainChip = { label: string; name: string; on: boolean; page?: Effec
 interface Props {
   expression: ExpressionValues;
   expressionMix: ExpressionMix;
-  onExpressionToggle: (group: ExpressionGroup, kind: 'mute') => void;
+  onExpressionToggle: (group: ExpressionGroup, kind: 'mute' | 'solo') => void;
   onExpression: (group: ExpressionGroup, value: number) => void;
   /** Changing this closes any open guitar-part window (another window opened). */
   resetSignal?: number;
@@ -209,10 +209,10 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'neck' && 'on')} data-tip="指板调整" aria-label="指板调整" style={gArea(860, 494, 1518, 588)} onClick={e => toggle('neck', e)} />
 
       <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-expression-hit', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(128, 588, 868, 816)} onClick={e => toggle('expression', e)}><svg viewBox="0 0 740 228" preserveAspectRatio="none" aria-hidden="true"><path d="M 29 15 L 703 13 C 706 52 706 100 685 126 C 664 147 626 143 589 143 C 526 142 482 136 447 145 C 398 156 366 178 320 195 C 277 211 231 218 190 210 C 126 203 89 171 65 128 C 45 94 35 57 29 15 Z" /></svg></Button>
-      {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
+      {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} sub="MIDI OUT · CC11" className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
         <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <div key={group} className={cn('hp-expression-strip', !expressionAudible(group,expressionMix) && 'muted')}>
           <Field label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider disabled={!expressionAudible(group,expressionMix)} label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>
-          <div className="hp-expression-switches">{(['mute'] as const).map(kind => <Button variant="ghost" key={kind} type="button" aria-pressed={expressionMix[kind][group]} aria-label={`${t(EXPRESSION_LABELS[group])} ${t('静音')}`} title={t('静音')} className={cn('hp-expression-ms', kind, expressionMix[kind][group] && 'on')} onClick={()=>onExpressionToggle(group,kind)}>M</Button>)}</div>
+          <div className="hp-expression-switches">{(['mute','solo'] as const).map(kind => <Button variant="ghost" key={kind} type="button" aria-pressed={expressionMix[kind][group]} aria-label={`${t(EXPRESSION_LABELS[group])} ${t(kind==='mute'?'静音':'独奏')}`} title={t(kind==='mute'?'静音':'独奏')} className={cn('hp-expression-ms', kind, expressionMix[kind][group] && 'on')} onClick={()=>onExpressionToggle(group,kind)}>{kind==='mute'?'M':'S'}</Button>)}</div>
         </div>)}</div>
       </Panel>}
 

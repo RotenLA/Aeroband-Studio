@@ -70,7 +70,7 @@ test('BASS disabled clock advances through four-bar drums into chord bar six',()
  e.setBass(true);expect(e.getSnapshot().trackBeat).toBeCloseTo(20.1,3);expect(e.getSnapshot().section).toBe('verse');
  e.setBass(false);now+=4*500;e.setBpm(120);e.setBass(true);expect(e.getSnapshot().trackBeat).toBeCloseTo(24.1,3);
 });
-test('CHORUS ending root uses its own eight-bar progression first chord not current chord',()=>{
+test('CHORUS ending root uses its first chord not current chord',()=>{
  let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=new DrumEngine();engine=e;const sent:number[][]=[];e.setOutput(d=>sent.push(d));
  const pages=createChordPages();pages.chorus.bars[0]![0]={letter:1,acc:0,attr:0};pages.chorus.bars[0]![1]={letter:0,acc:0,attr:0};e.setChordPages(pages,[4,4]);e.setBass(true);e.setTempoLocked(true);e.setBpm(120);e.pedal(3);
  now=1600;e.stop();now=3005;e.setBpm(120);const last=sent.filter(d=>d[0]===0x96).at(-1);expect(last?.[1]).toBe(50);expect(last?.[2]).toBe(85);

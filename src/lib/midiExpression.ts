@@ -14,8 +14,8 @@ export const allExpressionMessages = (values: ExpressionValues) => EXPRESSION_GR
 export type ExpressionFlags = Record<ExpressionGroup, boolean>;
 export type ExpressionMix = { mute: ExpressionFlags; solo: ExpressionFlags };
 export const createExpressionMix = (): ExpressionMix => ({ mute: { performance:false,guitar:false,bass:false,drums:false }, solo: { performance:false,guitar:false,bass:false,drums:false } });
-/** Legacy solo flags are ignored; only independent mute controls audibility. */
+/** Explicit mute wins over solo; several solos may coexist without erasing mute or fader values. */
 export function expressionAudible(group: ExpressionGroup, mix: ExpressionMix): boolean {
-  return !mix.mute[group];
+  return !mix.mute[group] && (!EXPRESSION_GROUPS.some(g => mix.solo[g]) || mix.solo[group]);
 }
 export const mixedExpressionMessages = (values: ExpressionValues, mix: ExpressionMix) => EXPRESSION_GROUPS.flatMap(g => expressionMessages(g, expressionAudible(g,mix) ? values[g] : 0));

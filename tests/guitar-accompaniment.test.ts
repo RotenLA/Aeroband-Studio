@@ -63,7 +63,7 @@ test('Every Funk/Fusion bar leaves space and has sustained/short contrast withou
   for(const key of ['verse','chorus','bridge'] as const){const ns=t.sections[key].notes;
    for(let b=0;b<t.sections[key].beats/bar;b++){
     const row=ns.filter(n=>n[0]>=b*bar*480&&n[0]<(b+1)*bar*480);
-    expect(row.length).toBeGreaterThanOrEqual(3);expect(row.length).toBeLessThanOrEqual(9);
+    expect(row.length).toBeGreaterThanOrEqual(3);expect(row.length).toBeLessThanOrEqual(7);
     expect(row.some(n=>n[2]>=65 && n[3]!/480>=Math.min(.65,bar/5))).toBe(true);
     expect(row.some(n=>n[3]!/480<=.28)).toBe(true);
     const longest=Math.max(...row.map(n=>n[3]!)),shortest=Math.min(...row.map(n=>n[3]!));expect(longest/shortest).toBeGreaterThan(3);
