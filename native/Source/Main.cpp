@@ -79,7 +79,7 @@ public:
           })
           .withNativeFunction("midiOutOpen",[this](Args args,Done done){
               if(args.size()!=1){done(errorResult("MIDI OUT 参数错误"));return;}
-              if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch)midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->stopBackgroundThread();}
+              if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,120,0));}midiOut->stopBackgroundThread();}
               midiOut.reset();midiOut=MidiOutput::openDevice(args[0].toString());
               if(!midiOut){done(errorResult("无法打开 MIDI 输出口"));return;}midiOut->startBackgroundThread();done(var(true));
           })
@@ -89,14 +89,14 @@ public:
               auto& a=*args[0].getArray();const int count=a.size();int status=(int)a[0],note=(int)a[1],vel=count==3?(int)a[2]:0;
               const int kind=status & 0xF0;
               const bool noteMessage=(kind==0x90 || kind==0x80) && count==3;
-              const bool control=kind==0xB0 && count==3 && ((note==123 && vel==0) || (note==0 && vel==0) || (note==126 && vel==1));
+              const bool control=kind==0xB0 && count==3 && (((note==123 || note==120 || note==64) && vel==0) || (note==0 && vel==0) || (note==126 && vel==1));
               const bool program=kind==0xC0 && count==2 && note==82;
               if(status<0x80 || status>0xEF || note<0 || note>127 || vel<0 || vel>127 || (!noteMessage && !control && !program)){done(errorResult("MIDI 输出消息无效"));return;}
               uint8 bytes[]{(uint8)status,(uint8)note,(uint8)vel};double delay=(double)args[1];
               if(delay<0 || delay>1000){done(errorResult("MIDI 时间越界"));return;}
               if(delay<=0){midiOut->sendMessageNow(MidiMessage(bytes,count));}else{MidiBuffer buffer;buffer.addEvent(bytes,count,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+delay,1000.0);}done(var(true));
           })
-          .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch)midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
+          .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,120,0));}midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
@@ -105,7 +105,7 @@ public:
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
         web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
     }
-    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch)midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
+    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,120,0));}midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
     void resized() override {if(web)web->setBounds(getLocalBounds());}
 };
 class Application : public JUCEApplication {
@@ -118,7 +118,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.5.4";}
+    const String getApplicationVersion() override {return "1.5.5";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

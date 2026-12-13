@@ -10,10 +10,10 @@ export function useMidiOut() {
   const access = useRef<Access | null>(null);
   const output = useRef<Output | null>(null);
   const native = useRef(false);
-  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)p.send([0xB0|ch,123,0]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
+  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])p.send([0xB0|ch,cc,0]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
   const close = useCallback(async () => {
     if(native.current) await nativeCall('midiOutClose');
-    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)output.current.send([0xB0|ch,123,0]);await output.current.close();output.current=null; }
+    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])output.current.send([0xB0|ch,cc,0]);await output.current.close();output.current=null; }
     setActive(null);
   },[]);
   const scan = useCallback(async () => {

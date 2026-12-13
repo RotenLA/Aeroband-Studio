@@ -26,3 +26,7 @@
 
 - OUTRO uses the source loop until its second-bar boundary, then emits an explicit first-chord root event; an INTRO without a loop source stays bass silent. This keeps spliced tails and full tails on the same timeline.
 - Material selection measures density and explicit slap/derived walking features before matching chorus/bridge to verse, retaining the same source as a valid fallback rather than relaxing technique constraints.
+
+- Break mutes output but preserves the beat grid and source chord origin; resume uses a remaining-bar FILL and preserves origin only for the held section, so silent bars still count.
+- Splices start at the strictly next denominator beat; a zero-remaining FILL enters the target directly, while OUTRO retains a full two-bar start at that boundary.
+- Clear MIDI channels with tracked Note Off plus CC64/123/120; always include the configured bass channel at transport finish because the release queue cannot prove a synth is silent.

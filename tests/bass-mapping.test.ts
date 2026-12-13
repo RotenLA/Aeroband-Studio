@@ -39,7 +39,7 @@ test('bass off suppresses bass, enabled sends ch6 CC0=0 PG82 and duration note-o
  const {e,sent,time}=setup();e.pedal(2);time(2000);expect(sent.some(d=>d[0]===0x96)).toBe(false);e.halt();sent.length=0;e.setBass(true);e.pedal(2);time(3000);expect(sent).toContainEqual([0xb6,0,0]);expect(sent).toContainEqual([0xc6,82]);expect(sent).toContainEqual([0xb6,126,1]);expect(sent.some(d=>d[0]===0x96)).toBe(true);time(4000);expect(sent.some(d=>d[0]===0x86)).toBe(true);
 });
 test('Break fixed Note8 velocity70 ignores chord offset and has note-off', () => {
- const {e,sent,time}=setup();e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[cm7]),[4,4]);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);expect(sent.filter(d=>d[0]===0x96)).toEqual([[0x96,8,70]]);time(2300);expect(sent).toContainEqual([0x86,8,0]);e.pedal(4);expect(e.getSnapshot().section).toBe('fill');
+ const {e,sent,time}=setup();e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[cm7]),[4,4]);e.pedal(2);time(1600);e.pedal(4);sent.length=0;time(2001);expect(sent.filter(d=>d[0]===0x96)).toEqual([[0x96,8,70]]);time(2300);expect(sent).toContainEqual([0x86,8,0]);e.pedal(4);time(2501);expect(e.getSnapshot().section).toBe('fill');
 });
 test('bass channel can be selected from 1 to 16 and releases old channel', () => {
  const {e,sent}=setup();e.setBass(true,15);expect(sent).toContainEqual([0xbf,0,0]);expect(sent).toContainEqual([0xcf,82]);expect(e.getSnapshot().bassChannel).toBe(15);e.setBass(true,0);expect(sent).toContainEqual([0xbf,123,0]);expect(e.getSnapshot().bassChannel).toBe(0);

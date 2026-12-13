@@ -40,9 +40,9 @@ test('disc tempo averages valid section tempos and ignores track numbers', () =>
 test('outros remove second-bar Foot44 regardless of velocity and retain two bars', () => {
  for(const d of DRUM_DISCS.flat()){const bar=barBeats(d.ts);expect(d.sections.outro.beats).toBe(2*bar);expect(d.sections.outro.notes.filter(n=>n[1]===44&&n[0]>=bar*PPQ)).toEqual([]);}
 });
-test('resuming from Break realigns the LED phase to the resumed groove', () => {
+test('resuming from Break preserves the LED musical grid', () => {
  let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
- const e = setup(); e.setTempoLocked(true); e.setBpm(120); e.pedal(2); now = 1600; e.pedal(4); now = 3000; e.pedal(4); expect(e.getSnapshot().phaseOrigin).toBeCloseTo(3000, 1);
+ const e = setup(); e.setTempoLocked(true); e.setBpm(120); e.pedal(2); now = 1600; e.pedal(4); now = 3000; e.pedal(4); expect(e.getSnapshot().phaseOrigin).toBeCloseTo(1000, 1);
 });
 test('OUTRO swap retains old speed until the new MAIN starts', () => {
  let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
@@ -52,7 +52,7 @@ test('OUTRO swap retains old speed until the new MAIN starts', () => {
 test('Break standby swap follows new speed but remains silent until resumed', () => {
  let now = 1000; clock = spyOn(performance, 'now').mockImplementation(() => now);
  const e = setup(); e.pedal(3); e.pedal(4); now += 1000; e.setBpm(82); expect(e.getSnapshot().section).toBe('break');
- e.select(0,1); expect(e.tempo).toBe(discAt(0,1)!.bpm); expect(e.getSnapshot().section).toBe('break'); e.pedal(4); expect(e.getSnapshot().section).toBe('fill');
+ e.select(0,1); expect(e.tempo).toBe(discAt(0,1)!.bpm); expect(e.getSnapshot().section).toBe('break'); e.pedal(4); now += 60000 / e.tempo; e.setBpm(e.tempo); expect(e.getSnapshot().section).toBe('fill');
 });
 
 test('locking freezes the currently displayed tempo without a hidden BPM jump', () => {
@@ -61,7 +61,7 @@ test('locking freezes the currently displayed tempo without a hidden BPM jump', 
 
 test('tempo after Break resume retains the shared musical LED origin',()=>{
  let now=1000;clock=spyOn(performance,'now').mockImplementation(()=>now);const e=setup();e.setTempoLocked(true);e.setBpm(120);e.pedal(2);now=1600;e.pedal(4);now=3000;e.pedal(4);now=3200;e.setBpm(180);
- expect(e.getSnapshot().phaseOrigin).toBeCloseTo(3200-.4*60000/180,1);
+ expect(e.getSnapshot().phaseOrigin).toBeCloseTo(3200-4.4*60000/180,1);
 });
 
 test('BASS disabled clock advances through four-bar drums into chord bar six',()=>{

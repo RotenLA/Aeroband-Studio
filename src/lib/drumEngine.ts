@@ -28,7 +28,13 @@ export class DrumEngine {
   
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
   setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
-  private bassOff() { this.send([0xB0 | this.snap.bassChannel, 123, 0], performance.now()); this.releases = this.releases.filter(r => r.channel !== this.snap.bassChannel); }
+  private clearChannel(ch: number) {
+    const now = performance.now();
+    for (const r of this.releases) if (r.channel === ch) this.send([0x80 | ch, r.note, 0], now);
+    for (const cc of [64, 123, 120]) this.send([0xB0 | ch, cc, 0], now);
+    this.releases = this.releases.filter(r => r.channel !== ch);
+  }
+  private bassOff() { this.clearChannel(this.snap.bassChannel); }
   private bassSetup() { if (this.snap.bassEnabled) { this.send([0xB0 | this.snap.bassChannel, 0, 0], performance.now()); this.send([0xC0 | this.snap.bassChannel, 82], performance.now()); this.send([0xB0 | this.snap.bassChannel, 126, 1], performance.now()); } }
   setBass(enabled: boolean, channel = this.snap.bassChannel) {
     if (!Number.isInteger(channel) || channel < 0 || channel > 15) return;
@@ -74,7 +80,7 @@ export class DrumEngine {
   }
   private indexOf(d: DrumDisc) { for (let style = 0; style < DRUM_DISCS.length; style++) { const disc = DRUM_DISCS[style]?.indexOf(d) ?? -1; if (disc >= 0) return { style, disc }; } return null; }
   private send(d: number[], t: number) { try { this.out?.(d, t); } catch { /* closed */ } }
-  private silence() { const channels = new Set([9, ...this.releases.map(r => r.channel)]); for (const ch of channels) this.send([0xB0 | ch, 123, 0], performance.now()); this.releases = []; }
+  private silence() { const channels = new Set([9, this.snap.bassChannel, ...this.releases.map(r => r.channel)]); for (const ch of channels) this.clearChannel(ch); }
   private start(style: number, disc: number, preview: boolean, initial: SectionKey = 'introA') {
     if (this.transport?.outroLocked) return;
     const d = discAt(style, disc); if (!d) return;
@@ -148,16 +154,10 @@ export class DrumEngine {
     const tr = this.transport;
     if (tr?.outroLocked) return;
     if (sub === 0 || sub === 1) { if (tr) this.stop(); else this.start(this.snap.selected.style, this.snap.selected.disc, false, sub === 0 ? 'introA' : 'introB'); return; }
-    if (sub === 4) { if (tr) { this.tick(); const beat = this.beatAt(performance.now()), held = tr.section === 'break'; tr.break_(beat); if (held) this.realign(tr, beat); this.tick(); } return; }
+    if (sub === 4) { if (tr) { this.tick(); const beat = this.beatAt(performance.now()); tr.break_(beat); this.tick(); } return; }
     const target = sub === 3 ? 'chorus' : sub === 5 ? 'bridge' : 'verse';
     if (!tr) this.start(this.snap.selected.style, this.snap.selected.disc, false, target);
-    else { this.tick(); const beat = this.beatAt(performance.now()), held = tr.section === 'break'; tr.section_(target, beat); if (held) this.realign(tr, beat); this.tick(); }
-  }
-  /** Leaving a Break restarts the groove: re-anchor the LED phase on the resumed FILL downbeat so rings light with the first hit. */
-  private realign(tr: DrumTransport, beat: number) {
-    if (tr.section === 'break') return;
-    const at = Math.max(beat, tr.cursor), now = performance.now();
-    this.set({ phaseOrigin: now + (at - this.beatAt(now)) * 60000 / this.bpm });
+    else { this.tick(); const beat = this.beatAt(performance.now()); tr.section_(target, beat); this.tick(); }
   }
 }
 export const drumEngine = new DrumEngine();
