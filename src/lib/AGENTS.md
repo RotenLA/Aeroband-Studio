@@ -48,5 +48,6 @@
 
 - HardwareStatus is read-only from shared guitar settings; decode fixed 32-byte report names separately, preserve live reports over stale GETs and never invent report IDs from SET/GET numbering.
 
-- USB OP05/CMD09 is an experimental captured probe, not a proven notification handshake; use captured source 1/target 6, skip busy transport, and stop on disconnect to avoid interrupting resource sessions.
+- USB CDC defaults to APP identity in xmos.ts for the hardware trial; accept legacy TEST_PC replies with exact OP/CMD/sequence so changing source does not discard older firmware responses.
+- Do not schedule USB OP05/CMD09 probes: the owner ruled out heartbeat; keep RX parsing and device REQ_ACK unchanged to isolate identity testing.
 - Pedal tone changes use the same name/FX readback action as the editor; generation and current-slot guards prevent stale explicit loads from overwriting later reports.

@@ -12,7 +12,6 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
 import { hex } from '@/lib/protocol/frame';
-import { startUsbProbe } from '@/lib/protocol/usbProbe';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -122,15 +121,6 @@ export function useSerial() {
     if (next.musicMode !== undefined) setMusicModeState(next.musicMode);
   }, []);
 
-  useEffect(() => {
-    if (!connected) return;
-    const transport = transportRef.current, epoch = connectionEpoch.current;
-    if (!transport) return;
-    return startUsbProbe(() => transport.requestIfIdle({op:5,cmd:9,source:1,target:6,flags:0x40,read:true,payload:new Uint8Array()}),
-      () => epoch === connectionEpoch.current && transport === transportRef.current,
-      text => log('info',text));
-  }, [connected, log]);
-
   const startReadLoop = useCallback(async () => {
     const port = portRef.current;
     if (!port || !port.readable) return;
@@ -220,7 +210,7 @@ export function useSerial() {
             if (!initialSyncRef.current) setToneRevision(v => v + 1);
           }
         };
-        log('info','USB CDC 通讯身份：Source ID=0x0B（与官方模拟器一致），GET Flags=0x40');
+        log('info','USB CDC 通讯身份：Source ID=0x01（APP 身份试验），GET Flags=0x40');
         transportRef.current = new ResourceSessionTransport(client, error => {
           log('err',`资源会话失败: ${error.message}`);
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});

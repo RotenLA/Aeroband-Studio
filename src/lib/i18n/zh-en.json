@@ -35,7 +35,7 @@
   "MIDI 通道": "MIDI Channel",
   "S 型：弱端防误触、强端平缓封顶，中段线性，最稳定的常规手感。": "S-curve: Rejects accidental light touches, smoothly caps hard hits, and stays linear in the middle for a consistent feel.",
   "Tile非法": "Invalid Tile",
-  "USB CDC 通讯身份：Source ID=0x0B（与官方模拟器一致），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (matches the official simulator), GET Flags=0x40",
+  "USB CDC 通讯身份：Source ID=0x01（APP 身份试验），GET Flags=0x40": "USB CDC identity: Source ID=0x01 (APP identity trial), GET Flags=0x40",
   "USB 串口": "USB Serial",
   "USB 串口 VID:": "USB Serial VID:",
   "[1/4] MIDI 全局配置": "[1/4] Global MIDI Configuration",
