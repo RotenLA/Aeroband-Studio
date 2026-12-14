@@ -22,7 +22,8 @@ import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
-import { createChordPages, canEditChordTrack, type TrackTs } from '@/lib/chordTrack';
+import { createChordPages, canEditChordTrack, transposePages, flatKey, DEFAULT_SCALE, type TrackTs, type TrackScale } from '@/lib/chordTrack';
+import { scalePitches } from '@/lib/songbook';
 import { drumEngine } from '@/lib/drumEngine';
 import { usePresence } from '@/hooks/usePresence';
 import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
@@ -69,6 +70,7 @@ interface Props {
   chordBusy?: boolean;
   onChordMode?: (mode: number) => void;
   onChords?: (slot: number, chord: Chord) => void;
+  onTransposeChords?: (delta: number, flats: boolean) => void;
 }
 const MODE_BADGE = ['手动', '半自动', '自动'] as const;
 
@@ -100,7 +102,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, onTransposeChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -116,6 +118,15 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   const trackEditable = canEditChordTrack(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
+  const [scale, setScale] = useState<TrackScale>(DEFAULT_SCALE);
+  useEffect(() => { drumEngine.setScale(scalePitches(scale.root, scale.scale)); }, [scale]);
+  const capo = connected ? settings?.capo ?? 0 : 0;
+  useEffect(() => { drumEngine.setCapo(capo); }, [capo]);
+  const changeScale = (next: TrackScale) => {
+    const delta = ((next.root - scale.root) % 12 + 12) % 12;
+    if (delta) { const flats = flatKey(next.root); setTrackPages(p => transposePages(p, delta, flats)); if (connected) onTransposeChords?.(delta, flats); }
+    setScale(next);
+  };
   useEffect(() => { drumEngine.setChordPages(trackPages, trackTs, segmented); }, [trackPages, trackTs, segmented]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
@@ -289,7 +300,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack scale={scale} onScale={changeScale} style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
