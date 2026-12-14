@@ -27,7 +27,7 @@ export function describeGetValue(command: Command, data: Uint8Array): string | n
 
 export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
 export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
-export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; toneSlot?: number; dual?: boolean; leftMode?: number; rightMode?: number };
+export type GuitarSettings = { zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; toneSlot?: number; toneNameZh?: string; toneNameEn?: string; toneCfgId?: string; chordMode?: number; dual?: boolean; leftMode?: number; rightMode?: number };
 type Query = { command: Command; max: number; zone?: number; key: 'mode' | 'sound' | 'velMax' | 'local' | 'channel' | 'sensitivity' | 'muteEnabled' | 'bpm' | 'capo' | 'musicMode' | 'drum' | 'dual' | 'leftMode' | 'rightMode' };
 /** Supported MUSIC reads only; MUSIC_EXT settings are deferred, resource writes are unchanged. */
 export function guitarSettingsQueries(): Query[] {

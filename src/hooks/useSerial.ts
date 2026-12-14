@@ -62,6 +62,8 @@ export function useSerial() {
   const [liveToneName, setLiveToneName] = useState<string | null>(null);
   const connectingRef = useRef(false);
   const initialSyncRef = useRef(true);
+  const toneReportVersion = useRef(0);
+  const chordReportVersion = useRef(0);
   const [toneRevision, setToneRevision] = useState(0);
   const guitarSettingsRef = useRef<GuitarSettings | null>(null);
   const connectionEpoch = useRef(0);
@@ -116,7 +118,7 @@ export function useSerial() {
     const {zones, midi, ...runtime} = base;
     const next = preserveReports ? {zones,midi,...patch,...runtime} : {...base,...patch};
     guitarSettingsRef.current = next; setGuitarSettings(next);
-    if (patch.musicMode !== undefined) setMusicModeState(patch.musicMode);
+    if (next.musicMode !== undefined) setMusicModeState(next.musicMode);
   }, []);
 
   const startReadLoop = useCallback(async () => {
@@ -191,8 +193,19 @@ export function useSerial() {
           if (!patch) { log('info', `硬件上报（未识别，未应用） ${tag} 载荷[${hex(f.payload)}]`); return; }
           mergeSettings(patch);
           log('info', `实时上报 ${tag} ${JSON.stringify(patch)}`);
+          if (patch.chordMode !== undefined) {
+            setChordModeState(patch.chordMode);
+            const version = ++chordReportVersion.current;
+            const transport = transportRef.current;
+            if (transport) void transport.request(CHORD_RULES_GET).then(bytes => {
+              if (connectionEpoch.current !== epoch || version !== chordReportVersion.current) return;
+              const slots = parseChordSlots(bytes);
+              if (slots) {chordSlotsRef.current = slots; setChords(slots.map(s=>s.chord));}
+            }).catch(e=>log('info',`一键和弦上报后回读失败：${String(e)}`));
+          }
           if (f.op === 3 && f.cmd === 0xEC) {
-            const name = new TextDecoder().decode(f.payload.slice(5)).split('\0')[0]?.trim();
+            toneReportVersion.current++;
+            const name = patch.toneNameZh || patch.toneNameEn || new TextDecoder().decode(f.payload.slice(5,37)).split('\0')[0]?.trim();
             if (name) setLiveToneName(name);
             if (!initialSyncRef.current) setToneRevision(v => v + 1);
           }
@@ -211,9 +224,10 @@ export function useSerial() {
         if (connectionEpoch.current !== epoch || transportRef.current !== transport) return;
         mergeSettings(read, true);
         try {
+          const version = chordReportVersion.current;
           const mode = parseChordMode(await transport.request(CHORD_MODE_GET));
           if (connectionEpoch.current !== epoch) return;
-          setChordModeState(mode);
+          if(version === chordReportVersion.current) setChordModeState(mode);
           const slots = parseChordSlots(await transport.request(CHORD_RULES_GET));
           if (connectionEpoch.current !== epoch) return;
           chordSlotsRef.current = slots; setChords(slots?.map(s => s.chord) ?? null);
@@ -360,8 +374,9 @@ export function useSerial() {
       const tone=parseToneRead(await attempt({op:3,cmd:0x21,payload:new Uint8Array([0])},'音色'));
       if(tone) {snapshot.tone=tone;log('info',`当前音色 tone_id=${tone}`);}
       else log('info','音色未读到有效编号，保留当前');
+      const toneVersion=toneReportVersion.current;
       const presetName=parsePresetName(await attempt({op:3,cmd:0xEE,payload:new Uint8Array([0])},'音色预设名'));
-      if(presetName) {snapshot.presetName=presetName;setLiveToneName(presetName);log('info',`当前音色预设名 ${presetName}`);}
+      if(presetName && toneVersion===toneReportVersion.current) {snapshot.presetName=presetName;setLiveToneName(presetName);log('info',`当前音色预设名 ${presetName}`);}
       const slots:DeviceSnapshot['tiles'][number]['slots']=[];
       for(let slot=0;slot<SLOT_COUNT[0];slot++) {
         // Music domain first (0x03/0x23 → MCU); fall back to the XMOS direct domain (0x04/0x02 → 0x0A) like the official tool.
@@ -486,6 +501,7 @@ export function useSerial() {
     if(!transport) throw new Error('请先连接设备');
     const live=()=>epoch===connectionEpoch.current && transport===transportRef.current;
     await flush();
+    const toneVersion=toneReportVersion.current;
     await transport.request({cmd:0xEB,payload:new Uint8Array([slot])});
     // Give the firmware time to load the slot before asking for its names.
     await new Promise(r=>setTimeout(r,TONE_SLOT_SETTLE_MS));
@@ -493,9 +509,10 @@ export function useSerial() {
     let zh:string|null=null, en:string|null=null, enOk=askEn;
     try {zh=parsePresetName(Array.from(await transport.request({op:3,cmd:0xEE,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e;}
     if(askEn) try {en=parsePresetName(Array.from(await transport.request({op:0x12,cmd:0x55,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e; enOk=false;}
+    if(live() && toneVersion===toneReportVersion.current) mergeSettings({toneSlot:slot,toneNameZh:zh ?? '',toneNameEn:en ?? ''});
     log('info',`音色槽 ${slot}: ${zh ?? '名称未返回'}${en?` / ${en}`:''}`);
     return {zh,en,enOk};
-  },[flush,log]);
+  },[flush,log,mergeSettings]);
 
   // Diagnostic GET shares the transport queue but never flushes slots or applies values to the editor.
   const debugGet = useCallback(async (command: Command, label: string) => {

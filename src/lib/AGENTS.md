@@ -45,3 +45,5 @@
 - Vinyl style swaps use transient old-record snapshots plus CSS entrance/exit paths, separate from the existing musical-boundary disc swap so animation cannot alter transport.
 
 - DrumTransport derives gesture membership from anchor pitch/tick for all members, including the anchor itself; DrumEngine owns previous sounding bass context and clears it on silence/restart so slides never inherit ordinary-note direction.
+
+- HardwareStatus is read-only from shared guitar settings; decode fixed 32-byte report names separately, preserve live reports over stale GETs and never invent report IDs from SET/GET numbering.

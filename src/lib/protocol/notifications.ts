@@ -7,7 +7,7 @@ const signed = (v: number) => v >= 128 ? v - 256 : v;
 const body = (p: Uint8Array) => p.length >= 2 && p[0] === 0 ? p.subarray(1) : p;
 
 /** Decode guitar reports by OP/CMD only; ACKs of host writes use other CMDs and never match here. */
-export function notificationPatch(f: Pick<Frame, 'op' | 'cmd' | 'payload'>): Partial<GuitarSettings> | null {
+export function notificationPatch(f: Pick<Frame, 'op' | 'cmd' | 'payload'> & { flags?: number }): Partial<GuitarSettings> | null {
   const p = f.payload;
   if ((f.op === 3 && f.cmd === 0x92) || (f.op === 0x11 && f.cmd === 0x11)) {
     const bpm = parseBpm(p) ?? (p.length === 3 && p[0] === 0 ? parseBpm(p.subarray(1)) : null);
@@ -23,13 +23,24 @@ export function notificationPatch(f: Pick<Frame, 'op' | 'cmd' | 'payload'>): Par
   if (f.op === 3 && f.cmd === 0x9E) {
     const musicMode = parseMusicMode(body(p)); return musicMode === null ? null : { musicMode };
   }
+  if (f.op === 3 && (f.cmd === 0x98 || f.cmd === 0x9B)) {
+    const value = parseMusicMode(body(p));
+    return value === 0 || value === 1 ? (f.cmd === 0x98 ? {leftMode:value} : {rightMode:value}) : null;
+  }
+  // SET/GET IDs are not general reports. Only unsolicited, non-reply chord-mode messages qualify.
+  if (f.op === 3 && (f.cmd === 0x82 || f.cmd === 0x83) && ((f.flags ?? 0) & 0x80) === 0 && p.length === 2 && p[0] === 0 && (p[1] === 0 || p[1] === 1)) {
+    return {chordMode:p[1]};
+  }
   if (f.op === 0x12 && f.cmd === 5 && p.length === 3 && p[0] === 0 && (p[1] === 0 || p[1] === 1) && (p[2] === 0 || p[2] === 1)) {
     // STRUM is the independent drum controlled by PEDAL_CMD.drum; PICK is AudioStyle.
     return p[1] === 1 ? { drum: p[2] === 1 } : null;
   }
   if (f.op === 3 && f.cmd === 0xEC && p.length >= 1) {
     const toneSlot = p[0];
-    return toneSlot !== undefined && toneSlot >= 1 && toneSlot <= 20 ? { toneSlot } : null;
+    if (toneSlot === undefined || toneSlot < 1 || toneSlot > 20) return null;
+    if (p.length !== 69) return {toneSlot}; // Keep legacy slot-only reports compatible.
+    const name = (start:number) => new TextDecoder().decode(p.subarray(start,start+32)).split('\0')[0]?.trim() ?? '';
+    return {toneSlot, toneCfgId:Array.from(p.subarray(1,5),b=>b.toString(16).padStart(2,'0').toUpperCase()).join(''), toneNameZh:name(5), toneNameEn:name(37)};
   }
   return null;
 }
