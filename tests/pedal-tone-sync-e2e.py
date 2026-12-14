@@ -1,10 +1,16 @@
 import asyncio,os
 from pathlib import Path
 from playwright.async_api import async_playwright,expect
-ROOT=Path('/tmp/browser/pedal163');ROOT.mkdir(parents=True,exist_ok=True)
+ROOT=Path('/tmp/browser/tone166');ROOT.mkdir(parents=True,exist_ok=True)
 fixture=Path(__file__).with_name('native-live-sync-e2e.py').read_text().split('async def main(bundle=None):')[0]
 namespace={'__file__':str(Path(__file__).with_name('native-live-sync-e2e.py').resolve())};exec(fixture,namespace)
-(ROOT/'mock.js').write_text(namespace['MOCK'].replace('window.sent=[];', 'window.sent=[]; window.injectRaw=b=>rx.push(...b);'))
+mock=namespace['MOCK'].replace('window.sent=[];', 'window.sent=[]; window.injectRaw=b=>rx.push(...b);')
+mock=mock.replace('if(cmd===235){slot=p[0];r=[0];}', '''if(cmd===235){slot=p[0];r=[0];const report=Array(69).fill(0);report[0]=slot;report.splice(5,new TextEncoder().encode('音色'+slot).length,...new TextEncoder().encode('音色'+slot));report.splice(37,new TextEncoder().encode('Tone'+slot).length,...new TextEncoder().encode('Tone'+slot));setTimeout(()=>window.notify(3,236,report),2);}''')
+mock=mock.replace('else if(op===3&&cmd===145)', '''else if(op===3&&cmd===35)r=[p[0],p[0]===0?20:0,...Array(20).fill(0)];
+else if(op===4&&cmd===6)r=[p[0],p[1],slot===2?0:1];
+else if(op===3&&cmd===145)''')
+mock=mock.replace('result=rx.splice(0,7);','result=rx.splice(0,window.burstBatch?256:7);')
+(ROOT/'mock.js').write_text(mock)
 expect.set_options(timeout=15000)
 async def main():
  async with async_playwright() as p:
@@ -32,20 +38,35 @@ async def main():
    await expect(card.get_by_role('button',name='断开',exact=True)).to_be_visible()
    await page.wait_for_function('window.sent.filter(b=>b[6]===3&&b[7]===235).length>=21',timeout=30000)
    await expect(page.get_by_role('status',name='硬件状态',exact=True)).to_contain_text('01')
+   await expect(page.locator('.guitar-line')).to_have_css('--sync','1')
    await card.get_by_role('button',name='关闭连接设置',exact=True).click()
-   # The fixture ACKs 0xEB but deliberately emits no 0xEC report.
+   # Normal switches ACK 0xEB and supply bilingual names via 0xEC.
    await expect(page.locator('.fx-preview-name')).to_have_text('音色1')
    before=await page.evaluate('window.sent.length')
    pedal=page.locator('.pdl-preview .pdl-unit').filter(has=page.get_by_text('E',exact=True))
    await pedal.get_by_role('button').click()
    await expect(page.locator('.fx-preview-name')).to_have_text('音色2')
    await expect(page.get_by_role('status',name='硬件状态',exact=True)).to_contain_text('02 · 音色2')
-   await page.wait_for_function('(n)=>window.sent.slice(n).some(b=>b[6]===3&&b[7]===0x71)',arg=before)
+   await page.wait_for_function('(n)=>window.sent.slice(n).filter(b=>b[6]===3&&b[7]===0x23).length===5',arg=before)
    frames=await page.evaluate('(n)=>window.sent.slice(n)',before)
    assert any(b[6]==3 and b[7]==235 and b[12]==2 for b in frames),frames
-   assert any(b[6]==3 and b[7]==238 for b in frames),frames
-   assert any(b[6]==18 and b[7]==85 for b in frames),frames
-   print('PASS pedal ACK-only tone switch updates names and reads effects without 0xEC')
+   assert sum(b[6]==3 and b[7]==235 for b in frames)==1,frames
+   assert not any((b[6]==3 and b[7] in [0x71,0x77,0x73,0x79,0x7B,0xEE]) or (b[6]==18 and b[7]==0x55) for b in frames),frames
+   assert sum(b[6]==3 and b[7]==0x23 for b in frames)==5,frames
+   await page.locator('.fx-preview:not(.pdl-preview)').get_by_role('button',name='展开',exact=True).click()
+   editor=page.get_by_role('dialog',name='效果器',exact=True)
+   await expect(editor).to_be_visible()
+   switch=editor.get_by_role('switch',name='槽位 0 开关',exact=True)
+   await expect(switch).to_have_attribute('aria-checked','false')
+   start=await page.evaluate('window.sent.length')
+   await switch.click()
+   await expect(switch).to_have_attribute('aria-checked','true')
+   await page.wait_for_function('(n)=>window.sent.slice(n).filter(b=>b[6]===18&&b[7]===32).length===3',arg=start)
+   writes=await page.evaluate('(n)=>window.sent.slice(n)',start)
+   assert [(b[6],b[7]) for b in writes]==[(18,32)]+[(3,34)]*5+[(18,32)]*2,writes
+   assert writes[1][13]==20,writes
+   await editor.get_by_role('button',name='收回效果器',exact=True).click()
+   print('PASS pedal switch sends one EB, no unrelated GETs, and real slot bypass keeps its eight-frame transaction')
    frames=await page.evaluate('window.sent')
    assert all(b[3]==11 for b in frames), 'all host requests must use TEST_PC 0B'
    assert not any(b[6]==5 and b[7]==9 for b in frames), 'no scheduled USB probe'
@@ -56,9 +77,16 @@ async def main():
    await expect(status).to_contain_text('BPM 84');await expect(status).to_contain_text('移调 -1')
    await expect(status).to_contain_text('左手 1 / 右手 0')
    await expect(page.get_by_role('button',name='演奏模式：半自动，点击切换',exact=True)).to_be_visible()
-   await page.evaluate('''()=>{let p=new Array(69).fill(0);p[0]=12;p[1]=44;p.splice(5,12,...new TextEncoder().encode('尤克里里'));p.splice(37,7,...new TextEncoder().encode('Ukulele'));window.notify(3,236,p);}''')
+   hardware_start=await page.evaluate('window.sent.length')
+   await page.evaluate('''()=>{window.burstBatch=true;window.notify(3,236,[7]);let p=new Array(69).fill(0);p[0]=12;p[1]=44;p.splice(5,12,...new TextEncoder().encode('尤克里里'));p.splice(37,7,...new TextEncoder().encode('Ukulele'));window.notify(3,236,p);}''')
    await expect(status).to_contain_text('12 · 尤克里里')
+   await page.evaluate('window.burstBatch=false')
    await expect(page.locator('.fx-preview-name')).to_have_text('尤克里里')
+   await page.wait_for_function('(n)=>window.sent.slice(n).filter(b=>b[6]===3&&b[7]===0x23).length===5',arg=hardware_start)
+   hardware_frames=await page.evaluate('(n)=>window.sent.slice(n)',hardware_start)
+   assert not any(b[6]==3 and b[7] in [0xEB,0xEE,0x71,0x73,0x77,0x79,0x7B] for b in hardware_frames),hardware_frames
+   assert sum(b[6]==3 and b[7]==0x21 for b in hardware_frames)==1,hardware_frames
+   print('PASS rapid hardware tone reports coalesce into one targeted refresh, with no switch/name/ACC/gain/mute queries')
    await page.evaluate('window.notify(3,0x83,[0,1]);')
    await expect(page.get_by_role('button',name='一键和弦模式：高级，点击切换',exact=True)).to_be_visible()
    await page.screenshot(path=str(ROOT/'hardware-zh.png'))

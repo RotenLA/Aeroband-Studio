@@ -939,5 +939,9 @@
   "前奏A": "Intro A",
   "前奏B": "Intro B",
   "保存失败": "Save failed",
-  "硬件状态": "Hardware status"
+  "硬件状态": "Hardware status",
+  "音色已变化，取消旧效果回读": "Tone changed; cancelled stale effects readback",
+  "连接已变化，取消音色切换": "Connection changed; cancelled tone selection",
+  "音色槽位必须为1~20": "Tone slot must be 1–20",
+  "USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (TEST_PC), GET Flags=0x40"
 }

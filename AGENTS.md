@@ -38,3 +38,4 @@
 - USB reply matching accepts subdevice sources with valid CRC, host destination, OP/CMD and exact sequence; do not add command-only fallback because delayed replies could overwrite newer state.
 
 - The route preserves FX selection across window mounts; disconnect resets runtime values after the sweep without hardware writes or template deletion.
+

@@ -50,4 +50,4 @@
 
 - USB CDC defaults to TEST_PC identity in xmos.ts after the hardware trial; accept TEST_PC and APP destinations with exact OP/CMD/sequence to retain compatible replies and reports.
 - Do not schedule USB OP05/CMD09 probes: the owner ruled out heartbeat; keep RX parsing and device REQ_ACK unchanged to isolate identity testing.
-- Pedal tone changes use the same name/FX readback action as the editor; generation and current-slot guards prevent stale explicit loads from overwriting later reports.
+- Pedal and editor tone selection send one 0xEB; 0xEC supplies names. Coalesce a tone-only timbre/FX refresh with version guards, never ACC/gain/mute/name scans, to preserve slot bypass without unrelated traffic.

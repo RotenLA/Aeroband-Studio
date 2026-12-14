@@ -12,6 +12,7 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
 import { hex } from '@/lib/protocol/frame';
+import { readToneEffects as readToneEffectsSnapshot } from '@/lib/protocol/toneEffects';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -210,7 +211,7 @@ export function useSerial() {
             if (!initialSyncRef.current) setToneRevision(v => v + 1);
           }
         };
-        log('info','USB CDC 通讯身份：Source ID=0x01（APP 身份试验），GET Flags=0x40');
+        log('info','USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40');
         transportRef.current = new ResourceSessionTransport(client, error => {
           log('err',`资源会话失败: ${error.message}`);
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
@@ -418,6 +419,36 @@ export function useSerial() {
     } finally {if(active()) setSyncing(false);}
   },[log]);
 
+  /** No ACC, channel gain/mute or name queries on a tone change. */
+  const readToneEffects = useCallback(async ():Promise<DeviceSnapshot> => {
+    const transport=transportRef.current, epoch=connectionEpoch.current, version=toneReportVersion.current;
+    if (!transport) throw new Error('请先连接设备');
+    const active=()=>transportRef.current===transport && connectionEpoch.current===epoch && toneReportVersion.current===version;
+    const snapshot=await readToneEffectsSnapshot(c=>transport.request(c),active);
+    const name=guitarSettingsRef.current?.toneNameZh || guitarSettingsRef.current?.toneNameEn;
+    if (name) snapshot.presetName=name;
+    for (const tile of snapshot.tiles) for (const row of tile.slots) {
+      if (!row.unread) mirrorRef.current.setFromDevice(0,row.slot,row.algo,row.values,row.enabled);
+    }
+    return snapshot;
+  },[]);
+
+  /** Normal selection sends one switch command; names come from 0xEC, not extra GETs. */
+  const switchToneSlot = useCallback(async (slot:number) => {
+    if (!Number.isInteger(slot) || slot<1 || slot>20) throw new Error('音色槽位必须为1~20');
+    const transport=transportRef.current, epoch=connectionEpoch.current;
+    if (!transport) throw new Error('请先连接设备');
+    await flush();
+    const version=++toneReportVersion.current;
+    await transport.request({cmd:0xEB,payload:new Uint8Array([slot])});
+    if (transportRef.current!==transport || connectionEpoch.current!==epoch) throw new Error('连接已变化，取消音色切换');
+    if (version===toneReportVersion.current) {
+      mergeSettings({toneSlot:slot,toneNameZh:'',toneNameEn:''});
+      setLiveToneName(null);
+      if (!initialSyncRef.current) setToneRevision(v=>v+1);
+    }
+  },[flush,mergeSettings]);
+
   /** Writes the current timbre + Tile 0 chain + names into a guitar preset slot (1~20). */
   const storeToGuitar = useCallback(async (o: {slot: number; tone: string; nameZh: string; nameEn: string}) => {
     const transport = transportRef.current;
@@ -553,5 +584,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }

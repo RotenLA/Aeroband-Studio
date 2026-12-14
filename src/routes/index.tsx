@@ -121,7 +121,7 @@ function withTilePagesReset(
 function Index() {
   const { language } = useLanguage();
   useEffect(() => { const shell = document.querySelector('.studio-shell'); shell?.setAttribute('data-language-ready', ''); return () => {shell?.removeAttribute('data-language-ready');}; }, []);
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -175,9 +175,13 @@ function Index() {
     if(slot === undefined || guitarSettings?.toneNameZh === undefined) return;
     setToneSlotNames(names=>({...names,[slot]:{zh:guitarSettings.toneNameZh ?? '',en:guitarSettings.toneNameEn ?? ''}}));
   },[guitarSettings?.toneSlot,guitarSettings?.toneNameZh,guitarSettings?.toneNameEn]);
-  const applyDevice = useCallback((raw: DeviceSnapshot) => {
+  const applyDevice = useCallback((raw: DeviceSnapshot, partial = false) => {
       if (raw.tone) setTimbre(raw.tone);
-      setSnapshot(raw);
+      setSnapshot(previous=> !partial || !previous ? raw : {
+        ...previous,...raw,
+        tiles:[...raw.tiles,...previous.tiles.filter(t=>!raw.tiles.some(r=>r.tile===t.tile))],
+        gains:{...previous.gains,...raw.gains},mutes:{...previous.mutes,...raw.mutes},
+      });
       const next=reconcileDevice(raw,{order:tile1OrderRef.current,active:activeModelRef.current,params:paramValuesRef.current,bypassed:bypassedRef.current,bus:busRef.current});
       setTile1Order(next.state.order);tile1OrderRef.current=next.state.order;
       setActiveModelState(next.state.active);activeModelRef.current=next.state.active;
@@ -213,35 +217,22 @@ function Index() {
     } catch(e) {toast.error(String(e));}
     finally {finishInitialSync();}
   },[readDevice,applyDevice,selectToneSlot,finishInitialSync,reportScan,log]);
-  const toneLoadGeneration = useRef(0);
-  const toneLoadBusy = useRef(false);
-  const latestToneSlot = useRef(guitarSettings?.toneSlot);
-  latestToneSlot.current = guitarSettings?.toneSlot;
-  /** Load one guitar slot: the guitar switches to it, then timbre + FX are read back into the editor. */
+  /** Normal switching uses one command; 0xEC supplies names, and one coalesced FX refresh follows. */
   const loadToneSlot = useCallback(async (slot: number) => {
-    const generation = ++toneLoadGeneration.current;
-    toneLoadBusy.current = true;
-    try {
-      const r = await selectToneSlot(slot);
-      if (generation !== toneLoadGeneration.current) return r;
-      if (r.zh) setToneSlotNames(n => ({...n, [slot]: {zh:r.zh ?? '', en:r.en ?? n[slot]?.en ?? ''}}));
-      const raw = await readDevice(false);
-      if (generation === toneLoadGeneration.current && latestToneSlot.current === slot) {
-        applyDevice(raw); setCurrentToneSlot(slot);
-      }
-      return r;
-    } finally { if (generation === toneLoadGeneration.current) toneLoadBusy.current = false; }
-  },[selectToneSlot,applyDevice,readDevice]);
+    await switchToneSlot(slot);
+    const names=toneSlotNames[slot];
+    return {zh:names?.zh ?? null,en:names?.en ?? null};
+  },[switchToneSlot,toneSlotNames]);
   useEffect(()=>{ if(connected) void synchronize(); else {setSnapshot(null);setToneSlotNames({});setCurrentToneSlot(null);} },[connected,synchronize]);
 
   useEffect(() => {
-    if (!connected || toneRevision === 0 || syncProgress !== null || toneLoadBusy.current) return;
+    if (!connected || toneRevision === 0 || syncProgress !== null) return;
     let active = true;
     const timer = window.setTimeout(() => {
-      void readDevice(false).then(raw => {if(active) applyDevice(raw);}).catch(e => {if(active) log('err',String(e));});
+      void readToneEffects().then(raw => {if(active) applyDevice(raw,true);}).catch(e => {if(active) log('err',String(e));});
     }, 120);
     return () => {active = false; window.clearTimeout(timer);};
-  }, [connected,toneRevision,syncProgress,readDevice,applyDevice,log]);
+  }, [connected,toneRevision,syncProgress,readToneEffects,applyDevice,log]);
 
   const exportDevice = () => {
     if(!snapshot) return;
