@@ -33,7 +33,7 @@ export class ProtocolClient {
       if(this.closed) throw new Error("串口已断开");
       const idx = this.idx; this.idx = (idx + 1) & 255;
       const op = command.op ?? OP_MUSIC;
-      const bytes = encodeFrame({source:SERIAL_HOST_ID,target:command.target ?? MCU_ID,flags:command.flags ?? 64,op,cmd:command.cmd,idx,payload:command.payload});
+      const bytes = encodeFrame({source:command.source ?? SERIAL_HOST_ID,target:command.target ?? MCU_ID,flags:command.flags ?? 64,op,cmd:command.cmd,idx,payload:command.payload});
       const response = await new Promise<Frame>((resolve,reject) => {
         const timer = setTimeout(() => reject(new Error('设备应答超时，未自动重发')),this.timeout);
         this.pending = {op,cmd:command.cmd,idx,resolve:f=>{clearTimeout(timer);resolve(f);},reject:e=>{clearTimeout(timer);reject(e);}};

@@ -10,7 +10,7 @@ export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_G
 export const SLOT_COUNT = [5,3] as const;
 export const PARAM_BYTES = 20;
 /** Request frames default to 0x40; 0x00 remains available for diagnostic comparisons. */
-export type Command = {cmd: number; payload: Uint8Array; read?: boolean; flags?: number; op?: number; target?: number};
+export type Command = {cmd: number; payload: Uint8Array; read?: boolean; flags?: number; op?: number; source?: number; target?: number};
 export const RES_ACTION = {END2:0, START:1, KEEPALIVE:2, END1:3, RESTORE:4} as const;
 export const RES_SCENE = {USE:0, AUDITION:1, IMPORT:2} as const;
 /** Resource session metadata is runtime-only, never stored in preset JSON. */

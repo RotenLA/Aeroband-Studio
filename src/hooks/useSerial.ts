@@ -12,6 +12,7 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
 import { hex } from '@/lib/protocol/frame';
+import { startUsbProbe } from '@/lib/protocol/usbProbe';
 
 // Minimal Web Serial API typings (Chrome/Edge)
 type SerialPortLike = {
@@ -120,6 +121,15 @@ export function useSerial() {
     guitarSettingsRef.current = next; setGuitarSettings(next);
     if (next.musicMode !== undefined) setMusicModeState(next.musicMode);
   }, []);
+
+  useEffect(() => {
+    if (!connected) return;
+    const transport = transportRef.current, epoch = connectionEpoch.current;
+    if (!transport) return;
+    return startUsbProbe(() => transport.requestIfIdle({op:5,cmd:9,source:1,target:6,flags:0x40,read:true,payload:new Uint8Array()}),
+      () => epoch === connectionEpoch.current && transport === transportRef.current,
+      text => log('info',text));
+  }, [connected, log]);
 
   const startReadLoop = useCallback(async () => {
     const port = portRef.current;
@@ -501,7 +511,7 @@ export function useSerial() {
     if(!transport) throw new Error('请先连接设备');
     const live=()=>epoch===connectionEpoch.current && transport===transportRef.current;
     await flush();
-    const toneVersion=toneReportVersion.current;
+    const toneVersion=++toneReportVersion.current;
     await transport.request({cmd:0xEB,payload:new Uint8Array([slot])});
     // Give the firmware time to load the slot before asking for its names.
     await new Promise(r=>setTimeout(r,TONE_SLOT_SETTLE_MS));
@@ -509,7 +519,7 @@ export function useSerial() {
     let zh:string|null=null, en:string|null=null, enOk=askEn;
     try {zh=parsePresetName(Array.from(await transport.request({op:3,cmd:0xEE,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e;}
     if(askEn) try {en=parsePresetName(Array.from(await transport.request({op:0x12,cmd:0x55,payload:new Uint8Array([0]),read:true,flags:0x40})));} catch(e) {if(!live()) throw e; enOk=false;}
-    if(live() && toneVersion===toneReportVersion.current) mergeSettings({toneSlot:slot,toneNameZh:zh ?? '',toneNameEn:en ?? ''});
+    if(live() && toneVersion===toneReportVersion.current) {mergeSettings({toneSlot:slot,toneNameZh:zh ?? '',toneNameEn:en ?? ''});setLiveToneName(zh || en || null);}
     log('info',`音色槽 ${slot}: ${zh ?? '名称未返回'}${en?` / ${en}`:''}`);
     return {zh,en,enOk};
   },[flush,log,mergeSettings]);

@@ -213,18 +213,29 @@ function Index() {
     } catch(e) {toast.error(String(e));}
     finally {finishInitialSync();}
   },[readDevice,applyDevice,selectToneSlot,finishInitialSync,reportScan,log]);
+  const toneLoadGeneration = useRef(0);
+  const toneLoadBusy = useRef(false);
+  const latestToneSlot = useRef(guitarSettings?.toneSlot);
+  latestToneSlot.current = guitarSettings?.toneSlot;
   /** Load one guitar slot: the guitar switches to it, then timbre + FX are read back into the editor. */
   const loadToneSlot = useCallback(async (slot: number) => {
-    const r = await selectToneSlot(slot);
-    if (r.zh) setToneSlotNames(n => ({...n, [slot]: {zh:r.zh ?? '', en:r.en ?? n[slot]?.en ?? ''}}));
-    applyDevice(await readDevice(false));
-    setCurrentToneSlot(slot);
-    return r;
+    const generation = ++toneLoadGeneration.current;
+    toneLoadBusy.current = true;
+    try {
+      const r = await selectToneSlot(slot);
+      if (generation !== toneLoadGeneration.current) return r;
+      if (r.zh) setToneSlotNames(n => ({...n, [slot]: {zh:r.zh ?? '', en:r.en ?? n[slot]?.en ?? ''}}));
+      const raw = await readDevice(false);
+      if (generation === toneLoadGeneration.current && latestToneSlot.current === slot) {
+        applyDevice(raw); setCurrentToneSlot(slot);
+      }
+      return r;
+    } finally { if (generation === toneLoadGeneration.current) toneLoadBusy.current = false; }
   },[selectToneSlot,applyDevice,readDevice]);
   useEffect(()=>{ if(connected) void synchronize(); else {setSnapshot(null);setToneSlotNames({});setCurrentToneSlot(null);} },[connected,synchronize]);
 
   useEffect(() => {
-    if (!connected || toneRevision === 0 || syncProgress !== null) return;
+    if (!connected || toneRevision === 0 || syncProgress !== null || toneLoadBusy.current) return;
     let active = true;
     const timer = window.setTimeout(() => {
       void readDevice(false).then(raw => {if(active) applyDevice(raw);}).catch(e => {if(active) log('err',String(e));});
@@ -750,8 +761,12 @@ function Index() {
         case 'drumToggle': drumEngine.pedal(a.number ?? 0); break; // test phase: vinyl drum MIDI only, no guitar command
         case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
         case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
-        case 'timbreNext': case 'timbrePrev': st.slot = stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1); sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
-        case 'timbreSlot': st.slot = a.number ?? 1; sendPedal([PEDAL_CMD.timbreSlot(st.slot)]); break;
+        case 'timbreNext': case 'timbrePrev': case 'timbreSlot': {
+          if (!connected) break;
+          st.slot = a.type === 'timbreSlot' ? a.number ?? 1 : stepSlot(st.slot, a.type === 'timbreNext' ? 1 : -1);
+          void loadToneSlot(st.slot).catch(e => toast.error(String(e)));
+          break;
+        }
         case 'fxBypass': handleBypass(a.number ?? 0); break;
         case 'tapTempo': { const now = performance.now(); const last = taps.current[taps.current.length - 1]; taps.current = last !== undefined && now - last > 1500 ? [now] : [...taps.current, now].slice(-3); const b = tapBpm(taps.current); if (b) { drumEngine.setBpm(b); setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
         case 'none': break;
@@ -763,7 +778,7 @@ function Index() {
       setFlash(f => ({ ...f, [id]: true }));
       setTimeout(() => setFlash(f => ({ ...f, [id]: false })), 180);
     }
-  }, [pedalCfg, sendPedal, handleBypass]);
+  }, [pedalCfg, sendPedal, handleBypass, connected, loadToneSlot]);
   const onMidi = useCallback((data: Uint8Array) => {
     log('rx', midiText(data));
     if (learning) {

@@ -12,6 +12,7 @@ export class ResourceSessionTransport {
   private tail: Promise<unknown> = Promise.resolve();
   private sessionId = 1;
   private closing = false;
+  private queuedJobs = 0;
 
   constructor(
     private client: ProtocolClient,
@@ -28,7 +29,8 @@ export class ResourceSessionTransport {
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(() => { if (this.closing) throw new Error('串口已断开，取消待发送配置'); return task(); });
+    this.queuedJobs++;
+    const result = this.tail.then(() => { if (this.closing) throw new Error('串口已断开，取消待发送配置'); return task(); }).finally(() => { this.queuedJobs--; });
     this.tail = result.catch(() => {});
     return result;
   }
@@ -98,6 +100,12 @@ export class ResourceSessionTransport {
       if (failure) { const error = failure instanceof Error ? failure : new Error(String(failure)); this.onError(error); throw error; }
       return responses;
     });
+  }
+
+  /** Diagnostic heartbeat is best-effort: never queue behind edits or enter a resource session. */
+  requestIfIdle(command: Command): Promise<Uint8Array | null> {
+    if (this.closing || this.queuedJobs > 0) return Promise.resolve(null);
+    return this.enqueue(() => this.client.request(command));
   }
 
   async request(command: Command): Promise<Uint8Array> {

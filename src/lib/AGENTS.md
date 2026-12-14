@@ -47,3 +47,6 @@
 - DrumTransport derives gesture membership from anchor pitch/tick for all members, including the anchor itself; DrumEngine owns previous sounding bass context and clears it on silence/restart so slides never inherit ordinary-note direction.
 
 - HardwareStatus is read-only from shared guitar settings; decode fixed 32-byte report names separately, preserve live reports over stale GETs and never invent report IDs from SET/GET numbering.
+
+- USB OP05/CMD09 is an experimental captured probe, not a proven notification handshake; use captured source 1/target 6, skip busy transport, and stop on disconnect to avoid interrupting resource sessions.
+- Pedal tone changes use the same name/FX readback action as the editor; generation and current-slot guards prevent stale explicit loads from overwriting later reports.
