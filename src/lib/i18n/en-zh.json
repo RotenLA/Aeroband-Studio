@@ -1770,5 +1770,7 @@
   "Hardware status": "硬件状态",
   "Transpose": "移调",
   "Left hand": "左手",
-  "Right hand": "右手"
+  "Right hand": "右手",
+  "Close scale selector": "关闭音阶选择",
+  "Failed to shift one-touch chords with the scale": "一键和弦随音阶平移失败"
 }

@@ -2,6 +2,7 @@
 import type { Chord } from '@/lib/chords';
 export type TrackTs = readonly [number, number];
 /** 12/8 is excluded: a bar cannot hold its subdivisions. */
+import { transposeChord } from './chords';
 export const TRACK_TS: readonly TrackTs[] = [[4, 4], [3, 4], [2, 4], [6, 8]];
 export const TRACK_BARS = 8;
 /** Chord positions per bar; 6/8 counts two dotted-quarter beats. */
@@ -26,3 +27,12 @@ export const createChordPages = (): ChordPages => Object.fromEntries(['verse','c
 
 /** Shared mode reads verse without overwriting independently edited pages. */
 export const chordPageFor = (pages: ChordPages, section: ChordSection, segmented: boolean) => pages[segmented ? section : 'verse'];
+
+/** Accompaniment scale roots in display spelling; flat keys spell transposed chords with flats. */
+export const SCALE_ROOTS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
+export const flatKey = (root: number) => [1, 3, 5, 8, 10].includes(((root % 12) + 12) % 12);
+export type TrackScale = { root: number; scale: number };
+export const DEFAULT_SCALE: TrackScale = { root: 9, scale: 2 };
+/** Root change moves every written chord by the same semitones, keeping attributes and empty cells. */
+export const transposePages = (pages: ChordPages, delta: number, flats: boolean): ChordPages =>
+  Object.fromEntries(Object.entries(pages).map(([k, p]) => [k, { ...p, bars: p.bars.map(b => b.map(c => c ? transposeChord(c, delta, flats) : null)) }])) as ChordPages;
