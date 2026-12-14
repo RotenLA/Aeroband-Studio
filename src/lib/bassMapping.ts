@@ -18,11 +18,6 @@ export function bassAllowedPitches(chord: Chord): number[] {
   const root = pitchClass(chord);
   return (CHORD_SCALES[CHORD_ATTRS[chord.attr] ?? 'Maj'] ?? MAJOR).map(n => (root + n) % 12);
 }
-/** Scale context: an in-scale chord root uses the scale's pitch classes; an out-of-scale root keeps its chord scale. */
-export function bassAllowedFor(chord: Chord, scale: readonly number[] = []): number[] {
-  const classes = scale.map(n => ((n % 12) + 12) % 12);
-  return classes.length && classes.includes(pitchClass(chord)) ? [...new Set(classes)] : bassAllowedPitches(chord);
-}
 export const nearestRootShift = (from: number, to: number) => ((to - from + 18) % 12 + 12) % 12 - 6;
 export type BassPitchChoice = { previous?: number; random?: () => number; gesture?: boolean };
 const mod12 = (note: number) => ((note % 12) + 12) % 12;
@@ -47,7 +42,7 @@ export function nearestAllowed(note: number, allowed: readonly number[], choice:
 }
 export function mapBassPitch(note: number, anchor: number, chord: Chord, scale: readonly number[] = [], choice: BassPitchChoice = {}): number {
   const delta = nearestRootShift(9, pitchClass(chord));
-  const allowed = bassAllowedFor(chord, scale);
+  const allowed = [...new Set([...bassAllowedPitches(chord), ...scale])];
   // Lift the anchor and every member once, before snapping; never retune sounding notes.
   const octave = anchor + delta < 36 ? 12 : 0;
   let shifted = note + delta + octave;

@@ -54,6 +54,3 @@
 
 - FretMap decodes documented OP11/CMD03 55-byte snapshots (six nine-byte nibble maps, odd frets low nibble, tap last); replace held state on every report and clear on disconnect, never infer from MIDI or add polling.
 - Serial-held OCC selects DrumEngine liveChord on its existing clock; released/unknown chords suppress new bass notes, leaving note releases and drum timing unchanged.
-
-- Guitar capo is added to bass only at the final Note On in DrumEngine; releases store the sent pitch so transpose changes never strand a note. previousBass stays pre-capo.
-- Scale root changes transpose chord-track pages and all 14 OCC slots by one semitone delta (transposeChordTable, one 0x80 table + 0x84); unreadable slots stay raw.

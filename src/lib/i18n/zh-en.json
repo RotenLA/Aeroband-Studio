@@ -946,8 +946,5 @@
   "音色已变化，取消旧效果回读": "Tone changed; cancelled stale effects readback",
   "连接已变化，取消音色切换": "Connection changed; cancelled tone selection",
   "音色槽位必须为1~20": "Tone slot must be 1–20",
-  "USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (TEST_PC), GET Flags=0x40",
-  "调式": "Mode",
-  "关闭音阶选择": "Close scale selector",
-  "一键和弦随音阶平移失败": "Failed to shift one-touch chords with the scale"
+  "USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (TEST_PC), GET Flags=0x40"
 }
