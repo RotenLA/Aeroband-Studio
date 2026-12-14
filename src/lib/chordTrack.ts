@@ -23,3 +23,6 @@ export type ChordSection = 'verse' | 'chorus' | 'bridge';
 export type SectionChords = { bars: (Chord | null)[][]; length: 4 | 8 };
 export type ChordPages = Record<ChordSection, SectionChords>;
 export const createChordPages = (): ChordPages => Object.fromEntries(['verse','chorus','bridge'].map(k => [k, { bars: DEMO_TRACK.map(b => [...b]), length: 8 }])) as ChordPages;
+
+/** Shared mode reads verse without overwriting independently edited pages. */
+export const chordPageFor = (pages: ChordPages, section: ChordSection, segmented: boolean) => pages[segmented ? section : 'verse'];

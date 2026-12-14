@@ -105,10 +105,11 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
   const [open, setOpen] = useState<PanelId>(null);
   const [bass, setBass] = useState(false);
   const [trackPages, setTrackPages] = useState(createChordPages);
+  const [segmented, setSegmented] = useState(false);
   const bassUsable = canUseBass(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass && bassUsable); return () => { drumEngine.setBass(false); }; }, [bass, bassUsable]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
-  useEffect(() => { drumEngine.setChordPages(trackPages, trackTs); }, [trackPages, trackTs]);
+  useEffect(() => { drumEngine.setChordPages(trackPages, trackTs, segmented); }, [trackPages, trackTs, segmented]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
   const prevSync = useRef(lineSync);
@@ -274,7 +275,7 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} bass={bass} ts={trackTs} usable={bassUsable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={bassUsable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass && bassUsable} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>

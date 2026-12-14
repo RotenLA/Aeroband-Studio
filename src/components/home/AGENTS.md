@@ -39,3 +39,6 @@
 - The lower-bout expression panel uses the same anchored Panel/Slider as tap controls and MIDI CC11 only; never route it through guitar serial commands.
 
 - The expression hotspot follows the lower-bout line art with an SVG path in original guitar pixels; only that path receives pointer hits, so no rectangle can overlay the contour.
+
+- Chord segmentation is lifted in GuitarHome, defaults off, and selects the verse page through chordPageFor without erasing other pages; DrumTransport timing and serial traffic remain unchanged.
+- Semi-auto/auto keeps the chord drawer visible but disabled with bilingual mode guidance; only manual or disconnected mode enables its controls.

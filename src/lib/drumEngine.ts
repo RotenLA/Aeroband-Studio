@@ -1,7 +1,7 @@
 import { songTimeline, songChord, scalePitches, songTempo, type Song } from './songbook';
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
-import { cellsPerBar, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
+import { cellsPerBar, chordPageFor, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
 import { mapBassPitch, harmonicPosition, nearestRootShift } from './bassMapping';
 import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
@@ -31,10 +31,11 @@ export class DrumEngine {
   playSong(song:Song){this.halt();this.songMode=true;this.song=song;this.applyTempo(songTempo(this.snap.tempoLocked,this.bpm,song.bpm));this.start(this.snap.selected.style,this.snap.selected.disc,false,song.sections[0].type);}
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
+  private segmentedChords = true;
   private bassBreak = false;
   private previousBass: number | undefined;
   setChordTrack(bars: (Chord | null)[][], ts: TrackTs) { this.setChordPages({ ...this.pages, verse: { ...this.pages.verse, bars } }, ts); }
-  setChordPages(pages: ChordPages, ts: TrackTs) { this.pages = pages; this.trackTs = ts; }
+  setChordPages(pages: ChordPages, ts: TrackTs, segmented = true) { this.pages = pages; this.trackTs = ts; this.segmentedChords = segmented; }
   private clearChannel(ch: number) {
     const now = performance.now();
     for (const r of this.releases) if (r.channel === ch) this.send([0x80 | ch, r.note, 0], now);
@@ -50,7 +51,7 @@ export class DrumEngine {
   }
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
     if(this.songMode&&this.song&&this.transport?.songSection!=null){const c=songChord(this.song,this.transport?.songSection??0,position+(this.transport?.songChordOffset??0));if(c)return c;}
-    const page = this.pages[section], bars = page.bars, count = page.length;
+    const page = chordPageFor(this.pages, section, this.segmentedChords), bars = page.bars, count = page.length;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], n = cellsPerBar(this.trackTs);
     const index = Math.max(0, Math.floor(harmonicPosition(position, bar / n) / (bar / n)));
     for (let i = 0; i < count * n; i++) { const slot = ((index - i) % (count * n) + count * n) % (count * n); const c = bars[Math.floor(slot / n)]?.[slot % n]; if (c) return c; }

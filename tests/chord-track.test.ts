@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import data from '@/data/drumDiscs.json';
-import { createChordPages, cellsPerBar, visibleDiscs } from '@/lib/chordTrack';
+import { createChordPages, canUseBass, cellsPerBar, visibleDiscs } from '@/lib/chordTrack';
 import { DrumEngine } from '@/lib/drumEngine';
 describe('chord track metre', () => {
   it('bar cells follow the metre, never more than four', () => {
@@ -35,3 +35,36 @@ for (const section of ['verse', 'chorus', 'bridge'] as const) {
     expect(pages[other].length).toBe(8);
   });
 }
+
+
+describe('shared and segmented progressions', () => {
+  it('shared mode reads verse in all sections, including its four-bar length', () => {
+    const engine = new DrumEngine(), pages = createChordPages();
+    const shared = { letter: 0, acc: 0, attr: 4 };
+    pages.verse.bars[0] = [shared]; pages.verse.length = 4;
+    pages.chorus.bars[0] = [{ letter: 3, acc: 0, attr: 4 }];
+    pages.bridge.bars[0] = [{ letter: 4, acc: 0, attr: 6 }];
+    engine.setChordPages(pages, [4, 4], false);
+    for (const section of ['verse','chorus','bridge'] as const) {
+      expect(engine['chordAt'](0, section)).toEqual(shared);
+      expect(engine['chordAt'](16, section)).toEqual(shared);
+    }
+  });
+  it('re-enabling segmentation restores independent edits without overwriting them', () => {
+    const engine = new DrumEngine(), pages = createChordPages();
+    const chorus = { letter: 3, acc: 0, attr: 4 }, bridge = { letter: 4, acc: 0, attr: 6 };
+    pages.chorus.bars[0] = [chorus]; pages.bridge.bars[0] = [bridge];
+    engine.setChordPages(pages, [4, 4], false);
+    expect(engine['chordAt'](0, 'chorus')).toEqual(pages.verse.bars[0]?.[0]);
+    engine.setChordPages(pages, [4, 4], true);
+    expect(engine['chordAt'](0, 'chorus')).toEqual(chorus);
+    expect(engine['chordAt'](0, 'bridge')).toEqual(bridge);
+  });
+  it('manual and disconnected work; semi-auto and auto stay unavailable', () => {
+    expect(canUseBass(false, null)).toBe(true);
+    expect(canUseBass(true, 0)).toBe(true);
+    expect(canUseBass(true, 1)).toBe(false);
+    expect(canUseBass(true, 2)).toBe(false);
+    expect(canUseBass(true, null)).toBe(false);
+  });
+});
