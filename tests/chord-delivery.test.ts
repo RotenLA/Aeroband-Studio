@@ -26,7 +26,7 @@ test('D then G at fret one deliver 184-byte full-table frames, each followed by 
   await first;
   await transport.batch(chordSlotWrite(0, {letter:4, acc:0, attr:0}));
   expect(frames.map(f => [f.source, f.target, f.op, f.cmd])).toEqual([
-    [0x01, 2, 3, 0x80], [0x01, 2, 3, 0x84], [0x01, 2, 3, 0x80], [0x01, 2, 3, 0x84],
+    [0x0b, 2, 3, 0x80], [0x0b, 2, 3, 0x84], [0x0b, 2, 3, 0x80], [0x0b, 2, 3, 0x84],
   ]);
   expect(Array.from(frames[0]?.payload.slice(0,15) ?? [])).toEqual([0, 14, 0, 0, 66, 62, 57, 54, 50, 127, 2, 6, 9, 127, 127]);
   expect(Array.from(frames[2]?.payload.slice(0,15) ?? [])).toEqual([0, 14, 0, 0, 71, 67, 62, 59, 55, 127, 7, 11, 2, 127, 127]);

@@ -1,5 +1,5 @@
 import { encodeFrame, FrameDecoder, hex, type Frame } from './frame';
-import { type Command, OP_MUSIC, MCU_ID, LEGACY_SERIAL_HOST_ID, SERIAL_HOST_ID, ackMessage } from './xmos';
+import { type Command, OP_MUSIC, MCU_ID, APP_ID, SERIAL_HOST_ID, ackMessage } from './xmos';
 export class ProtocolClient {
   private idx = 0;
   private closed = false;
@@ -17,7 +17,7 @@ export class ProtocolClient {
       const p = this.pending;
       const isReply = (f.flags & 0x80) !== 0;
       // Only the exact awaited reply (OP/CMD/sequence, host destination) is consumed.
-      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === LEGACY_SERIAL_HOST_ID) && f.idx === p.idx && f.cmd === p.cmd) { p.resolve(f); continue; }
+      if (p && (f.flags & 0xC0) === 0x80 && f.op === p.op && (f.target === SERIAL_HOST_ID || f.target === APP_ID) && f.idx === p.idx && f.cmd === p.cmd) { p.resolve(f); continue; }
       // Every other device frame is offered as a report whatever its flags; notificationPatch decides by OP/CMD.
       this.onNotify?.(f);
       // Device requests with REQ_ACK need a response, without consuming the pending GET; never ACK a reply.

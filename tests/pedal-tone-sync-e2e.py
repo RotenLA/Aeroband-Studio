@@ -47,9 +47,9 @@ async def main():
    assert any(b[6]==18 and b[7]==85 for b in frames),frames
    print('PASS pedal ACK-only tone switch updates names and reads effects without 0xEC')
    frames=await page.evaluate('window.sent')
-   assert all(b[3]==1 for b in frames), 'all host requests must use APP 01'
+   assert all(b[3]==11 for b in frames), 'all host requests must use TEST_PC 0B'
    assert not any(b[6]==5 and b[7]==9 for b in frames), 'no scheduled USB probe'
-   print('PASS all host requests use APP 01 and no OP05/CMD09 probe')
+   print('PASS all host requests use TEST_PC 0B and no OP05/CMD09 probe')
    # Exact captured bytes, target APP_ID=1, fragmented through native serialRead.
    await page.evaluate('''()=>{const hex='5A 5A 70 02 01 00 03 92 0F 02 00 58 54 00 5A 5A 83 02 01 00 03 95 1B 01 00 F3 FF 5A 5A 89 02 01 00 03 9E ED 01 00 07 01 5A 5A F8 02 01 00 03 98 EE 01 00 07 01 5A 5A 5D 02 01 00 03 9B EF 01 00 00 00';window.injectRaw(hex.split(' ').map(h=>parseInt(h,16)));}''')
    status=page.get_by_role('status',name='硬件状态',exact=True)
