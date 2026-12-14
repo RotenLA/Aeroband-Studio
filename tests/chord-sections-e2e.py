@@ -19,7 +19,7 @@ async def main():
    await page.get_by_role('tab',name='副歌',exact=True).click();await expect(page.get_by_role('button',name='8 小节',exact=True)).to_have_attribute('aria-pressed','true')
    await page.get_by_role('tab',name='主歌',exact=True).click();await expect(page.get_by_role('button',name='4 小节',exact=True)).to_have_attribute('aria-pressed','true')
    await page.get_by_label('和弦轨',exact=True).screenshot(path=str(ROOT/'drawer.png'))
-   photo=page.get_by_role('button',name='关闭贝斯',exact=True).locator('img');await expect(photo).to_be_visible();await expect(photo).to_have_attribute('src',re.compile('bass-switch-reference'))
+   photo=page.get_by_role('button',name='关闭贝斯',exact=True).locator('img.visible');await expect(photo).to_be_visible();await expect(photo).to_have_attribute('src',re.compile('toggle-'))
    side=page.get_by_label('和弦轨',exact=True).locator('.ct-side');await side.screenshot(path=str(ROOT/'side.png'))
    centers=await side.locator('.ct-cap,.ct-led,.ct-toggle,.ct-ts,.ct-switch-photo').evaluate_all('(xs)=>xs.map(x=>{const r=x.getBoundingClientRect();return r.x+r.width/2})');assert max(centers)-min(centers)<1,centers
    await page.get_by_role('button',name='关闭贝斯',exact=True).screenshot(path=str(ROOT/'switch.png'))

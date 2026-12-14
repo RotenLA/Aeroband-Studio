@@ -31,10 +31,10 @@ async def main():
    await expect(page.get_by_role('button',name='4 小节',exact=True)).to_be_enabled()
    await page.get_by_role('button',name='4 小节',exact=True).click()
    await expect(page.locator('.ct-bar')).to_have_count(4)
-   before=await switch.locator('img').evaluate('(e)=>getComputedStyle(e).transform')
+   before=await switch.locator('img').first.evaluate('(e)=>getComputedStyle(e).transform')
    await switch.click()
    await expect(switch).to_be_checked()
-   assert await switch.locator('img').evaluate('(e)=>getComputedStyle(e).transform')==before, 'base must not flip'
+   assert await switch.locator('img').first.evaluate('(e)=>getComputedStyle(e).transform')==before, 'base must not flip'
    await page.get_by_role('tab',name='副歌',exact=True).click()
    await expect(page.locator('.ct-bar')).to_have_count(8)
    await page.get_by_role('button',name='4 小节',exact=True).click()

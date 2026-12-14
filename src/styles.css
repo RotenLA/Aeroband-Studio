@@ -811,15 +811,14 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-toggle{width:4.5cqw!important;height:4.5cqw!important;min-width:0;flex-shrink:0;position:relative;overflow:visible!important;border:0!important;border-radius:0!important;clip-path:none!important;background:none!important;box-shadow:none!important}
 .ct-toggle::before,.ct-toggle::after{display:none!important}
 .ct-metal-toggle{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 .12cqw .16cqw #000b)}
-.ct-switch-base{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:fill;clip-path:polygon(0 35%,100% 35%,100% 100%,0 100%);mask-image:radial-gradient(ellipse 15% 26% at 50% 43%,transparent 95%,#000 100%)}
-.ct-switch-lever{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(.04cqw .12cqw .09cqw #0009)}
-.ct-lever-pose{opacity:0;transition:opacity .16s ease}.ct-lever-pose.visible{opacity:1}
+.ct-metal-toggle img,.ct-led img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;opacity:0;transition:opacity .12s ease}
+.ct-metal-toggle img.visible,.ct-led img.visible{opacity:1}
 .ct-tabs .ct-segment-toggle{width:3.15cqw!important;height:3.15cqw!important;padding:0;filter:none;opacity:1}
-.ct-segment-toggle .ct-metal-toggle{transform:rotate(90deg)}
+.ct-side .ct-led{position:relative;display:block;width:2.9cqw;height:2.9cqw;border:0;border-radius:50%;background:none;box-shadow:0 .15cqw .25cqw #000a;filter:none}
+.ct-side .ct-led.on{background:none;box-shadow:0 0 1.4cqw #ff991a88,0 .15cqw .25cqw #000a}
 .chord-track.locked .ct-tabs,.chord-track.locked .ct-bars{opacity:.22;filter:grayscale(1)}
 .chord-track.locked .ct-drawer button{cursor:default}
 .chord-track.locked .ct-note{position:absolute;inset:27% 8% 17%;display:flex;align-items:center;justify-content:center;text-align:center;font:600 1.55cqw/1.7 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:var(--chord-ink);text-shadow:0 1px 2px var(--chord-shadow);pointer-events:none}
-@media(prefers-reduced-motion:reduce){.ct-lever-pose{transition:none}}
 
 .ct-screw{position:absolute;width:.7cqw;height:.7cqw;border-radius:50%;background:var(--vinyl-screw-gradient);box-shadow:0 1px 2px var(--vinyl-shadow)}
 .ct-screw.tl{top:.6cqw;left:.6cqw}.ct-screw.tr{top:.6cqw;right:.6cqw}.ct-screw.bl{bottom:.6cqw;left:.6cqw}.ct-screw.br{bottom:.6cqw;right:.6cqw}
@@ -887,7 +886,20 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .vp-favorite-error{position:absolute;top:105%;right:0;color:var(--vinyl-highlight);font-size:10px}
 
 /* Physical held-state feedback shares the warm line-art ink; no pointer interception. */
-.held-frets{position:absolute;z-index:2;pointer-events:none;overflow:visible;color:var(--brand-orange)}
-.held-frets line{stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.65;filter:drop-shadow(0 0 2px currentColor)}
-.chord-cell.held{background:color-mix(in srgb,var(--chord) 9%,transparent)!important;box-shadow:inset 0 0 9px color-mix(in srgb,var(--chord) 16%,transparent)}
-.chord-cell.held b{text-shadow:0 0 4px color-mix(in srgb,var(--chord) 45%,transparent)}
+.held-frets{position:absolute;inset:0;z-index:2;pointer-events:none}
+.held-frets i{position:absolute;width:.55%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fffbe8 0 30%,#ffd27a 55%,#ffa52e 100%);box-shadow:0 0 4px 1px #ffc062,0 0 10px 3px #ffa52ecc,0 0 18px 6px #ff8a1f55;animation:held-in .12s ease-out}
+@keyframes held-in{from{opacity:0}}
+.chord-cell.held b,.chord-cell.held small{color:color-mix(in srgb,var(--chord) 45%,#fff)!important;filter:none;text-shadow:0 0 4px var(--chord),0 0 10px color-mix(in srgb,var(--chord) 70%,transparent),0 0 18px color-mix(in srgb,var(--chord) 40%,transparent)}
+
+/* Chord track text sits centred in its boxes; Georgia CJK labels share one optical baseline. */
+.ct-tabs{min-height:2.4cqw}
+.ct-tabs button,.ct-segment-control>span{display:inline-flex;align-items:center;justify-content:center;height:2.4cqw;line-height:1!important;padding-block:0!important;transform:translateY(-.12em)}
+.ct-length button{min-width:6.4cqw;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct-bar{justify-content:flex-start}
+.ct-cells{flex:1 1 auto;min-height:0;align-items:center}
+.ct-bars .ct-num{position:absolute;left:.7cqw;top:0}.ct-bars .ct-dots{margin:.55cqw 0 0}
+.ct-cell{display:flex!important;align-items:center!important;justify-content:center!important}
+.ct-cell b{transform:translateY(-.12em)}
+.ct-length{gap:1.2cqw}.ct-length button:last-child{padding-right:0!important}
+.ct-num{line-height:1}
+@media(prefers-reduced-motion:reduce){.ct-metal-toggle img,.ct-led img{transition:none}}

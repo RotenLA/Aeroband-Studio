@@ -42,6 +42,7 @@
 
 - Chord segmentation is lifted in GuitarHome, defaults off, and selects the verse page through chordPageFor without erasing other pages; DrumTransport timing and serial traffic remain unchanged.
 - Semi-auto/auto disables chord-grid editing only (canEditChordTrack); accompaniment enabling and channel selection depend only on the switch, so mode reports never mute bass.
-- MetalToggle retains the fixed locally bundled reference base and uses separate shaded SVG lever poses; never mirror the complete image, so lighting stays consistent.
+- MetalToggle and JewelLamp crossfade separately photographed poses (toggle up/down/left/right, lamp on/off, same upper-left light); never rotate, mirror or draw levers in SVG, so the realism stays 1:1.
+- The chord track drawer opens only while accompaniment is ON, in every guitar mode; held frets are glow dots at the middle of the measured fret cell (FRET_X), held one-touch chords light their own text.
 
 - Physical manual highlights share the line-art coordinate transform; basic OCC combines all strings, advanced groups strings4–6 upper and1–3 lower as owner confirmed, without affecting editor selection.

@@ -86,6 +86,8 @@ const area = (x1: number, y1: number, x2: number, y2: number): CSSProperties => 
 const G = 0.677, GX = 170, GY = 233;
 const gX = (x: number) => GX + (x - 128) * G;
 const gY = (y: number) => GY + (y - 268) * G;
+// Fret wires measured from the bundled line art (nut first), so each glow sits in the middle of its fret.
+const FRET_X = [1517, 1458, 1403, 1350, 1301, 1254, 1210, 1168, 1129, 1091, 1056, 1023, 992, 963, 935, 908, 884, 860];
 const gArea = (x1: number, y1: number, x2: number, y2: number) => area(gX(x1), gY(y1), gX(x2), gY(y2));
 
 function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
@@ -222,14 +224,13 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
         </div>)}</div>
       </Panel>}
 
-      {connected && musicMode === 0 && fretMap && <svg data-testid="held-frets" className="held-frets" viewBox="860 494 658 94" preserveAspectRatio="none" style={gArea(860, 494, 1518, 588)} aria-hidden="true">
+      {connected && musicMode === 0 && fretMap && <div data-testid="held-frets" className="held-frets" aria-hidden="true">
         {fretMap.strings.flatMap((frets, string) => frets.map((value, fret) => {
-          if (!value) return null;
-          const edge = (n: number) => 1518 - 658 * (1 - 2 ** (-n / 12)) / (1 - 2 ** (-17 / 12));
-          const right = edge(fret), left = edge(fret + 1), y = 581 - string * 14.3;
-          return <line key={`${string}-${fret}`} data-string={string + 1} data-fret={fret + 1} x1={left + 3} x2={right - 3} y1={y} y2={y} />;
+          if (!value || fret >= FRET_X.length - 1) return null;
+          const x = (FRET_X[fret] + FRET_X[fret + 1]) / 2, y = 578.5 - string * 15;
+          return <i key={`${string}-${fret}`} data-string={string + 1} data-fret={fret + 1} style={{ left: fx(gX(x)), top: fy(gY(y)) }} />;
         }))}
-      </svg>}
+      </div>}
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>
         <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {

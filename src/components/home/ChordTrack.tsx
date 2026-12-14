@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
-import { MetalToggle } from './MetalToggle';
+import { JewelLamp, MetalToggle } from './MetalToggle';
 import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { drumEngine } from '@/lib/drumEngine';
@@ -50,9 +50,9 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
   const playCell = Math.floor((drum.trackBeat % barLength) / (barLength / n));
   const playing = active && !!drum.playing && drum.chordSection !== null && (!segmented || drum.chordSection === selectedTab);
   const beat = (i: number) => (ts[1] === 8 ? i % 3 === 0 : true);
-  return <div ref={root} data-language-value="" className={cn('chord-track', !bass && usable && 'off', (bass || !usable) && 'expanded', !usable && 'locked')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
-    <div className="ct-drawer" data-length={page.length} aria-hidden={!bass && usable}>
-    <div className="ct-tabs"><label className="ct-segment-control"><span>{t('分段')}</span><Button variant="ghost" type="button" role="switch" className={cn('ct-toggle ct-segment-toggle', segmented && 'on')} aria-label={t('分段和弦')} aria-checked={segmented} disabled={!active} onClick={() => { setEdit(null); setTsMenu(null); setChannelMenu(null); onSegmented(!segmented); }}><MetalToggle on={segmented}/></Button></label><div className="ct-section-tabs" role="tablist" aria-label={t('伴奏段落')}>{(['verse','chorus','bridge'] as const).map(k => <button type="button" role="tab" aria-selected={segmented && selectedTab === k} disabled={!active || !segmented} key={k} onClick={() => setTab(k)}>{t(k === 'verse' ? '主歌' : k === 'chorus' ? '副歌' : '桥段')}</button>)}</div><div className="ct-length">{([4,8] as const).map(length => <button type="button" key={length} aria-pressed={page.length === length} disabled={!active} onClick={() => onPages({ ...pages, [selectedTab]: { ...page, length } })}>{length} {t('小节')}</button>)}</div></div>
+  return <div ref={root} data-language-value="" className={cn('chord-track', !bass && 'off', bass && 'expanded', !usable && 'locked')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
+    <div className="ct-drawer" data-length={page.length} aria-hidden={!bass}>
+    <div className="ct-tabs"><label className="ct-segment-control"><span>{t('分段')}</span><Button variant="ghost" type="button" role="switch" className={cn('ct-toggle ct-segment-toggle', segmented && 'on')} aria-label={t('分段和弦')} aria-checked={segmented} disabled={!active} onClick={() => { setEdit(null); setTsMenu(null); setChannelMenu(null); onSegmented(!segmented); }}><MetalToggle on={segmented} horizontal/></Button></label><div className="ct-section-tabs" role="tablist" aria-label={t('伴奏段落')}>{(['verse','chorus','bridge'] as const).map(k => <button type="button" role="tab" aria-selected={segmented && selectedTab === k} disabled={!active || !segmented} key={k} onClick={() => setTab(k)}>{t(k === 'verse' ? '主歌' : k === 'chorus' ? '副歌' : '桥段')}</button>)}</div><div className="ct-length">{([4,8] as const).map(length => <button type="button" key={length} aria-pressed={page.length === length} disabled={!active} onClick={() => onPages({ ...pages, [selectedTab]: { ...page, length } })}>{length} {t('小节')}</button>)}</div></div>
     <div className="ct-bars">{Array.from({ length: page.length }, (_, bar) => <div className={cn("ct-bar", playing && playBar === bar && "playing")} key={bar} data-bar={bar + 1}>
       <span className="ct-num">{bar + 1}</span>{playing && playBar === bar && <i className="ct-playhead" style={{ left: `${playCell / n * 100}%` }} aria-hidden="true" />}
       <span className="ct-dots" aria-hidden="true">{Array.from({ length: ts[0] }, (_, i) => <i key={i} className={cn(beat(i) && 'strong')} />)}</span>
@@ -66,7 +66,7 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
     </div>
     <div className="ct-side">
       <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>
-      <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
+      <JewelLamp on={bass} />
       <Button variant="ghost" type="button" className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><MetalToggle on={bass}/></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>
       <hr />
