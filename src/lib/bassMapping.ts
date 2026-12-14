@@ -1,5 +1,5 @@
 /** Root/anchor shift followed by validation of every sounding technique member. */
-import { CHORD_ATTRS, pitchClass, type Chord } from './chords';
+import { CHORD_ATTRS, chordPiano, pitchClass, type Chord } from './chords';
 export const A9_PITCHES = [9, 1, 4, 7, 11] as const;
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10];
@@ -17,6 +17,30 @@ const CHORD_SCALES: Record<string, readonly number[]> = {
 export function bassAllowedPitches(chord: Chord): number[] {
   const root = pitchClass(chord);
   return (CHORD_SCALES[CHORD_ATTRS[chord.attr] ?? 'Maj'] ?? MAJOR).map(n => (root + n) % 12);
+}
+/** Chord interval → scale-degree step above the root, so an altered chord tone replaces the same degree. */
+function degreeStep(interval: number, attr: string): number {
+  if (interval === 6) return attr.includes('#11') ? 3 : 4;
+  if (interval === 9) return attr === 'dim7' ? 6 : 5;
+  return [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6][interval] ?? 0;
+}
+/**
+ * Key-aware allowed notes (key = natural major, keyPc its tonic).
+ * Root in key: the key scale, with each out-of-key chord tone replacing its own degree (E7 in C: G→G#).
+ * Root outside the key: the chord's own chord-scale.
+ */
+export function keyAllowedPitches(chord: Chord, keyPc: number): number[] {
+  const rel = ((pitchClass(chord) - keyPc) % 12 + 12) % 12;
+  const rootDegree = MAJOR.indexOf(rel);
+  if (rootDegree < 0) return bassAllowedPitches(chord);
+  const attr = CHORD_ATTRS[chord.attr] ?? 'Maj';
+  const scale = [...MAJOR];
+  for (const interval of chordPiano(chord)) {
+    if (interval === 0x7f) continue;
+    const tone = (rel + interval) % 12;
+    if (!MAJOR.includes(tone)) scale[(rootDegree + degreeStep(interval, attr)) % 7] = tone;
+  }
+  return [...new Set(scale.map(n => (n + keyPc) % 12))];
 }
 export const nearestRootShift = (from: number, to: number) => ((to - from + 18) % 12 + 12) % 12 - 6;
 export type BassPitchChoice = { previous?: number; random?: () => number; gesture?: boolean };
@@ -40,9 +64,10 @@ export function nearestAllowed(note: number, allowed: readonly number[], choice:
   }
   return note;
 }
-export function mapBassPitch(note: number, anchor: number, chord: Chord, scale: readonly number[] = [], choice: BassPitchChoice = {}): number {
+/** `allowedOverride` replaces the chord-scale (used for the key-aware set); empty keeps the chord-scale. */
+export function mapBassPitch(note: number, anchor: number, chord: Chord, allowedOverride: readonly number[] = [], choice: BassPitchChoice = {}): number {
   const delta = nearestRootShift(9, pitchClass(chord));
-  const allowed = [...new Set([...bassAllowedPitches(chord), ...scale])];
+  const allowed = allowedOverride.length ? [...new Set(allowedOverride)] : bassAllowedPitches(chord);
   // Lift the anchor and every member once, before snapping; never retune sounding notes.
   const octave = anchor + delta < 36 ? 12 : 0;
   let shifted = note + delta + octave;
