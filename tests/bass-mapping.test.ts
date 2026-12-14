@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { A9_PITCHES, mapBassPitch, nearestAllowed, nearestRootShift, harmonicPosition, bassAllowedPitches } from '../src/lib/bassMapping';
 import { DRUM_DISCS, DrumEngine } from '../src/lib/drumEngine';
-import { canUseBass } from '../src/lib/chordTrack';
+import { canEditChordTrack } from '../src/lib/chordTrack';
 import { barBeats } from '../src/lib/drumPlayback';
 let engine: DrumEngine | null = null;
 let clock: ReturnType<typeof spyOn> | null = null;
@@ -47,7 +47,7 @@ test('bass channel can be selected from 1 to 16 and releases old channel', () =>
  const {e,sent}=setup();e.setBass(true,15);expect(sent).toContainEqual([0xbf,0,0]);expect(sent).toContainEqual([0xcf,82]);expect(e.getSnapshot().bassChannel).toBe(15);e.setBass(true,0);expect(sent).toContainEqual([0xbf,123,0]);expect(e.getSnapshot().bassChannel).toBe(0);
 });
 
-test('bass only usable disconnected or confirmed manual mode', () => {expect(canUseBass(false,null)).toBe(true);expect(canUseBass(true,0)).toBe(true);for(const mode of [1,2,null])expect(canUseBass(true,mode)).toBe(false);});
+test('chord track only editable disconnected or confirmed manual mode', () => {expect(canEditChordTrack(false,null)).toBe(true);expect(canEditChordTrack(true,0)).toBe(true);for(const mode of [1,2,null])expect(canEditChordTrack(true,mode)).toBe(false);});
 
 test('D7 ordinary and technique notes all use D Mixolydian',()=>{
  const d7={letter:1,acc:0,attr:6};

@@ -21,7 +21,7 @@ import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
-import { createChordPages, canUseBass, type TrackTs } from '@/lib/chordTrack';
+import { createChordPages, canEditChordTrack, type TrackTs } from '@/lib/chordTrack';
 import { drumEngine } from '@/lib/drumEngine';
 import { usePresence } from '@/hooks/usePresence';
 import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
@@ -106,8 +106,8 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
   const [bass, setBass] = useState(false);
   const [trackPages, setTrackPages] = useState(createChordPages);
   const [segmented, setSegmented] = useState(false);
-  const bassUsable = canUseBass(connected, musicMode);
-  useEffect(() => { drumEngine.setBass(bass && bassUsable); return () => { drumEngine.setBass(false); }; }, [bass, bassUsable]);
+  const trackEditable = canEditChordTrack(connected, musicMode);
+  useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
   useEffect(() => { drumEngine.setChordPages(trackPages, trackTs, segmented); }, [trackPages, trackTs, segmented]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
@@ -275,8 +275,8 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={bassUsable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
-      <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass && bassUsable} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

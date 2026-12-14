@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/LanguageProvider';
-import bassSwitchPhoto from '@/assets/home/bass-switch-reference.png';
+import { MetalToggle } from './MetalToggle';
 import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { drumEngine } from '@/lib/drumEngine';
@@ -28,7 +28,7 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
   const active = bass && usable;
   const n = cellsPerBar(ts);
   useEffect(() => { setEdit(null); setTsMenu(null); setChannelMenu(null); }, [closeSignal]);
-  useEffect(() => { if (!active) { setEdit(null); setTsMenu(null); setChannelMenu(null); } }, [active]);
+  useEffect(() => { if (!active) { setEdit(null); setTsMenu(null); } }, [active]);
   useEffect(() => {
     const out = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest('[data-radix-popper-content-wrapper]')) return; if (e.target instanceof Node && !card.current?.contains(e.target) && !root.current?.contains(e.target)) { setEdit(null); setTsMenu(null); setChannelMenu(null); } };
     document.addEventListener('pointerdown', out); return () => document.removeEventListener('pointerdown', out);
@@ -52,7 +52,7 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
   const beat = (i: number) => (ts[1] === 8 ? i % 3 === 0 : true);
   return <div ref={root} data-language-value="" className={cn('chord-track', !bass && usable && 'off', (bass || !usable) && 'expanded', !usable && 'locked')} style={style} data-ts={`${ts[0]}/${ts[1]}`} aria-label={t('和弦轨')}>
     <div className="ct-drawer" data-length={page.length} aria-hidden={!bass && usable}>
-    <div className="ct-tabs"><label className="ct-segment-control"><span>{t('分段')}</span><Button variant="ghost" type="button" role="switch" className={cn('ct-toggle ct-segment-toggle', segmented && 'on')} aria-label={t('分段和弦')} aria-checked={segmented} disabled={!active} onClick={() => { setEdit(null); setTsMenu(null); setChannelMenu(null); onSegmented(!segmented); }}><img className="ct-switch-photo" src={bassSwitchPhoto} width={116} height={107} alt="" draggable={false}/></Button></label><div className="ct-section-tabs" role="tablist" aria-label={t('伴奏段落')}>{(['verse','chorus','bridge'] as const).map(k => <button type="button" role="tab" aria-selected={segmented && selectedTab === k} disabled={!active || !segmented} key={k} onClick={() => setTab(k)}>{t(k === 'verse' ? '主歌' : k === 'chorus' ? '副歌' : '桥段')}</button>)}</div><div className="ct-length">{([4,8] as const).map(length => <button type="button" key={length} aria-pressed={page.length === length} disabled={!active} onClick={() => onPages({ ...pages, [selectedTab]: { ...page, length } })}>{length} {t('小节')}</button>)}</div></div>
+    <div className="ct-tabs"><label className="ct-segment-control"><span>{t('分段')}</span><Button variant="ghost" type="button" role="switch" className={cn('ct-toggle ct-segment-toggle', segmented && 'on')} aria-label={t('分段和弦')} aria-checked={segmented} disabled={!active} onClick={() => { setEdit(null); setTsMenu(null); setChannelMenu(null); onSegmented(!segmented); }}><MetalToggle on={segmented}/></Button></label><div className="ct-section-tabs" role="tablist" aria-label={t('伴奏段落')}>{(['verse','chorus','bridge'] as const).map(k => <button type="button" role="tab" aria-selected={segmented && selectedTab === k} disabled={!active || !segmented} key={k} onClick={() => setTab(k)}>{t(k === 'verse' ? '主歌' : k === 'chorus' ? '副歌' : '桥段')}</button>)}</div><div className="ct-length">{([4,8] as const).map(length => <button type="button" key={length} aria-pressed={page.length === length} disabled={!active} onClick={() => onPages({ ...pages, [selectedTab]: { ...page, length } })}>{length} {t('小节')}</button>)}</div></div>
     <div className="ct-bars">{Array.from({ length: page.length }, (_, bar) => <div className={cn("ct-bar", playing && playBar === bar && "playing")} key={bar} data-bar={bar + 1}>
       <span className="ct-num">{bar + 1}</span>{playing && playBar === bar && <i className="ct-playhead" style={{ left: `${playCell / n * 100}%` }} aria-hidden="true" />}
       <span className="ct-dots" aria-hidden="true">{Array.from({ length: ts[0] }, (_, i) => <i key={i} className={cn(beat(i) && 'strong')} />)}</span>
@@ -62,19 +62,19 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
       })}</div>
     </div>)}</div>
     <i className="ct-screw tl"/><i className="ct-screw tr"/><i className="ct-screw bl"/><i className="ct-screw br"/>
+    {!usable && <span className="ct-note">{t('半自动/自动挡下由一键和弦控制。')}</span>}
     </div>
     <div className="ct-side">
-      <button type="button" className="ct-cap" disabled={!usable} aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>
+      <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>
       <i className={cn('ct-led', bass && 'on')} aria-hidden="true" />
-      <Button variant="ghost" type="button" disabled={!usable} className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><img className="ct-switch-photo" src={bassSwitchPhoto} width={116} height={107} alt="" draggable={false} /></Button>
+      <Button variant="ghost" type="button" className={cn('ct-toggle', bass && 'on')} aria-pressed={bass} aria-label={t(bass ? '关闭贝斯' : '打开贝斯')} onClick={() => onBass(!bass)}><MetalToggle on={bass}/></Button>
       <span className="ct-cap small">{bass ? 'ON' : 'OFF'}</span>
       <hr />
       <Button variant="ghost" type="button" className="ct-ts" disabled={!active} aria-label={`${t('拍号')} ${ts[0]}/${ts[1]}`} aria-expanded={!!tsMenu} onClick={e => { setEdit(null); setChannelMenu(null); if (tsMenu) { setTsMenu(null); return; } onOpen(); setTsMenu(anchor(e, 150, 260)); }}>{ts[0]}/{ts[1]}</Button>
     </div>
-    {!usable && <span className="ct-note">{t('半自动/自动挡下由一键和弦控制。')}</span>}
     {channelMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={channelMenu} role="dialog" aria-label={t('贝斯输出设置')}>
       <div className="float-card-head">{t('贝斯输出设置')}<Button variant="ghost" className="float-close" aria-label={t('关闭贝斯设置')} onClick={() => setChannelMenu(null)}>×</Button></div>
-      <label>{t('MIDI 通道')}<SettingSelect value={drum.bassChannel} onChange={e => drumEngine.setBass(active, +e.target.value)}>{Array.from({length:16}, (_,i) => <option key={i} value={i}>{i+1}</option>)}</SettingSelect></label>
+      <label>{t('MIDI 通道')}<SettingSelect value={drum.bassChannel} onChange={e => drumEngine.setBass(bass, +e.target.value)}>{Array.from({length:16}, (_,i) => <option key={i} value={i}>{i+1}</option>)}</SettingSelect></label>
       <p className="ct-midi-info">CC0 = 0 · PG = 82</p>
     </div>, document.body)}
     {tsMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={tsMenu} role="dialog" aria-label={t('拍号')}>

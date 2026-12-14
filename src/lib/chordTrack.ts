@@ -16,8 +16,8 @@ export const DEMO_TRACK: (Chord | null)[][] = [
   [C(5, 20)], [C(1, 5)], [C(4, 6)], [C(0, 4)], [C(3, 4)], [C(2, 5), null, C(2, 6)], [C(5, 20)], [],
 ].map(b => Array.from({ length: 4 }, (_, i) => b[i] ?? null));
 
-/** Unknown connected mode is not manual: fail closed for bass playback. */
-export const canUseBass = (connected: boolean, mode: number | null) => !connected || mode === 0;
+/** Only chord-track editing depends on the guitar mode; accompaniment stays independent. */
+export const canEditChordTrack = (connected: boolean, mode: number | null) => !connected || mode === 0;
 
 export type ChordSection = 'verse' | 'chorus' | 'bridge';
 export type SectionChords = { bars: (Chord | null)[][]; length: 4 | 8 };

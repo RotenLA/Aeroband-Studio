@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import data from '@/data/drumDiscs.json';
-import { createChordPages, canUseBass, cellsPerBar, visibleDiscs } from '@/lib/chordTrack';
+import { createChordPages, canEditChordTrack, cellsPerBar, visibleDiscs } from '@/lib/chordTrack';
 import { DrumEngine } from '@/lib/drumEngine';
 describe('chord track metre', () => {
   it('bar cells follow the metre, never more than four', () => {
@@ -61,10 +61,21 @@ describe('shared and segmented progressions', () => {
     expect(engine['chordAt'](0, 'bridge')).toEqual(bridge);
   });
   it('manual and disconnected work; semi-auto and auto stay unavailable', () => {
-    expect(canUseBass(false, null)).toBe(true);
-    expect(canUseBass(true, 0)).toBe(true);
-    expect(canUseBass(true, 1)).toBe(false);
-    expect(canUseBass(true, 2)).toBe(false);
-    expect(canUseBass(true, null)).toBe(false);
+    expect(canEditChordTrack(false, null)).toBe(true);
+    expect(canEditChordTrack(true, 0)).toBe(true);
+    expect(canEditChordTrack(true, 1)).toBe(false);
+    expect(canEditChordTrack(true, 2)).toBe(false);
+    expect(canEditChordTrack(true, null)).toBe(false);
   });
+});
+
+it('accompaniment remains enabled independently of track editing in every mode', () => {
+  for (const mode of [0, 1, 2, null]) {
+    const engine = new DrumEngine();
+    engine.setBass(true);
+    expect(engine.getSnapshot().bassEnabled).toBe(true);
+    expect(canEditChordTrack(true, mode)).toBe(mode === 0);
+    engine.setBass(false);
+    expect(engine.getSnapshot().bassEnabled).toBe(false);
+  }
 });
