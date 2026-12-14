@@ -903,11 +903,3 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-length{gap:1.2cqw}.ct-length button:last-child{padding-right:0!important}
 .ct-num{line-height:1}
 @media(prefers-reduced-motion:reduce){.ct-metal-toggle img,.ct-led img{transition:none}}
-
-/* Scale strip: same smoked shell as the drawer, under its left edge; follows the drawer open/close. */
-.chord-track .ct-scale{position:absolute;left:0;top:calc(100% + 1.1cqw);display:flex;align-items:center;gap:.9cqw;padding:.55cqw 1.4cqw;border:1px solid var(--vinyl-rim);border-radius:6px;background:var(--vinyl-glass-gradient);box-shadow:inset 1px 1px 1px var(--vinyl-shine),inset -1px -1px 1px var(--vinyl-rim),0 5px 10px var(--vinyl-shadow);transform-origin:left center;transition:transform .35s cubic-bezier(.22,.7,.22,1),opacity .3s;pointer-events:auto}
-.chord-track.off .ct-scale{transform:scaleX(.04);opacity:0;pointer-events:none;visibility:hidden;transition:transform .35s,opacity .3s,visibility 0s .35s}
-.ct-scale-label{font:600 1.4cqw/1 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:var(--chord-ink);filter:url(#chalk);text-shadow:0 1px 2px #000}
-.ct-scale-pick{border:1px solid color-mix(in srgb,var(--chord-etched) 80%,transparent);border-radius:4px;background:none;padding:.3cqw .8cqw;font:600 1.4cqw/1.1 Georgia,"Times New Roman",serif;letter-spacing:.04em;color:var(--chord-lamp);text-shadow:0 0 3px var(--chord-shadow);cursor:pointer;white-space:nowrap}
-.ct-scale-pick[aria-expanded=true]{border-color:var(--chord-lamp)}
-.chord-grid.g4{grid-template-columns:repeat(4,1fr)}

@@ -33,12 +33,6 @@ export class DrumEngine {
   private liveChord: Chord | null = null;
   /** Live OCC comes from the serial fret map, never MIDI or a second clock. */
   setLiveChord(enabled: boolean, chord: Chord | null) { this.liveChordMode = enabled; this.liveChord = chord; }
-  private scale: number[] = [];
-  private capo = 0;
-  /** Accompaniment scale (pitch classes); empty keeps chord-scale rules. */
-  setScale(pitches: readonly number[]) { this.scale = [...pitches]; }
-  /** Guitar transpose is added only at the final bass Note On; releases keep the sent pitch. */
-  setCapo(capo: number) { if (Number.isInteger(capo) && capo >= -12 && capo <= 12) this.capo = capo; }
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private segmentedChords = true;
@@ -132,10 +126,8 @@ export class DrumEngine {
       if (bass && e.outroRoot) this.bassOff();
       if (bass) {
         const chord = e.outroRoot&&this.songMode&&this.song?(songChord(this.song,tr.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat, e.bassSection);
-        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):this.scale, e.gesture ? { gesture: true } : this.previousBass !== undefined ? { previous: this.previousBass } : {});
+        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):[], e.gesture ? { gesture: true } : this.previousBass !== undefined ? { previous: this.previousBass } : {});
       }
-      const mapped = note;
-      if (bass) note += this.capo;
       if (!Number.isInteger(note) || note < 0 || note > 127) continue;
       if (e.note === 44 && inBreak && !bass) this.send([0x89, 46, 0], now);
       if (bass) {
@@ -143,7 +135,7 @@ export class DrumEngine {
         if (this.releases.some(r => r.channel === ch && r.note === note)) { this.send([0x80 | ch, note, 0], now); this.releases = this.releases.filter(r => r.channel !== ch || r.note !== note); }
       }
       this.send(bass ? [0x90 | ch, note, e.velocity] : drumMessage(note, scaledVelocity(note, e.velocity, e.fixed), true), now);
-      if (bass) this.previousBass = mapped;
+      if (bass) this.previousBass = note;
       if (!bass && e.note === 46 && inBreak) duration = .5;
       this.releases.push({ beat: e.beat + duration, note, channel: ch });
       if (!bass && e.fixed && e.note === 36 && this.snap.bassEnabled) {

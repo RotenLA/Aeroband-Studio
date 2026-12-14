@@ -16,14 +16,6 @@ export const MUTE = 0x7f;
 
 export type Chord = { letter: number; acc: number; attr: number };
 export const pitchClass = (c: Chord) => (((LETTER_PC[c.letter] ?? 0) + c.acc) % 12 + 12) % 12;
-const SHARP_SPELL = [[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]] as const;
-const FLAT_SPELL = [[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]] as const;
-/** Moves the root by semitones and keeps the attribute; spelling follows the target key. */
-export function transposeChord(c: Chord, delta: number, flats = false): Chord {
-  const pc = ((pitchClass(c) + delta) % 12 + 12) % 12;
-  const [letter, acc] = (flats ? FLAT_SPELL : SHARP_SPELL)[pc] ?? [0, 0];
-  return { letter, acc, attr: c.attr };
-}
 export const chordName = (c: Chord) => {
   const a = CHORD_ATTRS[c.attr] ?? '';
   return `${LETTERS[c.letter] ?? '?'}${ACCIDENTALS.find(x => x.id === c.acc)?.text ?? ''}${a === 'Maj' ? '' : a}`;

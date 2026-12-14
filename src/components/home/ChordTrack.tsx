@@ -7,12 +7,11 @@ import { cn } from '@/lib/utils';
 import { ACCIDENTALS, CHORD_ATTRS, LETTERS, chordName, type Chord } from '@/lib/chords';
 import { drumEngine } from '@/lib/drumEngine';
 import { SettingSelect } from '@/components/ui/setting-select';
-import { SCALE_NAMES } from '@/lib/songbook';
-import { TRACK_TS, SCALE_ROOTS, type TrackScale, cellsPerBar, type TrackTs, type ChordPages, type ChordSection } from '@/lib/chordTrack';
+import { TRACK_TS, cellsPerBar, type TrackTs, type ChordPages, type ChordSection } from '@/lib/chordTrack';
 
-type Props = { scale: TrackScale; onScale: (s: TrackScale) => void; pages: ChordPages; segmented: boolean; onSegmented: (v: boolean) => void; onPages: (pages: ChordPages) => void; style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
+type Props = { pages: ChordPages; segmented: boolean; onSegmented: (v: boolean) => void; onPages: (pages: ChordPages) => void; style: CSSProperties; bass: boolean; ts: TrackTs; usable: boolean; closeSignal?: number; onBass: (v: boolean) => void; onTs: (ts: TrackTs) => void; onOpen: () => void };
 
-export function ChordTrack({ scale, onScale, pages, onPages, segmented, onSegmented, style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
+export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass, ts, usable, closeSignal, onBass, onTs, onOpen }: Props) {
   const { t } = useLanguage();
   const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
   const [tab, setTab] = useState<ChordSection>('verse');
@@ -24,16 +23,14 @@ export function ChordTrack({ scale, onScale, pages, onPages, segmented, onSegmen
   const [edit, setEdit] = useState<{ bar: number; cell: number; pos: CSSProperties } | null>(null);
   const [draft, setDraft] = useState<Chord>({ letter: 5, acc: 0, attr: 1 });
   const [tsMenu, setTsMenu] = useState<CSSProperties | null>(null);
-  const [scaleMenu, setScaleMenu] = useState<{ kind: 'root' | 'scale'; pos: CSSProperties } | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const active = bass && usable;
   const n = cellsPerBar(ts);
-  useEffect(() => { setEdit(null); setTsMenu(null); setChannelMenu(null); setScaleMenu(null); }, [closeSignal]);
-  useEffect(() => { if (!bass) setScaleMenu(null); }, [bass]);
+  useEffect(() => { setEdit(null); setTsMenu(null); setChannelMenu(null); }, [closeSignal]);
   useEffect(() => { if (!active) { setEdit(null); setTsMenu(null); } }, [active]);
   useEffect(() => {
-    const out = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest('[data-radix-popper-content-wrapper]')) return; if (e.target instanceof Node && !card.current?.contains(e.target) && !root.current?.contains(e.target)) { setEdit(null); setTsMenu(null); setChannelMenu(null); setScaleMenu(null); } };
+    const out = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest('[data-radix-popper-content-wrapper]')) return; if (e.target instanceof Node && !card.current?.contains(e.target) && !root.current?.contains(e.target)) { setEdit(null); setTsMenu(null); setChannelMenu(null); } };
     document.addEventListener('pointerdown', out); return () => document.removeEventListener('pointerdown', out);
   }, []);
   const anchor = (e: MouseEvent<HTMLElement>, w: number, h: number): CSSProperties => {
@@ -67,10 +64,6 @@ export function ChordTrack({ scale, onScale, pages, onPages, segmented, onSegmen
     <i className="ct-screw tl"/><i className="ct-screw tr"/><i className="ct-screw bl"/><i className="ct-screw br"/>
     {!usable && <span className="ct-note">{t('半自动/自动挡下由一键和弦控制。')}</span>}
     </div>
-    <div className="ct-scale" aria-hidden={!bass}>
-      <span className="ct-scale-label">{t('音阶')}</span>
-      {(['root', 'scale'] as const).map(kind => <button type="button" key={kind} className="ct-scale-pick" disabled={!bass} aria-expanded={scaleMenu?.kind === kind} aria-label={`${t(kind === 'root' ? '根音' : '调式')} ${kind === 'root' ? SCALE_ROOTS[scale.root] : t(SCALE_NAMES[scale.scale] ?? '')}`} onClick={e => { setEdit(null); setTsMenu(null); setChannelMenu(null); if (scaleMenu?.kind === kind) { setScaleMenu(null); return; } onOpen(); setScaleMenu({ kind, pos: anchor(e, kind === 'root' ? 300 : 260, kind === 'root' ? 200 : 300) }); }}>{kind === 'root' ? SCALE_ROOTS[scale.root] : t(SCALE_NAMES[scale.scale] ?? '')}</button>)}
-    </div>
     <div className="ct-side">
       <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>
       <JewelLamp on={bass} />
@@ -87,12 +80,6 @@ export function ChordTrack({ scale, onScale, pages, onPages, segmented, onSegmen
     {tsMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={tsMenu} role="dialog" aria-label={t('拍号')}>
       <div className="float-card-head">{t('拍号')}<Button variant="ghost" className="float-close" aria-label={t('关闭拍号选择')} onClick={() => setTsMenu(null)}>×</Button></div>
       <div className="ct-ts-options">{TRACK_TS.map(x => <button type="button" key={`${x[0]}/${x[1]}`} className={cn('chord-opt', x[0] === ts[0] && x[1] === ts[1] && 'on')} onClick={() => { onTs(x); setTsMenu(null); }}>{x[0]}/{x[1]}</button>)}</div>
-    </div>, document.body)}
-    {scaleMenu && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel ct-ts-menu" style={scaleMenu.pos} role="dialog" aria-label={t(scaleMenu.kind === 'root' ? '根音' : '调式')}>
-      <div className="float-card-head">{t(scaleMenu.kind === 'root' ? '根音' : '调式')}<Button variant="ghost" className="float-close" aria-label={t('关闭音阶选择')} onClick={() => setScaleMenu(null)}>×</Button></div>
-      {scaleMenu.kind === 'root'
-        ? <div className="chord-grid g4">{SCALE_ROOTS.map((r, i) => <button type="button" key={r} className={cn('chord-opt', scale.root === i && 'on')} onClick={() => { onScale({ ...scale, root: i }); setScaleMenu(null); }}>{r}</button>)}</div>
-        : <div className="ct-ts-options">{SCALE_NAMES.map((n, i) => <button type="button" key={n} className={cn('chord-opt', scale.scale === i && 'on')} onClick={() => { onScale({ ...scale, scale: i }); setScaleMenu(null); }}>{t(n)}</button>)}</div>}
     </div>, document.body)}
     {edit && createPortal(<div ref={card} data-language-value="" className="float-card hp-panel hp-chord" style={edit.pos} role="dialog" aria-label={t('选择和弦')}>
       <div className="float-card-head"><span>{`${t('第')} ${edit.bar + 1} ${t('小节')} · ${t('第')} ${edit.cell + 1} ${t('拍')}`}<small> {chordName(draft)}</small></span><Button variant="ghost" className="float-close" aria-label={t('关闭和弦选择')} onClick={() => setEdit(null)}>×</Button></div>
