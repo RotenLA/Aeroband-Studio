@@ -52,4 +52,5 @@
 - Do not schedule USB OP05/CMD09 probes: the owner ruled out heartbeat; keep RX parsing and device REQ_ACK unchanged to isolate identity testing.
 - Pedal and editor tone selection send one 0xEB; 0xEC supplies names. Coalesce a tone-only timbre/FX refresh with version guards, never ACC/gain/mute/name scans, to preserve slot bypass without unrelated traffic.
 
-- Fret reports require an authoritative byte layout; retain unknown OP11 frames in raw logs and never infer held/released frets from MIDI, since transposition changes notes.
+- FretMap decodes documented OP11/CMD03 55-byte snapshots (six nine-byte nibble maps, odd frets low nibble, tap last); replace held state on every report and clear on disconnect, never infer from MIDI or add polling.
+- Serial-held OCC selects DrumEngine liveChord on its existing clock; released/unknown chords suppress new bass notes, leaving note releases and drum timing unchanged.

@@ -43,3 +43,5 @@
 - Chord segmentation is lifted in GuitarHome, defaults off, and selects the verse page through chordPageFor without erasing other pages; DrumTransport timing and serial traffic remain unchanged.
 - Semi-auto/auto disables chord-grid editing only (canEditChordTrack); accompaniment enabling and channel selection depend only on the switch, so mode reports never mute bass.
 - MetalToggle retains the fixed locally bundled reference base and uses separate shaded SVG lever poses; never mirror the complete image, so lighting stays consistent.
+
+- Physical manual highlights share the line-art coordinate transform; basic OCC combines all strings, advanced groups strings4–6 upper and1–3 lower as owner confirmed, without affecting editor selection.

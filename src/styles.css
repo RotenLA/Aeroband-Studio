@@ -885,3 +885,9 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .vp-star{position:absolute!important;right:7%;top:7%;width:25px;height:25px!important;padding:4px!important;border-radius:50%!important;z-index:5;background:var(--vinyl-shell-gradient)!important;color:var(--vinyl-highlight)!important;border:1px solid var(--vinyl-rim);box-shadow:inset 0 1px var(--vinyl-shine),0 2px 3px var(--vinyl-shadow)}
 .vp-star svg{width:15px!important;height:15px!important}.vp-star[aria-pressed=true]{color:var(--vinyl-metal)!important}.vp-star[aria-pressed=true] svg{fill:currentColor}.vp-main-star{right:10%;top:10%}
 .vp-favorite-error{position:absolute;top:105%;right:0;color:var(--vinyl-highlight);font-size:10px}
+
+/* Physical held-state feedback shares the warm line-art ink; no pointer interception. */
+.held-frets{position:absolute;z-index:2;pointer-events:none;overflow:visible;color:var(--brand-orange)}
+.held-frets line{stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.65;filter:drop-shadow(0 0 2px currentColor)}
+.chord-cell.held{background:color-mix(in srgb,var(--chord) 9%,transparent)!important;box-shadow:inset 0 0 9px color-mix(in srgb,var(--chord) 16%,transparent)}
+.chord-cell.held b{text-shadow:0 0 4px color-mix(in srgb,var(--chord) 45%,transparent)}

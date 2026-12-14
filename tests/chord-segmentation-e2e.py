@@ -13,6 +13,7 @@ async def main():
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.on('console',lambda m:m.type=='error' and print('CONSOLE ERROR',m.text))
   mock=ns['MOCK'].replace("const rx=[];", "window.midiSent=[]; const rx=[];").replace("else if(data.name==='midiList')result=[];", "else if(data.name==='midiOutList')result=[{id:'sim-out',name:'Test Synth'}]; else if(data.name==='midiOutSend')window.midiSent.push(data.params[0]); else if(data.name==='midiList')result=[];")
+  mock=mock.replace("if(cmd===235)","if(op===3&&cmd===131)r=[0,0];else if(op===3&&cmd===129)r=[0,14,...[0,0,64,60,55,52,48,127,0,4,7,127,127,1,0,69,65,62,57,50,127,2,5,9,127,127,2,0,71,67,64,59,52,127,4,7,11,127,127,3,0,69,65,60,57,53,127,5,9,0,127,127,4,0,71,67,62,59,55,127,7,11,2,127,127,5,0,64,60,57,52,45,127,9,0,4,127,127,6,0,71,65,62,59,127,127,11,2,5,127,127,7,0,64,60,55,52,48,127,0,4,7,127,127,8,0,69,65,62,57,50,127,2,5,9,127,127,9,0,71,67,64,59,52,127,4,7,11,127,127,10,0,69,65,60,57,53,127,5,9,0,127,127,11,0,71,67,62,59,55,127,7,11,2,127,127,12,0,64,60,57,52,45,127,9,0,4,127,127,13,0,71,65,62,59,127,127,11,2,5,127,127] ];else if(cmd===235)")
   await page.add_init_script(mock)
   if os.getenv('BUNDLE_DIR'):
    async def serve(route):
@@ -58,6 +59,7 @@ async def main():
    await expect(page.get_by_test_id('vinyl-player')).to_have_attribute('data-section','verse')
    await page.wait_for_function('window.midiSent.some(d=>d[0]===150 && d[2]>0)')
    for mode in [1,2]:
+    await page.evaluate('const b=Array(55).fill(0);b[0]=15;window.notify(17,3,b)')
     await page.evaluate('window.midiSent=[]')
     await page.evaluate('(m)=>window.notify(3,158,[m])',mode)
     await expect(page.get_by_text('半自动/自动挡下由一键和弦控制。',exact=True)).to_be_visible()

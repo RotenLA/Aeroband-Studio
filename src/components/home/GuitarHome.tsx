@@ -1,3 +1,4 @@
+import { heldChordSlots, type FretMap } from '@/lib/protocol/fretMap';
 import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
@@ -36,6 +37,7 @@ import { SCENE_KEY, defaultScene, loadCurrentScene, validateScene, type GuitarSc
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
+  fretMap: FretMap | null;
   expression: ExpressionValues;
   expressionMix: ExpressionMix;
   onExpressionToggle: (group: ExpressionGroup, kind: 'mute') => void;
@@ -96,10 +98,13 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
+  const heldSlots = heldChordSlots(connected ? fretMap : null, chordMode);
+  const heldChord = heldSlots.map(slot => chords[slot]).find(c => c != null) ?? null;
+  useEffect(() => { drumEngine.setLiveChord(chordOn && connected, heldChord); return () => { drumEngine.setLiveChord(false, null); }; }, [chordOn, connected, heldChord]);
   const [chordFret, setChordFret] = useState(0);
   const [draft, setDraft] = useState<Chord>(DEFAULT_CHORDS[0] ?? { letter: 0, acc: 0, attr: 0 });
   const [open, setOpen] = useState<PanelId>(null);
@@ -217,11 +222,19 @@ export function GuitarHome({ expression, expressionMix, onExpressionToggle, onEx
         </div>)}</div>
       </Panel>}
 
+      {connected && musicMode === 0 && fretMap && <svg data-testid="held-frets" className="held-frets" viewBox="860 494 658 94" preserveAspectRatio="none" style={gArea(860, 494, 1518, 588)} aria-hidden="true">
+        {fretMap.strings.flatMap((frets, string) => frets.map((value, fret) => {
+          if (!value) return null;
+          const edge = (n: number) => 1518 - 658 * (1 - 2 ** (-n / 12)) / (1 - 2 ** (-17 / 12));
+          const right = edge(fret), left = edge(fret + 1), y = 581 - string * 14.3;
+          return <line key={`${string}-${fret}`} data-string={string + 1} data-fret={fret + 1} x1={left + 3} x2={right - 3} y1={y} y2={y} />;
+        }))}
+      </svg>}
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>
         <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {
           const c = chords[slot];
-          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? chordName(c) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? chordName(c) : '—'}</b></Button>;
+          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? chordName(c) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? chordName(c) : '—'}</b></Button>;
         })}</div>)}</div>
       </div>
       {chordOn && <Button variant="ghost" data-language-value="" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip={t("切换一键和弦基础 / 高级")} aria-label={t(`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`)} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{t(chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—')}</span></Button>}

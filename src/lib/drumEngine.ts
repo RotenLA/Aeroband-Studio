@@ -29,6 +29,10 @@ export class DrumEngine {
   setSongMode(song:Song|null){if(this.snap.playing)this.halt();this.songMode=!!song;this.song=song;if(song&&!this.snap.tempoLocked)this.applyTempo(song.bpm);else if(!song)this.followTempo(discAt(this.snap.selected.style,this.snap.selected.disc));}
   updateSong(song:Song){this.song=song;if(this.songMode&&!this.snap.playing&&!this.snap.tempoLocked)this.applyTempo(song.bpm);}
   playSong(song:Song){this.halt();this.songMode=true;this.song=song;this.applyTempo(songTempo(this.snap.tempoLocked,this.bpm,song.bpm));this.start(this.snap.selected.style,this.snap.selected.disc,false,song.sections[0].type);}
+  private liveChordMode = false;
+  private liveChord: Chord | null = null;
+  /** Live OCC comes from the serial fret map, never MIDI or a second clock. */
+  setLiveChord(enabled: boolean, chord: Chord | null) { this.liveChordMode = enabled; this.liveChord = chord; }
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private segmentedChords = true;
@@ -50,6 +54,7 @@ export class DrumEngine {
     this.tick(); this.bassOff(); this.set({ bassEnabled: enabled, bassChannel: channel }); this.bassSetup();
   }
   private chordAt(position: number, section: 'verse' | 'chorus' | 'bridge' = 'verse'): Chord {
+    if (this.liveChordMode && this.liveChord) return this.liveChord;
     if(this.songMode&&this.song&&this.transport?.songSection!=null){const c=songChord(this.song,this.transport?.songSection??0,position+(this.transport?.songChordOffset??0));if(c)return c;}
     const page = chordPageFor(this.pages, section, this.segmentedChords), bars = page.bars, count = page.length;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], n = cellsPerBar(this.trackTs);
@@ -115,7 +120,7 @@ export class DrumEngine {
     for (const e of events) {
       const sourceChannel = e.channel ?? 9;
       const bass = sourceChannel !== 9;
-      if (bass && (!this.snap.bassEnabled || inBreak)) continue;
+      if (bass && (!this.snap.bassEnabled || inBreak || (this.liveChordMode && !this.liveChord))) continue;
       const ch = bass ? this.snap.bassChannel : 9;
       let note = e.note, duration = e.duration ?? .12;
       if (bass && e.outroRoot) this.bassOff();
