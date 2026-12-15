@@ -47,6 +47,20 @@ export function keyAllowedPitches(chord: Chord, keyPc: number): number[] {
 export const nearestRootShift = (from: number, to: number) => ((to - from + 18) % 12 + 12) % 12 - 6;
 export type BassPitchChoice = { previous?: number; random?: () => number; gesture?: boolean };
 const mod12 = (note: number) => ((note % 12) + 12) % 12;
+/** Stable event hash: no clock, global RNG or loop iteration enters the decision. */
+export function bassDecision(seed: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  return (hash >>> 0) / 4294967296;
+}
+/** 70/30 chooses a candidate SET, not a random pitch. Gestures stay on chord tones. */
+export function bassCandidatePitches(chord: Chord, scale: readonly number[], strong: boolean, gesture: boolean, roll: number): number[] {
+  const tones = [...new Set(chordPiano(chord).filter(n => n !== 0x7f).map(mod12))];
+  return strong || gesture || roll < .7 ? tones : [...scale];
+}
 /** Search the nearest absolute neighbours via pitch classes, including octave wrap. */
 export function nearestAllowed(note: number, allowed: readonly number[], choice: BassPitchChoice = {}): number {
   const classes = new Set(allowed.map(mod12));

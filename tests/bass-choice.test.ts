@@ -42,7 +42,7 @@ test('Transport identifies every gesture member including the anchor, not isolat
     expect(t.render(3).filter(e=>e.channel===6).map(e=>e.gesture)).toEqual([true,true,false]);
   } finally {bass.sections.verse=original;}
 });
-test('Engine passes previous sounding bass note to ordinary notes and clears it on restart', () => {
+test('Engine locks entry to chord tones and uses stable candidate decisions on restart', () => {
   let now=1000;const clock=spyOn(performance,'now').mockImplementation(()=>now);
   const random=spyOn(Math,'random').mockReturnValue(.9);
   const d=DRUM_DISCS[0]![0]!, bass=d.tracks![1]!, original=bass.sections.verse;
@@ -51,7 +51,7 @@ test('Engine passes previous sounding bass note to ordinary notes and clears it 
     bass.sections.verse={beats:16,notes:[[0,35,80,240,35,0],[480,36,80,240,36,480]]};
     e.setOutput(d=>sent.push(d));e.setBass(true);e.setChordTrack(Array.from({length:8},()=>[{letter:0,acc:0,attr:4}]),[4,4]);e.setTempoLocked(true);e.setBpm(120);e.pedal(2);
     now+=501;e.setBpm(120);
-    expect(sent.filter(d=>d[0]===0x96).map(d=>d[1])).toEqual([38,38]);
+    expect(sent.filter(d=>d[0]===0x96).map(d=>d[1])).toEqual([36,40]);
     e.halt();bass.sections.verse={beats:16,notes:[[0,36,80,240,36,0]]};sent.length=0;e.pedal(2);
     expect(sent.filter(d=>d[0]===0x96).map(d=>d[1])).toEqual([40]);
   } finally {e.halt();bass.sections.verse=original;random.mockRestore();clock.mockRestore();}

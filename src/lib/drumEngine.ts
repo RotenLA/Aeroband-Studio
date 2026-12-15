@@ -2,7 +2,7 @@ import { songTimeline, songChord, scalePitches, songTempo, type Song } from './s
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import { cellsPerBar, chordPageFor, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
-import { mapBassPitch, harmonicPosition, nearestRootShift, keyAllowedPitches } from './bassMapping';
+import { mapBassPitch, harmonicPosition, nearestRootShift, keyAllowedPitches, bassCandidatePitches, bassDecision } from './bassMapping';
 import { C_KEY, inKey, keyPitch, type MusicKey } from './musicKey';
 import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
@@ -32,13 +32,19 @@ export class DrumEngine {
   playSong(song:Song){this.halt();this.songMode=true;this.song=song;this.applyTempo(songTempo(this.snap.tempoLocked,this.bpm,song.bpm));this.start(this.snap.selected.style,this.snap.selected.disc,false,song.sections[0].type);}
   private liveChordMode = false;
   private liveChord: Chord | null = null;
+  private liveChordEntry = false;
   /** Live OCC comes from the serial fret map, never MIDI or a second clock. */
-  setLiveChord(enabled: boolean, chord: Chord | null) { this.liveChordMode = enabled; this.liveChord = chord; }
+  setLiveChord(enabled: boolean, chord: Chord | null) {
+    if (enabled && chord && (!this.liveChordMode || !this.liveChord || pitchClass(chord) !== pitchClass(this.liveChord) || chord.attr !== this.liveChord.attr)) this.liveChordEntry = true;
+    this.liveChordMode = enabled; this.liveChord = chord;
+  }
   private pages: ChordPages = createChordPages();
   private trackTs: TrackTs = [4, 4];
   private segmentedChords = true;
   private bassBreak = false;
   private previousBass: number | undefined;
+  // Reuse the first contextual snap on repeated musical cells, so previous-note ties cannot change a loop.
+  private bassPitchCache = new Map<string, number>();
   private key: MusicKey = C_KEY;
   private transpose = 0;
   /** Chord-track chords are degrees; the key turns them into sounding chords and selects the allowed notes. */
@@ -121,7 +127,7 @@ export class DrumEngine {
     this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
     if(this.songMode&&this.song&&!preview)this.transport.loadSong(songTimeline(this.song));
-    this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.previousBass = undefined; this.bassSetup();
+    this.anchorTime = performance.now(); this.anchorBeat = 0; this.bassBreak = false; this.previousBass = undefined; this.bassPitchCache.clear(); this.bassSetup();
     if (!this.timer) this.timer = setInterval(() => this.tick(), 4);
     this.set({ playing: { style, disc, preview }, section: this.transport.section, display: this.transport.display, phaseOrigin: this.anchorTime }); this.tick();
   }
@@ -144,7 +150,35 @@ export class DrumEngine {
       if (bass && e.outroRoot) this.bassOff();
       if (bass) {
         const chord = e.outroRoot&&this.songMode&&this.song?(songChord(this.song,tr.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat, e.bassSection);
-        note = e.outroRoot ? 45 + nearestRootShift(9, pitchClass(chord)) : mapBassPitch(note, e.anchor ?? note, chord, this.songMode&&this.song?scalePitches(this.song.root,this.song.scale):keyAllowedPitches(chord, keyPitch(this.key)), e.gesture ? { gesture: true } : this.previousBass !== undefined ? { previous: this.previousBass } : {});
+        if (e.outroRoot) note = 45 + nearestRootShift(9, pitchClass(chord));
+        else {
+          const section = e.bassSection ?? 'verse', position = e.position ?? e.beat;
+          const page = chordPageFor(this.pages, section, this.segmentedChords);
+          const bar = this.trackTs[0] * 4 / this.trackTs[1], cell = bar / cellsPerBar(this.trackTs);
+          const harmonic = harmonicPosition(position, cell);
+          const before = this.chordAt(harmonic - .07, section);
+          const boundary = Math.abs(harmonic / cell - Math.round(harmonic / cell)) < 1e-6;
+          const strong = (this.liveChordMode && this.liveChordEntry) || (boundary && (Math.abs(harmonic / bar - Math.round(harmonic / bar)) < 1e-6 || pitchClass(before) !== pitchClass(chord) || before.attr !== chord.attr));
+          this.liveChordEntry = false;
+          const scale = this.songMode&&this.song ? scalePitches(this.song.root,this.song.scale) : keyAllowedPitches(chord, keyPitch(this.key));
+          const sourceTicks = Math.round((tr.current?.tracks?.find(t => t.channel !== 9)?.sections[section].beats ?? bar * page.length) * 480);
+          const chordTicks = Math.round(bar * page.length * 480);
+          const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : a;
+          const cycle = sourceTicks * chordTicks / gcd(sourceTicks, chordTicks);
+          const tick = ((Math.round(position * 480) % cycle) + cycle) % cycle;
+          const seed = `${tr.current?.name ?? 'live'}:${section}:${tick}:${e.anchor ?? note}:${pitchClass(chord)}:${chord.attr}:${scale.join(',')}`;
+          const allowed = bassCandidatePitches(chord, scale, strong, !!e.gesture, bassDecision(seed));
+          const cacheKey = `${seed}:${note}:${allowed.join(',')}:${!!e.gesture}`;
+          const cached = this.bassPitchCache.get(cacheKey);
+          note = cached ?? mapBassPitch(note, e.anchor ?? note, chord, allowed, {
+            random: () => bassDecision(`tie:${seed}`),
+            ...(e.gesture ? { gesture: true } : this.previousBass !== undefined ? { previous: this.previousBass } : {}),
+          });
+          if (cached === undefined) {
+            if (this.bassPitchCache.size >= 4096) this.bassPitchCache.clear();
+            this.bassPitchCache.set(cacheKey, note);
+          }
+        }
       }
       const mapped = note;
       if (bass) note += this.transpose;
