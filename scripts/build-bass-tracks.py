@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build offline Ax bass material from Toontrack EZbass SQLite.
-Rich progression estimation is opt-in; the default release retains Single Chord sources.
+Sources are Single Chord lines plus progressions whose bar-aligned roots are stated in the
+original .midchordinfo and agree with the notes; estimating roots stays opt-in.
 Only root shifts happen offline; chord-tone snapping is runtime-only.
 Usage: python3 scripts/build-bass-tracks.py database output-dir [--estimated-progressions]
 """
@@ -8,6 +9,7 @@ import sys,json,sqlite3,math,re,collections,zipfile,io
 import mido
 sys.path.insert(0,str(__import__("pathlib").Path(__file__).resolve().parent))
 from bass_selection import choose,feel
+from ezdrummer import measure_feel,feel_clash
 from pathlib import Path
 def near(delta): return (delta+6)%12-6
 VELOCITY_LAYERS={'ghost':(1,16),'slapGhost':(17,32),'mute':(33,48),'sustain':(49,110),'slap':(111,127)}
@@ -93,6 +95,20 @@ def harmony_of(notes,end,bar):
         previous=root
     return spans
 
+def stated_harmony(text,notes,end,bar):
+    """Chord roots written by Toontrack next to the MIDI: Note root bass minor, Time start end.
+    Used only when every chord starts on a bar line and the notes confirm the roots."""
+    chords=[(list(map(int,m[1].split())),list(map(float,m[2].split()))) for m in re.finditer(r'Chord \{\s*Note ([^\n]*)\nTime ([^\n]*)',text)]
+    if not chords or any(len(n)<2 or len(t)<2 or abs(t[0]/bar-round(t[0]/bar))>1e-6 for n,t in chords):return None
+    chords.sort(key=lambda c:c[1][0]);spans=[];agree=checked=0
+    for i,(note,time) in enumerate(chords):
+        a=time[0] if i else 0;b=chords[i+1][1][0] if i+1<len(chords) else max(end,time[1])
+        inside=[n for n in notes if a-.02<=n['s']<b-.02 and n['p']>=24 and n['technique'] in ('sustain','slap')]
+        if inside:checked+=1;agree+=inside[0]['p']%12 in (note[0]%12,note[1]%12)
+        spans.append({'start':a,'end':b,'root':note[0]%12,'confidence':1,'evidenceCount':len(inside)})
+    if not checked or agree<checked*.75:return None
+    return spans
+
 def normalize(notes,root):
     # One root shift for each harmony span, including all members of a gesture.
     spans=root if isinstance(root,list) else [{'start':0,'end':float('inf'),'root':root}]
@@ -150,22 +166,31 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
         return bpm
     tags={}
     for id,name in c.execute('select r.EntID,t.Name from REL_ENT_TAGS r join TAGS t on t.ID=r.TagID'):tags.setdefault(id,set()).add(name)
+    names=set(archive.namelist()) if archive else set()
     pool=[]
     for id,name,genre,ts,bpm,keys,header,text in rows:
-        if not estimated_progressions and 'Single Chord' not in tags.get(id,set()):continue
+        single='Single Chord' in tags.get(id,set())
+        if ts not in ('4/4','3/4','2/4','6/8'):continue
+        ns,end=parse(text)
+        if not ns or end<=0:continue
+        bar=int(ts.split('/')[0])*4/int(ts.split('/')[1]);stated=None
+        info=files[id][:-4]+'.midchordinfo'
+        if not single and info in names:stated=stated_harmony(archive.read(info).decode('utf-8','replace'),ns,end,bar)
+        if not single and not stated and not estimated_progressions:continue
         bpm=midi_tempo(id,bpm)
         if not bpm:continue
-        ns,end=parse(text)
-        if ts not in ('4/4','3/4','2/4','6/8') or not ns or end<=0:continue
-        bar=int(ts.split('/')[0])*4/int(ts.split('/')[1]);harmony=harmony_of(ns,end,bar)
+        harmony=stated or harmony_of(ns,end,bar)
         root,confidence=root_of(ns)
-        if 'Single Chord' in tags.get(id,set()) and 'Chord Progression' not in tags.get(id,set()):
+        if single and 'Chord Progression' not in tags.get(id,set()):
             for h in harmony:h['root']=root;h['confidence']=confidence
         supported=[h for h in harmony if h['evidenceCount']>0]
         # Reject heavily ambiguous progression estimates, rather than inventing certainty.
-        if 'Chord Progression' in tags.get(id,set()) and (not supported or sum(h['confidence']>=.08 for h in supported)<len(supported)*.5):continue
+        if not stated and 'Chord Progression' in tags.get(id,set()) and (not supported or sum(h['confidence']>=.08 for h in supported)<len(supported)*.5):continue
         profile=material_profile(ns,end,bar)
-        pool.append(dict(**profile,tags=tags.get(id,set()),feel=feel(tags.get(id,set()),header),id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
+        meter=tuple(map(int,ts.split('/')));onsets=[round(n['s']*480) for n in ns]
+        declared='swing' if '@swing_' in files[id].lower() else 'straight' if '@straight_' in files[id].lower() else None
+        measured=measure_feel(onsets,meter)
+        pool.append(dict(**profile,tags=tags.get(id,set()),onsets=onsets,declared=declared,stated=bool(stated),feel=measured if measured!='neutral' else declared or 'unknown',id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
     genres=[['Pop/Rock','Soul/R&B','Disco'],['Pop/Rock','Hard Rock','Metal'],['Country','Pop/Rock'],['Jazz','Boogie'],['Blues','Boogie','Pop/Rock'],['Fusion','Funk'],['Funk','Fusion','Disco'],['Latin'],['Latin','Jazz'],['House','Disco','Funk']]
     drums=json.loads(Path('src/data/drumDiscs.json').read_text());result=[];manifest=[];used=collections.Counter()
     for si,style in enumerate(drums['styles']):
@@ -183,16 +208,27 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
                     section['sourceBpm']=tempos[0]
                 drum_tempos.append(section.get('sourceBpm',disc['bpm']))
             target=disc['sections']['verse'].get('sourceBpm',disc['bpm'])
-            groove=feel(set(),disc['sections']['verse']['src'])
-            verse_source=None
+            groove=disc.get('feel') or feel(set(),disc['sections']['verse']['src'])
+            meter=tuple(disc['ts'])
+            def fits(r,groove=groove,meter=meter):
+                # 2: the line is in the disc's own feel; 1: it has no subdivision that fights it.
+                if groove in ('unknown','neutral'):return 2
+                if feel_clash(r['onsets'],meter,groove)>.08:return 0
+                agrees=not r['declared'] or r['declared']==('straight' if groove=='straight' else 'swing')
+                return 2 if agrees and r['feel'] in (groove,'unknown') else 1
+            verse_source=None;verse_selection=None
             selected_ids=[]
             for key in ('verse','chorus','bridge','introA','introB','fill','outro'):
                 section=disc['sections'][key]
                 labels={'introA':'intro','introB':'intro','verse':'verse','chorus':'chorus','bridge':'bridge','fill':'fill','outro':'ending'}
-                source,selection=choose(candidates,target,genres[si],groove,key,used,verse_source if key in ('chorus','bridge') else None,selected_ids if key in ('chorus','bridge') else None,section['notes'],bar,slap_preference=24 if si==6 else 12 if si==5 else 0)
-                used[source['id']]+=1
-                selected_ids.append(source['id'])
-                if key=='verse':verse_source=source
+                if key in ('verse','chorus','bridge'):
+                    source,selection=choose(candidates,target,genres[si],groove,key,used,verse_source if key!='verse' else None,selected_ids if key!='verse' else None,section['notes'],bar,slap_preference=70 if si==6 else 30 if si==5 else 0,fits=fits,avoid=('Reggae',) if si==1 else ('Metal','Hard Rock','Reggae'),borrow=si not in (3,7,8))
+                    used[source['id']]+=1
+                    selected_ids.append(source['id'])
+                else:
+                    # The bass only sounds in the loops; the other parts stay on the verse line.
+                    source,selection=verse_source,verse_selection
+                if key=='verse':verse_source=source;verse_selection=selection
                 notes=fit(source['notes'],source['beats'],section['beats'],key,bar)
                 if key=='outro':
                     # The final bar is a single root held for the final bar,
@@ -204,7 +240,7 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
                     for n in notes:n[3]=max(1,min(n[3],round(bar*480-n[0])))
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
-                sources[key]={'selection':selection,'midiPath':files[source['id']],'tempoOrigin':'MIDI Set Tempo' if archive else 'database Tempo','feel':source['feel'],'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','slapRatio','walking')}}
+                sources[key]={'selection':selection,'midiPath':files[source['id']],'tempoOrigin':'MIDI Set Tempo' if archive else 'database Tempo','feel':source['feel'],'rootStatus':('stated_midchordinfo_bar_aligned' if source['stated'] else 'estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','slapRatio','walking')}}
             # Bass actually plays these loop roles; INTRO/FILL do not create a new bass source.
             bass_tempos=[sources[k]['bpm'] for k in ('verse','chorus','bridge')]
             disc['bpm']=round(sum(drum_tempos+bass_tempos)/len(drum_tempos+bass_tempos))
@@ -215,5 +251,6 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
     (out/'drumDiscs.json').write_text(json.dumps(drums,separators=(',',':'),ensure_ascii=False))
     (out/'bassTracks.json').write_text(json.dumps(result,separators=(',',':')))
     (out/'bassSources.json').write_text(json.dumps(manifest,separators=(',',':')))
+    print('pool',len(pool),'stated progressions',sum(r['stated'] for r in pool),'loop slots',sum(used.values()),'sources on two or more discs',sum(1 for n in used.values() if n>1),'max',max(used.values()))
     print('195 bass tracks; unique sources',len(used),'technique notes',sum(1 for s in result for d in s for sec in d['sections'].values() for n in sec['notes'] if n[1]!=n[4]))
 if __name__=='__main__': build(sys.argv[1],sys.argv[2],'--estimated-progressions' in sys.argv[3:],sys.argv[3] if len(sys.argv)>3 and not sys.argv[3].startswith('--') else None,sys.argv[4] if len(sys.argv)>4 else None)

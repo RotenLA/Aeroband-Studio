@@ -111,3 +111,43 @@ def intro_cut(material, src, bar, groove):
         if opens_strong(s['notes']):
             return s
     return tail
+
+
+def measure_feel(onsets, ts):
+    """Subdivision feel measured from note onsets (ticks at 480 PPQ), not from labels.
+    swing = triplet eighths (shuffle, jazz ride), swing16 = swung sixteenths,
+    neutral = too few off-beat hits to tell, so it fits any feel."""
+    if ts[1] == 8:
+        pos = [t % 240 for t in onsets]
+        straight = sum(95 <= p < 140 for p in pos); swung = sum(140 <= p <= 185 for p in pos)
+        if swung >= 2 and swung > 1.5*straight: return 'swing16'
+        return 'straight'
+    pos = [t % 480 for t in onsets]
+    e = sum(205 <= p < 270 for p in pos); t3 = sum(270 <= p <= 340 for p in pos)
+    s16 = sum(95 <= p < 140 for p in pos) + sum(340 < p < 380 for p in pos)
+    late = sum(380 <= p <= 430 for p in pos); mid = sum(140 <= p <= 185 for p in pos)
+    if t3 >= 2 and t3 > 1.5*e and t3 >= s16: return 'swing'
+    if e >= 2 and late >= 2 and late+mid > 1.5*s16: return 'swing16'
+    if e+s16 >= 2 and e+s16 > 1.5*(t3+late): return 'straight'
+    return 'neutral'
+
+
+def same_feel(a, b):
+    return a == b or 'neutral' in (a, b)
+
+
+def feel_clash(onsets, ts, feel):
+    """Share of onsets that land on a subdivision the given feel does not have.
+    Plain eighths sit inside swung sixteenths, so they do not clash with them."""
+    if not onsets or feel == 'neutral':
+        return 0
+    if ts[1] == 8:
+        pos = [t % 240 for t in onsets]
+        straight = sum(95 <= p < 140 for p in pos); swung = sum(140 <= p <= 185 for p in pos)
+        return (straight if feel == 'swing16' else swung)/len(pos)
+    pos = [t % 480 for t in onsets]
+    e = sum(205 <= p < 270 for p in pos); t3 = sum(270 <= p <= 340 for p in pos)
+    s16 = sum(95 <= p < 140 for p in pos) + sum(340 < p < 380 for p in pos)
+    late = sum(380 <= p <= 430 for p in pos); mid = sum(140 <= p <= 185 for p in pos)
+    wrong = {'straight': t3+late+mid, 'swing': e+s16+late, 'swing16': s16+t3}[feel]
+    return wrong/len(pos)

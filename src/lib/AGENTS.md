@@ -57,7 +57,7 @@
 
 - Chord-track and one-touch chords are stored as C-relative degrees and spelled through musicKey.ts (inKey/toDegree); the key never rewrites stored degrees, so key changes stay lossless.
 - Bass allowed notes come from keyAllowedPitches (key scale with same-degree replacement; out-of-key roots fall back to chord-scale); guitar transpose is added after mapping and releases keep the sounding pitch.
-- Drum verse/chorus/bridge come from the same original song family (scripts/build-drum-discs.py --roles-only: pack names first, else measured density); bass picks per section from single-chord EZbass sources by density. Selection only, notes never edited, per owner rule.
+- Disc material is selection only (notes never edited): each disc carries a measured `feel` shared by all its parts and bass loops, and sources are exclusive across discs; the rules live in scripts/AGENTS.md.
 
 - Playback initialization resends the current effective mixer via onBeforeStart before notes, because reconnect/start must respect live faders and mute.
 - Vinyl filtering resolves an empty selection as disc -1 in DrumEngine, blocking every playback entry including pedals; transient snapshots animate empty/load transitions independently.

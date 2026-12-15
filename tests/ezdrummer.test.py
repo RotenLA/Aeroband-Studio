@@ -2,7 +2,8 @@ import sys, unittest, tempfile, json
 from pathlib import Path
 import mido
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from ezdrummer import gm_note, read_midi, slice_section, trim_loop_tail, intro_cut, LEAD
+from ezdrummer import gm_note, read_midi, slice_section, trim_loop_tail, intro_cut, measure_feel, same_feel, feel_clash, LEAD
+DATA=Path(__file__).resolve().parents[1]/'src/data'
 
 class EZdrummerRules(unittest.TestCase):
     def test_owner_snare_and_rim_are_separate(self):
@@ -68,5 +69,68 @@ class EZdrummerRules(unittest.TestCase):
                 sources=[d['sections'][r]['src'] for r in ['verse','chorus','bridge']]
                 self.assertEqual(len(set(sources)),3)
                 for s in d['sections'].values():self.assertTrue(s['src'].startswith('EZdrummer/'))
+
+    def test_feel_is_measured_from_where_the_hits_fall(self):
+        bar=lambda offs:[b*480+o for b in range(4) for o in offs]
+        self.assertEqual(measure_feel(bar([0,240]),(4,4)),'straight')
+        self.assertEqual(measure_feel(bar([0,120,240,360]),(4,4)),'straight')
+        self.assertEqual(measure_feel(bar([0,320]),(4,4)),'swing')
+        self.assertEqual(measure_feel(bar([0,160,240,400]),(4,4)),'swing16')
+        self.assertEqual(measure_feel(bar([0]),(4,4)),'neutral')
+        self.assertEqual(measure_feel([e*240+o for e in range(6) for o in (0,160)],(6,8)),'swing16')
+        self.assertEqual(measure_feel([e*240+o for e in range(6) for o in (0,120)],(6,8)),'straight')
+        self.assertTrue(same_feel('neutral','swing'));self.assertFalse(same_feel('straight','swing'));self.assertFalse(same_feel('swing','swing16'))
+    def test_plain_eighths_sit_inside_swung_sixteenths_but_triplets_do_not(self):
+        eighths=[b*480+o for b in range(4) for o in (0,240)]
+        self.assertEqual(feel_clash(eighths,(4,4),'swing16'),0)
+        self.assertEqual(feel_clash(eighths,(4,4),'swing'),.5)
+        self.assertEqual(feel_clash([b*480+o for b in range(4) for o in (0,320)],(4,4),'straight'),.5)
+    def test_every_part_of_a_disc_shares_one_feel(self):
+        data=json.loads((DATA/'drumDiscs.json').read_text())
+        for g in data['styles']:
+            for d in g['discs']:
+                self.assertIn(d['feel'],('straight','swing','swing16'))
+                for role,s in d['sections'].items():
+                    measured=measure_feel([n[0]+s['sourceStart'] for n in s['notes']],tuple(d['ts']))
+                    self.assertTrue(same_feel(measured,d['feel']),(g['style'],d['name'],role,measured,d['feel']))
+                    folder=s['src'].upper()
+                    if '@SWING_' in folder:self.assertNotEqual(d['feel'],'straight',(d['name'],role))
+                    if '@STRAIGHT_' in folder:self.assertEqual(d['feel'],'straight',(d['name'],role))
+    def test_no_source_or_loop_pattern_serves_two_discs(self):
+        data=json.loads((DATA/'drumDiscs.json').read_text());sources=set();rhythms=set()
+        for g in data['styles']:
+            for d in g['discs']:
+                for role,s in d['sections'].items():
+                    if role=='introB':self.assertEqual(s['src'],d['sections']['introA']['src']);continue
+                    self.assertNotIn(s['src'],sources,(g['style'],d['name'],role));sources.add(s['src'])
+                    if role in ('verse','chorus','bridge'):
+                        pattern=frozenset((round(t/120),n) for t,n,_ in s['notes'])
+                        self.assertNotIn(pattern,rhythms,(g['style'],d['name'],role));rhythms.add(pattern)
+        self.assertEqual(len(sources),195*6)
+    def test_one_original_song_feeds_at_most_three_discs_and_jazz_swings(self):
+        import collections
+        report=json.loads((DATA/'drumSources.json').read_text());data=json.loads((DATA/'drumDiscs.json').read_text())
+        songs=collections.Counter(d['song'] for d in report['discs'])
+        self.assertLessEqual(max(songs.values()),3)
+        whole=sum(all(v for k,v in d['sameSong'].items()) for d in report['discs'])
+        self.assertGreaterEqual(whole,160)
+        jazz=data['styles'][3]
+        for d in jazz['discs']:self.assertNotEqual(d['feel'],'straight',d['name'])
+    def test_bass_lines_never_fight_the_disc_feel_and_are_not_recycled(self):
+        import collections
+        drums=json.loads((DATA/'drumDiscs.json').read_text());tracks=json.loads((DATA/'bassTracks.json').read_text());sources=json.loads((DATA/'bassSources.json').read_text())
+        used=collections.Counter()
+        for x in sources:
+            d=drums['styles'][x['style']]['discs'][x['disc']]
+            ids=[x['sources'][k]['id'] for k in ('verse','chorus','bridge')]
+            self.assertEqual(len(set(ids)),3,(x['style'],x['disc']))
+            for k in ('verse','chorus','bridge'):
+                used[x['sources'][k]['id']]+=1
+                notes=tracks[x['style']][x['disc']]['sections'][k]['notes']
+                self.assertLessEqual(feel_clash([n[0] for n in notes],tuple(d['ts']),d['feel']),.15,(x['style'],x['disc'],k))
+                self.assertLessEqual(x['sources'][k]['selection']['tempoDifference'],30.01)
+            for k in ('introA','introB','fill','outro'):self.assertEqual(x['sources'][k]['id'],ids[0])
+        self.assertLessEqual(max(used.values()),2)
+        self.assertGreaterEqual(len(used),560)
 
 if __name__=='__main__':unittest.main()

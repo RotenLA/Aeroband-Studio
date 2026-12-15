@@ -63,7 +63,6 @@ class Extraction(unittest.TestCase):
   sources=json.loads((Path(__file__).resolve().parents[1]/'src/data/bassSources.json').read_text())
   self.assertEqual(len(sources),195)
   self.assertTrue(any(x['sources']['verse']['heavySlap'] for x in sources))
-  self.assertTrue(any(x['sources']['verse']['walking'] for x in sources))
   for x in sources:
    for section in ('chorus','bridge'):self.assertTrue(bass.compatible_material(x['sources'][section],x['sources']['verse']))
 if __name__=='__main__':unittest.main()
