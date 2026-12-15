@@ -50,6 +50,41 @@ def choose(pool,ts,kind,half=False):
          if kind=='outro' else (sec['notes'][0][0]!=0, 0 if kind in p.lower() else 1, abs(s['len']-s['bar'])))
   eligible.append((score,p))
  return min(eligible)[1] if eligible else None
+if '--roles-only' in sys.argv:
+ # Re-pick verse/chorus/bridge from the same original song family: never edit notes, only choose files.
+ # Names from the pack win (Verse/Chorus/Bridge); otherwise density decides (verse sparser, chorus denser, bridge contrasts).
+ data=json.load(open('src/data/drumDiscs.json'));report=[]
+ verses={d['sections']['verse']['src'] for g in data['styles'] for d in g['discs']}
+ def main(p):
+  s=read(p);bars=8 if s['len']>4*s['bar'] else 4;return section(p,bars=bars)
+ def dens(p):
+  s=read(p);sec=main(p);return len(sec['notes'])/max(1,sec['beats']*PPQ/s['bar'])
+ def named(ps,word):
+  return [p for p in ps if re.search(word,p.split('/')[-1],re.I)]
+ for group in data['styles']:
+  for d in group['discs']:
+   vp=d['sections']['verse']['src'];v=read(vp)
+   fam=[p for p in FILES if family(p)==family(vp) and not isfill(p)]
+   ok=[p for p in fam if valid(read(p)) and read(p)['ts']==v['ts'] and read(p)['notes'][0][0]==0]
+   if vp not in ok:ok.append(vp)
+   dn={p:dens(p) for p in ok}
+   # Each disc keeps its own verse groove; a named Verse replaces it only when no other disc uses that file.
+   nv=[p for p in named(ok,'verse') if p==vp or p not in verses];verse=min(nv,key=lambda p:(p!=vp and 'verse' in vp.split('/')[-1].lower(),dn[p],'alt' in p.lower())) if nv else vp;verses.discard(vp);verses.add(verse)
+   rest=[p for p in ok if p!=verse]
+   nc=[p for p in named(rest,r'(?<!pre)(?<!pre )chorus')];denser=[p for p in rest if dn[p]>dn[verse]*1.05]
+   chorus=(max(nc,key=lambda p:dn[p]) if nc else max(denser,key=lambda p:dn[p]) if denser else d['sections']['chorus']['src'])
+   rest=[p for p in rest if p!=chorus]
+   nb=named(rest,'bridge')
+   bridge=(nb[0] if nb else max(rest,key=lambda p:abs(dn[p]-dn[verse])) if rest else d['sections']['bridge']['src'])
+   picks={'verse':verse,'chorus':chorus,'bridge':bridge}
+   for k,src in picks.items():
+    if d['sections'][k]['src']!=src:d['sections'][k]=main(src)
+   d['bpm']=disc_bpm([x['src'] for x in d['sections'].values()])
+   report.append({'style':group['style'],'disc':d['name'],**{k:os.path.basename(x) for k,x in picks.items()},'density':{k:round(dens(x),2) for k,x in picks.items()},'byName':{'verse':bool(nv),'chorus':bool(nc),'bridge':bool(nb)}})
+ with open('src/data/drumDiscs.json','w') as f:json.dump(data,f,separators=(',',':'))
+ with open('src/data/drumRoleSources.json','w') as f:json.dump(report,f,ensure_ascii=False,indent=2)
+ print('discs',len(report),'chorus denser',sum(r['density']['chorus']>r['density']['verse'] for r in report),'named',sum(all(r['byName'].values()) for r in report),flush=True)
+ raise SystemExit(0)
 if '--outros-only' in sys.argv:
  data=json.load(open('src/data/drumDiscs.json'));report=[]
  for group in data['styles']:

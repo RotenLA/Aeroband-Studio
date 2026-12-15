@@ -53,6 +53,9 @@ export function acknowledgedPatch(c: Command): Partial<GuitarSettings> | null {
   if (c.cmd === 0x93) return notificationPatch({op:3,cmd:0x95,payload:p});
   if (c.cmd === 0x9C) return notificationPatch({op:3,cmd:0x9E,payload:p});
   if ((c.cmd === 0x10 || c.cmd === 0xB0) && p.length === 2 && p[0] === 0 && (p[1] === 0 || p[1] === 1)) return c.cmd === 0x10 ? {drum:p[1] === 1} : {dual:p[1] === 1};
+  // String sensitivity (0xD8, 0..2) and mute enable (0xDB, 0/1) are one-byte writes without inst_id.
+  if (c.cmd === 0xD8 && p.length === 1 && p[0] !== undefined && p[0] <= 2) return {sensitivity:p[0]};
+  if (c.cmd === 0xDB && p.length === 1 && (p[0] === 0 || p[0] === 1)) return {muteEnabled:p[0] === 1};
   if (c.cmd === 0xEB && p.length === 1 && p[0] !== undefined && p[0] >= 1 && p[0] <= 20) return {toneSlot:p[0]};
   return null;
 }

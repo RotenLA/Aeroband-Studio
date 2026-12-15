@@ -19,3 +19,11 @@ describe('device notifications', () => {
     expect(got).toHaveLength(1);
   });
 });
+
+import { acknowledgedPatch as ackPatch } from '@/lib/protocol/notifications';
+it('acknowledged string sensitivity and mute writes update shared settings', () => {
+  expect(ackPatch({ cmd: 0xD8, payload: new Uint8Array([2]) })).toEqual({ sensitivity: 2 });
+  expect(ackPatch({ cmd: 0xDB, payload: new Uint8Array([0]) })).toEqual({ muteEnabled: false });
+  expect(ackPatch({ cmd: 0xDB, payload: new Uint8Array([1]) })).toEqual({ muteEnabled: true });
+  expect(ackPatch({ cmd: 0xD8, payload: new Uint8Array([3]) })).toBeNull();
+});

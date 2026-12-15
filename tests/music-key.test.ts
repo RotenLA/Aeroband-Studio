@@ -16,8 +16,10 @@ describe('key and degrees', () => {
     expect(chordLabel(deg, D, 'chord').root).toBe('F');
     expect(chordLabel(deg, D, 'degree').root).toBe('♭III');
   });
-  test('roman case follows chord quality', () => {
-    expect(chordLabel({ letter: 5, acc: 0, attr: 20 }, C, 'degree')).toEqual({ root: 'vi', suffix: 'm9' });
+  test('numerals are uppercase and only a major triad omits its quality', () => {
+    expect(chordLabel({ letter: 5, acc: 0, attr: 20 }, C, 'degree')).toEqual({ root: 'VI', suffix: 'm9' });
+    expect(chordLabel({ letter: 2, acc: 0, attr: 1 }, C, 'degree')).toEqual({ root: 'III', suffix: 'm' });
+    expect(chordLabel({ letter: 3, acc: 0, attr: 0 }, C, 'degree')).toEqual({ root: 'IV', suffix: '' });
     expect(chordLabel({ letter: 4, acc: 0, attr: 6 }, C, 'degree')).toEqual({ root: 'V', suffix: '7' });
   });
   test('key names keep the chosen spelling', () => { expect(keyName({ letter: 1, acc: 1 })).toBe('D#'); expect(keyName({ letter: 1, acc: -1 })).toBe('Db'); });
