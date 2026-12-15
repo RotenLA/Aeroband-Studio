@@ -6,7 +6,7 @@ import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
-import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateChordSlots, chordTableWrite, parseChordSlots, type ChordSlot, type Chord } from '@/lib/chords';
+import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateChordSlots, chordTableWrite, chordEntry, parseChordSlots, type ChordSlot, type Chord } from '@/lib/chords';
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
 import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGetValue, type GuitarSettings } from '@/lib/protocol/guitarSettings';
 
@@ -509,6 +509,25 @@ export function useSerial() {
     } finally { chordJob.current = false; setChordBusy(false); }
   },[flush, chordMode]);
 
+  /** Full 14-slot rewrite (key change): one 0x80 table + 0x84, device key bytes preserved. */
+  const writeChordTable = useCallback(async (table: Chord[]) => {
+    const transport = transportRef.current, epoch = connectionEpoch.current;
+    if (!transport) throw new Error('请先连接设备');
+    if (table.length !== 14) throw new Error('和弦表必须包含14个槽位');
+    if (chordJob.current) return false;
+    chordJob.current = true; setChordBusy(true);
+    try {
+      await flush();
+      const current = chordSlotsRef.current;
+      if (!current) throw new Error('14槽尚未完整读取，不能覆盖未读取的和弦');
+      const next = current.map((old, i) => ({ entry: chordEntry(i, table[i] ?? old.chord ?? { letter: 0, acc: 0, attr: 0 }, old.entry[1] ?? 0), chord: { ...(table[i] ?? old.chord ?? { letter: 0, acc: 0, attr: 0 }) } }));
+      await transport.batch(chordTableWrite(next));
+      if (epoch !== connectionEpoch.current || transport !== transportRef.current) return false;
+      chordSlotsRef.current = next; setChords(next.map(s => s.chord));
+      return true;
+    } finally { chordJob.current = false; setChordBusy(false); }
+  }, [flush]);
+
   /** One guitar-settings command (tap plate, MIDI, MPE); waits for its ACK. */
   const request = useCallback(async (commands: Command[]) => {
     const transport = transportRef.current;
@@ -588,5 +607,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { fretMap, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }
