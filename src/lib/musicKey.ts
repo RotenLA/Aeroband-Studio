@@ -34,7 +34,6 @@ export function toDegree(c: Chord, key: MusicKey): Chord {
   return spell(degree, c.acc - naturalAcc(key, c.letter), c.attr);
 }
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const MINOR_ATTRS = new Set(['m', 'm7', 'm9', 'm11', 'm6', 'mM7', 'dim', 'dim7', 'm7b5']);
 const ROMAN_ACC: Record<number, string> = { [-2]: '𝄫', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' };
 /** Root and suffix for a degree chord in the chosen notation. */
 export function chordLabel(degree: Chord, key: MusicKey, notation: Notation): { root: string; suffix: string } {
@@ -44,9 +43,9 @@ export function chordLabel(degree: Chord, key: MusicKey, notation: Notation): { 
     return { root, suffix: name.slice(root.length) };
   }
   const attr = CHORD_ATTRS[degree.attr] ?? 'Maj';
-  const minor = MINOR_ATTRS.has(attr);
+  // Numerals are always uppercase; every quality except a major triad is spelled out (IIIm, V7).
   const numeral = ROMAN[degree.letter] ?? 'I';
-  return { root: `${ROMAN_ACC[degree.acc] ?? ''}${minor ? numeral.toLowerCase() : numeral}`, suffix: attr === 'Maj' || attr === 'm' ? '' : attr };
+  return { root: `${ROMAN_ACC[degree.acc] ?? ''}${numeral}`, suffix: attr === 'Maj' ? '' : attr };
 }
 export const labelText = (c: Chord, key: MusicKey, notation: Notation) => { const l = chordLabel(c, key, notation); return l.root + l.suffix; };
 /** Same sounding chord (pitch class + attribute), regardless of spelling. */

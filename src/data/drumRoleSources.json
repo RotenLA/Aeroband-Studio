@@ -1,0 +1,3317 @@
+[
+  {
+    "style": "pop",
+    "disc": "082 Money 1 Hat 16th",
+    "verse": "082 Money 1 Hat 16th.mid",
+    "chorus": "082 Money 2 Hat 16th.mid",
+    "bridge": "082 Money 1 Stick.mid",
+    "density": {
+      "verse": 20.25,
+      "chorus": 21.75,
+      "bridge": 12.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "060 S01 Bridge ALT",
+    "verse": "060 S01 Verse Stick.mid",
+    "chorus": "060 S01 Chorus ALT Ride.mid",
+    "bridge": "060 S01 Bridge ALT.mid",
+    "density": {
+      "verse": 17.0,
+      "chorus": 19.0,
+      "bridge": 12.88
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "070 S02 Chorus Hat",
+    "verse": "070 S02 Verse Hat 8th 2.mid",
+    "chorus": "070 S02 Chorus Hat.mid",
+    "bridge": "070 S02 Verse Hat 16th .mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 16.5,
+      "bridge": 20.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "073 S03 Bridge",
+    "verse": "073 S03 Verse Stick.mid",
+    "chorus": "073 S03 Chorus Hat.mid",
+    "bridge": "073 S03 Bridge.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 15.0,
+      "bridge": 19.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "075 S04 Chorus ALT Hat",
+    "verse": "075 S04 Verse Stick ALT.mid",
+    "chorus": "075 S04 Chorus Ride.mid",
+    "bridge": "075 S04 Verse.mid",
+    "density": {
+      "verse": 12.12,
+      "chorus": 16.5,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "076 6-8 Stops 1",
+    "verse": "076 6-8 S05 Verse Stick.mid",
+    "chorus": "076 6-8 S05 Chorus Ride Ghosts.mid",
+    "bridge": "076 6-8 S05 Verse ALT Snare.mid",
+    "density": {
+      "verse": 8.5,
+      "chorus": 12.25,
+      "bridge": 12.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "077 S06 Chorus Hat",
+    "verse": "077 S06 Verse Stick ALT.mid",
+    "chorus": "077 S06 Chorus Hat.mid",
+    "bridge": "077 S06 Verse ALT 1.mid",
+    "density": {
+      "verse": 13.25,
+      "chorus": 16.62,
+      "bridge": 16.88
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "072 S07 Chorus Hat 16th",
+    "verse": "072 S07 Verse Stick.mid",
+    "chorus": "072 S07 Chorus Hat 16th.mid",
+    "bridge": "072 S07 Chorus Ride.mid",
+    "density": {
+      "verse": 13.12,
+      "chorus": 23.0,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "082 S08 Bridge ALT",
+    "verse": "082 S08 Verse ALT 1.mid",
+    "chorus": "082 S08 Chorus ALT Ride.mid",
+    "bridge": "082 S08 Bridge ALT.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 16.5,
+      "bridge": 12.88
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "058 S09 Bridge ALT",
+    "verse": "058 S09 Verse Stick.mid",
+    "chorus": "058 S09 Chorus Ride ALT.mid",
+    "bridge": "058 S09 Bridge ALT.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 29.12
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "072 S10 Bridge Mixed",
+    "verse": "072 S10 Verse 16th.mid",
+    "chorus": "072 S10 Chorus March ALT Kick.mid",
+    "bridge": "072 S10 Bridge Mixed.mid",
+    "density": {
+      "verse": 19.0,
+      "chorus": 20.5,
+      "bridge": 18.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "070 S11 Hat Groove",
+    "verse": "070 S11 Hat Groove.mid",
+    "chorus": "070 S11 Ride Groove.mid",
+    "bridge": "070 S11 Tag.mid",
+    "density": {
+      "verse": 22.62,
+      "chorus": 15.0,
+      "bridge": 13.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "072 S12 Chorus Hat",
+    "verse": "072 S12 Verse Hat ALT.mid",
+    "chorus": "072 S12 Chorus Shuffle Ride.mid",
+    "bridge": "072 S12 Chorus Hat.mid",
+    "density": {
+      "verse": 13.25,
+      "chorus": 20.0,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "088 S13 Chorus Hat",
+    "verse": "088 S13 Verse Hat.mid",
+    "chorus": "088 S13 Chorus Hat.mid",
+    "bridge": "088 S13 Groove ALT 3 Hat.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.75,
+      "bridge": 20.75
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "095 S14 Chorus Half-Time Ride ALT",
+    "verse": "095 S14 Verse Half-Time Stick ALT.mid",
+    "chorus": "095 S14 Chorus Half-Time Ride ALT.mid",
+    "bridge": "095 S14 Verse Half-Time ALT 1.mid",
+    "density": {
+      "verse": 14.75,
+      "chorus": 18.88,
+      "bridge": 19.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Chorus Ride ALT 1",
+    "verse": "100 S15 Chorus Ride ALT 1.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 7.5,
+      "bridge": 7.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "082 S16 Chorus Hat ALT",
+    "verse": "082 S16 Verse Ride.mid",
+    "chorus": "082 S16 Chorus Hat ALT.mid",
+    "bridge": "082 S16 Hat 16th Groove ALT 4-Bar.mid",
+    "density": {
+      "verse": 16.5,
+      "chorus": 15.25,
+      "bridge": 22.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "072 Country Ballad Ride",
+    "verse": "072 Country Ballad Ride.mid",
+    "chorus": "072 Country Ballad Stick.mid",
+    "bridge": "072 Country Ballad.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 22.0,
+      "bridge": 22.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "093 16th Feel",
+    "verse": "093 16th Feel.mid",
+    "chorus": "135 Garage Beat.mid",
+    "bridge": "135 Grime Beat.mid",
+    "density": {
+      "verse": 19.0,
+      "chorus": 22.0,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "075 6-8 Pop Stick",
+    "verse": "075 6-8 Pop Stick.mid",
+    "chorus": "075 6-8 Pop.mid",
+    "bridge": "075 6-8 Pop Stick.mid",
+    "density": {
+      "verse": 9.0,
+      "chorus": 9.25,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "076 6-8 Stops 2",
+    "verse": "076 6-8 S05 Verse.mid",
+    "chorus": "076 6-8 S05 Chorus Ride Ghosts.mid",
+    "bridge": "076 6-8 S05 Verse ALT Snare.mid",
+    "density": {
+      "verse": 8.62,
+      "chorus": 12.25,
+      "bridge": 12.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Chorus Ride ALT 2",
+    "verse": "100 S15 Chorus Ride ALT 2.mid",
+    "chorus": "100 S15 Chorus Ride.mid",
+    "bridge": "100 S15 Chorus Ride ALT 1.mid",
+    "density": {
+      "verse": 7.5,
+      "chorus": 7.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "075 6-8 Pop",
+    "verse": "075 6-8 Pop.mid",
+    "chorus": "075 6-8 Pop Stick.mid",
+    "bridge": "075 6-8 Pop.mid",
+    "density": {
+      "verse": 9.25,
+      "chorus": 9.0,
+      "bridge": 9.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Chorus Ride",
+    "verse": "100 S15 Chorus Ride.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride ALT 1.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 7.5,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Verse Snare ALT",
+    "verse": "100 S15 Verse Snare ALT.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride ALT 1.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 7.5,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "103 Country Waltz Ride",
+    "verse": "103 Country Waltz Ride.mid",
+    "chorus": "103 Country Waltz Stick.mid",
+    "bridge": "103 Country Waltz.mid",
+    "density": {
+      "verse": 6.0,
+      "chorus": 5.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Verse Snare",
+    "verse": "100 S15 Verse Snare.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 7.5,
+      "bridge": 7.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "103 Country Waltz Stick",
+    "verse": "103 Country Waltz Stick.mid",
+    "chorus": "103 Country Waltz Ride.mid",
+    "bridge": "103 Country Waltz.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 6.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "100 S15 Verse Stick ALT",
+    "verse": "100 S15 Verse Stick ALT.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride ALT 1.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 7.5,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "pop",
+    "disc": "103 Country Waltz",
+    "verse": "103 Country Waltz.mid",
+    "chorus": "103 Country Waltz Ride.mid",
+    "bridge": "103 Country Waltz Stick.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 6.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "125 S01 Chorus Hat",
+    "verse": "125 S01 Verse Groove 2.mid",
+    "chorus": "125 S01 Chorus Hat.mid",
+    "bridge": "125 S01 Chorus Ride.mid",
+    "density": {
+      "verse": 13.0,
+      "chorus": 15.75,
+      "bridge": 15.75
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "078 S02 Bridge",
+    "verse": "078 S02 Verse Ride.mid",
+    "chorus": "078 S02 Chorus ALT.mid",
+    "bridge": "078 S02 Bridge.mid",
+    "density": {
+      "verse": 17.0,
+      "chorus": 17.12,
+      "bridge": 16.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "146 S03 Bridge",
+    "verse": "146 S03 Verse OH.mid",
+    "chorus": "146 S03 Chorus Live 2.mid",
+    "bridge": "146 S03 Bridge.mid",
+    "density": {
+      "verse": 13.62,
+      "chorus": 16.0,
+      "bridge": 14.88
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "164 S04 Bridge",
+    "verse": "164 S04 Bridge.mid",
+    "chorus": "164 S04 Hat Groove 2.mid",
+    "bridge": "164 S04 Ride Groove 2.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 14.0,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "100 S05 Bridge",
+    "verse": "100 S05 Verse ALT 1.mid",
+    "chorus": "100 S05 Chorus Hat 16th.mid",
+    "bridge": "100 S05 Bridge.mid",
+    "density": {
+      "verse": 16.75,
+      "chorus": 18.88,
+      "bridge": 18.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "120 S06 Bridge ALT",
+    "verse": "120 S06 Verse Hat.mid",
+    "chorus": "120 S06 Chorus ALT.mid",
+    "bridge": "120 S06 Bridge ALT.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 13.0,
+      "bridge": 12.75
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "072 S07 6-8 Bridge",
+    "verse": "072 S07 6-8 Verse ALT.mid",
+    "chorus": "072 S07 6-8 Chorus Live 2.mid",
+    "bridge": "072 S07 6-8 Bridge.mid",
+    "density": {
+      "verse": 10.25,
+      "chorus": 13.38,
+      "bridge": 14.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "085 S08 ALT Groove 1 Hat",
+    "verse": "085 S08 Verse Stick.mid",
+    "chorus": "085 S08 Chorus ALT.mid",
+    "bridge": "085 S08 ALT Groove 2 Hat.mid",
+    "density": {
+      "verse": 14.25,
+      "chorus": 13.5,
+      "bridge": 17.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "123 S09 Bridge Toms",
+    "verse": "123 S09 Verse Toms.mid",
+    "chorus": "123 S09 Chorus.mid",
+    "bridge": "123 S09 Bridge Toms.mid",
+    "density": {
+      "verse": 15.75,
+      "chorus": 17.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "130 S10 Bridge",
+    "verse": "130 S10 Verse Ride.mid",
+    "chorus": "130 S10 Chorus.mid",
+    "bridge": "130 S10 Bridge.mid",
+    "density": {
+      "verse": 11.75,
+      "chorus": 14.88,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "140 S11 Bridge",
+    "verse": "140 S11 Verse.mid",
+    "chorus": "140 S11 Chorus Ride.mid",
+    "bridge": "140 S11 Bridge.mid",
+    "density": {
+      "verse": 17.62,
+      "chorus": 17.75,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "060 S13 Bridge Toms",
+    "verse": "060 S13 Verse ALT.mid",
+    "chorus": "060 S13 Chorus Live.mid",
+    "bridge": "060 S13 Bridge Toms.mid",
+    "density": {
+      "verse": 18.75,
+      "chorus": 17.25,
+      "bridge": 16.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "077 S14 Bridge OH",
+    "verse": "077 S14 Verse Hat.mid",
+    "chorus": "077 S14 Chorus.mid",
+    "bridge": "077 S14 Bridge OH.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 16.75,
+      "bridge": 16.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "105 S15 Bridge Bell",
+    "verse": "105 S15 Verse Ride.mid",
+    "chorus": "105 S15 Chorus.mid",
+    "bridge": "105 S15 Bridge Bell.mid",
+    "density": {
+      "verse": 15.88,
+      "chorus": 22.0,
+      "bridge": 18.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "116 S16 Bridge Flams",
+    "verse": "116 S16 Verse.mid",
+    "chorus": "116 S16 Chorus.mid",
+    "bridge": "116 S16 Bridge Flams.mid",
+    "density": {
+      "verse": 20.0,
+      "chorus": 24.0,
+      "bridge": 18.75
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "S02 Bridge ALT 1",
+    "verse": "S02 Verse 1 8th BB.mid",
+    "chorus": "S02 Chorus Hat.mid",
+    "bridge": "S02 Bridge ALT 1.mid",
+    "density": {
+      "verse": 12.75,
+      "chorus": 13.5,
+      "bridge": 13.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "S03 Bridge 8th OH",
+    "verse": "S03 Verse 8ths.mid",
+    "chorus": "S03 Chorus Ride.mid",
+    "bridge": "S03 Bridge 8th OH.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 15.75,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "S04 Bridge 8ths",
+    "verse": "S04 Verse 1 8ths.mid",
+    "chorus": "S04 Chorus Ride 8th.mid",
+    "bridge": "S04 Bridge 8ths.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 15.5,
+      "bridge": 15.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "088 Waltz Chorus",
+    "verse": "088 Waltz Verse Stick ALT.mid",
+    "chorus": "088 Waltz Chorus.mid",
+    "bridge": "100 3-4 Shuffle Feel 02 8-Bar.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 8.38,
+      "bridge": 6.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "140 3-4 01 QTR 8-Bar",
+    "verse": "140 3-4 01 QTR 8-Bar.mid",
+    "chorus": "140 3-4 02 8ths 8-Bar.mid",
+    "bridge": "140 3-4 02 Ride 8ths 8-Bar.mid",
+    "density": {
+      "verse": 6.5,
+      "chorus": 9.5,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "120 3-4 01 8ths 8-Bar",
+    "verse": "120 3-4 01 8ths 8-Bar.mid",
+    "chorus": "120 3-4 1 8ths Ghosts A.mid",
+    "bridge": "120 3-4 2 8ths Ghosts B.mid",
+    "density": {
+      "verse": 8.5,
+      "chorus": 11.5,
+      "bridge": 11.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "075 6-8 01 Stick 8-Bar",
+    "verse": "075 6-8 01 Stick 8-Bar.mid",
+    "chorus": "075 6-8 03 Stick B.mid",
+    "bridge": "075 6-8 03 Stick Ride A.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 10.25,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "110 6-8 01 8-Bar",
+    "verse": "110 6-8 01 8-Bar.mid",
+    "chorus": "110 6-8 03 A.mid",
+    "bridge": "110 6-8 03 B.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 11.0,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "080 6-8 01 8-Bar",
+    "verse": "080 6-8 01 8-Bar.mid",
+    "chorus": "080 6-8 03 B.mid",
+    "bridge": "080 6-8 03 Ride A.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 10.25,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "088 Waltz Verse Snare ALT",
+    "verse": "088 Waltz Verse Snare ALT.mid",
+    "chorus": "088 Waltz Chorus.mid",
+    "bridge": "100 3-4 Shuffle Feel 02 8-Bar.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 8.38,
+      "bridge": 6.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "140 3-4 01 Ride QTR 8-Bar",
+    "verse": "140 3-4 01 Ride QTR 8-Bar.mid",
+    "chorus": "140 3-4 02 8ths 8-Bar.mid",
+    "bridge": "140 3-4 02 Ride 8ths 8-Bar.mid",
+    "density": {
+      "verse": 6.5,
+      "chorus": 9.5,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "120 3-4 01 8ths Ghosts 8-Bar",
+    "verse": "120 3-4 01 8ths Ghosts 8-Bar.mid",
+    "chorus": "120 3-4 01 8ths 8-Bar.mid",
+    "bridge": "120 3-4 03 Bell QTR 8-Bar.mid",
+    "density": {
+      "verse": 11.12,
+      "chorus": 8.5,
+      "bridge": 7.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "088 Waltz Verse Snare",
+    "verse": "088 Waltz Verse Snare.mid",
+    "chorus": "088 Waltz Chorus.mid",
+    "bridge": "100 3-4 Shuffle Feel 02 8-Bar.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 8.38,
+      "bridge": 6.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "140 3-4 1 QTR",
+    "verse": "140 3-4 1 QTR.mid",
+    "chorus": "140 3-4 02 8ths 8-Bar.mid",
+    "bridge": "140 3-4 02 Ride 8ths 8-Bar.mid",
+    "density": {
+      "verse": 6.5,
+      "chorus": 9.5,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "rock",
+    "disc": "120 3-4 01 Ride 8ths 8-Bar",
+    "verse": "120 3-4 01 Ride 8ths 8-Bar.mid",
+    "chorus": "120 3-4 1 8ths Ghosts A.mid",
+    "bridge": "120 3-4 2 8ths Ghosts B.mid",
+    "density": {
+      "verse": 8.5,
+      "chorus": 11.5,
+      "bridge": 11.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "120 S1 Bridge A F1",
+    "verse": "120 S1 Verse 1 Stick F3.mid",
+    "chorus": "120 S1 Chorus 2 OH F2.mid",
+    "bridge": "120 S1 Bridge A F1.mid",
+    "density": {
+      "verse": 11.5,
+      "chorus": 13.75,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "120 S2 Bridge A OH F1",
+    "verse": "120 S2 Verse 2 F5.mid",
+    "chorus": "120 S2 Chorus A Ride.mid",
+    "bridge": "120 S2 Bridge A OH F1.mid",
+    "density": {
+      "verse": 13.62,
+      "chorus": 15.5,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "108 S3 Bridge A F1",
+    "verse": "108 S3 Verse 1 Stick.mid",
+    "chorus": "108 S3 Chorus 2 Ride F5.mid",
+    "bridge": "108 S3 Bridge A F1.mid",
+    "density": {
+      "verse": 11.0,
+      "chorus": 15.12,
+      "bridge": 18.88
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "130 S4 Bridge A Train F1",
+    "verse": "130 S4 Verse 1 F2.mid",
+    "chorus": "130 S4 Chorus 2 Ride F5.mid",
+    "bridge": "130 S4 Bridge A Train F1.mid",
+    "density": {
+      "verse": 8.38,
+      "chorus": 9.88,
+      "bridge": 10.62
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "130 S5 Bridge A F1",
+    "verse": "130 S5 Verse 2-Feel 1 F5.mid",
+    "chorus": "130 S5 Chorus 2-Feel 1 F3.mid",
+    "bridge": "130 S5 Bridge A F1.mid",
+    "density": {
+      "verse": 15.88,
+      "chorus": 20.0,
+      "bridge": 19.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "072 S6 Bridge A F1",
+    "verse": "072 S6 Verse B Mixed.mid",
+    "chorus": "072 S6 Chorus 2 Ride F1.mid",
+    "bridge": "072 S6 Bridge A F1.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 15.5,
+      "bridge": 18.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "070 S7 6-8 Bridge A F1",
+    "verse": "070 S7 6-8 Verse 1 F2.mid",
+    "chorus": "070 S7 6-8 BD Chorus A.mid",
+    "bridge": "070 S7 6-8 Bridge A F1.mid",
+    "density": {
+      "verse": 8.5,
+      "chorus": 15.25,
+      "bridge": 11.62
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "080 S8 Bridge A F1",
+    "verse": "080 S8 Verse 1 Stick F1.mid",
+    "chorus": "080 S8 Chorus 2 F3.mid",
+    "bridge": "080 S8 Bridge A F1.mid",
+    "density": {
+      "verse": 14.0,
+      "chorus": 16.62,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "140 S9 Bridge A F1",
+    "verse": "140 S9 Verse 1 Stick F1.mid",
+    "chorus": "140 S9 Chorus 2 Ride F5.mid",
+    "bridge": "140 S9 Bridge A F1.mid",
+    "density": {
+      "verse": 12.62,
+      "chorus": 14.5,
+      "bridge": 11.75
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "138 S10 Bridge A F1",
+    "verse": "138 S10 Verse 2 Train F4.mid",
+    "chorus": "138 S10 Chorus 1 Train F4.mid",
+    "bridge": "138 S10 Bridge A F1.mid",
+    "density": {
+      "verse": 17.75,
+      "chorus": 20.12,
+      "bridge": 19.38
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Hat",
+    "verse": "Verse Groove.mid",
+    "chorus": "Chorus Ride.mid",
+    "bridge": "Snare Ride.mid",
+    "density": {
+      "verse": 9.0,
+      "chorus": 10.5,
+      "bridge": 10.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus",
+    "verse": "Verse.mid",
+    "chorus": "Chorus.mid",
+    "bridge": "Ride.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 13.5,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Hat",
+    "verse": "Verse Snare 1.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Chorus Ride.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 15.0,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Hat",
+    "verse": "Chorus Hat.mid",
+    "chorus": "Chorus Ride.mid",
+    "bridge": "Verse Snare.mid",
+    "density": {
+      "verse": 6.0,
+      "chorus": 6.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Ride 1",
+    "verse": "Verse Snare.mid",
+    "chorus": "Chorus Ride 1.mid",
+    "bridge": "Chorus Ride 2.mid",
+    "density": {
+      "verse": 14.25,
+      "chorus": 17.0,
+      "bridge": 15.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Ride",
+    "verse": "Verse ALT Stick.mid",
+    "chorus": "Chorus Ride.mid",
+    "bridge": "Chorus.mid",
+    "density": {
+      "verse": 12.5,
+      "chorus": 13.0,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Ride",
+    "verse": "Verse Stick.mid",
+    "chorus": "Chorus Ride.mid",
+    "bridge": "Verse Stick ALT.mid",
+    "density": {
+      "verse": 12.25,
+      "chorus": 12.5,
+      "bridge": 13.25
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "ALT Groove",
+    "verse": "Verse.mid",
+    "chorus": "Chorus.mid",
+    "bridge": "Toms No Hat.mid",
+    "density": {
+      "verse": 14.0,
+      "chorus": 14.75,
+      "bridge": 6.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Hat",
+    "verse": "Verse Kick ALT.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Chorus.mid",
+    "density": {
+      "verse": 10.0,
+      "chorus": 10.5,
+      "bridge": 10.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus ALT",
+    "verse": "Verse ALT.mid",
+    "chorus": "Chorus.mid",
+    "bridge": "Chorus ALT.mid",
+    "density": {
+      "verse": 10.62,
+      "chorus": 12.88,
+      "bridge": 12.62
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Train",
+    "verse": "Verse Stop 1.mid",
+    "chorus": "Chorus Train.mid",
+    "bridge": "Transition.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 11.25,
+      "bridge": 11.5
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus ALT",
+    "verse": "Verse.mid",
+    "chorus": "Chorus ALT.mid",
+    "bridge": "Chorus.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 9.0,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus",
+    "verse": "Verse.mid",
+    "chorus": "Chorus.mid",
+    "bridge": "Chorus.mid",
+    "density": {
+      "verse": 10.0,
+      "chorus": 10.62,
+      "bridge": 10.62
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Waylon Hat ALT 1",
+    "verse": "Waylon Hat ALT 1.mid",
+    "chorus": "Waylon Hat ALT 2.mid",
+    "bridge": "Waylon Hat.mid",
+    "density": {
+      "verse": 6.75,
+      "chorus": 6.75,
+      "bridge": 6.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "070 S7 6-8 Bridge A F2",
+    "verse": "070 S7 6-8 Verse 1 F5.mid",
+    "chorus": "070 S7 6-8 BD Chorus A.mid",
+    "bridge": "070 S7 6-8 Bridge A F1.mid",
+    "density": {
+      "verse": 8.5,
+      "chorus": 15.25,
+      "bridge": 11.62
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": true
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Ride",
+    "verse": "Chorus Ride.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Snare Hat.mid",
+    "density": {
+      "verse": 10.5,
+      "chorus": 9.5,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Chorus Ride",
+    "verse": "Chorus Ride.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Verse Snare.mid",
+    "density": {
+      "verse": 6.0,
+      "chorus": 6.0,
+      "bridge": 5.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Verse Snare",
+    "verse": "Verse Snare.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Chorus Ride.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 6.0,
+      "bridge": 6.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "Verse Stick",
+    "verse": "Verse Stick.mid",
+    "chorus": "Chorus Hat.mid",
+    "bridge": "Chorus Ride.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 6.0,
+      "bridge": 6.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "folk",
+    "disc": "100 S15 Verse Stick",
+    "verse": "100 S15 Verse Stick.mid",
+    "chorus": "100 S15 Chorus Ride ALT 2.mid",
+    "bridge": "100 S15 Chorus Ride.mid",
+    "density": {
+      "verse": 5.0,
+      "chorus": 7.5,
+      "bridge": 7.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Ballad A Stick on 4",
+    "verse": "Ballad A Stick on 4.mid",
+    "chorus": "Ballad Comping 1-4.mid",
+    "bridge": "Ballad Comping 1-3.mid",
+    "density": {
+      "verse": 13.0,
+      "chorus": 15.25,
+      "bridge": 14.38
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "110 3-4 Basic Bop Ride 1",
+    "verse": "110 3-4 Basic Bop Ride 1.mid",
+    "chorus": "110 3-4 Basic Bop Ride 7.mid",
+    "bridge": "110 3-4 Basic Bop Sparse Hat.mid",
+    "density": {
+      "verse": 8.12,
+      "chorus": 10.25,
+      "bridge": 5.88
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Afro-Jazz A Ride",
+    "verse": "Afro-Jazz A Ride.mid",
+    "chorus": "Afro-Jazz A2 Ride.mid",
+    "bridge": "Afro-Jazz B Ride.mid",
+    "density": {
+      "verse": 19.0,
+      "chorus": 19.0,
+      "bridge": 19.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "122 Bossa Hat Stick Var",
+    "verse": "122 Bossa Hat Stick Var.mid",
+    "chorus": "122 Bossa Hat Stick.mid",
+    "bridge": "122 Bossa Hat.mid",
+    "density": {
+      "verse": 16.5,
+      "chorus": 14.5,
+      "bridge": 14.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Bongo Beat A",
+    "verse": "Bongo Beat A.mid",
+    "chorus": "Bongo Beat B.mid",
+    "bridge": "Bongo Beat A1.mid",
+    "density": {
+      "verse": 15.0,
+      "chorus": 15.88,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Shuffle A",
+    "verse": "Shuffle A.mid",
+    "chorus": "Shuffle B.mid",
+    "bridge": "Shuffle B1.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 17.75,
+      "bridge": 18.12
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "2-Feel B Ride SN 1",
+    "verse": "2-Feel B Ride SN 1.mid",
+    "chorus": "2-Feel B Ride SN 2.mid",
+    "bridge": "2-Feel Hat Time.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 14.25,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Swing Hat SN 4",
+    "verse": "Swing Hat SN 4.mid",
+    "chorus": "Swing Ride Comping 1.mid",
+    "bridge": "Swing Ride Comping 2.mid",
+    "density": {
+      "verse": 11.0,
+      "chorus": 15.0,
+      "bridge": 14.38
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Post Bop A1 Ride",
+    "verse": "Post Bop A1 Ride.mid",
+    "chorus": "Post Bop A2 Ride.mid",
+    "bridge": "Post Bop B Hat.mid",
+    "density": {
+      "verse": 11.75,
+      "chorus": 14.12,
+      "bridge": 10.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "Waltz A Sparse",
+    "verse": "Waltz A Sparse.mid",
+    "chorus": "Waltz B4.mid",
+    "bridge": "Waltz B2.mid",
+    "density": {
+      "verse": 7.5,
+      "chorus": 11.5,
+      "bridge": 10.12
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "100 Waltz 01",
+    "verse": "100 Waltz 01.mid",
+    "chorus": "123 3-4 Triplet Hats 01b.mid",
+    "bridge": "123 3-4 Triplet Hats 01a.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 17.0,
+      "bridge": 16.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "120 6-8 Clave",
+    "verse": "120 6-8 Clave.mid",
+    "chorus": "150 6-8 02 Congas.mid",
+    "bridge": "150 6-8 02 Congas 2.mid",
+    "density": {
+      "verse": 2.5,
+      "chorus": 20.0,
+      "bridge": 19.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "069 6-8 Stick 01",
+    "verse": "069 6-8 Stick 01.mid",
+    "chorus": "069 6-8 Stick 01c.mid",
+    "bridge": "069 6-8 Stick 01b.mid",
+    "density": {
+      "verse": 13.0,
+      "chorus": 16.5,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "110 3-4 Basic Bop Ride 2",
+    "verse": "110 3-4 Basic Bop Ride 2.mid",
+    "chorus": "110 3-4 Basic Bop Ride 7.mid",
+    "bridge": "110 3-4 Basic Bop Sparse Hat.mid",
+    "density": {
+      "verse": 8.75,
+      "chorus": 10.25,
+      "bridge": 5.88
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "jazz",
+    "disc": "100 Bossa Nova (2-4) 01",
+    "verse": "100 Bossa Nova (2-4) 01.mid",
+    "chorus": "100 Bossa Nova (2-4) 02.mid",
+    "bridge": "100 Bossa Nova (2-4).mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 18.5,
+      "bridge": 12.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Shook Me Hat",
+    "verse": "Shook Me Hat.mid",
+    "chorus": "Shook Me Ride.mid",
+    "bridge": "Shook Me Hat.mid",
+    "density": {
+      "verse": 22.0,
+      "chorus": 22.0,
+      "bridge": 22.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Thrill Hat ALT",
+    "verse": "Thrill Hat ALT.mid",
+    "chorus": "Thrill Hat.mid",
+    "bridge": "Thrill Ride.mid",
+    "density": {
+      "verse": 17.62,
+      "chorus": 17.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Big Leg Hat Var",
+    "verse": "Big Leg Hat Var.mid",
+    "chorus": "Big Leg Hat.mid",
+    "bridge": "Big Leg Ride Var.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 16.0,
+      "bridge": 18.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Reed Hat",
+    "verse": "Reed Hat.mid",
+    "chorus": "Reed Ride.mid",
+    "bridge": "Reed Hat.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 12.12,
+      "bridge": 12.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Cold Hat",
+    "verse": "Cold Hat.mid",
+    "chorus": "Cold Ride.mid",
+    "bridge": "Cold Open Hat.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 18.0,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Moderate Shuffle Hat",
+    "verse": "Moderate Shuffle Hat.mid",
+    "chorus": "Moderate Shuffle Ride.mid",
+    "bridge": "Moderate Shuffle Hat.mid",
+    "density": {
+      "verse": 19.88,
+      "chorus": 20.25,
+      "bridge": 19.88
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Crossroads Hat",
+    "verse": "Crossroads Hat.mid",
+    "chorus": "Crossroads Ride.mid",
+    "bridge": "Crossroads Hat.mid",
+    "density": {
+      "verse": 16.25,
+      "chorus": 15.88,
+      "bridge": 16.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Swampy Hat",
+    "verse": "Swampy Hat.mid",
+    "chorus": "Swampy Ride.mid",
+    "bridge": "Swampy Hat.mid",
+    "density": {
+      "verse": 12.5,
+      "chorus": 11.5,
+      "bridge": 12.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Cross Cut",
+    "verse": "Cross Cut.mid",
+    "chorus": "Cross Cut.mid",
+    "bridge": "Cross Cut.mid",
+    "density": {
+      "verse": 13.0,
+      "chorus": 13.0,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Pride Hat",
+    "verse": "Pride Hat.mid",
+    "chorus": "Pride Ride.mid",
+    "bridge": "Pride Hat.mid",
+    "density": {
+      "verse": 20.12,
+      "chorus": 19.88,
+      "bridge": 20.12
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Simple Hat 1",
+    "verse": "Simple Hat 1.mid",
+    "chorus": "Simple Ride 1.mid",
+    "bridge": "Simple Hat 2.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 18.0,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Flat Tire Hat",
+    "verse": "Flat Tire Hat.mid",
+    "chorus": "Flat Tire Ride.mid",
+    "bridge": "Flat Tire Hat.mid",
+    "density": {
+      "verse": 14.0,
+      "chorus": 16.25,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Boogie Hat",
+    "verse": "Boogie Hat.mid",
+    "chorus": "Boogie Ride.mid",
+    "bridge": "Boogie Hat.mid",
+    "density": {
+      "verse": 11.12,
+      "chorus": 11.12,
+      "bridge": 11.12
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "UpTempo Hat Var",
+    "verse": "UpTempo Hat Var.mid",
+    "chorus": "UpTempo Hat.mid",
+    "bridge": "UpTempo Ride Var.mid",
+    "density": {
+      "verse": 11.75,
+      "chorus": 10.75,
+      "bridge": 10.88
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "blues",
+    "disc": "Mojo Hat",
+    "verse": "Mojo Hat.mid",
+    "chorus": "Mojo Ride.mid",
+    "bridge": "Mojo Hat.mid",
+    "density": {
+      "verse": 10.0,
+      "chorus": 8.0,
+      "bridge": 10.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "100 6-8 Afro 01 A",
+    "verse": "100 6-8 Afro 01 A.mid",
+    "chorus": "100 6-8 Afro 01 A.mid",
+    "bridge": "100 6-8 Afro 01 A.mid",
+    "density": {
+      "verse": 17.0,
+      "chorus": 17.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "100 6-8 Afro 01 B",
+    "verse": "100 6-8 Afro 01 B.mid",
+    "chorus": "100 6-8 Afro 01 B.mid",
+    "bridge": "100 6-8 Afro 01 B.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 12.0,
+      "bridge": 12.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "100 6-8 Afro 01 C",
+    "verse": "100 6-8 Afro 01 C.mid",
+    "chorus": "100 6-8 Afro 01 C.mid",
+    "bridge": "100 6-8 Afro 01 C.mid",
+    "density": {
+      "verse": 15.0,
+      "chorus": 15.0,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "060 Ballad 01 A",
+    "verse": "060 Ballad 01 A.mid",
+    "chorus": "060 Swells 05.mid",
+    "bridge": "060 Swells 02.mid",
+    "density": {
+      "verse": 10.0,
+      "chorus": 57.0,
+      "bridge": 33.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "075 16ths 01 A",
+    "verse": "075 16ths 01 A.mid",
+    "chorus": "100 Displaced 05 D.mid",
+    "bridge": "094 Displaced 01.mid",
+    "density": {
+      "verse": 23.0,
+      "chorus": 26.0,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "142 3-4 Shuffle 01 (4)",
+    "verse": "142 3-4 Shuffle 01 (4).mid",
+    "chorus": "142 3-4 Shuffle 02 F4 (4).mid",
+    "bridge": "142 3-4 Shuffle 02 E (4).mid",
+    "density": {
+      "verse": 11.5,
+      "chorus": 13.25,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "060 Ballad 01 B",
+    "verse": "060 Ballad 01 B.mid",
+    "chorus": "060 Swells 05.mid",
+    "bridge": "060 Swells 02.mid",
+    "density": {
+      "verse": 9.5,
+      "chorus": 57.0,
+      "bridge": 33.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "075 16ths 01 B",
+    "verse": "075 16ths 01 B.mid",
+    "chorus": "075 16ths 01 A.mid",
+    "bridge": "094 Displaced 01.mid",
+    "density": {
+      "verse": 25.0,
+      "chorus": 23.0,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "142 3-4 Shuffle 01 A (4)",
+    "verse": "142 3-4 Shuffle 01 A (4).mid",
+    "chorus": "142 3-4 Shuffle 02 F4 (4).mid",
+    "bridge": "142 3-4 Shuffle 02 E (4).mid",
+    "density": {
+      "verse": 11.5,
+      "chorus": 13.25,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "060 Ballad 01 C",
+    "verse": "060 Ballad 01 C.mid",
+    "chorus": "060 Swells 05.mid",
+    "bridge": "060 Swells 02.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 57.0,
+      "bridge": 33.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "075 16ths 01 C",
+    "verse": "075 16ths 01 C.mid",
+    "chorus": "075 16ths 01 A.mid",
+    "bridge": "094 Displaced 01.mid",
+    "density": {
+      "verse": 25.5,
+      "chorus": 23.0,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "142 3-4 Shuffle 01 B (4)",
+    "verse": "142 3-4 Shuffle 01 B (4).mid",
+    "chorus": "142 3-4 Shuffle 02 F4 (4).mid",
+    "bridge": "142 3-4 Shuffle 02 E (4).mid",
+    "density": {
+      "verse": 10.25,
+      "chorus": 13.25,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "060 Ballad 01 D",
+    "verse": "060 Ballad 01 D.mid",
+    "chorus": "060 Swells 05.mid",
+    "bridge": "060 Swells 02.mid",
+    "density": {
+      "verse": 14.0,
+      "chorus": 57.0,
+      "bridge": 33.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "075 16ths 01 D",
+    "verse": "075 16ths 01 D.mid",
+    "chorus": "100 Displaced 05 D.mid",
+    "bridge": "094 Displaced 01.mid",
+    "density": {
+      "verse": 22.5,
+      "chorus": 26.0,
+      "bridge": 9.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "fusion",
+    "disc": "142 3-4 Shuffle 01 C (4)",
+    "verse": "142 3-4 Shuffle 01 C (4).mid",
+    "chorus": "142 3-4 Shuffle 02 F4 (4).mid",
+    "bridge": "142 3-4 Shuffle 02 E (4).mid",
+    "density": {
+      "verse": 10.75,
+      "chorus": 13.25,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "064 16ths 01 A",
+    "verse": "064 16ths 01 A.mid",
+    "chorus": "107 16ths 18.mid",
+    "bridge": "112 16ths 17 B.mid",
+    "density": {
+      "verse": 23.0,
+      "chorus": 27.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "089 8ths 01 A",
+    "verse": "089 8ths 01 A.mid",
+    "chorus": "089 8ths 13 B.mid",
+    "bridge": "089 8ths 13.mid",
+    "density": {
+      "verse": 15.0,
+      "chorus": 21.0,
+      "bridge": 21.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "080 Basic 01 A",
+    "verse": "080 Basic 01 A.mid",
+    "chorus": "100 Basic 05 B.mid",
+    "bridge": "080 Basic 03 A.mid",
+    "density": {
+      "verse": 14.0,
+      "chorus": 20.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "067 Blues 02 A",
+    "verse": "067 Blues 02 A.mid",
+    "chorus": "075 Blues 01 B.mid",
+    "bridge": "093 Bonus 02.mid",
+    "density": {
+      "verse": 19.5,
+      "chorus": 23.5,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "072 16th Backbeat",
+    "verse": "072 16th Backbeat.mid",
+    "chorus": "089 Monkee Drummer A.mid",
+    "bridge": "114 Stick to Toms B Ride.mid",
+    "density": {
+      "verse": 23.62,
+      "chorus": 27.88,
+      "bridge": 9.62
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "Cowbell 01",
+    "verse": "Cowbell 01.mid",
+    "chorus": "Cowbell 02.mid",
+    "bridge": "Cowbell 08.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 12.0,
+      "bridge": 3.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "082 Dirty South 02 A",
+    "verse": "082 Dirty South 02 A.mid",
+    "chorus": "082 Dirty South 02 B.mid",
+    "bridge": "094 Dirty South 01.mid",
+    "density": {
+      "verse": 25.5,
+      "chorus": 24.5,
+      "bridge": 13.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "088 East Coast 11 A",
+    "verse": "088 East Coast 11 A.mid",
+    "chorus": "088 East Coast 11 B.mid",
+    "bridge": "135 East Coast 02 A.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 19.5,
+      "bridge": 8.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "072 Funk 17 A",
+    "verse": "072 Funk 17 A.mid",
+    "chorus": "089 Monkee Drummer B.mid",
+    "bridge": "089 Monkee Drummer A.mid",
+    "density": {
+      "verse": 21.0,
+      "chorus": 30.0,
+      "bridge": 29.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "080 Half-Time Shuffles 01 A",
+    "verse": "080 Half-Time Shuffles 01 A.mid",
+    "chorus": "107 Half-Time Shuffles 09 B.mid",
+    "bridge": "080 Half-Time Shuffles 02.mid",
+    "density": {
+      "verse": 23.0,
+      "chorus": 26.0,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "123 House 01 A",
+    "verse": "123 House 01 A.mid",
+    "chorus": "132 House 03 B.mid",
+    "bridge": "130 House 09.mid",
+    "density": {
+      "verse": 21.5,
+      "chorus": 24.0,
+      "bridge": 11.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "104 New Jack 01 A",
+    "verse": "104 New Jack 01 A.mid",
+    "chorus": "104 New Jack 03 B.mid",
+    "bridge": "104 New Jack 03.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 23.0,
+      "bridge": 23.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "120 Old School 02 A",
+    "verse": "120 Old School 02 A.mid",
+    "chorus": "140 Old School 09 B.mid",
+    "bridge": "120 Old School 04.mid",
+    "density": {
+      "verse": 15.0,
+      "chorus": 18.5,
+      "bridge": 8.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "072 6-8 Ballad A",
+    "verse": "072 6-8 Ballad A.mid",
+    "chorus": "088 6-8 Busy B Ride.mid",
+    "bridge": "088 6-8 Busy B.mid",
+    "density": {
+      "verse": 9.62,
+      "chorus": 14.0,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "funk",
+    "disc": "072 6-8 Ballad B",
+    "verse": "072 6-8 Ballad B.mid",
+    "chorus": "088 6-8 Busy B Ride.mid",
+    "bridge": "088 6-8 Busy B.mid",
+    "density": {
+      "verse": 11.75,
+      "chorus": 14.0,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Baiao 1",
+    "verse": "100 Baiao 1.mid",
+    "chorus": "100 Baiao 1a.mid",
+    "bridge": "100 Baiao 3a.mid",
+    "density": {
+      "verse": 23.0,
+      "chorus": 19.5,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Bembe 3",
+    "verse": "100 Bembe 3.mid",
+    "chorus": "140 Bembe 7b.mid",
+    "bridge": "140 Bembe 8 Half-Time.mid",
+    "density": {
+      "verse": 17.0,
+      "chorus": 19.5,
+      "bridge": 14.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "109 Cha Cha Cha 01",
+    "verse": "109 Cha Cha Cha 01.mid",
+    "chorus": "109 Cha Cha Cha 02a.mid",
+    "bridge": "109 Cha Cha Cha 02b.mid",
+    "density": {
+      "verse": 9.5,
+      "chorus": 14.5,
+      "bridge": 13.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "109 Mambo 01",
+    "verse": "109 Mambo 01.mid",
+    "chorus": "109 Mambo 01a.mid",
+    "bridge": "120 Mambo 02.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 19.5,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Merengue 1",
+    "verse": "100 Merengue 1.mid",
+    "chorus": "100 Merengue 1a.mid",
+    "bridge": "100 Merengue 1b.mid",
+    "density": {
+      "verse": 10.0,
+      "chorus": 10.0,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "109 Mozambique 1",
+    "verse": "109 Mozambique 1.mid",
+    "chorus": "120 Mozambique 3a.mid",
+    "bridge": "120 Mozambique 3.mid",
+    "density": {
+      "verse": 7.5,
+      "chorus": 12.5,
+      "bridge": 12.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "140 Ringo Rumba 1 F1",
+    "verse": "140 Ringo Rumba 1 F1.mid",
+    "chorus": "140 Ringo Rumba 1d F2.mid",
+    "bridge": "140 Ringo Rumba 1d.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 20.0,
+      "bridge": 19.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "120 Rumba 1 F1",
+    "verse": "120 Rumba 1 F1.mid",
+    "chorus": "120 Rumba 3c Toms.mid",
+    "bridge": "120 Rumba 3a Toms.mid",
+    "density": {
+      "verse": 13.5,
+      "chorus": 16.5,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Samba con Songo Kick 1",
+    "verse": "100 Samba con Songo Kick 1.mid",
+    "chorus": "100 Samba con Songo Kick 2.mid",
+    "bridge": "112 Samba No Snare.mid",
+    "density": {
+      "verse": 28.0,
+      "chorus": 28.0,
+      "bridge": 17.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Songo 1",
+    "verse": "100 Songo 1.mid",
+    "chorus": "100 Songo 1a.mid",
+    "bridge": "109 Songo 6.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 23.0,
+      "bridge": 8.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "180 Tumbao 01",
+    "verse": "180 Tumbao 01.mid",
+    "chorus": "180 Tumbao 01a.mid",
+    "bridge": "180 Tumbao 01b.mid",
+    "density": {
+      "verse": 12.0,
+      "chorus": 11.0,
+      "bridge": 12.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "140 Wedding Rumba A",
+    "verse": "140 Wedding Rumba A.mid",
+    "chorus": "140 Wedding Rumba F5.mid",
+    "bridge": "140 Wedding Rumba F6.mid",
+    "density": {
+      "verse": 16.0,
+      "chorus": 17.5,
+      "bridge": 17.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Baiao 1",
+    "verse": "120 Mambo Verse.mid",
+    "chorus": "120 Mambo Chorus 2.mid",
+    "bridge": "100 Baiao 4.mid",
+    "density": {
+      "verse": 11.5,
+      "chorus": 12.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": true,
+      "chorus": true,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "100 Samba 01",
+    "verse": "100 Samba 01.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "120 Songo Cowbell 2.mid",
+    "density": {
+      "verse": 52.5,
+      "chorus": 60.5,
+      "bridge": 7.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "latin",
+    "disc": "102 Bembe Cowbell 4-4",
+    "verse": "102 Bembe Cowbell 4-4.mid",
+    "chorus": "120 Rumba Clave and Bongo 1.mid",
+    "bridge": "150 Maracas 8.mid",
+    "density": {
+      "verse": 7.0,
+      "chorus": 20.0,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Hat SS Var",
+    "verse": "120 Bossa A Hat SS Var.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 16.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Hat Cabasa 1",
+    "verse": "Bossa A Hat Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 22.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa Cabasa 1",
+    "verse": "120 Bossa Cabasa 1.mid",
+    "chorus": "120 Rumba Clave and Bongo 1.mid",
+    "bridge": "150 Maracas 8.mid",
+    "density": {
+      "verse": 8.0,
+      "chorus": 20.0,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Hat SS",
+    "verse": "120 Bossa A Hat SS.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Hat SS Cabasa 1",
+    "verse": "Bossa A Hat SS Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 22.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa Cabasa 2",
+    "verse": "120 Bossa Cabasa 2.mid",
+    "chorus": "120 Rumba Clave and Bongo 1.mid",
+    "bridge": "150 Maracas 8.mid",
+    "density": {
+      "verse": 6.0,
+      "chorus": 20.0,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Hat Var",
+    "verse": "120 Bossa A Hat Var.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 16.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Hat SS Var Cabasa 1",
+    "verse": "Bossa A Hat SS Var Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 24.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Hat",
+    "verse": "120 Bossa A Hat.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Hat Var Cabasa 1",
+    "verse": "Bossa A Hat Var Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 24.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Ride SS Var",
+    "verse": "120 Bossa A Ride SS Var.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Ride Cabasa 1",
+    "verse": "Bossa A Ride Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 22.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Ride SS",
+    "verse": "120 Bossa A Ride SS.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "Bossa A Ride SS Cabasa 1",
+    "verse": "Bossa A Ride SS Cabasa 1.mid",
+    "chorus": "100 Samba 01a.mid",
+    "bridge": "100 Samba 01.mid",
+    "density": {
+      "verse": 22.5,
+      "chorus": 60.5,
+      "bridge": 52.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "bossa",
+    "disc": "120 Bossa A Ride Var",
+    "verse": "120 Bossa A Ride Var.mid",
+    "chorus": "109 Bossa Nova 04a.mid",
+    "bridge": "109 Bossa Nova 04.mid",
+    "density": {
+      "verse": 14.5,
+      "chorus": 20.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "086 Clouds A",
+    "verse": "086 Clouds A.mid",
+    "chorus": "086 Clouds Hat Var 3.mid",
+    "bridge": "086 Clouds Ride.mid",
+    "density": {
+      "verse": 16.75,
+      "chorus": 19.0,
+      "bridge": 14.75
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "089 Get Out A",
+    "verse": "089 Get Out A.mid",
+    "chorus": "089 Get Out Hat Var 3.mid",
+    "bridge": "089 Get Out X04.mid",
+    "density": {
+      "verse": 16.5,
+      "chorus": 20.25,
+      "bridge": 19.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "089 Wrong A",
+    "verse": "089 Wrong A.mid",
+    "chorus": "089 Wrong Hat Var 2.mid",
+    "bridge": "089 Wrong Ride.mid",
+    "density": {
+      "verse": 17.75,
+      "chorus": 18.75,
+      "bridge": 16.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "090 Deceive A",
+    "verse": "090 Deceive A.mid",
+    "chorus": "090 Deceive Hat Var 1.mid",
+    "bridge": "090 Deceive X06.mid",
+    "density": {
+      "verse": 21.5,
+      "chorus": 20.0,
+      "bridge": 15.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "090 New York A",
+    "verse": "090 New York A.mid",
+    "chorus": "090 New York Hat Var 3.mid",
+    "bridge": "090 New York X07.mid",
+    "density": {
+      "verse": 16.25,
+      "chorus": 21.25,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "090 Radio A",
+    "verse": "090 Radio A.mid",
+    "chorus": "090 Radio Hat Var 3.mid",
+    "bridge": "090 Radio X08.mid",
+    "density": {
+      "verse": 20.75,
+      "chorus": 26.25,
+      "bridge": 18.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "093 Pretender A",
+    "verse": "093 Pretender A.mid",
+    "chorus": "093 Pretender X07.mid",
+    "bridge": "093 Pretender Ride.mid",
+    "density": {
+      "verse": 17.0,
+      "chorus": 19.0,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "093 Right Won A",
+    "verse": "093 Right Won A.mid",
+    "chorus": "093 Right Won Hat Var 3.mid",
+    "bridge": "093 Right Won Ride.mid",
+    "density": {
+      "verse": 20.0,
+      "chorus": 21.5,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "094 Run Hat Var",
+    "verse": "094 Run Hat Var.mid",
+    "chorus": "094 Run X15.mid",
+    "bridge": "094 Run X13.mid",
+    "density": {
+      "verse": 16.38,
+      "chorus": 22.0,
+      "bridge": 9.5
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "094 Workin A",
+    "verse": "094 Workin A.mid",
+    "chorus": "094 Workin Hat Var 1.mid",
+    "bridge": "094 Workin.mid",
+    "density": {
+      "verse": 15.0,
+      "chorus": 16.5,
+      "bridge": 13.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "095 Dont Stop A",
+    "verse": "095 Dont Stop A.mid",
+    "chorus": "095 Dont Stop Hat Var 1.mid",
+    "bridge": "095 Dont Stop Ride.mid",
+    "density": {
+      "verse": 18.75,
+      "chorus": 16.75,
+      "bridge": 14.75
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "095 Good A",
+    "verse": "095 Good A.mid",
+    "chorus": "095 Good Hat Var 3.mid",
+    "bridge": "095 Good Ride.mid",
+    "density": {
+      "verse": 18.0,
+      "chorus": 21.5,
+      "bridge": 16.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "095 Lost A",
+    "verse": "095 Lost A.mid",
+    "chorus": "095 Lost Hat Var 2.mid",
+    "bridge": "095 Lost Hat Var 1.mid",
+    "density": {
+      "verse": 10.25,
+      "chorus": 18.0,
+      "bridge": 12.25
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "095 New Day A",
+    "verse": "095 New Day A.mid",
+    "chorus": "095 New Day Hat Var 3.mid",
+    "bridge": "095 New Day X06.mid",
+    "density": {
+      "verse": 15.75,
+      "chorus": 21.5,
+      "bridge": 20.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  },
+  {
+    "style": "electronic",
+    "disc": "095 Out A",
+    "verse": "095 Out A.mid",
+    "chorus": "095 Out X09.mid",
+    "bridge": "095 Out X15.mid",
+    "density": {
+      "verse": 22.75,
+      "chorus": 25.0,
+      "bridge": 11.0
+    },
+    "byName": {
+      "verse": false,
+      "chorus": false,
+      "bridge": false
+    }
+  }
+]
