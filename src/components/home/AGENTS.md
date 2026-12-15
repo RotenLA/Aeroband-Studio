@@ -47,5 +47,5 @@
 
 - Physical manual highlights share the line-art coordinate transform; basic OCC combines all strings, advanced groups strings4–6 upper and1–3 lower as owner confirmed, without affecting editor selection.
 
-- On connect the guitar's one-touch table is always treated as C; GuitarHome rewrites all 14 slots via onChordTable only when accompaniment is ON, the guitar is semi-auto/auto and the chosen key differs, because accompaniment OFF means no chord track or key; manual mode never writes the table.
+- GuitarHome infers the guitar's one-touch key once per connection (table equals our degrees in the last written key, else C) and rewrites all 14 slots via onChordTable only in semi-auto/auto when that key differs; manual mode never writes the table.
 - Pedal window: footswitches/EXP always perform their action; only the control list rows select what is being configured.

@@ -57,5 +57,3 @@
 
 - Chord-track and one-touch chords are stored as C-relative degrees and spelled through musicKey.ts (inKey/toDegree); the key never rewrites stored degrees, so key changes stay lossless.
 - Bass allowed notes come from keyAllowedPitches (key scale with same-degree replacement; out-of-key roots fall back to chord-scale); guitar transpose is added after mapping and releases keep the sounding pitch.
-- Drum verse/chorus/bridge come from the same original song family (scripts/build-drum-discs.py --roles-only: pack names first, else measured density); bass picks per section from single-chord EZbass sources by density. Selection only, notes never edited, per owner rule.
-- 0xD8/0xDB ACKs merge into shared settings so later reports never restore stale string sensitivity or mute values.

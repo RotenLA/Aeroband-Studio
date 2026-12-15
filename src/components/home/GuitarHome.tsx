@@ -23,7 +23,7 @@ import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
 import { DegreePicker } from './DegreePicker';
-import { C_KEY, chordLabel, inKey, labelText, sameKey, toDegree, type MusicKey, type Notation } from '@/lib/musicKey';
+import { C_KEY, chordLabel, inKey, labelText, sameKey, sameSound, toDegree, validKey, type MusicKey, type Notation } from '@/lib/musicKey';
 import { createChordPages, canEditChordTrack, type TrackTs } from '@/lib/chordTrack';
 import { drumEngine } from '@/lib/drumEngine';
 import { usePresence } from '@/hooks/usePresence';
@@ -74,6 +74,7 @@ interface Props {
   /** Full 14-slot table write; resolves true when the guitar accepted it. */
   onChordTable?: (table: Chord[]) => Promise<boolean | undefined>;
 }
+const OCC_KEY_STORE = 'aeroband.occ.hwkey.v1';
 const MODE_BADGE = ['手动', '半自动', '自动'] as const;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -125,27 +126,32 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   const occRef = useRef(occ); occRef.current = occ;
   useEffect(() => { drumEngine.setKey(musicKey); }, [musicKey]);
   useEffect(() => { drumEngine.setTranspose(connected ? settings?.capo ?? 0 : 0); }, [connected, settings?.capo]);
+  // Reading the device table: if it equals our degrees in the key we last wrote, the guitar is in that key; otherwise C.
   useEffect(() => {
-  // On connect the guitar's table is always taken as C (owner rule); only our own confirmed writes change it.
     if (!connected || !chordsIn) { if (!connected) hwKey.current = null; return; }
-    if (!hwKey.current) hwKey.current = C_KEY;
+    if (!hwKey.current) {
+      let last: MusicKey = C_KEY;
+      try { const v: unknown = JSON.parse(localStorage.getItem(OCC_KEY_STORE) ?? 'null'); if (validKey(v)) last = v; } catch { /* keep C */ }
+      const matches = chordsIn.every((c, i) => !c || sameSound(c, inKey(occRef.current[i] ?? DEFAULT_CHORDS[0]!, last)));
+      hwKey.current = matches ? last : C_KEY;
+    }
     const k = hwKey.current;
     setOcc(prev => chordsIn.map((c, i) => c ? toDegree(c, k) : prev[i] ?? DEFAULT_CHORDS[i % 7]!));
   }, [connected, chordsIn]);
-  // Accompaniment ON is the precondition: without it there is no chord track or key, so nothing is written.
-  // Then, in semi-auto/auto, rewrite all 14 slots whenever the guitar's key differs from the chosen key.
+  // Semi-auto/auto plays the guitar's own table: rewrite all 14 slots whenever its key differs from the chosen key.
   const [syncTick, setSyncTick] = useState(0);
   useEffect(() => {
-    if (!bass || !connected || !chordOn || !chordsIn || chordBusy || !onChordTable) return;
+    if (!connected || !chordOn || !chordsIn || chordBusy || !onChordTable) return;
     const k = hwKey.current;
     if (!k || sameKey(k, musicKey)) return;
     const target = musicKey;
     void onChordTable(occRef.current.map(c => inKey(c, target))).then(ok => {
       if (!ok) return;
       hwKey.current = target;
+      try { localStorage.setItem(OCC_KEY_STORE, JSON.stringify(target)); } catch { /* display only */ }
       setSyncTick(v => v + 1);
     }).catch(e => toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));
-  }, [bass, connected, chordOn, chordsIn, chordBusy, musicKey, onChordTable, syncTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [connected, chordOn, chordsIn, chordBusy, musicKey, onChordTable, syncTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const trackEditable = canEditChordTrack(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
@@ -216,7 +222,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
       <div className="scene-memory" style={area(185,162,765,234)}>
-        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);const a=s.accompaniment;if(a&&bass&&chordOn&&connected&&onChordTable){const key=a.key;void onChordTable(a.occ.map(c=>inKey(c,key))).then(ok=>{if(ok)hwKey.current=key;}).catch(e=>toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));}}} />
+        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);const a=s.accompaniment;if(a&&connected&&onChordTable){const key=a.key;void onChordTable(a.occ.map(c=>inKey(c,key))).then(ok=>{if(ok){hwKey.current=key;try{localStorage.setItem(OCC_KEY_STORE,JSON.stringify(key));}catch{/* display only */}}}).catch(e=>toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));}}} />
       </div>
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="n" /><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.2" result="na" /><feComposite in="SourceGraphic" in2="na" operator="in" result="c" /><feDisplacementMap in="c" in2="n" scale="1.6" /></filter><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">

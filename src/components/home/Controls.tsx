@@ -21,8 +21,8 @@ export function Slider({ min, max, value, onCommit, onDraft, label, disabled = f
   };
   return <input className="hp-range" type="range" disabled={disabled} aria-label={label} min={min} max={max} value={shown}
     style={{ ['--fill' as string]: `${((shown - min) / (max - min)) * 100}%` }}
-    onPointerDown={() => window.addEventListener('pointerup', commit, { once: true })}
+    onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
     onChange={e => { pending.current = +e.target.value; setDraft(pending.current); onDraft?.(pending.current); }}
-    onKeyUp={commit} onBlur={commit}
+    onPointerUp={commit} onKeyUp={commit} onBlur={commit}
     onPointerCancel={() => { pending.current = null; setDraft(null); onDraft?.(null); }} />;
 }
