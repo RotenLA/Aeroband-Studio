@@ -132,7 +132,7 @@ def compatible_material(source, verse):
     return all(not verse[k] or source[k] for k in ('heavySlap','walking'))
 
 def build(database,outdir,estimated_progressions=False):
-    c=sqlite3.connect(f'file:{database}?mode=ro&immutable=1',uri=True)
+    c=sqlite3.connect(f'file:{database}?mode=ro',uri=True)
     rows=c.execute("""select e.ID,e.Name,g.Name,ts.Name,e.Tempo,e.Keysign,h.Name,m.MIDI from MIDIENTITY e join GENRE g on g.ID=e.GenreID join TIMESIGS ts on ts.ID=e.TimeSigID join HEADER h on h.ID=e.HeaderID join MIDI_INFO m on m.EntID=e.ID""").fetchall()
     tags={}
     for id,name in c.execute('select r.EntID,t.Name from REL_ENT_TAGS r join TAGS t on t.ID=r.TagID'):tags.setdefault(id,set()).add(name)
@@ -158,28 +158,20 @@ def build(database,outdir,estimated_progressions=False):
             ts='/'.join(map(str,disc['ts']));bar=disc['ts'][0]*4/disc['ts'][1];sections={};sources={}
             candidates=[r for r in pool if r['ts']==ts]
             if not candidates:raise ValueError(f'No bass sources for {ts}')
-            verse_source=None;section_ids=set()
+            verse_source=None
             for key in ('verse','chorus','bridge','introA','introB','fill','outro'):
                 section=disc['sections'][key]
                 labels={'introA':'intro','introB':'intro','verse':'verse','chorus':'chorus','bridge':'bridge','fill':'fill','outro':'ending'}
                 def score(r):
                     genre=genres[si].index(r['genre']) if r['genre'] in genres[si] else 5
                     match=labels[key] in r['name'].lower() or (key=='fill' and 'Fill' in tags.get(r['id'],set()))
-                    # Original single-chord sources only; sections differ by measured feel, never by edited notes:
-                    # verse steady (moderate density), chorus denser than verse, bridge contrasting with verse.
-                    vd=verse_source['density'] if verse_source else 3
-                    if key=='verse':feel=abs(r['density']-3)*6+r['longRatio']*30
-                    elif key=='chorus':feel=max(0,vd*1.2-r['density'])*10+abs(r['density']-vd*1.4)*2+(25 if verse_source and r['id']==verse_source['id'] else 0)
-                    elif key=='bridge':feel=max(0,2-abs(r['density']-vd))*8+(25 if r['id'] in section_ids else 0)
-                    else:feel=max(0,4-r['density'])*6+r['longRatio']*30
-                    return feel+genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(6 if r['progression'] else 0)-(10 if si in (5,6) and r['slap'] else 0)
+                    return max(0,4-r['density'])*6+r['longRatio']*30+genre*18+abs(r['bpm']-disc['bpm'])*.25+(0 if match else 12)+used[r['id']]*.3-(6 if r['progression'] else 0)-(10 if si in (5,6) and r['slap'] else 0)
                 eligible=candidates
                 if key in ('chorus','bridge') and verse_source:
                     eligible=[r for r in candidates if compatible_material(r,verse_source)]
                 # Verse itself always remains an eligible same-type fallback.
                 source=min(eligible,key=score);used[source['id']]+=1
                 if key=='verse':verse_source=source
-                if key in ('verse','chorus'):section_ids.add(source['id'])
                 notes=fit(source['notes'],source['beats'],section['beats'],key,bar)
                 if key=='outro':
                     # The final bar is a single root held for the final bar,
