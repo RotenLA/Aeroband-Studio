@@ -93,10 +93,10 @@ test('low slide-in target and slide-out anchor lift all group notes together',()
  // A low approach does not independently lift when the anchor is already high enough.
  expect([31,33].map(n=>mapBassPitch(n,33,cm7))).toEqual([34,36]);
 });
-test('Funk12 low shifted anchors lift by twelve before allowed-note snapping',()=>{
+test('delivered bass and explicit low anchors lift before allowed-note snapping',()=>{
  const funk=DRUM_DISCS[6]![11]!;
  let raised=0;
- for(const key of ['verse','chorus','bridge'] as const)for(const n of funk.tracks![1]!.sections[key].notes){
+ for(const key of ['verse','chorus','bridge'] as const)for(const n of [...funk.tracks![1]!.sections[key].notes,[0,30,80,120,32,0]]){
   for(let letter=0;letter<7;letter++)for(const acc of [-1,0,1]){
    const chord={letter,acc,attr:6};const root=[0,2,4,5,7,9,11][letter]!+acc;
    const target=(n[4]??n[1])+nearestRootShift(9,(root+12)%12);

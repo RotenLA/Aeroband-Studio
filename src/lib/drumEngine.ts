@@ -63,7 +63,7 @@ export class DrumEngine {
   private clearChannel(ch: number) {
     const now = performance.now();
     for (const r of this.releases) if (r.channel === ch) this.send([0x80 | ch, r.note, 0], now);
-    for (const cc of [64, 123, 120]) this.send([0xB0 | ch, cc, 0], now);
+    for (const cc of [64, 123]) this.send([0xB0 | ch, cc, 0], now);
     this.releases = this.releases.filter(r => r.channel !== ch);
   }
   private bassOff() { this.clearChannel(this.snap.bassChannel); this.previousBass = undefined; }
@@ -86,6 +86,7 @@ export class DrumEngine {
     for (let i = 0; i < count * n; i++) { const slot = ((index - i) % (count * n) + count * n) % (count * n); const c = bars[Math.floor(slot / n)]?.[slot % n]; if (c) return c; }
     return { letter: 5, acc: 0, attr: 21 };
   }
+  onBeforeStart: (() => void) | null = null;
   onMissingOutput: (() => void) | null = null;
   subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
   getSnapshot = () => this.snap;
@@ -109,7 +110,8 @@ export class DrumEngine {
   private beatAt(t: number) { return this.anchorBeat + (t - this.anchorTime) * this.bpm / 60000; }
   /** Selecting while the accompaniment plays swaps discs on the musical boundary; previews ignore selection. */
   select(style: number, disc: number) {
-    const d = discAt(style, disc); if (!d) return;
+    const d = discAt(style, disc);
+    if (!d) { if (disc === -1) { if (this.transport) this.halt(); this.set({ selected: { style, disc } }); } return; }
     const s = this.snap.selected; if (s.style === style && s.disc === disc) return;
     this.set({ selected: { style, disc } });
     const tr = this.transport;
@@ -124,6 +126,7 @@ export class DrumEngine {
     const d = discAt(style, disc); if (!d) return;
     if (this.transport) this.silence();
     if (!this.out) this.onMissingOutput?.();
+    this.onBeforeStart?.();
     this.followTempo(d);
     this.transport = new DrumTransport(d, preview, initial);
     if(this.songMode&&this.song&&!preview)this.transport.loadSong(songTimeline(this.song));

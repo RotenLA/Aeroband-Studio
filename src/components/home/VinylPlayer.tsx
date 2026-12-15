@@ -59,21 +59,29 @@ export function VinylPlayer({ style, closeSignal, onOpen, bass = false, ts = [4,
   const switchStyle = (genre:number) => {
     setMenu(null);
     if(genre === s.style) return;
-    if(timer.current) clearTimeout(timer.current);
     if(drumEngine.getSnapshot().playing?.preview) drumEngine.halt();
-    setDeparting({ style: s.style, disc: s.selected, expanded: s.expanded, offset: s.offset,
-      discs: visibleDiscs(data.styles[s.style]?.discs ?? [], bass, ts) });
     setFavoriteView(false);
-    setChanging(true);
-    // Selection changes now; the engine still swaps on its own musical boundary.
     dispatch({type:'style',style:genre});
-    timer.current = setTimeout(() => { setChanging(false); setDeparting(null); timer.current=null; },400);
   };
   const drum = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
-  useEffect(() => { drumEngine.select(s.style, s.selected); },[s.style, s.selected]);
+
   const p = drum.playing && drum.playing.style === s.style ? drum.playing : null;
   // Bass on: only discs in the chord-track metre. Filtered discs fade where they stand; the rest slide on.
   const list = visibleDiscs(data.styles[s.style]?.discs ?? [], bass, ts);
+  const loaded = list.includes(s.selected) ? s.selected : list[0] ?? -1;
+  const prior = useRef({ style: s.style, disc: loaded, expanded: s.expanded, offset: s.offset, discs: list, filter: `${bass}:${ts.join('/')}` });
+  useEffect(() => {
+    const old = prior.current, filter = `${bass}:${ts.join('/')}`;
+    if ((old.style !== s.style || old.filter !== filter) && (old.style !== s.style || old.disc !== loaded)) {
+      if (timer.current) clearTimeout(timer.current);
+      setDeparting(old.disc < 0 ? null : old);
+      setChanging(true);
+      timer.current = setTimeout(() => { setChanging(false); setDeparting(null); timer.current = null; },400);
+    }
+    prior.current = { style: s.style, disc: loaded, expanded: s.expanded, offset: s.offset, discs: list, filter };
+    drumEngine.select(s.style, loaded);
+  }, [s.style, loaded, bass, ts[0], ts[1], s.expanded, s.offset]);
+
   const shelf = favoriteView ? favorites.filter(d=>visibleDiscs(data.styles[d.style]?.discs ?? [],bass,ts).includes(d.disc)) : Array.from({length:discCount(s.style)},(_,disc)=>({style:s.style,disc}));
   const count = favoriteView ? shelf.length : list.length;
   const lastPos = useRef(new Map<string, { x: number; y: number }>());
@@ -87,11 +95,11 @@ export function VinylPlayer({ style, closeSignal, onOpen, bass = false, ts = [4,
   const live = !!drum.playing && !drum.playing.preview;
   const mainOn = live;
   const previewOn = (genre:number,disc:number) => !!drum.playing && drum.playing.preview && drum.playing.style===genre && drum.playing.disc===disc;
-  return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && 'expanded', changing && 'changing', refilter && 'refilter')} style={style} data-testid="vinyl-player" data-changing={changing} data-favorites={favoriteView} data-section={drum.section ?? 'stopped'} data-style={s.style} data-selected={s.selected} data-playing={p ? p.disc : 'none'}>
+  return <div ref={root} data-language-value="" className={cn('vinyl-player', s.expanded && 'expanded', changing && 'changing', refilter && 'refilter')} style={style} data-testid="vinyl-player" data-changing={changing} data-favorites={favoriteView} data-section={drum.section ?? 'stopped'} data-style={s.style} data-selected={loaded < 0 ? 'none' : loaded} data-playing={p ? p.disc : 'none'}>
     <div className="vp-machine"><div className="vp-frame"><div className="vp-inner-edge"/>
-      <div key={s.style} className="vp-loaded"><Record genre={s.style} disc={s.selected} spinning={spinning && !!p && p.disc === s.selected}/>
-      <Button variant="ghost" className="vp-main-play" disabled={changing || (bass && !list.length)} tabIndex={s.expanded || changing ? -1 : 0} title={t(mainOn ? '停止' : '播放选中碟片')} aria-label={t(mainOn ? '停止' : '播放选中碟片')} aria-pressed={mainOn} onClick={()=>drumEngine.toggleSelected()}><PlaybackIcon playing={mainOn}/></Button></div>
-      <Button variant="ghost" className="vp-star vp-main-star" aria-label={t(starred(s.style,s.selected)?'取消收藏':'收藏当前碟片')} aria-pressed={starred(s.style,s.selected)} onClick={()=>star(s.style,s.selected)}><Star/></Button>
+      <div key={`${s.style}:${loaded}`} className="vp-loaded">{loaded >= 0 && <Record genre={s.style} disc={loaded} spinning={spinning && !!p && p.disc === loaded}/>}
+      <Button variant="ghost" className="vp-main-play" disabled={changing || loaded < 0} tabIndex={s.expanded || changing ? -1 : 0} title={t(mainOn ? '停止' : '播放选中碟片')} aria-label={t(mainOn ? '停止' : '播放选中碟片')} aria-pressed={mainOn} onClick={()=>drumEngine.toggleSelected()}><PlaybackIcon playing={mainOn}/></Button></div>
+      {loaded >= 0 && <Button variant="ghost" className="vp-star vp-main-star" aria-label={t(starred(s.style,loaded)?'取消收藏':'收藏当前碟片')} aria-pressed={starred(s.style,loaded)} onClick={()=>star(s.style,loaded)}><Star/></Button>}
       {departing && !departing.expanded && <div className="vp-loaded vp-departing" aria-hidden="true"><Record genre={departing.style} disc={departing.disc} spinning={false}/></div>}
       <div className="vp-glass"/><i className="vp-screw tl"/><i className="vp-screw tr"/><i className="vp-screw bl"/><i className="vp-screw br"/>
     </div><div className="vp-side"><Button variant="ghost" className="vp-side-key" aria-label={t('碟片')} aria-expanded={s.expanded} onClick={()=>{ setMenu(null); setFavoriteView(false); if(!s.expanded) onOpen(); if(favoriteView && s.expanded)return; dispatch({type:'expand'}); }}>{t('碟片')}</Button><Button variant="ghost" className="vp-side-key" aria-label={t('风格')} aria-expanded={!!menu} onClick={e=>{ if(menu) {setMenu(null);return;} if(!s.expanded) onOpen(); const r=e.currentTarget.getBoundingClientRect(); setMenu({left:Math.max(12,Math.min(r.right+12,window.innerWidth-224)),top:Math.max(72,Math.min(r.top,window.innerHeight-520))}); }}>{t('风格')}</Button><Button variant="ghost" className="vp-side-key" aria-label={t('收藏')} aria-expanded={favoriteView && s.expanded} onClick={()=>{setMenu(null);if(!s.expanded)onOpen();setFavoriteView(true);setFavoriteOffset(0);if(!s.expanded || favoriteView)dispatch({type:'expand'});}}>{t('收藏')}</Button></div></div>

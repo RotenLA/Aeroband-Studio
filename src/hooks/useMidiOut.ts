@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_EXPRESSION, createExpressionMix, expressionAudible, mixedExpressionMessages, expressionMessages, EXPRESSION_GROUPS, type ExpressionGroup } from '@/lib/midiExpression';
+import { drumEngine } from '@/lib/drumEngine';
 import { hasNativeHost, nativeCall } from '@/lib/nativeSerial';
 type Port = { id: string; name: string };
 type Output = { id: string; name?: string | null; open(): Promise<unknown>; close(): Promise<unknown>; send(data: number[], timestamp?: number): void; clear(): void };
@@ -15,10 +16,10 @@ export function useMidiOut() {
   const access = useRef<Access | null>(null);
   const output = useRef<Output | null>(null);
   const native = useRef(false);
-  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])p.send([0xB0|ch,cc,0]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
+  useEffect(() => { native.current = hasNativeHost(); setSupported(native.current || 'requestMIDIAccess' in navigator); return () => { const p=output.current; if(p) {p.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123])p.send([0xB0|ch,cc,0]);void p.close();} if(access.current) access.current.onstatechange=null; if(native.current) void nativeCall('midiOutClose').catch(()=>undefined); }; },[]);
   const close = useCallback(async () => {
     if(native.current) await nativeCall('midiOutClose');
-    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123,120])output.current.send([0xB0|ch,cc,0]);await output.current.close();output.current=null; }
+    else if(output.current) { output.current.clear();for(let ch=0;ch<16;ch++)for(const cc of [64,123])output.current.send([0xB0|ch,cc,0]);await output.current.close();output.current=null; }
     setActive(null);
   },[]);
   const scan = useCallback(async () => {
@@ -44,6 +45,14 @@ export function useMidiOut() {
     if(native.current) await nativeCall('midiOutSend',data,Math.max(0,timestamp-performance.now()));
     else {if(!output.current) throw new Error('MIDI OUT unavailable');output.current.send(data,timestamp);}
   },[]);
+  // Read refs at the actual start, never captured initial values; mute remains effective.
+  useEffect(() => {
+    const initialize = () => {
+      if (active) for (const data of mixedExpressionMessages(expressionRef.current, mixRef.current)) void send(data).catch(() => undefined);
+    };
+    drumEngine.onBeforeStart = initialize;
+    return () => { if (drumEngine.onBeforeStart === initialize) drumEngine.onBeforeStart = null; };
+  }, [active, send]);
   const changeExpression = useCallback((group: ExpressionGroup, value: number) => {
     expressionMessages(group, value); // Validate even when inaudible.
     const messages = expressionMessages(group, expressionAudible(group, mixRef.current) ? value : 0);

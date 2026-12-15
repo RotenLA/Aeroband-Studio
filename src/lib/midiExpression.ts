@@ -2,7 +2,7 @@
 export const EXPRESSION_GROUPS = ['performance', 'bass', 'drums'] as const;
 export type ExpressionGroup = typeof EXPRESSION_GROUPS[number];
 export type ExpressionValues = Record<ExpressionGroup, number>;
-export const DEFAULT_EXPRESSION: ExpressionValues = { performance: 100, bass: 100, drums: 80 };
+export const DEFAULT_EXPRESSION: ExpressionValues = { performance: 127, bass: 127, drums: 90 };
 export const EXPRESSION_CHANNELS: Record<ExpressionGroup, readonly number[]> = { performance: [0,1,2,3,4,5,7,14], bass: [6], drums: [9] };
 export const EXPRESSION_LABELS: Record<ExpressionGroup, string> = { performance: '演奏', bass: '贝斯', drums: '鼓' };
 export function expressionMessages(group: ExpressionGroup, value: number): number[][] {
