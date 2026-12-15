@@ -5,7 +5,7 @@ test('every start initializes full current mixer before first note and respects 
  const e=new DrumEngine(), sent:number[][]=[], mix=createExpressionMix();mix.mute.bass=true;
  const values={...DEFAULT_EXPRESSION,performance:91};e.setOutput(d=>sent.push(d));
  e.onBeforeStart=()=>mixedExpressionMessages(values,mix).forEach(d=>sent.push(d));
- for(let i=0;i<2;i++){sent.length=0;e.pedal(2);expect(sent.slice(0,10)).toEqual(mixedExpressionMessages(values,mix));expect(sent.slice(0,10)).toContainEqual([0xb6,11,0]);e.halt();}
+ for(let i=0;i<2;i++){sent.length=0;e.pedal(2);expect(sent.slice(0,11)).toEqual(mixedExpressionMessages(values,mix));expect(sent.slice(0,11)).toContainEqual([0xb6,11,0]);e.halt();}
 });
 test('empty selection prevents playback from main button, preview and pedals',()=>{
  const e=new DrumEngine();e.setOutput(()=>{});e.pedal(2);expect(e.getSnapshot().playing).not.toBeNull();e.select(4,-1);expect(e.getSnapshot().playing).toBeNull();

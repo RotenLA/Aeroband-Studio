@@ -104,3 +104,20 @@ export function harmonicPosition(position: number, cellBeats: number): number {
   const next = Math.ceil(position / cellBeats) * cellBeats;
   return next - position <= CHORD_ANTICIPATION + 1e-7 ? next : position;
 }
+
+/** Keys: 70/30 chord tone/scale sets for 45..72, 50/50 above 72; strong positions stay on chord tones. */
+export const KEYS_LOWEST = 45;
+export function keysCandidatePitches(chord: Chord, scale: readonly number[], strong: boolean, shifted: number, roll: number): number[] {
+  const tones = [...new Set(chordPiano(chord).filter(n => n !== 0x7f).map(mod12))];
+  return strong || roll < (shifted > 72 ? .5 : .7) ? tones : [...scale];
+}
+/** Offline material is rooted on C; one nearest root shift, then one snap. Notes below 45 return null (not sent). */
+export function mapKeysPitch(note: number, chord: Chord, allowed: readonly number[], random: () => number): number | null {
+  const shifted = note + nearestRootShift(0, pitchClass(chord));
+  const mapped = nearestAllowed(shifted, allowed, { random });
+  return mapped < KEYS_LOWEST ? null : mapped;
+}
+/** Same-pitch collision: under a 32nd note (1/8 beat) the later note is dropped; otherwise the older one is cut first. */
+export const SAME_PITCH_WINDOW = 1 / 8;
+export const samePitchAction = (soundingSince: number | undefined, beat: number): 'send' | 'drop' | 'cut' =>
+  soundingSince === undefined ? 'send' : beat - soundingSince < SAME_PITCH_WINDOW - 1e-9 ? 'drop' : 'cut';

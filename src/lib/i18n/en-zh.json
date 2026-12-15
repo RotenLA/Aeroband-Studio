@@ -1780,5 +1780,6 @@
   "Chord display": "和弦显示",
   "Writing one-touch chords": "正在写入一键和弦",
   "Failed to write one-touch chords": "写入一键和弦失败",
-  "Select a control from the list": "请在控件列表中选择控件"
+  "Select a control from the list": "请在控件列表中选择控件",
+  "Keys": "键盘"
 }

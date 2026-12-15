@@ -201,7 +201,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 290 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 360 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
   const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, occKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
