@@ -2,7 +2,7 @@ import {test,expect} from 'bun:test';
 import drums from '../src/data/drumDiscs.json';
 import bass from '../src/data/bassSources.json';
 test('disc BPM averages explicit participating MIDI source tempos',()=>{
- for(const s of drums.styles)for(const d of s.discs){const all=[...d.tempoSources.drums,...d.tempoSources.bass,...d.tempoSources.keys];expect(d.bpm).toBe(Math.round(all.reduce((a,b)=>a+b,0)/all.length));}
+ for(const s of drums.styles)for(const d of s.discs){const all=[...d.tempoSources.drums,...d.tempoSources.bass];expect(d.bpm).toBe(Math.round(all.reduce((a,b)=>a+b,0)/all.length));}
 });
 test('every bass source uses original MIDI tempo, metre and declared tempo window exceptions',()=>{
  for(const x of bass){const d=drums.styles[x.style]!.discs[x.disc]!;for(const k of ['verse','chorus','bridge'] as const){const s=x.sources[k];expect(s.tempoOrigin).toBe('MIDI Set Tempo');expect(s.midiPath).toEndWith('.mid');expect(s.selection.tempoDifference).toBeCloseTo(Math.abs(s.bpm-d.sections.verse.sourceBpm),2);if(x.style===3&&x.disc===10)expect(s.selection.tempoDifference).toBeLessThanOrEqual(45.01);else expect(s.selection.tempoDifference).toBeLessThanOrEqual(30.01);}}

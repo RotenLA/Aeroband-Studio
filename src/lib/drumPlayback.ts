@@ -3,10 +3,9 @@ import type { SongSpan } from './songbook';
 export type LoopKey = 'verse' | 'chorus' | 'bridge';
 export type SectionKey = 'introA' | 'introB' | LoopKey | 'fill' | 'outro';
 export type DiscSection = { beats: number; notes: [number, number, number, number?, number?, number?][]; src?: string };
-export type AccompanimentTrack = { channel: number; program?: number; sections: Record<SectionKey, DiscSection & { pedal?: number[][] }> };
-export const KEYS_CHANNEL = 8;
+export type AccompanimentTrack = { channel: number; sections: Record<SectionKey, DiscSection> };
 export type DrumDisc = { name: string; bpm: number; ts: [number, number]; sections: Record<SectionKey, DiscSection>; tracks?: AccompanimentTrack[] };
-export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean; gesture?: boolean; keys?: boolean; cc?: number };
+export type DrumEvent = { beat: number; note: number; velocity: number; channel?: number; fixed?: boolean; duration?: number; anchor?: number; position?: number; bassSection?: LoopKey; outroRoot?: boolean; gesture?: boolean };
 /** Break hit velocities: kick, open hat, foot hat. */
 export const BREAK_VELOCITY = { kick: 90, open: 70, foot: 50 } as const;
 export const DRUM_CHANNEL = 9;
@@ -176,8 +175,7 @@ export class DrumTransport {
         if (track.channel !== DRUM_CHANNEL) {
           if (!this.bassKey || s.key === 'introA' || s.key === 'introB') continue;
           const finalBar = (s.song?.sectionStart ?? s.start) + barBeats(s.d.ts);
-          const keys = track.channel === KEYS_CHANNEL;
-          if (!keys && s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
+          if (s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
             const foot = s.d.sections.outro.notes.find(n => n[1] === 44 && n[0] / PPQ >= barBeats(s.d.ts));
             const end = Math.min(s.end, foot ? s.start + foot[0] / PPQ : s.end);
             if (end > finalBar) out.push({ beat: finalBar, note: 45, anchor: 45, velocity: 85, channel: track.channel, duration: end - finalBar, position: 0, bassSection: this.bassKey, outroRoot: true });
@@ -187,22 +185,6 @@ export class DrumTransport {
           if (length <= 0) continue;
           const first = Math.max(0, Math.floor((this.cursor - this.bassOrigin) / length));
           const last = Math.floor((bassUntil - this.bassOrigin) / length);
-          if (keys) {
-            for (let cycle = first; cycle <= last; cycle++) {
-              const origin = this.bassOrigin + cycle * length;
-              for (const n of sec.notes) {
-                const beat = origin + n[0] / PPQ;
-                if (beat < this.cursor - EPS || beat >= bassUntil - EPS) continue;
-                out.push({ beat, note: n[1], velocity: n[2], channel: track.channel, duration: Math.min((n[3] ?? 60) / PPQ, s.key === 'outro' ? finalBar - beat : Infinity), anchor: n[1], position: origin + n[0] / PPQ - this.bassOrigin, bassSection: this.bassKey, keys: true });
-              }
-              for (const c of (sec as { pedal?: number[][] }).pedal ?? []) {
-                const beat = origin + (c[0] ?? 0) / PPQ;
-                if (beat < this.cursor - EPS || beat >= bassUntil - EPS) continue;
-                out.push({ beat, note: -1, velocity: c[1] ?? 0, channel: track.channel, keys: true, cc: 64 });
-              }
-            }
-            continue;
-          }
           for (let cycle = first; cycle <= last; cycle++) for (const n of sec.notes) {
             const origin = this.bassOrigin + cycle * length, beat = origin + n[0] / PPQ;
             if (beat < this.cursor - EPS || beat >= bassUntil - EPS) continue;

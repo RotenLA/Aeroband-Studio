@@ -40,7 +40,7 @@
 - Track playback respects each loop category's independent 4/8-bar length; song playback reads per-section chords with explicit section origins, so repeat sections reset without changing legacy Fill/Break timing.
 - Song BPM overrides material only when tempo is unlocked; the manual lock wins. Song scale pitch classes extend bass snapping only, without changing the beat clock.
 
-- Accompaniment has drum, bass and CH8 keys tracks (keysTracks.json from EZkeys via scripts/build-keys-tracks.py); no generated guitar voice. Keys share the bass chord clock and allowed-note rules in bassMapping.ts (keysCandidatePitches/mapKeysPitch/samePitchAction) so both parts stay harmonically consistent.
+- Accompaniment has drum and bass tracks only; no generated guitar channel is set up or dispatched, because the owner removed that voice.
 - Chord-scale defaults live in bassMapping.ts and follow chord attribute names, never firmware IDs; ordinary ties use previous sounding pitch then 80/20 lower/upper; gesture ties ignore previous pitch and use a stable anchor correction, so every member is legal without per-member anchor randomness.
 - Vinyl style swaps use transient old-record snapshots plus CSS entrance/exit paths, separate from the existing musical-boundary disc swap so animation cannot alter transport.
 

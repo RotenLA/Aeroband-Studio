@@ -1,10 +1,10 @@
 /** MIDI channels are always zero based; translation never controls routing. */
-export const EXPRESSION_GROUPS = ['performance', 'keys', 'bass', 'drums'] as const;
+export const EXPRESSION_GROUPS = ['performance', 'bass', 'drums'] as const;
 export type ExpressionGroup = typeof EXPRESSION_GROUPS[number];
 export type ExpressionValues = Record<ExpressionGroup, number>;
-export const DEFAULT_EXPRESSION: ExpressionValues = { performance: 127, keys: 100, bass: 127, drums: 90 };
-export const EXPRESSION_CHANNELS: Record<ExpressionGroup, readonly number[]> = { performance: [0,1,2,3,4,5,7,14], keys: [8], bass: [6], drums: [9] };
-export const EXPRESSION_LABELS: Record<ExpressionGroup, string> = { performance: '演奏', keys: '键盘', bass: '贝斯', drums: '鼓' };
+export const DEFAULT_EXPRESSION: ExpressionValues = { performance: 127, bass: 127, drums: 90 };
+export const EXPRESSION_CHANNELS: Record<ExpressionGroup, readonly number[]> = { performance: [0,1,2,3,4,5,7,14], bass: [6], drums: [9] };
+export const EXPRESSION_LABELS: Record<ExpressionGroup, string> = { performance: '演奏', bass: '贝斯', drums: '鼓' };
 export function expressionMessages(group: ExpressionGroup, value: number): number[][] {
   if (!Number.isInteger(value) || value < 0 || value > 127) throw new Error('Invalid CC11 value');
   return EXPRESSION_CHANNELS[group].map(ch => [0xB0 | ch, 11, value]);
@@ -13,7 +13,7 @@ export const allExpressionMessages = (values: ExpressionValues) => EXPRESSION_GR
 
 export type ExpressionFlags = Record<ExpressionGroup, boolean>;
 export type ExpressionMix = { mute: ExpressionFlags; solo: ExpressionFlags };
-export const createExpressionMix = (): ExpressionMix => ({ mute: { performance:false,keys:false,bass:false,drums:false }, solo: { performance:false,keys:false,bass:false,drums:false } });
+export const createExpressionMix = (): ExpressionMix => ({ mute: { performance:false,bass:false,drums:false }, solo: { performance:false,bass:false,drums:false } });
 /** Legacy solo flags are ignored; only independent mute controls audibility. */
 export function expressionAudible(group: ExpressionGroup, mix: ExpressionMix): boolean {
   return !mix.mute[group];
