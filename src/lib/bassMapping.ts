@@ -99,7 +99,7 @@ export function mapBassPitch(note: number, anchor: number, chord: Chord, allowed
 }
 
 /** Harmonic anticipation only: never changes the note's timestamp or sounding notes. */
-export const CHORD_ANTICIPATION = 1 / 16; // quarter-note beats: 30 ticks at PPQ480
+export const CHORD_ANTICIPATION = 1 / 4; // one sixteenth note: 120 ticks at PPQ480
 export function harmonicPosition(position: number, cellBeats: number): number {
   const next = Math.ceil(position / cellBeats) * cellBeats;
   return next - position <= CHORD_ANTICIPATION + 1e-7 ? next : position;

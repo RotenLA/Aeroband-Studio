@@ -2,7 +2,7 @@ import { songTimeline, songChord, scalePitches, songTempo, type Song } from './s
 import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import { cellsPerBar, chordPageFor, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
-import { mapBassPitch, harmonicPosition, nearestRootShift, keyAllowedPitches, bassCandidatePitches, bassDecision } from './bassMapping';
+import { mapBassPitch, harmonicPosition, CHORD_ANTICIPATION, nearestRootShift, keyAllowedPitches, bassCandidatePitches, bassDecision } from './bassMapping';
 import { C_KEY, inKey, keyPitch, type MusicKey } from './musicKey';
 import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
@@ -165,7 +165,7 @@ export class DrumEngine {
           const page = chordPageFor(this.pages, section, this.segmentedChords);
           const bar = this.trackTs[0] * 4 / this.trackTs[1], cell = bar / cellsPerBar(this.trackTs);
           const harmonic = harmonicPosition(position, cell);
-          const before = this.chordAt(harmonic - .07, section);
+          const before = this.chordAt(harmonic - CHORD_ANTICIPATION - 1 / 480, section);
           const boundary = Math.abs(harmonic / cell - Math.round(harmonic / cell)) < 1e-6;
           const strong = (this.liveChordMode && this.liveChordEntry) || (boundary && (Math.abs(harmonic / bar - Math.round(harmonic / bar)) < 1e-6 || pitchClass(before) !== pitchClass(chord) || before.attr !== chord.attr));
           this.liveChordEntry = false;

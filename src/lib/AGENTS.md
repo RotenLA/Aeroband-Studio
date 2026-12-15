@@ -20,7 +20,7 @@
 - Chord pages are per-loop with 4/8-bar lengths; DrumTransport owns the bass source and section origin across drum fills, resetting only on explicit section transitions/restarts, not automatic drum repetitions, so notes and chord cursor never start during INTRO.
 
 - Classify EZbass annotations before scaling original velocity once into the target technique band; connected gestures override to Sustain, so source dynamics cannot be flattened or double-mapped.
-- Harmonic anticipation changes lookup only within 30 ticks of the next cell; sounding notes remain untouched. Automatic loop entries reset only splice phase; the independent bass/chord origin keeps long chord cycles continuous while muted.
+- Track harmonic anticipation changes lookup only within one sixteenth note (0.25 quarter-note beats) of the next cell; held serial chords, sounding notes and the visual clock remain real-time. Boundary comparisons sample outside that window so chord-tone protection survives anticipation. Automatic loop entries reset only splice phase; the independent bass/chord origin keeps long chord cycles continuous while muted.
 
 - Runtime bass pitch mapping lifts a low anchor and its entire technique group by one octave before chord snapping; this leaves offline Ax normalization unchanged.
 

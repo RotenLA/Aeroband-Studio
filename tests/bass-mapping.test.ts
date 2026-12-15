@@ -55,23 +55,40 @@ test('D7 ordinary and technique notes all use D Mixolydian',()=>{
  expect(mapBassPitch(46,46,d7)).toBe(50); // ordinary Bb must not become Eb
  expect(mapBassPitch(46,45,d7)).toBe(50); // Eb approach is corrected to D
 });
-test('harmonic anticipation covers 30 ticks before downbeat, not earlier, and wraps at loop end',()=>{
+test('harmonic anticipation covers one sixteenth (120 ticks), not earlier, and wraps at loop end',()=>{
  expect(harmonicPosition(472/480,1)).toBe(1);
- expect(harmonicPosition(450/480,1)).toBe(1);
- expect(harmonicPosition(449/480,1)).toBe(449/480);
+ expect(harmonicPosition(360/480,1)).toBe(1);
+ expect(harmonicPosition(359/480,1)).toBe(359/480);
  expect(harmonicPosition(1,1)).toBe(1);
  expect(harmonicPosition(31.99,1)).toBe(32);
+ for(const cell of [1,1.5]){
+  expect(harmonicPosition(cell-120/480,cell)).toBe(cell);
+  expect(harmonicPosition(cell-121/480,cell)).toBe(cell-121/480);
+ }
 });
 
 test('engine changes only upcoming notes to anticipated D7; the earlier C is never re-pitched, only released for the next attack',()=>{
  const d=DRUM_DISCS[0]![0]!;
  const bass=d.tracks![1]!,original=bass.sections.verse;
- bass.sections.verse={beats:16,notes:[[432,45,80,960,45,432],[472,45,80,960,45,472],[480,52,80,240,52,480]]};
+ bass.sections.verse={beats:16,notes:[[359,45,80,960,45,359],[360,45,80,960,45,360],[480,52,80,240,52,480]]};
  try{
  const {e,sent,time}=setup();e.setBass(true);const pages=Array.from({length:8},()=>[cm7,{letter:1,acc:0,attr:6},null,null]);e.setChordTrack(pages,[4,4]);e.pedal(2);sent.length=0;
- time(1450);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,48,80]]);sent.length=0;
- time(1492);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);expect(sent.filter(x=>x[0]===0x86)).toEqual([[0x86,48,0]]);expect(sent.findIndex(x=>x[0]===0x86)).toBeLessThan(sent.findIndex(x=>x[0]===0x96));
+ time(1374);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,48,80]]);sent.length=0;
+ time(1375);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);expect(sent.filter(x=>x[0]===0x86)).toEqual([[0x86,48,0]]);expect(sent.findIndex(x=>x[0]===0x86)).toBeLessThan(sent.findIndex(x=>x[0]===0x96));
  sent.length=0;time(1501);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,57,80]]);
+ }finally{bass.sections.verse=original;}
+});
+
+test('held one-touch chord remains live even inside the track anticipation window',()=>{
+ const d=DRUM_DISCS[0]![0]!,bass=d.tracks![1]!,original=bass.sections.verse;
+ try{
+  bass.sections.verse={beats:16,notes:[[360,45,80,120],[480,45,80,120]]};
+  const {e,sent,time}=setup();e.setBass(true);
+  e.setChordTrack(Array.from({length:8},()=>[cm7,{letter:1,acc:0,attr:6},null,null]),[4,4]);
+  e.setLiveChord(true,cm7);e.pedal(2);sent.length=0;
+  time(1375);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,48,80]]);
+  e.setLiveChord(true,{letter:1,acc:0,attr:6});sent.length=0;
+  time(1501);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);
  }finally{bass.sections.verse=original;}
 });
 

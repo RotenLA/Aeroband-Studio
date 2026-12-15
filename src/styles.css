@@ -764,7 +764,7 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-num{font-size:2.8cqw}.ct-dots i{width:1cqw;height:1cqw}
 
 /* Engraved warm chalk and recessed nickel hardware: no extra media load. */
-:root,.dark{--chord-ink:#e1c6a3;--chord-etched:#93724f;--chord-metal:#b4a38d;--chord-shadow:#100b08;--chord-lamp:#ffa52e}
+:root,.dark{--chord-ink:#e1c6a3;--chord-etched:#93724f;--chord-metal:#b4a38d;--chord-shadow:#100b08;--chord-lamp:#ffa52e;--chord-drawer-underlay:linear-gradient(180deg,rgb(22 18 16 / .88),rgb(14 12 11 / .92))}
 .chord-track{grid-template-columns:minmax(0,1fr) 8%;gap:1.6%;color:var(--chord-ink)}
 .ct-bars{row-gap:10%;padding:1.2% 0;background:linear-gradient(180deg,#0001,#0000);border-radius:5px}
 .ct-bar{border-color:var(--chord-etched);box-shadow:inset 1px 0 #f7d4a516}
@@ -791,7 +791,7 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .chord-track.off .ct-bars{opacity:.45}
 /* Section drawer shares the vinyl shell; the control dock stays accessible when closed. */
 .chord-track{display:block;overflow:visible}
-.ct-drawer{position:absolute;inset:0 9% 0 0;border:1px solid var(--vinyl-rim);border-radius:6px;background:var(--vinyl-glass-gradient);box-shadow:inset 1px 1px 1px var(--vinyl-shine),inset -1px -1px 1px var(--vinyl-rim),0 7px 12px var(--vinyl-shadow);padding:1.6cqw 1.8cqw 1cqw;display:flex;flex-direction:column;transform-origin:right center;transition:transform .35s cubic-bezier(.22,.7,.22,1),opacity .3s}
+.ct-drawer{position:absolute;inset:0 9% 0 0;border:1px solid var(--vinyl-rim);border-radius:6px;background:var(--vinyl-glass-gradient),var(--chord-drawer-underlay);box-shadow:inset 1px 1px 1px var(--vinyl-shine),inset -1px -1px 1px var(--vinyl-rim),0 7px 12px var(--vinyl-shadow);padding:1.6cqw 1.8cqw 1cqw;display:flex;flex-direction:column;transform-origin:right center;transition:transform .35s cubic-bezier(.22,.7,.22,1),opacity .3s}
 .chord-track.off .ct-drawer{transform:scaleX(.04);opacity:0;pointer-events:none;visibility:hidden;transition:transform .35s,opacity .3s,visibility 0s .35s}
 .ct-tabs{display:flex;align-items:center;gap:1cqw;margin-bottom:.8cqw;font-size:1.55cqw;flex-shrink:0}
 .ct-tabs button{border:0;background:none;color:var(--chord-ink);opacity:.6;padding:.3cqw .5cqw;font:600 1.55cqw/1 Georgia,serif;letter-spacing:.06em;filter:url(#chalk);text-shadow:0 1px 2px #000}
