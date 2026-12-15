@@ -22,10 +22,12 @@ import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall-chord.webp';
 import { VinylPlayer } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
+import { DegreePicker } from './DegreePicker';
+import { C_KEY, chordLabel, inKey, labelText, sameKey, sameSound, toDegree, validKey, type MusicKey, type Notation } from '@/lib/musicKey';
 import { createChordPages, canEditChordTrack, type TrackTs } from '@/lib/chordTrack';
 import { drumEngine } from '@/lib/drumEngine';
 import { usePresence } from '@/hooks/usePresence';
-import { ACCIDENTALS, CHORD_ATTRS, CHORD_COLORS, DEFAULT_CHORDS, LETTERS, chordName, type Chord } from '@/lib/chords';
+import { CHORD_COLORS, DEFAULT_CHORDS, type Chord } from '@/lib/chords';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
@@ -33,7 +35,7 @@ import { EXPRESSION_GROUPS, EXPRESSION_LABELS, expressionAudible, type Expressio
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
 import { TemplateBar } from './TemplateBar';
-import { SCENE_KEY, defaultScene, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
+import { SCENE_KEY, defaultScene, type SceneAccompaniment, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
@@ -69,7 +71,10 @@ interface Props {
   chordBusy?: boolean;
   onChordMode?: (mode: number) => void;
   onChords?: (slot: number, chord: Chord) => void;
+  /** Full 14-slot table write; resolves true when the guitar accepted it. */
+  onChordTable?: (table: Chord[]) => Promise<boolean | undefined>;
 }
+const OCC_KEY_STORE = 'aeroband.occ.hwkey.v1';
 const MODE_BADGE = ['手动', '半自动', '自动'] as const;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -100,7 +105,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode }: Props) {
+export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -113,6 +118,40 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   const [bass, setBass] = useState(false);
   const [trackPages, setTrackPages] = useState(createChordPages);
   const [segmented, setSegmented] = useState(false);
+  const [musicKey, setMusicKey] = useState<MusicKey>(C_KEY);
+  const [notation, setNotation] = useState<Notation>('degree');
+  // One-touch chords as degrees; the guitar ships in C, so its own table is read as C degrees.
+  const [occ, setOcc] = useState<Chord[]>(() => [...DEFAULT_CHORDS, ...DEFAULT_CHORDS]);
+  const hwKey = useRef<MusicKey | null>(null);
+  const occRef = useRef(occ); occRef.current = occ;
+  useEffect(() => { drumEngine.setKey(musicKey); }, [musicKey]);
+  useEffect(() => { drumEngine.setTranspose(connected ? settings?.capo ?? 0 : 0); }, [connected, settings?.capo]);
+  // Reading the device table: if it equals our degrees in the key we last wrote, the guitar is in that key; otherwise C.
+  useEffect(() => {
+    if (!connected || !chordsIn) { if (!connected) hwKey.current = null; return; }
+    if (!hwKey.current) {
+      let last: MusicKey = C_KEY;
+      try { const v: unknown = JSON.parse(localStorage.getItem(OCC_KEY_STORE) ?? 'null'); if (validKey(v)) last = v; } catch { /* keep C */ }
+      const matches = chordsIn.every((c, i) => !c || sameSound(c, inKey(occRef.current[i] ?? DEFAULT_CHORDS[0]!, last)));
+      hwKey.current = matches ? last : C_KEY;
+    }
+    const k = hwKey.current;
+    setOcc(prev => chordsIn.map((c, i) => c ? toDegree(c, k) : prev[i] ?? DEFAULT_CHORDS[i % 7]!));
+  }, [connected, chordsIn]);
+  // Semi-auto/auto plays the guitar's own table: rewrite all 14 slots whenever its key differs from the chosen key.
+  const [syncTick, setSyncTick] = useState(0);
+  useEffect(() => {
+    if (!connected || !chordOn || !chordsIn || chordBusy || !onChordTable) return;
+    const k = hwKey.current;
+    if (!k || sameKey(k, musicKey)) return;
+    const target = musicKey;
+    void onChordTable(occRef.current.map(c => inKey(c, target))).then(ok => {
+      if (!ok) return;
+      hwKey.current = target;
+      try { localStorage.setItem(OCC_KEY_STORE, JSON.stringify(target)); } catch { /* display only */ }
+      setSyncTick(v => v + 1);
+    }).catch(e => toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));
+  }, [connected, chordOn, chordsIn, chordBusy, musicKey, onChordTable, syncTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const trackEditable = canEditChordTrack(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
@@ -136,7 +175,8 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   const [sensitivity,setSensitivity] = useState<number | undefined>();
   const [muteEnabled,setMuteEnabled] = useState<boolean | undefined>();
   const [ready,setReady] = useState(false);
-  const loadScene = (s: GuitarScene) => { setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); setSensitivity(s.sensitivity); setMuteEnabled(s.muteEnabled); };
+  const loadAccompaniment = (a: SceneAccompaniment | undefined) => { if (!a) return; setTrackPages(a.pages); setSegmented(a.segmented); setTrackTs(a.ts); setMusicKey(a.key); setNotation(a.notation); setOcc(a.occ); };
+  const loadScene = (s: GuitarScene) => { loadAccompaniment(s.accompaniment); setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); setSensitivity(s.sensitivity); setMuteEnabled(s.muteEnabled); };
   useEffect(() => { loadScene(loadCurrentScene()); setReady(true); }, []);
   // Values the guitar actually returned override the stored UI; fields it did not return stay as they are.
   useEffect(() => {
@@ -148,8 +188,9 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     if(settings.muteEnabled!==undefined) setMuteEnabled(settings.muteEnabled);
   }, [settings]);
   useEffect(()=>{if(resetSignal) {loadScene(defaultScene());setOpen(null);setNoteDraft(null);setVelDraft(null);setTapTab('ag');}},[resetSignal]);
-  const scene: GuitarScene = {zones,velMax,midi,curve,advanced,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
-  useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced,sensitivity,muteEnabled})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,ready]);
+  const accompaniment: SceneAccompaniment = { pages: trackPages, segmented, ts: trackTs, key: musicKey, notation, occ };
+  const scene: GuitarScene = {zones,velMax,midi,curve,advanced,accompaniment,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
+  useEffect(() => { if(ready) { try { localStorage.setItem(SCENE_KEY,JSON.stringify({zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,accompaniment})); } catch { toast.error('琴身配置保存失败'); } } },[zones,velMax,midi,curve,advanced,sensitivity,muteEnabled,ready,trackPages,segmented,trackTs,musicKey,notation,occ]); // eslint-disable-line react-hooks/exhaustive-deps
   const place = (e: MouseEvent<HTMLElement>, width: number, height: number, below = false, lower = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     const w = Math.min(width, window.innerWidth - 24);
@@ -165,7 +206,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
   const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 290 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
-  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(chords[i] ?? { letter: 0, acc: 0, attr: 0 }); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
+  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, musicKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
@@ -181,7 +222,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     <div className="guitar-wrap">
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
       <div className="scene-memory" style={area(185,162,765,234)}>
-        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);}} />
+        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);const a=s.accompaniment;if(a&&connected&&onChordTable){const key=a.key;void onChordTable(a.occ.map(c=>inKey(c,key))).then(ok=>{if(ok){hwKey.current=key;try{localStorage.setItem(OCC_KEY_STORE,JSON.stringify(key));}catch{/* display only */}}}).catch(e=>toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));}}} />
       </div>
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="n" /><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.2" result="na" /><feComposite in="SourceGraphic" in2="na" operator="in" result="c" /><feDisplacementMap in="c" in2="n" scale="1.6" /></filter><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
@@ -233,23 +274,19 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
       </div>}
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
       <div className={cn('chord-drawer', chordOn && 'open')} style={gArea(860, 500, 1518, 584)} aria-hidden={!chordOn}>
+        {chordBusy && <span className="ct-spinner occ-spinner" role="status" aria-label={t('正在写入一键和弦')} />}
         <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {
           const c = chords[slot];
-          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? chordName(c) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? chordName(c) : '—'}</b></Button>;
+          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? labelText(toDegree(c, musicKey), musicKey, notation) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? (() => { const l = chordLabel(toDegree(c, musicKey), musicKey, notation); return l.root + l.suffix; })() : '—'}</b></Button>;
         })}</div>)}</div>
       </div>
       {chordOn && <Button variant="ghost" data-language-value="" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip={t("切换一键和弦基础 / 高级")} aria-label={t(`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`)} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{t(chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—')}</span></Button>}
 
       <Button variant="ghost" type="button" data-language-value="" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={t(`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`)} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{t(musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?')}</Button>
 
-      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={chordName(draft)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
-        <h3 className="hp-section-title">根音</h3>
-        <div className="chord-grid g7">{LETTERS.map((l, i) => <button type="button" key={l} className={cn('chord-opt', draft.letter === i && 'on')} onClick={() => setDraft(d => ({ ...d, letter: i }))}>{l}</button>)}</div>
-        <h3 className="hp-section-title">升降号</h3>
-        <div className="chord-grid g5">{ACCIDENTALS.map(a => <button type="button" key={a.id} className={cn('chord-opt', draft.acc === a.id && 'on')} aria-label={a.text || '还原'} onClick={() => setDraft(d => ({ ...d, acc: a.id }))}>{a.label}</button>)}</div>
-        <h3 className="hp-section-title">属性</h3>
-        <div className="chord-grid g5">{CHORD_ATTRS.map((a, i) => <button type="button" key={a} className={cn('chord-opt', draft.attr === i && 'on')} onClick={() => setDraft(d => ({ ...d, attr: i }))}>{a}</button>)}</div>
-        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, draft); setOpen(null); }}>{`填入第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}`}</Button>
+      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={labelText(draft, musicKey, notation)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
+        <DegreePicker draft={draft} musicKey={musicKey} notation={notation} onChange={setDraft} />
+        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, inKey(draft, musicKey)); setOpen(null); }}>{`填入第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}`}</Button>
       </Panel>}
 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
@@ -289,7 +326,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
-      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} musicKey={musicKey} notation={notation} onKey={setMusicKey} onNotation={setNotation} busy={chordBusy} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>

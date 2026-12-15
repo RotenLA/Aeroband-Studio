@@ -903,3 +903,17 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .ct-length{gap:1.2cqw}.ct-length button:last-child{padding-right:0!important}
 .ct-num{line-height:1}
 @media(prefers-reduced-motion:reduce){.ct-metal-toggle img,.ct-led img{transition:none}}
+
+/* 1.6.11: lining figures so "4" sits on the same line as 小节 (Georgia defaults to old-style numerals). */
+.chord-track,.ct-tabs button,.ct-num{font-variant-numeric:lining-nums tabular-nums}
+.ct-key-controls{display:flex;align-items:center;gap:.8cqw;margin-left:1.2cqw}
+.ct-tabs .ct-key{height:2.4cqw!important;min-width:0;padding:0 .7cqw!important;border:1px solid var(--chord-etched)!important;border-radius:4px!important;opacity:1;color:var(--chord-lamp)!important;background:none!important}
+.ct-notation{display:flex;gap:.2cqw}
+.ct-notation button[aria-checked=true]{opacity:1;color:var(--chord-lamp);text-shadow:0 0 3px var(--chord-shadow)}
+/* Semi-auto/auto greys only chord editing; key and notation still act on the one-touch chords. */
+.chord-track.locked .ct-tabs{opacity:1;filter:none}
+.chord-track.locked .ct-tabs>:not(.ct-key-controls){opacity:.22;filter:grayscale(1)}
+.ct-spinner{display:inline-block;width:1.6cqw;height:1.6cqw;min-width:10px;min-height:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--chord-lamp) 30%,transparent);border-top-color:var(--chord-lamp);animation:ct-spin .8s linear infinite}
+.occ-spinner{position:absolute;right:1%;top:50%;margin-top:-6px;z-index:3}
+@keyframes ct-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ct-spinner{animation-duration:2.4s}}

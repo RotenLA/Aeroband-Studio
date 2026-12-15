@@ -54,3 +54,6 @@
 
 - FretMap decodes documented OP11/CMD03 55-byte snapshots (six nine-byte nibble maps, odd frets low nibble, tap last); replace held state on every report and clear on disconnect, never infer from MIDI or add polling.
 - Serial-held OCC selects DrumEngine liveChord on its existing clock; released/unknown chords suppress new bass notes, leaving note releases and drum timing unchanged.
+
+- Chord-track and one-touch chords are stored as C-relative degrees and spelled through musicKey.ts (inKey/toDegree); the key never rewrites stored degrees, so key changes stay lossless.
+- Bass allowed notes come from keyAllowedPitches (key scale with same-degree replacement; out-of-key roots fall back to chord-scale); guitar transpose is added after mapping and releases keep the sounding pitch.

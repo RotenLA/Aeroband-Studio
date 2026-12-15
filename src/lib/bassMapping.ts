@@ -35,9 +35,11 @@ export function keyAllowedPitches(chord: Chord, keyPc: number): number[] {
   if (rootDegree < 0) return bassAllowedPitches(chord);
   const attr = CHORD_ATTRS[chord.attr] ?? 'Maj';
   const scale = [...MAJOR];
-  for (const interval of chordPiano(chord)) {
-    if (interval === 0x7f) continue;
-    const tone = (rel + interval) % 12;
+  const root = pitchClass(chord);
+  // Piano entries are absolute pitch classes (0x7F empty).
+  for (const p of chordPiano(chord)) {
+    if (p === 0x7f) continue;
+    const interval = ((p - root) % 12 + 12) % 12, tone = ((p - keyPc) % 12 + 12) % 12;
     if (!MAJOR.includes(tone)) scale[(rootDegree + degreeStep(interval, attr)) % 7] = tone;
   }
   return [...new Set(scale.map(n => (n + keyPc) % 12))];

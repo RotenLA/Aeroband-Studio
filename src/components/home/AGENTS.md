@@ -46,3 +46,6 @@
 - The chord track drawer opens only while accompaniment is ON, in every guitar mode; held frets are glow dots at the middle of the measured fret cell (FRET_X), held one-touch chords light their own text.
 
 - Physical manual highlights share the line-art coordinate transform; basic OCC combines all strings, advanced groups strings4–6 upper and1–3 lower as owner confirmed, without affecting editor selection.
+
+- GuitarHome infers the guitar's one-touch key once per connection (table equals our degrees in the last written key, else C) and rewrites all 14 slots via onChordTable only in semi-auto/auto when that key differs; manual mode never writes the table.
+- Pedal window: footswitches/EXP always perform their action; only the control list rows select what is being configured.

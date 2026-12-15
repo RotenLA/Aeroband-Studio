@@ -946,5 +946,15 @@
   "音色已变化，取消旧效果回读": "Tone changed; cancelled stale effects readback",
   "连接已变化，取消音色切换": "Connection changed; cancelled tone selection",
   "音色槽位必须为1~20": "Tone slot must be 1–20",
-  "USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (TEST_PC), GET Flags=0x40"
+  "USB CDC 通讯身份：Source ID=0x0B（TEST_PC），GET Flags=0x40": "USB CDC identity: Source ID=0x0B (TEST_PC), GET Flags=0x40",
+  "调": "Key",
+  "选择调": "Choose key",
+  "关闭调选择": "Close key selection",
+  "确定": "OK",
+  "级数谱": "Numerals",
+  "和弦谱": "Chords",
+  "和弦显示": "Chord display",
+  "正在写入一键和弦": "Writing one-touch chords",
+  "写入一键和弦失败": "Failed to write one-touch chords",
+  "请在控件列表中选择控件": "Select a control from the list"
 }

@@ -1770,5 +1770,15 @@
   "Hardware status": "硬件状态",
   "Transpose": "移调",
   "Left hand": "左手",
-  "Right hand": "右手"
+  "Right hand": "右手",
+  "Key": "调",
+  "Choose key": "选择调",
+  "Close key selection": "关闭调选择",
+  "OK": "确定",
+  "Numerals": "级数谱",
+  "Chords": "和弦谱",
+  "Chord display": "和弦显示",
+  "Writing one-touch chords": "正在写入一键和弦",
+  "Failed to write one-touch chords": "写入一键和弦失败",
+  "Select a control from the list": "请在控件列表中选择控件"
 }

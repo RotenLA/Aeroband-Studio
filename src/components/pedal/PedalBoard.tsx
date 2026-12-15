@@ -102,7 +102,7 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
       <button type="button" className="fx-window-close fx-collapse" aria-label="收回踏板" onClick={onClose}><Minimize2 />收回</button></div>
     <div className="pdl-window-body">
       <section className="pdl-card">
-        <div className="pdl-card-title">MIDI 输入映射<small>指定每个部件响应的 MIDI 消息</small></div>
+        <div className="pdl-card-title">MIDI 输入映射<small>请在控件列表中选择控件</small></div>
         <table className="pdl-table"><thead><tr><th>部件</th><th>类型</th><th>通道</th><th>编号</th><th>触发</th><th /></tr></thead>
           <tbody>{CONTROL_IDS.map(id => { const m = config.inputs[id]; return <tr key={id} className={cn(sel === id && 'sel')} onClick={() => onSelect(id)}>
             <td>{CONTROL_NAMES[id]}</td>
@@ -126,6 +126,6 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
         </div>)}
       </section>
     </div>
-    <div className="pdl-window-rig"><PedalRig readouts={readouts} bpm={bpm} config={config} leds={leds} exp={exp} selected={sel} onPress={id => onSelect(id)} onExp={v => { onSelect('EXP'); onExp(v); }} /></div>
+    <div className="pdl-window-rig"><PedalRig readouts={readouts} bpm={bpm} config={config} leds={leds} exp={exp} selected={sel} onPress={onPress} onExp={onExp} /></div>
   </div>;
 }
