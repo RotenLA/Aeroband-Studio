@@ -24,16 +24,22 @@ for group in d['styles']:
         bar=round(disc['ts'][0]*4/disc['ts'][1]*480)
         for role,s in disc['sections'].items():
             length=round(s['beats']*480);period=s['sourcePeriod'];start=s['sourceStart'];shift=s['onsetShift']
-            notes=original(s['src']);expected=[]
+            notes=original(s['src']);expected=[];lead=s.get('sourceLead',0);trim=s.get('sourceTailTrim',0)
             # Repetition is allowed only for loops, never for a synthesized tail.
             repeats=range(math.ceil((start+length+shift)/period)+1) if role in ['verse','chorus','bridge'] else range(1)
             for k in repeats:
                 for t,n,v in notes:
                     local=t+k*period-start-shift
-                    if s['sourceWindow'][0]<=t+k*period<s['sourceWindow'][1] and 0<=local<length:
+                    # An early downbeat hit just before the cut starts the slice; nothing else moves.
+                    if lead and s['sourceWindow'][0]-lead<=t+k*period<s['sourceWindow'][0]:local=0
+                    elif not s['sourceWindow'][0]<=t+k*period<s['sourceWindow'][1]:continue
+                    if 0<=local<length:
                         if role=='outro' and local>=bar and n==44:continue
                         expected.append([local,n,v])
             expected.sort()
+            if trim:
+                head={n for t,n,_ in expected if t<=trim}
+                expected=[x for x in expected if not (x[0]>=length-trim and x[1] in head)]
             assert expected==s['notes'],(group['style'],disc['name'],role,expected[:4],s['notes'][:4])
             checked[role]+=len(expected)
 print('PASS: every source-mapped tick and original velocity matches:',dict(checked),'; source files',original.cache_info().currsize)

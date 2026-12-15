@@ -64,3 +64,6 @@
 
 - MIDI preferences and safe optional-clear cleanup live in midiPort.ts; selection and active connection are separate, scans never open devices, and switching/closing MIDI is serialized to avoid port races.
 - Drum output scales source velocities once by 0.9 and expands contrast 5% about MIDI64 before existing cymbal attenuation; fixed Break hits bypass processing so source data and structural timing stay unchanged.
+
+- Bass release lives in bassRelease.ts: unrelated notes end BASS_RELEASE_GAP ticks before the next onset and DrumEngine releases other-gesture notes before each attack, because the mono bass voice turns any overlap into legato; bassTracks.json durations stay original.
+- A splice entering mid-section replays hits within ENTRY_LEAD ticks before the entry beat (deduplicated per drum), matching the offline LEAD cut rule.

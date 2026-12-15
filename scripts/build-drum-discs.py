@@ -4,7 +4,7 @@ The template preserves disc counts and meters where native material is available
 """
 import sys, re, json, sqlite3, collections, functools, hashlib
 from pathlib import Path
-from ezdrummer import read_midi, slice_section, GM_MAP
+from ezdrummer import read_midi, slice_section, trim_loop_tail, intro_cut, GM_MAP, LEAD
 from drum_outro import clean_outro, outro_score
 
 STYLES = ['pop','rock','folk','jazz','blues','fusion','funk','latin','bossa','electronic']
@@ -130,7 +130,8 @@ def main(root, database, output, template):
                                 if role in ['chorus','bridge'] and any(material(x) and material(x)['notes']==a['notes'] for x in exclude):continue
                                 try:
                                     native_length=a['bar']*(8 if a['length']>4*a['bar'] else 4) if role in ['chorus','bridge'] else length
-                                    s=slice_section(a,r['src'],native_length,tail=role in ['intro','fill','outro'])
+                                    s=intro_cut(a,r['src'],length,r['role'] in ['verse','groove']) if role=='intro' else slice_section(a,r['src'],native_length,tail=role in ['fill','outro'],lead=LEAD if role in ['fill','outro'] else 0)
+                                    if role in ['chorus','bridge']:trim_loop_tail(s)
                                     if pair and half and not any(n[0]==bar//2 for n in s['notes']):continue
                                     if role=='outro':
                                         s['notes']=clean_outro(s['notes'],bar)
@@ -143,18 +144,17 @@ def main(root, database, output, template):
                         return None
                     # Native 4/8-bar loops only; short patterns repeat without new notes.
                     loop_length=bar*(8 if m['length']>4*bar else 4)
-                    vs=slice_section(m,v['src'],loop_length)
+                    vs=trim_loop_tail(slice_section(m,v['src'],loop_length))
                     fingerprint=(meter,tuple(tuple(n) for n in vs['notes']))
                     if fingerprint in used_patterns:continue
                     cp=pick('chorus',loop_length,exclude=[v['src']])
                     bp=pick('bridge',loop_length,exclude=[v['src'],cp[0]['src']] if cp else [v['src']])
                     ip=pick('intro',bar,pair=True);fp=pick('fill',bar);op=pick('outro',2*bar)
                     if not all([cp,bp,ip,fp,op]):continue
-                    ia=ip[1];ib=dict(ia,beats=ia['beats']/2 if half else ia['beats'])
-                    offset=bar//2 if half else 0
-                    ib['notes']=[[t-offset,n,vel] for t,n,vel in ia['notes'] if t>=offset]
-                    ib['sourceStart']=ia['sourceStart']+offset
-                    ib['sourceWindow']=[ia['sourceStart']+ia['onsetShift']+offset,ia['sourceWindow'][1]]
+                    ia=ip[1]
+                    # B is the second half of A's bar, cut from the source so its own early hit is kept.
+                    try:ib=slice_section(material(ia['src']),ia['src'],bar//2,start=ia['sourceStart']+bar//2,lead=LEAD) if half else dict(ia)
+                    except ValueError:continue
                     sections=dict(introA=ia,introB=ib,verse=vs,chorus=cp[1],bridge=bp[1],fill=fp[1],outro=op[1])
                     if any(not s['notes'] or s['notes'][0][0]!=0 for s in sections.values()):continue
                     chosen=(v,sections);break

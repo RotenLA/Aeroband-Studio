@@ -63,14 +63,14 @@ test('harmonic anticipation covers 30 ticks before downbeat, not earlier, and wr
  expect(harmonicPosition(31.99,1)).toBe(32);
 });
 
-test('engine changes only upcoming notes to anticipated D7; earlier sounding C stays untouched',()=>{
+test('engine changes only upcoming notes to anticipated D7; the earlier C is never re-pitched, only released for the next attack',()=>{
  const d=DRUM_DISCS[0]![0]!;
  const bass=d.tracks![1]!,original=bass.sections.verse;
  bass.sections.verse={beats:16,notes:[[432,45,80,960,45,432],[472,45,80,960,45,472],[480,52,80,240,52,480]]};
  try{
  const {e,sent,time}=setup();e.setBass(true);const pages=Array.from({length:8},()=>[cm7,{letter:1,acc:0,attr:6},null,null]);e.setChordTrack(pages,[4,4]);e.pedal(2);sent.length=0;
  time(1450);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,48,80]]);sent.length=0;
- time(1492);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);expect(sent.filter(x=>x[0]===0x86&&x[1]===48)).toHaveLength(0);
+ time(1492);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,50,80]]);expect(sent.filter(x=>x[0]===0x86)).toEqual([[0x86,48,0]]);expect(sent.findIndex(x=>x[0]===0x86)).toBeLessThan(sent.findIndex(x=>x[0]===0x96));
  sent.length=0;time(1501);expect(sent.filter(x=>x[0]===0x96)).toEqual([[0x96,57,80]]);
  }finally{bass.sections.verse=original;}
 });

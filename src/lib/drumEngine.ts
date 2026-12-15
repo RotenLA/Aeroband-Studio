@@ -28,7 +28,7 @@ export class DrumEngine {
   private transport: DrumTransport | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private anchorTime = 0; private anchorBeat = 0; private bpm = discAt(0, 0)?.bpm ?? 120;
-  private releases: { beat: number; note: number; channel: number }[] = [];
+  private releases: { beat: number; note: number; channel: number; group?: string }[] = [];
   private out: Send | null = null;
   private song: Song | null = null;
   private songMode = false;
@@ -193,14 +193,17 @@ export class DrumEngine {
       if (bass) note += this.transpose;
       if (!Number.isInteger(note) || note < 0 || note > 127) continue;
       if (e.note === 44 && inBreak && !bass) this.send([0x89, 46, 0], now);
+      // Mono bass: a note still held from another phrase would swallow this attack, so only the same slide/legato gesture may overlap.
+      const group = bass && e.gesture && !e.outroRoot ? `${e.bassSection ?? ''}:${e.position ?? e.beat}` : undefined;
       if (bass) {
-        // A retrigger cannot be cut off by an older release of the same pitch.
-        if (this.releases.some(r => r.channel === ch && r.note === note)) { this.send([0x80 | ch, note, 0], now); this.releases = this.releases.filter(r => r.channel !== ch || r.note !== note); }
+        const cut = (r: { note: number; channel: number; group?: string }) => r.channel === ch && (r.note === note || !group || r.group !== group);
+        for (const r of this.releases) if (cut(r)) this.send([0x80 | ch, r.note, 0], now);
+        this.releases = this.releases.filter(r => !cut(r));
       }
       this.send(bass ? [0x90 | ch, note, e.velocity] : drumMessage(note, scaledVelocity(note, e.velocity, e.fixed), true), now);
       if (bass) this.previousBass = mapped;
       if (!bass && e.note === 46 && inBreak) duration = .5;
-      this.releases.push({ beat: e.beat + duration, note, channel: ch });
+      this.releases.push({ beat: e.beat + duration, note, channel: ch, ...(group ? { group } : {}) });
       if (!bass && e.fixed && e.note === 36 && this.snap.bassEnabled) {
         this.send([0x90 | this.snap.bassChannel, 8, 70], now);
         this.releases.push({ beat: e.beat + .5, note: 8, channel: this.snap.bassChannel });

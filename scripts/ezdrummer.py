@@ -52,21 +52,62 @@ def read_midi(path, ts, beats=None, mapping=None):
     return dict(notes=notes, length=length, bar=bar, bpm=tempo, onsetShift=shift)
 
 
-def slice_section(material, src, length, tail=False, start=None, normalize=True):
+# A drummer's downbeat often lands a few ticks ahead of the bar line. A cut placed on the
+# bar line would drop that hit, so hits this close before the cut start the slice instead.
+LEAD = 20
+
+
+def slice_section(material, src, length, tail=False, start=None, normalize=True, lead=0):
     period = material['length']
     start = max(0,period-length) if tail else (start or 0)
     if tail:
-        notes = [[t-start,n,v] for t,n,v in material['notes'] if start<=t<start+length]
+        notes = [[t-start,n,v] for t,n,v in material['notes'] if start-lead<=t<start+length]
     else:
         notes = [[t+k*period-start,n,v] for k in range(math.ceil((start+length)/period))
-                 for t,n,v in material['notes'] if start<=t+k*period<start+length]
-    notes.sort()
+                 for t,n,v in material['notes'] if start-lead<=t+k*period<start+length]
+    early = any(t<0 for t,_,_ in notes)
+    notes = sorted([max(0,t),n,v] for t,n,v in notes)
     if not notes:
         raise ValueError('Empty slice')
     shift = notes[0][0] if normalize else 0
     if shift>30:
         raise ValueError('Slice starts with a musical rest')
     notes = [[t-shift,n,v] for t,n,v in notes]
-    return dict(beats=length/480, notes=notes, src=src,
+    return dict(beats=length/480, notes=notes, src=src, sourceLead=lead if early else 0,
                 sourceStart=start, onsetShift=material['onsetShift']+shift, sourcePeriod=period,
                 sourceWindow=[start+material['onsetShift'], start+length+material['onsetShift']])
+
+
+def trim_loop_tail(section, lead=LEAD):
+    """A loop cut out of a longer take can end on the next bar's early downbeat hit.
+    The loop already plays that drum on its own first beat, so the stray copy is dropped."""
+    length = round(section['beats']*480)
+    section['sourceTailTrim'] = section.get('sourceTailTrim', 0)
+    if length % section['sourcePeriod'] == 0:
+        return section
+    head = {n for t,n,_ in section['notes'] if t<=lead}
+    kept = [x for x in section['notes'] if not (x[0]>=length-lead and x[1] in head)]
+    if len(kept) != len(section['notes']):
+        section['notes'] = kept; section['sourceTailTrim'] = lead
+    return section
+
+
+STRONG = {35, 36, 38, 40, 49, 52, 55, 57}
+
+
+def opens_strong(notes, lead=LEAD):
+    return any(n in STRONG for t,n,_ in notes if t<=lead)
+
+
+def intro_cut(material, src, bar, groove):
+    """INTRO is the source's last bar. A groove standing in for an intro may leave its last
+    bar without a downbeat (two-bar patterns), so it uses its latest bar that opens with one."""
+    tail = slice_section(material, src, bar, tail=True, lead=LEAD)
+    if not groove or opens_strong(tail['notes']):
+        return tail
+    for start in range(material['length']-2*bar, -1, -bar):
+        try: s = slice_section(material, src, bar, start=start, lead=LEAD)
+        except ValueError: continue
+        if opens_strong(s['notes']):
+            return s
+    return tail
