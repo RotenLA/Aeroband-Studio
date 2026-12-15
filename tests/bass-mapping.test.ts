@@ -26,10 +26,10 @@ test('slide-in group keeps anchor shift but corrects chromatic members', () => {
 test('slide-out anchor stays at root and chromatic departures comply', () => {
  expect([45,44,43].map(n=>mapBassPitch(n,45,cm7))).toEqual([48,46,46]);
 });
-test('every disc has same-length Ax bass sections, and intro/fill preserve rests', () => {
+test('every disc has valid independent 4/8-bar Ax bass loops, and intro/fill preserve rests', () => {
  let rests=0;
  for(const d of DRUM_DISCS.flat()) {const bass=d.tracks?.[1];expect(bass?.channel).toBe(6);
- for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(n[2]).toBeGreaterThanOrEqual(1);expect(n[2]).toBeLessThanOrEqual(127);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
+ for(const key of ['introA','introB','verse','chorus','bridge','fill','outro'] as const){const sec=bass!.sections[key];if(['verse','chorus','bridge'].includes(key))expect([4*barBeats(d.ts),8*barBeats(d.ts)]).toContain(sec.beats);else expect(sec.beats).toBe(d.sections[key].beats);for(const n of sec.notes){expect(n[3]).toBeGreaterThan(0);expect(n[0]).toBeLessThan(sec.beats*480);expect(n[2]).toBeGreaterThanOrEqual(1);expect(n[2]).toBeLessThanOrEqual(127);}if((key==='introA'||key==='fill')&&(sec.notes[0]?.[0]??0)>0)rests++;}
  }expect(rests).toBeGreaterThan(0);
 });
 test('bass outro final bar root releases at Foot44 or full bar end', () => {
