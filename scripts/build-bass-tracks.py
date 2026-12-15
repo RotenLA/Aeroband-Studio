@@ -129,7 +129,7 @@ def material_profile(notes, beats, bar):
     pairs=list(zip(ordered,ordered[1:]))
     quarters=sum(abs(b['s']-a['s']-1)<.12 for a,b in pairs)/max(1,len(pairs))
     steps=sum(0<abs(b['p']-a['p'])<=2 for a,b in pairs)/max(1,len(pairs))
-    return dict(density=round(density,3),longRatio=round(long_ratio,3),heavySlap=slap_ratio>=.2,walking=density>=3 and quarters>=.7 and steps>=.6)
+    return dict(density=round(density,3),longRatio=round(long_ratio,3),heavySlap=slap_ratio>=.2,slapRatio=round(slap_ratio,4),walking=density>=3 and quarters>=.7 and steps>=.6)
 
 def compatible_material(source, verse):
     return all(not verse[k] or source[k] for k in ('heavySlap','walking'))
@@ -189,7 +189,7 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
             for key in ('verse','chorus','bridge','introA','introB','fill','outro'):
                 section=disc['sections'][key]
                 labels={'introA':'intro','introB':'intro','verse':'verse','chorus':'chorus','bridge':'bridge','fill':'fill','outro':'ending'}
-                source,selection=choose(candidates,target,genres[si],groove,key,used,verse_source if key in ('chorus','bridge') else None,selected_ids if key in ('chorus','bridge') else None,section['notes'],bar)
+                source,selection=choose(candidates,target,genres[si],groove,key,used,verse_source if key in ('chorus','bridge') else None,selected_ids if key in ('chorus','bridge') else None,section['notes'],bar,slap_preference=24 if si==6 else 12 if si==5 else 0)
                 used[source['id']]+=1
                 selected_ids.append(source['id'])
                 if key=='verse':verse_source=source
@@ -204,7 +204,7 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
                     for n in notes:n[3]=max(1,min(n[3],round(bar*480-n[0])))
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
-                sources[key]={'selection':selection,'midiPath':files[source['id']],'tempoOrigin':'MIDI Set Tempo' if archive else 'database Tempo','feel':source['feel'],'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','walking')}}
+                sources[key]={'selection':selection,'midiPath':files[source['id']],'tempoOrigin':'MIDI Set Tempo' if archive else 'database Tempo','feel':source['feel'],'rootStatus':('estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','slapRatio','walking')}}
             # Bass actually plays these loop roles; INTRO/FILL do not create a new bass source.
             bass_tempos=[sources[k]['bpm'] for k in ('verse','chorus','bridge')]
             disc['bpm']=round(sum(drum_tempos+bass_tempos)/len(drum_tempos+bass_tempos))

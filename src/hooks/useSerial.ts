@@ -89,14 +89,20 @@ export function useSerial() {
   const [chordBusy, setChordBusy] = useState(false);
   const chordJob = useRef(false);
   const [serialPorts, setSerialPorts] = useState<{id:string;name:string}[]>([]);
-  const [serialPort, setSerialPort] = useState('');
+  const [serialPort, updateSerialPort] = useState('');
+  const setSerialPort = useCallback((id:string) => {
+    updateSerialPort(id);
+    if (id && id !== 'web:new') try { localStorage.setItem('aeroband.serialSelection',id); if (window.__JUCE__) localStorage.setItem(NATIVE_PORT_KEY,id); else if(id.startsWith('web:')) void webSerial()?.getPorts?.().then(ports=>{const p=ports[Number(id.slice(4))]; if(p) try {localStorage.setItem(LAST_PORT_KEY,JSON.stringify(p.getInfo?.() ?? {}));} catch { /* preference storage unavailable */ }}); } catch { /* preference storage unavailable */ }
+  },[]);
   /** Lists ports inline in the connection card (desktop: all ports; browser: ports already allowed). */
   const scanSerial = useCallback(async () => {
     let list: {id:string;name:string}[] = [];
     if (window.__JUCE__) list = await listNativePorts();
     else { const s = webSerial(); if (s?.getPorts) list = (await s.getPorts()).map((p, i) => { const info = p.getInfo?.() ?? {}; const hex = (v?: number) => v === undefined ? '' : v.toString(16).toUpperCase().padStart(4, '0'); return { id: `web:${i}`, name: info.usbVendorId !== undefined ? `USB 串口 VID:${hex(info.usbVendorId)} PID:${hex(info.usbProductId)}` : `串口 ${i + 1}` }; }); }
     setSerialPorts(list);
-    setSerialPort(cur => list.some(p => p.id === cur) ? cur : (list.find(p => p.id === localStorage.getItem(NATIVE_PORT_KEY))?.id ?? list[0]?.id ?? ''));
+    let saved=''; try { saved=localStorage.getItem('aeroband.serialSelection') ?? localStorage.getItem(NATIVE_PORT_KEY) ?? ''; } catch { /* preference storage unavailable */ }
+    if (!window.__JUCE__) try { const info=JSON.parse(localStorage.getItem(LAST_PORT_KEY) ?? 'null') as PortInfo|null; if(info) { const ports=await webSerial()?.getPorts?.(); const index=ports?.findIndex(p=>sameInfo(p.getInfo?.() ?? {},info)) ?? -1; if(index>=0) saved=`web:${index}`; } } catch { /* preference storage unavailable */ }
+    updateSerialPort(cur => list.some(p => p.id === cur) ? cur : (list.find(p => p.id === saved)?.id ?? list[0]?.id ?? ''));
   }, []);
   const mirrorRef = useRef(new SlotMirror());
   const chainQueue = useRef<LatestSnapshotQueue<Command[]> | null>(null);

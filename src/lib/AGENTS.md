@@ -61,3 +61,6 @@
 
 - Playback initialization resends the current effective mixer via onBeforeStart before notes, because reconnect/start must respect live faders and mute.
 - Vinyl filtering resolves an empty selection as disc -1 in DrumEngine, blocking every playback entry including pedals; transient snapshots animate empty/load transitions independently.
+
+- MIDI preferences and safe optional-clear cleanup live in midiPort.ts; selection and active connection are separate, scans never open devices, and switching/closing MIDI is serialized to avoid port races.
+- Drum output scales source velocities once by 0.9 and expands contrast 5% about MIDI64 before existing cymbal attenuation; fixed Break hits bypass processing so source data and structural timing stay unchanged.

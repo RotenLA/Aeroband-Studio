@@ -13,7 +13,13 @@ export type DrumSnapshot = { selected: { style: number; disc: number }; playing:
 /** Hi-hats, crashes, rides, china, bell, splash: played at 0.8x because the guitar's speaker makes cymbals stand out. Break hits keep fixed velocities. */
 export const CYMBAL_NOTES = new Set([42, 44, 46, 49, 51, 52, 53, 55, 57, 59]);
 export const CYMBAL_SCALE = 0.8;
-export const scaledVelocity = (note: number, velocity: number, fixed = false) => !fixed && CYMBAL_NOTES.has(note) ? Math.max(1, Math.round(velocity * CYMBAL_SCALE)) : velocity;
+/** Source velocity stays untouched. Scale 0.9, then expand contrast 5% about MIDI 64. */
+export const drumVelocity = (velocity:number) => Math.max(1,Math.min(127,Math.round((velocity * 0.9 - 64 * 0.9) * 1.05 + 64 * 0.9)));
+export const scaledVelocity = (note: number, velocity: number, fixed = false) => {
+  if (fixed) return velocity;
+  const v=drumVelocity(velocity);
+  return CYMBAL_NOTES.has(note) ? Math.max(1,Math.round(v * CYMBAL_SCALE)) : v;
+};
 type Send = (data: number[], timestamp: number) => void;
 /** Note-ons are dispatched only when due: no un-cancellable future MIDI survives a section/tempo change. */
 export class DrumEngine {

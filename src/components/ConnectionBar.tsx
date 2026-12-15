@@ -5,7 +5,7 @@ import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/components/LanguageProvider';
-export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
+export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; selected: string; onSelect: (id:string) => void; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
 export type SerialState = { ports: { id: string; name: string }[]; value: string; onChange: (id: string) => void; onScan: () => void; native: boolean };
 interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; midiOut: MidiInState; children?:ReactNode }
 // USB CDC ignores the baud rate, so it is fixed and not shown.
@@ -49,23 +49,23 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
         <div className="conn-actions">{supported && !connected && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描串口" title="扫描串口" onClick={serial.onScan}><RefreshCw /></Button>}
         <button type="button" className={cn('conn-btn', connected && 'on')} disabled={!supported || (serial.native && !connected && !serial.value)} onClick={() => connected ? onDisconnect() : onConnect(BAUD, serial.value || undefined)}>{connected ? '断开' : '连接'}</button></div>
       </div>
-      {supported && <SettingSelect className="conn-select" aria-label="串口" value={serial.value} disabled={connected} onChange={e => serial.onChange(e.target.value)}>
+      {supported && <SettingSelect className="conn-select" aria-label="串口" value={serial.value} onChange={e => serial.onChange(e.target.value)}>
         {serial.native && !serial.ports.length && <option value="">未发现串口</option>}
         {serial.ports.map(p => <option key={p.id} value={p.id}><span {...(serial.native ? {'data-language-value': ''} : {})}>{p.name}</span></option>)}
         {!serial.native && <option value={serial.ports.length ? 'web:new' : ''}>授权新串口…</option>}</SettingSelect>}
       <div className="conn-row">
         <Cable /><div className="conn-text"><b>MIDI IN</b><small>{!midi.supported ? '此环境不支持 MIDI' : midi.active ? '正在接收踏板信号' : midi.ports.length ? '选择输入口' : '未发现 MIDI 设备'}</small></div>
         <div className="conn-actions">{midi.supported && <Button type="button" variant="ghost" size="icon" className="conn-btn" aria-label="扫描 MIDI 设备" title="扫描 MIDI 设备" onClick={midi.onScan}><RefreshCw /></Button>}
-        {midi.active && <button type="button" className="conn-btn on" onClick={midi.onClose}>断开</button>}</div>
+        <button type="button" className={cn("conn-btn",midi.active && "on")} aria-label={t(midi.active ? "断开 MIDI 输入" : "连接 MIDI 输入")} disabled={!midi.supported || (!midi.active && !midi.selected)} onClick={()=>midi.active ? midi.onClose() : midi.onOpen(midi.selected)}>{t(midi.active ? "断开" : "连接")}</button></div>
       </div>
-      {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.active ?? ''} onChange={e => e.target.value ? midi.onOpen(e.target.value) : midi.onClose()}>
+      {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.selected} onChange={e => { midi.onSelect(e.target.value); if(midi.active) e.target.value ? midi.onOpen(e.target.value) : midi.onClose(); }}>
         <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
       <div className="conn-row" data-language-value="">
         <Cable /><div className="conn-text"><b>{t('MIDI 输出')}</b><small>{t(!midiOut.supported ? '此环境不支持 MIDI' : midiOut.active ? '鼓 MIDI 输出 · CH 10' : '选择输出口')}</small></div>
         <div className="conn-actions">{midiOut.supported && <Button variant="ghost" size="icon" className="conn-btn" aria-label={t('扫描 MIDI 输出')} title={t('扫描 MIDI 输出')} onClick={midiOut.onScan}><RefreshCw/></Button>}
-        {midiOut.active && <Button variant="ghost" className="conn-btn on" onClick={midiOut.onClose}>{t('断开')}</Button>}</div>
+        <Button variant="ghost" className={cn("conn-btn",midiOut.active && "on")} aria-label={t(midiOut.active ? "断开 MIDI 输出" : "连接 MIDI 输出")} disabled={!midiOut.supported || (!midiOut.active && !midiOut.selected)} onClick={()=>midiOut.active ? midiOut.onClose() : midiOut.onOpen(midiOut.selected)}>{t(midiOut.active ? "断开" : "连接")}</Button></div>
       </div>
-      {midiOut.supported && <SettingSelect className="conn-select" aria-label={t('MIDI 输出口')} value={midiOut.active ?? ''} onChange={e=>e.target.value ? midiOut.onOpen(e.target.value) : midiOut.onClose()}>
+      {midiOut.supported && <SettingSelect className="conn-select" aria-label={t('MIDI 输出口')} value={midiOut.selected} onChange={e=>{midiOut.onSelect(e.target.value); if(midiOut.active) e.target.value ? midiOut.onOpen(e.target.value) : midiOut.onClose();}}>
         <option value="">{t('— 不使用 —')}</option>{midiOut.ports.map(p=><option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
     </div>, document.body)}
   </header>;

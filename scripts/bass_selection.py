@@ -7,7 +7,7 @@ def feel(tags, header):
     if 'Straight' in tags or 'straight' in text:return 'straight'
     return 'unknown'
 
-def choose(pool, target, genres, groove, role, used, verse=None, previous=None, drum_notes=(), bar=4):
+def choose(pool, target, genres, groove, role, used, verse=None, previous=None, drum_notes=(), bar=4, slap_preference=0):
     # Never interpret a slow recording as double-time just to make its BPM fit.
     near=[r for r in pool if abs(r['bpm']-target)<=25]
     window=25
@@ -45,6 +45,7 @@ def choose(pool, target, genres, groove, role, used, verse=None, previous=None, 
         density_target={'verse':5,'chorus':max(6,verse['density']*1.25) if verse else 7,'bridge':verse['density'] if verse else 5}.get(role,5)
         density=abs(r['density']-density_target)
         # A bridge should contrast its source/phrase, not just be denser again.
-        return abs(r['bpm']-target)*1.5+genre*5+(0 if label else 10)+family*3+density*3+used[r['id']]*2+alignment(r)*6
+        slap_bonus=slap_preference*min(.75,r.get('slapRatio',0))
+        return abs(r['bpm']-target)*1.5+genre*5+(0 if label else 10)+family*3+density*3+used[r['id']]*2+alignment(r)*6-slap_bonus
     source=min(near,key=lambda r:(score(r),r['id']))
     return source,dict(window=window,tempoDifference=round(abs(source['bpm']-target),3),genreFallback=source['genre'] not in genres,feelFallback=groove!='unknown' and source['feel']!=groove)

@@ -956,5 +956,9 @@
   "和弦显示": "Chord display",
   "正在写入一键和弦": "Writing one-touch chords",
   "写入一键和弦失败": "Failed to write one-touch chords",
-  "请在控件列表中选择控件": "Select a control from the list"
+  "请在控件列表中选择控件": "Select a control from the list",
+  "连接 MIDI 输入": "Connect MIDI input",
+  "断开 MIDI 输入": "Disconnect MIDI input",
+  "连接 MIDI 输出": "Connect MIDI output",
+  "断开 MIDI 输出": "Disconnect MIDI output"
 }
