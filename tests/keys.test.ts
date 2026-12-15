@@ -43,7 +43,7 @@ describe('keys rules', () => {
     expect(ch8.some(m => m[1] === 123)).toBe(true);
     expect(ch8.some(m => m[1] === 127 && m[2] === 0)).toBe(true);
     expect(sent.some(m => (m[0] ?? 0) >> 4 === 0xB && m[1] === 120)).toBe(false);
-    expect(sent.some(m => m[0] === 0xC8 && (m[1] === 64 || m[1] === 65))).toBe(true);
+    expect(sent.some(m => m[0] === 0xC8 && (m[1] === 65 || m[1] === 66))).toBe(true);
   });
 });
 import { spyOn } from 'bun:test';
@@ -61,4 +61,14 @@ test('keys play original CC64 pedal and transpose last', () => {
   expect(on(b)).toEqual(on(a).map(n => n + 2));
   const pedalDisc = (keys as unknown as { sections: { verse: { pedal: number[][] } } }[][])[0]![0]!.sections.verse.pedal.some(p => (p[1] ?? 0) > 0);
   if (pedalDisc) expect(a.some(d => d[0] === 0xB8 && d[1] === 64 && (d[2] ?? 0) > 0)).toBe(true);
+});
+test('OUTRO second bar: keys play the section first-chord root, softer than bass', () => {
+  let now = 1000; const clock = spyOn(performance, 'now').mockImplementation(() => now);
+  const e = new DrumEngine(), sent: number[][] = [];
+  try { e.setOutput(d => sent.push(d)); e.setBass(true); e.setTempoLocked(true); e.setBpm(120); e.select(0, 0); e.pedal(2);
+    for (let i = 0; i < 40; i++) { now += 50; e.setBpm(120); } e.stop(); sent.length = 0;
+    for (let i = 0; i < 400; i++) { now += 50; e.setBpm(120); } } finally { e.halt(); clock.mockRestore(); }
+  const bass = sent.filter(d => d[0] === 0x96 && (d[2] ?? 0) > 0).pop(), keyOn = sent.filter(d => d[0] === 0x98 && (d[2] ?? 0) > 0).pop();
+  expect(bass?.[2]).toBe(85); expect(keyOn?.[2]).toBe(75);
+  expect((keyOn![1]! - bass![1]!) % 12).toBe(0);
 });

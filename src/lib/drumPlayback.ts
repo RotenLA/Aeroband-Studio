@@ -177,10 +177,11 @@ export class DrumTransport {
           if (!this.bassKey || s.key === 'introA' || s.key === 'introB') continue;
           const finalBar = (s.song?.sectionStart ?? s.start) + barBeats(s.d.ts);
           const keys = track.channel === KEYS_CHANNEL;
-          if (!keys && s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
+          if (s.key === 'outro' && finalBar >= this.cursor - EPS && finalBar < until - EPS) {
             const foot = s.d.sections.outro.notes.find(n => n[1] === 44 && n[0] / PPQ >= barBeats(s.d.ts));
             const end = Math.min(s.end, foot ? s.start + foot[0] / PPQ : s.end);
-            if (end > finalBar) out.push({ beat: finalBar, note: 45, anchor: 45, velocity: 85, channel: track.channel, duration: end - finalBar, position: 0, bassSection: this.bassKey, outroRoot: true });
+            // Keys follow the bass tail: one root note, slightly softer.
+            if (end > finalBar) out.push({ beat: finalBar, note: keys ? 60 : 45, anchor: keys ? 60 : 45, velocity: keys ? 75 : 85, channel: track.channel, duration: end - finalBar, position: 0, bassSection: this.bassKey, outroRoot: true, ...(keys ? { keys: true } : {}) });
           }
           const bassUntil = s.key === 'outro' ? Math.min(until, finalBar) : until;
           const sec = track.sections[this.bassKey], length = sec.beats;
