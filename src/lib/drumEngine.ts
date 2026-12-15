@@ -3,7 +3,7 @@ import data from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import keysData from '@/data/keysTracks.json';
 import { cellsPerBar, chordPageFor, type TrackTs, type ChordPages, createChordPages } from './chordTrack';
-import { mapBassPitch, harmonicPosition, nearestRootShift, keyAllowedPitches, bassCandidatePitches, bassDecision, keysCandidatePitches, mapKeysPitch, samePitchAction, KEYS_LOWEST } from './bassMapping';
+import { mapBassPitch, harmonicPosition, nearestRootShift, keyAllowedPitches, bassCandidatePitches, bassDecision, keysCandidatePitches, mapKeysPitch, samePitchAction } from './bassMapping';
 import { C_KEY, inKey, keyPitch, type MusicKey } from './musicKey';
 import { pitchClass, type Chord } from './chords';
 import type { AccompanimentTrack } from './drumPlayback';
@@ -70,11 +70,11 @@ export class DrumEngine {
     this.releases = this.releases.filter(r => r.channel !== ch);
   }
   private bassOff() { this.clearChannel(this.snap.bassChannel); this.clearChannel(KEYS_CHANNEL); this.previousBass = undefined; }
-  /** Keys: bank 0, PG65 piano / PG66 Rhodes (0-based wire values), Poly Mode On (CC127). */
+  /** Keys: bank 0, PG65 piano / PG66 Rhodes (1-based), Poly Mode On (CC127). */
   private keysSetup(d: DrumDisc | null | undefined) {
     if (!this.snap.bassEnabled || !d) return;
     const program = keysProgram(d), now = performance.now();
-    this.send([0xB0 | KEYS_CHANNEL, 0, 0], now); this.send([0xC0 | KEYS_CHANNEL, program], now); this.send([0xB0 | KEYS_CHANNEL, 127, 0], now);
+    this.send([0xB0 | KEYS_CHANNEL, 0, 0], now); this.send([0xC0 | KEYS_CHANNEL, program - 1], now); this.send([0xB0 | KEYS_CHANNEL, 127, 0], now);
     this.keysProgramSent = program;
   }
   private bassSetup() { if (this.snap.bassEnabled) { this.send([0xB0 | this.snap.bassChannel, 0, 0], performance.now()); this.send([0xC0 | this.snap.bassChannel, 82], performance.now()); this.send([0xB0 | this.snap.bassChannel, 126, 1], performance.now()); } }
@@ -150,15 +150,6 @@ export class DrumEngine {
     const ch = KEYS_CHANNEL;
     if (e.cc !== undefined) { this.send([0xB0 | ch, e.cc, Math.max(0, Math.min(127, e.velocity))], now); return; }
     const tr = this.transport; if (!tr) return;
-    if (e.outroRoot) {
-      this.clearChannel(ch);
-      const chord = this.songMode && this.song ? (songChord(this.song, tr.songSection ?? 0, 0) ?? this.chordAt(0)) : this.chordAt(0, e.bassSection);
-      const note = 60 + nearestRootShift(0, pitchClass(chord)) + this.transpose;
-      if (!Number.isInteger(note) || note < KEYS_LOWEST || note > 127) return;
-      this.send([0x90 | ch, note, e.velocity], now);
-      this.releases.push({ beat: e.beat + (e.duration ?? .12), note, channel: ch, start: e.beat });
-      return;
-    }
     const section = e.bassSection ?? 'verse', position = e.position ?? e.beat;
     const bar = this.trackTs[0] * 4 / this.trackTs[1], cell = bar / cellsPerBar(this.trackTs);
     const harmonic = harmonicPosition(position, cell);
@@ -196,7 +187,7 @@ export class DrumEngine {
       if (bass && (!this.snap.bassEnabled || inBreak || (this.liveChordMode && !this.liveChord))) continue;
       const ch = bass ? this.snap.bassChannel : 9;
       let note = e.note, duration = e.duration ?? .12;
-      if (bass && e.outroRoot) { this.clearChannel(this.snap.bassChannel); this.previousBass = undefined; }
+      if (bass && e.outroRoot) this.bassOff();
       if (bass) {
         const chord = e.outroRoot&&this.songMode&&this.song?(songChord(this.song,tr.songSection??0,0)??this.chordAt(0)):this.chordAt(e.position ?? e.beat, e.bassSection);
         if (e.outroRoot) note = 45 + nearestRootShift(9, pitchClass(chord));

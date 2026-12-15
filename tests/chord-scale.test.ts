@@ -46,7 +46,7 @@ test('Funk and Fusion transport emit drums, bass and CH8 keys (PG65/66, poly), w
       for(let i=1;i<=40;i++){now+=100;engine.setBpm(120);}
       expect(sent.some(d=>d[0]===0x96)).toBe(true); expect(sent.some(d=>d[0]===0x99)).toBe(true);
       expect(sent.some(d=>d[0]===0x98)).toBe(true); expect(sent.filter(d=>d[0]===0xE8)).toEqual([]);
-      expect(sent.filter(d=>d[0]===0xC8).every(d=>d[1]===65||d[1]===66)).toBe(true);
+      expect(sent.filter(d=>d[0]===0xC8).every(d=>d[1]===64||d[1]===65)).toBe(true);
       expect(sent.filter(d=>d[0]===0x98).every(d=>d[1]!>=45)).toBe(true);
       expect(DRUM_DISCS[style]!.every(d=>d.tracks!.length===3)).toBe(true);
     }
