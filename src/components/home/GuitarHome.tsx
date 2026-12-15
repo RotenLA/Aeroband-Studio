@@ -146,6 +146,8 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
       setSyncTick(v => v + 1);
     }).catch(e => toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));
   }, [bass, connected, chordOn, chordsIn, chordBusy, musicKey, onChordTable, syncTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Accompaniment OFF means no key: the one-touch drawer reads and writes in the guitar's own C.
+  const occKey = bass ? musicKey : C_KEY;
   const trackEditable = canEditChordTrack(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
   const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
@@ -200,7 +202,7 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
   const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 290 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
-  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, musicKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
+  const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, occKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
@@ -271,16 +273,16 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
         {chordBusy && <span className="ct-spinner occ-spinner" role="status" aria-label={t('正在写入一键和弦')} />}
         <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {
           const c = chords[slot];
-          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? labelText(toDegree(c, musicKey), musicKey, notation) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? (() => { const l = chordLabel(toDegree(c, musicKey), musicKey, notation); return l.root + l.suffix; })() : '—'}</b></Button>;
+          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? labelText(toDegree(c, occKey), occKey, notation) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? (() => { const l = chordLabel(toDegree(c, occKey), occKey, notation); return l.root + l.suffix; })() : '—'}</b></Button>;
         })}</div>)}</div>
       </div>
       {chordOn && <Button variant="ghost" data-language-value="" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip={t("切换一键和弦基础 / 高级")} aria-label={t(`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`)} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{t(chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—')}</span></Button>}
 
       <Button variant="ghost" type="button" data-language-value="" className={cn('mode-badge', chordOn && 'chord')} data-mode={musicMode ?? -1} style={gArea(1528, 506, 1650, 576)} aria-label={t(`演奏模式：${musicMode === null ? '未连接' : MODE_BADGE[musicMode] ?? '未知'}，点击切换`)} onClick={() => onMusicMode?.(((musicMode ?? 0) + 1) % 3)}>{t(musicMode === null ? '—' : MODE_BADGE[musicMode] ?? '?')}</Button>
 
-      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={labelText(draft, musicKey, notation)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
-        <DegreePicker draft={draft} musicKey={musicKey} notation={notation} onChange={setDraft} />
-        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, inKey(draft, musicKey)); setOpen(null); }}>{`填入第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}`}</Button>
+      {shown === 'chord' && <Panel closing={closing} title={`第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}和弦`} sub={labelText(draft, occKey, notation)} className="hp-chord" style={anchor} onClose={() => setOpen(null)}>
+        <DegreePicker draft={draft} musicKey={occKey} notation={notation} onChange={setDraft} />
+        <Button type="button" className="chord-apply" disabled={chordBusy} onClick={() => { onChords?.(chordFret, inKey(draft, occKey)); setOpen(null); }}>{`填入第 ${chordFret % 7 + 1} 品${chordMode === 1 ? chordFret < 7 ? '上组' : '下组' : ''}`}</Button>
       </Panel>}
 
       {zone && <Panel closing={closing} title={`敲击区 ${zoneIdx + 1} · ${tapTab === 'ag' ? 'to AG' : 'to MIDI'}`} className="hp-tap" style={anchor} onClose={() => setOpen(null)}>
