@@ -37,3 +37,33 @@ export const hasNativeHost = () => typeof window !== 'undefined' && !!window.__J
 export function onNativeEvent(name:string,fn:(data:unknown)=>void) {
   window.__JUCE__?.backend.addEventListener(name,fn as (d:{promiseId:number;result:unknown})=>void);
 }
+
+type SerialSink = { id:number; data:(bytes:Uint8Array)=>void; closed:(reason:string)=>void };
+let sink: SerialSink | null = null;
+let serialHooked = false;
+let sessionSeed = 0;
+/**
+ * The desktop host drains the port on its own thread and pushes bytes here, so reception never depends on page timers.
+ * Each connection gets an id chosen before the port opens; events from any other connection are ignored.
+ */
+export function beginNativeSerialSession(data:(bytes:Uint8Array)=>void, closed:(reason:string)=>void):number {
+  if (!serialHooked) {
+    onNativeEvent('serialData', d => {
+      const e = d as { id?: unknown; bytes?: unknown } | null;
+      if (sink && e && e.id === sink.id && Array.isArray(e.bytes)) sink.data(Uint8Array.from(e.bytes as number[]));
+    });
+    onNativeEvent('serialClosed', d => {
+      const e = d as { id?: unknown; reason?: unknown } | null;
+      if (!sink || !e || e.id !== sink.id) return;
+      const current = sink; sink = null;
+      current.closed(typeof e.reason === 'string' && e.reason ? e.reason : '串口断开');
+    });
+    serialHooked = true;
+  }
+  sessionSeed = (sessionSeed + 1) % 1000;
+  const id = (Date.now() % 2000000) * 1000 + sessionSeed;
+  sink = { id, data, closed };
+  return id;
+}
+/** Stop delivering events for the given connection (or whichever is current). */
+export function endNativeSerialSession(id?:number) { if (id === undefined || sink?.id === id) sink = null; }

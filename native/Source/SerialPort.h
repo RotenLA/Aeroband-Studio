@@ -22,6 +22,8 @@ public:
     /** up to max bytes; waits at most timeoutMs for the first byte; -1 on error */
     virtual int read(uint8_t* out, size_t max, int timeoutMs) = 0;
     std::string lastError;
+    /** read() failure text, separate from lastError because reading and writing run on different threads */
+    std::string readError;
 };
 
 } // namespace ab

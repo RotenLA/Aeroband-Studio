@@ -8,11 +8,12 @@ const output=id=>({id,name:id==='o1'?'Output One':'Output Two',open:async()=>win
 const a={outputs:new Map([['o1',output('o1')],['o2',output('o2')]]),inputs:new Map([['i1',{id:'i1',name:'Input One',onmidimessage:null}],['i2',{id:'i2',name:'Input Two',onmidimessage:null}]]),onstatechange:null};window.__access=a;navigator.requestMIDIAccess=async()=>a;'''
 fixture={};exec(Path(__file__).with_name('live-sync-e2e.py').read_text().split('async def main():')[0],fixture)
 NATIVE=fixture['MOCK'].replace('let stream, slot=1, mode=0;', 'const rx=[]; let stream, slot=1, mode=0; window.__events=[];window.__midi=[];').replace('start:c=>stream=c','start:c=>stream={enqueue:b=>rx.push(...b)}')
-NATIVE=NATIVE.replace("Object.defineProperty(navigator,'serial'",r'''const listeners=new Map();const writer=port.writable.getWriter();
+NATIVE=NATIVE.replace("Object.defineProperty(navigator,'serial'",r'''const listeners=new Map();const writer=port.writable.getWriter();let session=null,pump=null;
 window.__JUCE__={backend:{addEventListener:(name,fn)=>listeners.set(name,fn),emitEvent:async(name,data)=>{
 let result=true;const n=data.name;
+if(n==='serialOpen'){session=data.params[2];pump??=setInterval(()=>{if(session!==null&&rx.length)listeners.get('serialData')?.({id:session,bytes:rx.splice(0,7)});},3);}
+if(n==='serialClose')session=null;
 if(n==='serialList')result=[{path:'s1',name:'Serial One'},{path:'s2',name:'Serial Two'}];
-else if(n==='serialRead'){await new Promise(r=>setTimeout(r,3));result=rx.splice(0,7);}
 else if(n==='serialWrite')await writer.write(new Uint8Array(data.params[0]));
 else if(n==='midiList')result=[{id:'i1',name:'Input One'},{id:'i2',name:'Input Two'}];
 else if(n==='midiOutList')result=[{id:'o1',name:'Output One'},{id:'o2',name:'Output Two'}];
@@ -61,6 +62,7 @@ async def check(native=False):
    await page.get_by_role('button',name='断开 MIDI 输入',exact=True).click()
    await expect(page.get_by_role('button',name='连接 MIDI 输入',exact=True)).to_be_visible()
    await page.reload(wait_until='domcontentloaded')
+   await expect(page.locator('[data-language-ready]')).to_be_visible()
    await expect(page.get_by_role('button',name='打开贝斯',exact=True)).to_be_visible();await page.get_by_role('button',name='连接',exact=True).click()
    await expect(page.get_by_role('combobox',name='MIDI 输出口',exact=True)).to_contain_text('Output Two')
    await expect(page.get_by_role('combobox',name='MIDI 输入口',exact=True)).to_contain_text('Input Two')

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
-import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY } from '@/lib/nativeSerial';
+import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY, beginNativeSerialSession, endNativeSerialSession } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
 import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateChordSlots, chordTableWrite, chordEntry, parseChordSlots, type ChordSlot, type Chord } from '@/lib/chords';
 import { parseAccField, parseAccParams } from '@/lib/deviceSync';
@@ -170,16 +170,19 @@ export function useSerial() {
       try {
         if (window.__JUCE__) {
           const path = await chooseNativePort(portId);
-          await nativeCall('serialOpen',path,baudRate);
+          // The host reads on its own thread and pushes bytes; the page no longer polls, so throttled timers cannot stall reception.
+          const session = beginNativeSerialSession(
+            bytes => { if (nativeOpenRef.current) clientRef.current?.receive(bytes); },
+            reason => {
+              if (!nativeOpenRef.current) return;
+              nativeOpenRef.current = false;
+              connectionEpoch.current++; log('err',reason); setConnected(false); transportRef.current?.abort(); clientRef.current?.close();
+              void nativeCall('serialClose').catch(() => undefined);
+            });
+          await nativeCall('serialOpen',path,baudRate,session);
           nativeOpenRef.current = true;
           clientRef.current = new ProtocolClient(async bytes => { await nativeCall('serialWrite',Array.from(bytes)); },log);
-          readLoopRef.current = (async () => {
-            while (nativeOpenRef.current) {
-              const result = await nativeCall('serialRead');
-              if (Array.isArray(result)) clientRef.current?.receive(new Uint8Array(result));
-              await new Promise(r=>setTimeout(r,5));
-            }
-          })().catch(e => { connectionEpoch.current++; log('err',String(e)); setConnected(false); transportRef.current?.abort(); clientRef.current?.close(); });
+          readLoopRef.current = null;
         } else {
           const serial = webSerial();
           if (!serial) throw new Error('请使用Chrome/Edge');
@@ -252,7 +255,7 @@ export function useSerial() {
         transportRef.current?.abort(); clientRef.current?.close(); transportRef.current=null; clientRef.current=null;
         nativeOpenRef.current=false;
         try {
-          if(window.__JUCE__) { await readLoopRef.current; await nativeCall('serialClose'); }
+          if(window.__JUCE__) { endNativeSerialSession(); await nativeCall('serialClose'); }
           else {
             if(readerRef.current) await readerRef.current.cancel();
             await readLoopRef.current;
@@ -282,7 +285,7 @@ export function useSerial() {
     clientRef.current = null;
     nativeOpenRef.current = false;
     try {
-      if (window.__JUCE__) { await readLoopRef.current; await nativeCall('serialClose'); }
+      if (window.__JUCE__) { endNativeSerialSession(); await nativeCall('serialClose'); }
       if (writerRef.current) {
         try {
           await writerRef.current.close();

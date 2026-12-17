@@ -2,12 +2,52 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "BinaryData.h"
 #include "SerialPort.h"
+#include <atomic>
 #include <cstring>
+#include <memory>
+#include <mutex>
+#include <thread>
 using namespace juce;
 static var errorResult(const std::string& text) { auto* o=new DynamicObject();o->setProperty("__error",String::fromUTF8(text.c_str()));return var(o); }
 class Console : public Component, private MidiInputCallback {
     ThreadPool pool {1};
-    std::unique_ptr<ab::SerialPort> serial;
+    // The page is throttled by the system whenever it likes, so the port is drained by a native thread and bytes are pushed to it.
+    std::mutex serialLock;
+    std::shared_ptr<ab::SerialPort> serial;      // guarded by serialLock
+    std::thread serialReader;
+    std::atomic<bool> serialRun { false };
+    Component::SafePointer<Console> self { this }; // made on the message thread; worker threads only copy it
+    ScopedLowPowerModeDisabler keepAwake;          // macOS App Nap would stall MIDI and timers behind other windows
+    std::shared_ptr<ab::SerialPort> currentSerial() { const std::lock_guard<std::mutex> lock { serialLock }; return serial; }
+    void emit(const char* name,const var& data) {
+        MessageManager::callAsync([safe=self,id=Identifier(name),data]{ if(safe&&safe->web) safe->web->emitEventIfBrowserIsVisible(id,data); });
+    }
+    /** Pool thread or destructor only. */
+    void stopSerial() {
+        serialRun=false;
+        if(serialReader.joinable()) serialReader.join();
+        const std::lock_guard<std::mutex> lock { serialLock }; serial.reset();
+    }
+    void startSerial(std::shared_ptr<ab::SerialPort> port,int session) {
+        serialRun=true;
+        serialReader=std::thread([this,port,session]{
+            // Windows serialises I/O on one handle, so a short wait keeps writes prompt; POSIX polls without blocking writers.
+           #if JUCE_WINDOWS
+            const int wait=5;
+           #else
+            const int wait=50;
+           #endif
+            uint8_t bytes[4096];
+            while(serialRun) {
+                const int count=port->read(bytes,sizeof(bytes),wait);
+                if(count==0) continue;
+                DynamicObject::Ptr o=new DynamicObject();o->setProperty("id",session);
+                if(count<0) { o->setProperty("reason",String::fromUTF8(port->readError.c_str()));if(serialRun) emit("serialClosed",var(o.get()));break; }
+                Array<var> data;data.ensureStorageAllocated(count);for(int i=0;i<count;++i)data.add((int)bytes[i]);
+                o->setProperty("bytes",var(data));emit("serialData",var(o.get()));
+            }
+        });
+    }
     std::unique_ptr<WebBrowserComponent> web;
     std::unique_ptr<MidiInput> midiIn;
     std::unique_ptr<MidiOutput> midiOut;
@@ -15,7 +55,7 @@ class Console : public Component, private MidiInputCallback {
     void handleIncomingMidiMessage(MidiInput*,const MidiMessage& m) override {
         if(m.isSysEx()||m.isActiveSense()||m.isMidiClock()) return;
         Array<var> bytes;for(int i=0;i<m.getRawDataSize();++i)bytes.add((int)m.getRawData()[i]);
-        MessageManager::callAsync([safe=Component::SafePointer<Console>(this),bytes]{ if(safe&&safe->web) safe->web->emitEventIfBrowserIsVisible("midiIn",var(bytes)); });
+        emit("midiIn",var(bytes));
     }
     using Args=const Array<var>&;
     using Done=WebBrowserComponent::NativeFunctionCompletion;
@@ -57,22 +97,22 @@ public:
               return var(rows);
           },std::move(done));})
           .withNativeFunction("serialOpen",[this](Args args,Done done){
-              if(args.size()!=2) {done(errorResult("打开参数错误"));return;}
-              auto path=args[0].toString().toStdString();int baud=(int)args[1];
-              job([this,path,baud]{std::string error;serial=ab::SerialPort::open(path,error,baud);return serial?var(true):errorResult(error);},std::move(done));
+              if(args.size()!=3) {done(errorResult("打开参数错误"));return;}
+              auto path=args[0].toString().toStdString();int baud=(int)args[1];int session=(int)args[2];
+              job([this,path,baud,session]{
+                  stopSerial();std::string error;
+                  std::shared_ptr<ab::SerialPort> port=ab::SerialPort::open(path,error,baud);
+                  if(!port)return errorResult(error);
+                  { const std::lock_guard<std::mutex> lock { serialLock }; serial=port; }
+                  startSerial(port,session);return var(true);
+              },std::move(done));
           })
           .withNativeFunction("serialWrite",[this](Args args,Done done){
               std::vector<uint8_t> bytes;
               if(args.size()!=1 || !args[0].isArray()) {done(errorResult("写参数错误"));return;}
               for(const auto& v:*args[0].getArray()) {int b=(int)v;if(b<0 || b>255){done(errorResult("uint8越界"));return;}bytes.push_back((uint8_t)b);}
-              job([this,bytes]{if(!serial)return errorResult("串口未连接");return serial->write(bytes.data(),bytes.size())?var(true):errorResult(serial->lastError);},std::move(done));
+              job([this,bytes]{auto port=currentSerial();if(!port)return errorResult("串口未连接");return port->write(bytes.data(),bytes.size())?var(true):errorResult(port->lastError);},std::move(done));
           })
-          .withNativeFunction("serialRead",[this](Args,Done done){job([this]{
-              if(!serial)return errorResult("串口未连接");
-              uint8_t bytes[4096];int count=serial->read(bytes,sizeof(bytes),10);
-              if(count<0)return errorResult(serial->lastError);
-              Array<var> result;for(int i=0;i<count;++i)result.add((int)bytes[i]);return var(result);
-          },std::move(done));})
           .withNativeFunction("midiList",[](Args,Done done){
               Array<var> rows;
               for(const auto& d:MidiInput::getAvailableDevices()) {auto* o=new DynamicObject();o->setProperty("id",d.identifier);o->setProperty("name",d.name);rows.add(var(o));}
@@ -109,7 +149,7 @@ public:
               if(delay<=0){midiOut->sendMessageNow(MidiMessage(bytes,count));}else{MidiBuffer buffer;buffer.addEvent(bytes,count,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+delay,1000.0);}done(var(true));
           })
           .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
-          .withNativeFunction("serialClose",[this](Args,Done done){job([this]{serial.reset();return var(true);},std::move(done));});
+          .withNativeFunction("serialClose",[this](Args,Done done){job([this]{stopSerial();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
         options=options.withBackend(O::Backend::webview2).withWinWebView2Options(O::WinWebView2{}.withUserDataFolder(data));
@@ -117,7 +157,7 @@ public:
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
         web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
     }
-    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);serial.reset();web.reset();}
+    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);stopSerial();web.reset();}
     void resized() override {if(web)web->setBounds(getLocalBounds());}
 };
 class Application : public JUCEApplication {
@@ -130,7 +170,7 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.7.8";}
+    const String getApplicationVersion() override {return "1.7.9";}
     void initialise(const String&) override {window=std::make_unique<Window>();}
     void shutdown() override {window.reset();}
 };

@@ -33,7 +33,7 @@ async def main():
    await page.wait_for_function('window.sent.filter(b=>b[6]===3&&b[7]===235).length>=21',timeout=30000)
    await expect(page.get_by_role('status',name='硬件状态',exact=True)).to_contain_text('01')
    await card.get_by_role('button',name='关闭连接设置',exact=True).click()
-   # Exact captured bytes, target APP_ID=1, fragmented through native serialRead.
+   # Exact captured bytes, target APP_ID=1, fragmented through the native serial push.
    await page.evaluate('''()=>{const hex='5A 5A 70 02 01 00 03 92 0F 02 00 58 54 00 5A 5A 83 02 01 00 03 95 1B 01 00 F3 FF 5A 5A 89 02 01 00 03 9E ED 01 00 07 01 5A 5A F8 02 01 00 03 98 EE 01 00 07 01 5A 5A 5D 02 01 00 03 9B EF 01 00 00 00';window.injectRaw(hex.split(' ').map(h=>parseInt(h,16)));}''')
    status=page.get_by_role('status',name='硬件状态',exact=True)
    await expect(status).to_contain_text('BPM 84');await expect(status).to_contain_text('移调 -1')

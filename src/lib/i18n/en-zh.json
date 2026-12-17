@@ -1780,5 +1780,8 @@
   "Chord display": "和弦显示",
   "Writing one-touch chords": "正在写入一键和弦",
   "Failed to write one-touch chords": "写入一键和弦失败",
-  "Select a control from the list": "请在控件列表中选择控件"
+  "Select a control from the list": "请在控件列表中选择控件",
+  "Serial port lost: the device node is gone (USB unplugged or the device re-enumerated)": "串口断开：设备节点已消失（USB 被拔出或设备重新枚举）",
+  "Serial port lost: the device node is still present but reading keeps failing": "串口断开：设备节点仍在，但读取持续失败",
+  "Serial port lost: read failed": "串口断开：读取失败"
 }

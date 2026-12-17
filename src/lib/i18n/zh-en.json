@@ -960,5 +960,8 @@
   "连接 MIDI 输入": "Connect MIDI input",
   "断开 MIDI 输入": "Disconnect MIDI input",
   "连接 MIDI 输出": "Connect MIDI output",
-  "断开 MIDI 输出": "Disconnect MIDI output"
+  "断开 MIDI 输出": "Disconnect MIDI output",
+  "串口断开：设备节点已消失（USB 被拔出或设备重新枚举）": "Serial port lost: the device node is gone (USB unplugged or the device re-enumerated)",
+  "串口断开：设备节点仍在，但读取持续失败": "Serial port lost: the device node is still present but reading keeps failing",
+  "串口断开：读取失败": "Serial port lost: read failed"
 }

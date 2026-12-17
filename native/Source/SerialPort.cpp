@@ -80,7 +80,7 @@ public:
         t.WriteTotalTimeoutConstant = 10000;
         SetCommTimeouts(h, &t);
         DWORD r = 0;
-        if (!ReadFile(h, out, (DWORD) max, &r, nullptr)) { lastError = "读串口失败"; return -1; }
+        if (!ReadFile(h, out, (DWORD) max, &r, nullptr)) { readError = "串口断开：读取失败 [Win32 " + std::to_string(GetLastError()) + "]"; return -1; }
         if (r == 0) return 0;
         // drain what else is already buffered (no wait)
         COMSTAT st {}; DWORD errs = 0;
@@ -164,15 +164,17 @@ std::vector<SerialInfo> SerialPort::list() {
 
 class PosixSerial : public SerialPort {
 public:
-    explicit PosixSerial(int fd) : fd(fd) {}
+    PosixSerial(int fd, std::string path) : fd(fd), path(std::move(path)) {}
     ~PosixSerial() override { if (fd >= 0) ::close(fd); }
     bool write(const uint8_t* d, size_t n) override {
         while (n > 0) {
             pollfd p { fd, POLLOUT, 0 };
-            if (::poll(&p, 1, 10000) <= 0) { lastError = "写串口超时"; return false; }
+            int r = ::poll(&p, 1, 10000);
+            if (r < 0 && errno == EINTR) continue;
+            if (r <= 0) { lastError = r == 0 ? "写串口超时" : "写串口失败 [poll errno=" + std::to_string(errno) + "]"; return false; }
             ssize_t w = ::write(fd, d, n);
             if (w == 0) { lastError="写串口失败"; return false; }
-            if (w < 0) { if (errno == EAGAIN || errno == EINTR) continue; lastError = "写串口失败"; return false; }
+            if (w < 0) { if (errno == EAGAIN || errno == EINTR) continue; lastError = "写串口失败 [errno=" + std::to_string(errno) + " " + std::strerror(errno) + "]"; return false; }
             d += w; n -= (size_t) w;
         }
         return true;
@@ -180,15 +182,31 @@ public:
     int read(uint8_t* out, size_t max, int timeoutMs) override {
         pollfd p { fd, POLLIN, 0 };
         int r = ::poll(&p, 1, timeoutMs > 0 ? timeoutMs : 1);
-        if (r < 0) { if (errno == EINTR) return 0; lastError = "读串口失败"; return -1; }
-        if (r == 0) return 0;
-        if (p.revents & (POLLERR | POLLHUP | POLLNVAL)) { lastError = "串口断开"; return -1; }
+        if (r < 0) { if (errno == EINTR || errno == EAGAIN) return 0; return fail("poll", errno, 0); }
+        if (r == 0) { stalled = 0; return 0; }
+        // Read before judging the flags: a hang-up flag may accompany readable bytes, and received data is never discarded.
         ssize_t n = ::read(fd, out, max);
-        if (n < 0) { if (errno == EAGAIN || errno == EINTR) return 0; lastError = "读串口失败"; return -1; }
-        return (int) n;
+        if (n > 0) { stalled = 0; return (int) n; }
+        const int err = n < 0 ? errno : 0;
+        if (n < 0 && err != EAGAIN && err != EINTR) return fail("read", err, p.revents);
+        // Ready without data: a real unplug removes the device node; anything else must persist before it counts.
+        if (::access(path.c_str(), F_OK) != 0) return fail("node", err, p.revents);
+        if (++stalled >= kStallLimit) return fail("stall", err, p.revents);
+        ::usleep(5000);
+        return 0;
     }
 private:
+    int fail(const char* stage, int err, int revents) {
+        const bool gone = ::access(path.c_str(), F_OK) != 0;
+        char detail[160];
+        std::snprintf(detail, sizeof(detail), " [%s errno=%d %s revents=0x%X]", stage, err, err ? std::strerror(err) : "-", (unsigned) revents);
+        readError = std::string(gone ? "串口断开：设备节点已消失（USB 被拔出或设备重新枚举）" : "串口断开：设备节点仍在，但读取持续失败") + detail;
+        return -1;
+    }
+    static constexpr int kStallLimit = 200; // about one second of 5 ms retries
     int fd;
+    std::string path;
+    int stalled = 0;
 };
 
 std::unique_ptr<SerialPort> SerialPort::open(const std::string& path, std::string& error, int baud) {
@@ -238,7 +256,7 @@ std::unique_ptr<SerialPort> SerialPort::open(const std::string& path, std::strin
     int bits = TIOCM_DTR | TIOCM_RTS;
     ioctl(fd, TIOCMBIS, &bits);
     tcflush(fd, TCIOFLUSH);
-    return std::make_unique<PosixSerial>(fd);
+    return std::make_unique<PosixSerial>(fd, path);
 }
 
 } // namespace ab

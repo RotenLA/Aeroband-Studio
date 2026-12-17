@@ -1,4 +1,4 @@
-"""Exercise the shipped JUCE bridge path with fragmented serial frames and real UI edits.
+"""Exercise the shipped JUCE bridge path with fragmented pushed serial frames and real UI edits.
 No hardware is claimed: the native host and guitar are simulated, not the React modules.
 """
 import argparse
@@ -17,7 +17,7 @@ namespace = {}
 exec(source.split('async def main():')[0], namespace)
 MOCK = namespace['MOCK'].replace('let stream, slot=1, mode=0;', 'const rx=[]; let stream, slot=1, mode=0;')
 MOCK = MOCK.replace('start:c=>stream=c', 'start:c=>stream={enqueue:b=>rx.push(...b)}')
-MOCK = MOCK.replace("Object.defineProperty(navigator,'serial'", "const listeners=new Map(); const writer=port.writable.getWriter();\nwindow.__JUCE__={backend:{addEventListener:(name,fn)=>listeners.set(name,fn),emitEvent:async(name,data)=>{\nlet result=true;\nif(data.name==='serialList')result=[{path:'SIM-GUITAR',name:'Simulated guitar'}];\nelse if(data.name==='serialRead'){await new Promise(r=>setTimeout(r,3));result=rx.splice(0,7);}\nelse if(data.name==='serialWrite')await writer.write(new Uint8Array(data.params[0]));\nelse if(data.name==='midiList')result=[];\nlisteners.get('__juce__complete')?.({promiseId:data.resultId,result});}}};\nObject.defineProperty(navigator,'serial'")
+MOCK = MOCK.replace("Object.defineProperty(navigator,'serial'", "const listeners=new Map(); const writer=port.writable.getWriter(); let session=null, pump=null;\n// The host pushes bytes from its own reader thread; dropSerial imitates the host reporting a lost port.\nwindow.dropSerial=reason=>listeners.get('serialClosed')?.({id:session,reason});window.staleSerial=bytes=>listeners.get('serialData')?.({id:-1,bytes});\nwindow.__JUCE__={backend:{addEventListener:(name,fn)=>listeners.set(name,fn),emitEvent:async(name,data)=>{\nlet result=true;\nif(data.name==='serialList')result=[{path:'SIM-GUITAR',name:'Simulated guitar'}];\nelse if(data.name==='serialOpen'){session=data.params[2];pump??=setInterval(()=>{if(session!==null&&rx.length)listeners.get('serialData')?.({id:session,bytes:rx.splice(0,7)});},3);}\nelse if(data.name==='serialClose')session=null;\nelse if(data.name==='serialWrite')await writer.write(new Uint8Array(data.params[0]));\nelse if(data.name==='midiList')result=[];\nlisteners.get('__juce__complete')?.({promiseId:data.resultId,result});}}};\nObject.defineProperty(navigator,'serial'")
 
 async def main(bundle=None):
     out = Path('/tmp/browser/native-live-sync')

@@ -40,3 +40,5 @@
 - The route preserves FX selection across window mounts; disconnect resets runtime values after the sweep without hardware writes or template deletion.
 
 - ConnectionBar keeps remembered selection separate from active ports, with explicit connect controls and live port switching; MIDI helpers in src/lib/midiPort.ts never connect during preference restoration.
+
+- Native serial reception is a host reader thread pushing session-tagged serialData/serialClosed events; the page never polls, because page timers are throttled; a drop is declared only on a hard read error, a missing device node or a persistent stall, and its reason is logged.
