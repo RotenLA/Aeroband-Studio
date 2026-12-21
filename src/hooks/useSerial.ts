@@ -13,6 +13,7 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
 import { hex } from '@/lib/protocol/frame';
+import { diagLog, installDiagnostics } from '@/lib/diagnostics';
 import { readToneEffects as readToneEffectsSnapshot } from '@/lib/protocol/toneEffects';
 
 // Minimal Web Serial API typings (Chrome/Edge)
@@ -108,11 +109,14 @@ export function useSerial() {
   const chainQueue = useRef<LatestSnapshotQueue<Command[]> | null>(null);
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => { installDiagnostics(); }, []);
   useEffect(() => {
     setSupported(typeof navigator !== "undefined" && !!webSerial() || !!window.__JUCE__);
   }, []);
 
   const log = useCallback((dir: LogEntry["dir"], text: string) => {
+    // Raw TX/RX bytes are recorded by the desktop host itself; the page adds what only it knows (errors, decoded reports).
+    if (dir !== 'tx' && dir !== 'rx') diagLog(`${dir} ${text}`);
     setLogs((prev) => {
       const next = [...prev, { id: ++idRef.current, ts: Date.now(), dir, text }];
       // keep last 500

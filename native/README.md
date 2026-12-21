@@ -5,7 +5,7 @@
 ## 本地打包
 - Windows：安装 Visual Studio 2022 的“使用 C++ 的桌面开发”和 CMake 3.22+，双击 build.bat。输出 dist/Aeroband Studio.exe。
 - Windows 运行需要 Microsoft Edge WebView2 Runtime（现代 Windows 通常已安装）。包内含 WebView2 SDK，SDK 不等于 Runtime。
-- macOS：安装 Xcode 命令行工具和 CMake，运行 ./build.sh。输出 dist/ 下的应用。
+- macOS：安装 Xcode 命令行工具和 CMake，运行 ./build.sh。输出 dist/ 下的应用，可在 macOS 13 及以上的 Apple 芯片与 Intel Mac 上运行（macOS 13 需已更新到 13.3 以上，即 Safari 16.4+）。只编一种架构：MACOS_ARCHS=arm64 ./build.sh。
 - Linux：安装 CMake、C++工具链、pkg-config、libwebkit2gtk-4.1-dev、libgtk-3-dev、libasound2-dev、libx11-dev、libxrandr-dev、libxinerama-dev、libxcursor-dev、libfreetype6-dev，然后 ./build.sh。
 
 交付包含完整 third_party/JUCE、third_party/webview2 和预编译 ui，无需 bun 即可编译桌面端。需要改界面时，在附带的 web-source 目录 bun install，然后运行 native/tools/build-ui 脚本。
@@ -30,3 +30,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 1.3.19：MIDI OUT 与墙面修复已加入；真实鼓素材与播放调度尚未接通，详见 RELEASE-1.3.19.md。
 
 1.7.9：串口接收改为原生线程读取并推送（serialData / serialClosed 事件，带连接编号），界面不再轮询；断开原因写入通讯日志，详见 RELEASE-1.7.9.md。
+
+1.8.0：macOS 最低 13、双架构通用包；新增本地诊断日志（macOS ~/Library/Logs/AerobandStudio，Windows %APPDATA%\AerobandStudio\logs，单卷 50MB、共 20 卷），详见 RELEASE-1.8.0.md。

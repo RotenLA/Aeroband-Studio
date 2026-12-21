@@ -7,6 +7,9 @@ ROOT=Path('/tmp/browser/serial-drop');ROOT.mkdir(parents=True,exist_ok=True)
 fixture=Path(__file__).with_name('native-live-sync-e2e.py').read_text().split('async def main(bundle=None):')[0]
 namespace={'__file__':str(Path(__file__).with_name('native-live-sync-e2e.py').resolve())};exec(fixture,namespace)
 MOCK=namespace['MOCK'].replace('window.sent=[];','window.sent=[]; window.injectRaw=b=>rx.push(...b);')
+# The host's diagnostic file is imitated by collecting the lines the page hands over.
+assert 'let result=true;' in MOCK
+MOCK=MOCK.replace('let result=true;',"let result=true;\nif(data.name==='diagLog')(window.diagLines??=[]).push(data.params[0]);",1)
 REASON='串口断开：设备节点已消失（USB 被拔出或设备重新枚举） [node errno=0 - revents=0x19]'
 expect.set_options(timeout=15000)
 async def main():
@@ -46,6 +49,11 @@ async def main():
    await page.get_by_role('button',name='通讯日志',exact=True).click()
    await expect(page.get_by_text(REASON,exact=False)).to_have_count(1)
    print('check 3 ok: drop ends the connection and logs the host reason once')
+   lines=await page.evaluate('window.diagLines')
+   assert lines[0].startswith('env Mozilla'),lines[:2]
+   assert lines.count('err '+REASON)==1,[l for l in lines if l.startswith('err')]
+   assert not any(l.startswith(('tx ','rx ')) for l in lines),'raw bytes are recorded by the host, not forwarded by the page'
+   print('check 3b ok: diagnostic file gets the web engine line and the drop reason once, no raw frames from the page')
    # Opening the log closed the connection card (clicking outside closes it); open it again to reconnect by hand.
    await page.get_by_role('button',name='连接',exact=True).click()
    await connect.click()

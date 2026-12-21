@@ -42,3 +42,6 @@
 - ConnectionBar keeps remembered selection separate from active ports, with explicit connect controls and live port switching; MIDI helpers in src/lib/midiPort.ts never connect during preference restoration.
 
 - Native serial reception is a host reader thread pushing session-tagged serialData/serialClosed events; the page never polls, because page timers are throttled; a drop is declared only on a hard read error, a missing device node or a persistent stall, and its reason is logged.
+
+- Native diagnostics go through ab::DiagLog (plain C++17, own writer thread, 50 MB × 20 volumes); the host records raw TX/RX/MIDI IN and the page forwards only non-frame log lines via diagLog, so logging never blocks I/O or duplicates frames.
+- macOS builds set deployment target 13.0 and arm64+x86_64 before project(), and the standalone UI build targets chrome120 + safari16.4, because an unset target only runs on the build machine's macOS or newer.

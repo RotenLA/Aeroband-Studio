@@ -18,6 +18,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist-electron"),
     emptyOutDir: true,
-    target: "chrome120",
+    // Windows runs the page in WebView2 (Chromium); macOS 13+ runs it in the system WebKit, which needs the older syntax and -webkit- prefixes.
+    target: ["chrome120", "safari16.4"],
   },
 });

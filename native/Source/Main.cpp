@@ -2,12 +2,26 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "BinaryData.h"
 #include "SerialPort.h"
+#include "DiagLog.h"
 #include <atomic>
 #include <cstring>
 #include <memory>
 #include <mutex>
 #include <thread>
 using namespace juce;
+#define AB_VERSION "1.8.0"
+// Created before the window and destroyed after it; every thread that logs is joined while it is alive.
+static std::unique_ptr<ab::DiagLog> diagLog;
+static void diag(const char* tag,const String& text) { if(diagLog) diagLog->write(tag,text.toStdString()); }
+static void diag(const char* tag,const std::string& text) { if(diagLog) diagLog->write(tag,text); }
+static void diag(const char* tag,const char* text) { if(diagLog) diagLog->write(tag,std::string(text)); }
+static File diagDirectory() {
+   #if JUCE_MAC
+    return File::getSpecialLocation(File::userHomeDirectory).getChildFile("Library/Logs/AerobandStudio");
+   #else
+    return File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("AerobandStudio/logs");
+   #endif
+}
 static var errorResult(const std::string& text) { auto* o=new DynamicObject();o->setProperty("__error",String::fromUTF8(text.c_str()));return var(o); }
 class Console : public Component, private MidiInputCallback {
     ThreadPool pool {1};
@@ -42,7 +56,12 @@ class Console : public Component, private MidiInputCallback {
                 const int count=port->read(bytes,sizeof(bytes),wait);
                 if(count==0) continue;
                 DynamicObject::Ptr o=new DynamicObject();o->setProperty("id",session);
-                if(count<0) { o->setProperty("reason",String::fromUTF8(port->readError.c_str()));if(serialRun) emit("serialClosed",var(o.get()));break; }
+                if(count<0) {
+                    // serialRun false here means the app closed the port itself; the device did not drop.
+                    if(serialRun) { diag("SERIAL","lost session="+std::to_string(session)+" "+port->readError);o->setProperty("reason",String::fromUTF8(port->readError.c_str()));emit("serialClosed",var(o.get())); }
+                    break;
+                }
+                diag("RX",ab::DiagLog::hex(bytes,(size_t)count));
                 Array<var> data;data.ensureStorageAllocated(count);for(int i=0;i<count;++i)data.add((int)bytes[i]);
                 o->setProperty("bytes",var(data));emit("serialData",var(o.get()));
             }
@@ -55,6 +74,7 @@ class Console : public Component, private MidiInputCallback {
     void handleIncomingMidiMessage(MidiInput*,const MidiMessage& m) override {
         if(m.isSysEx()||m.isActiveSense()||m.isMidiClock()) return;
         Array<var> bytes;for(int i=0;i<m.getRawDataSize();++i)bytes.add((int)m.getRawData()[i]);
+        diag("MIDI-IN",ab::DiagLog::hex(m.getRawData(),(size_t)m.getRawDataSize()));
         emit("midiIn",var(bytes));
     }
     using Args=const Array<var>&;
@@ -101,8 +121,10 @@ public:
               auto path=args[0].toString().toStdString();int baud=(int)args[1];int session=(int)args[2];
               job([this,path,baud,session]{
                   stopSerial();std::string error;
+                  const std::string what=path+" baud="+std::to_string(baud)+" session="+std::to_string(session);
                   std::shared_ptr<ab::SerialPort> port=ab::SerialPort::open(path,error,baud);
-                  if(!port)return errorResult(error);
+                  if(!port) { diag("SERIAL","open failed "+what+" "+error);return errorResult(error); }
+                  diag("SERIAL","open "+what);
                   { const std::lock_guard<std::mutex> lock { serialLock }; serial=port; }
                   startSerial(port,session);return var(true);
               },std::move(done));
@@ -111,7 +133,13 @@ public:
               std::vector<uint8_t> bytes;
               if(args.size()!=1 || !args[0].isArray()) {done(errorResult("写参数错误"));return;}
               for(const auto& v:*args[0].getArray()) {int b=(int)v;if(b<0 || b>255){done(errorResult("uint8越界"));return;}bytes.push_back((uint8_t)b);}
-              job([this,bytes]{auto port=currentSerial();if(!port)return errorResult("串口未连接");return port->write(bytes.data(),bytes.size())?var(true):errorResult(port->lastError);},std::move(done));
+              job([this,bytes]{
+                  auto port=currentSerial();
+                  if(!port) { diag("SERIAL","write refused, port not open: "+ab::DiagLog::hex(bytes.data(),bytes.size()));return errorResult("串口未连接"); }
+                  diag("TX",ab::DiagLog::hex(bytes.data(),bytes.size()));
+                  if(port->write(bytes.data(),bytes.size())) return var(true);
+                  diag("SERIAL","write failed "+port->lastError);return errorResult(port->lastError);
+              },std::move(done));
           })
           .withNativeFunction("midiList",[](Args,Done done){
               Array<var> rows;
@@ -121,10 +149,11 @@ public:
           .withNativeFunction("midiOpen",[this](Args args,Done done){
               if(args.size()!=1) {done(errorResult("MIDI 参数错误"));return;}
               midiIn.reset();midiIn=MidiInput::openDevice(args[0].toString(),this);
-              if(!midiIn) {done(errorResult("无法打开 MIDI 输入口"));return;}
+              if(!midiIn) {diag("MIDI","in open failed "+args[0].toString());done(errorResult("无法打开 MIDI 输入口"));return;}
+              diag("MIDI","in open "+midiIn->getName()+" ["+args[0].toString()+"]");
               midiIn->start();done(var(true));
           })
-          .withNativeFunction("midiClose",[this](Args,Done done){midiIn.reset();done(var(true));})
+          .withNativeFunction("midiClose",[this](Args,Done done){if(midiIn)diag("MIDI","in close");midiIn.reset();done(var(true));})
           .withNativeFunction("midiOutList",[](Args,Done done){
               Array<var> rows;for(const auto& d:MidiOutput::getAvailableDevices()){auto* o=new DynamicObject();o->setProperty("id",d.identifier);o->setProperty("name",d.name);rows.add(var(o));}done(var(rows));
           })
@@ -132,7 +161,8 @@ public:
               if(args.size()!=1){done(errorResult("MIDI OUT 参数错误"));return;}
               if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();}
               midiOut.reset();midiOut=MidiOutput::openDevice(args[0].toString());
-              if(!midiOut){done(errorResult("无法打开 MIDI 输出口"));return;}midiOut->startBackgroundThread();done(var(true));
+              if(!midiOut){diag("MIDI","out open failed "+args[0].toString());done(errorResult("无法打开 MIDI 输出口"));return;}
+              diag("MIDI","out open "+midiOut->getName()+" ["+args[0].toString()+"]");midiOut->startBackgroundThread();done(var(true));
           })
           .withNativeFunction("midiOutSend",[this](Args args,Done done){
               if(!midiOut){done(errorResult("MIDI OUT 未连接"));return;}
@@ -148,8 +178,13 @@ public:
               if(delay<0 || delay>1000){done(errorResult("MIDI 时间越界"));return;}
               if(delay<=0){midiOut->sendMessageNow(MidiMessage(bytes,count));}else{MidiBuffer buffer;buffer.addEvent(bytes,count,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+delay,1000.0);}done(var(true));
           })
-          .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
-          .withNativeFunction("serialClose",[this](Args,Done done){job([this]{stopSerial();return var(true);},std::move(done));});
+          .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){diag("MIDI","out close");midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
+          .withNativeFunction("diagLog",[](Args args,Done done){
+              // Page-side events (errors, timeouts, decoded reports) join the same file so one timeline shows both sides.
+              if(args.size()!=1 || !args[0].isString()) {done(errorResult("Invalid log line"));return;}
+              diag("UI",args[0].toString().substring(0,4000));done(var(true));
+          })
+          .withNativeFunction("serialClose",[this](Args,Done done){job([this]{if(currentSerial())diag("SERIAL","close");stopSerial();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
         options=options.withBackend(O::Backend::webview2).withWinWebView2Options(O::WinWebView2{}.withUserDataFolder(data));
@@ -170,8 +205,18 @@ class Application : public JUCEApplication {
     std::unique_ptr<Window> window;
 public:
     const String getApplicationName() override {return "Aeroband Studio";}
-    const String getApplicationVersion() override {return "1.7.9";}
-    void initialise(const String&) override {window=std::make_unique<Window>();}
-    void shutdown() override {window.reset();}
+    const String getApplicationVersion() override {return AB_VERSION;}
+    void initialise(const String&) override {
+        diagLog=std::make_unique<ab::DiagLog>(diagDirectory().getFullPathName().toStdString());
+       #if defined(__aarch64__) || defined(_M_ARM64)
+        const char* built="arm64";
+       #else
+        const char* built="x86_64";
+       #endif
+        diag("APP",String("==== Aeroband Studio " AB_VERSION " start ===="));
+        diag("APP","os="+SystemStats::getOperatingSystemName()+" device="+SystemStats::getDeviceDescription()+" cpu="+SystemStats::getCpuModel()+" running-as="+built+" log="+diagDirectory().getFullPathName());
+        window=std::make_unique<Window>();
+    }
+    void shutdown() override {window.reset();diag("APP","quit");diagLog.reset();}
 };
 START_JUCE_APPLICATION(Application)
