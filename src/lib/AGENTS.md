@@ -3,10 +3,6 @@
 - Curve view mode belongs to the scene to preserve edits across panel mounts.
 - Normalize pedal controls to one action, force F tempo, and share runtime readouts between both boards.
 - Measure DeviceFace fit with clientWidth/clientHeight, not transformed rectangles, because FLIP scales the opening window without changing its layout.
-- Tone-slot UUID queries are explicit 0x12/0x1C requests only; never substitute built-in tone names or current preset name for unread slot names.
-- Documented notifications (including OP11 BPM and OP12 drum) and acknowledged pedal writes merge into shared guitar state; ACK device REQ_ACK independently of pending GETs, and coalesce tone-change readback outside the initial slot scan so all displays stay synchronized.
-- One-click chords use App-captured absolute MIDI notes (strings 1→6), a 14-entry 0x80 table then 0x84; preserve raw unreadable voicings and device key, mirror k/k+7 only in basic mode. Mode switches queue 0x82→0x83→0x81 and advanced edits preserve the other half.
-- ProtocolClient consumes only the exact awaited reply; every other device frame goes to onNotify regardless of flags, and notificationPatch decides by OP/CMD, because firmware reports may carry 0x80/0xC0 flags. Unrecognised reports are logged as raw HEX, never silently dropped.
 
 - Accompaniment uses one beat-domain transport with optional channel tracks and due-only note dispatch; keep tempo/section mutations on that clock so future queued MIDI cannot survive a control change.
 
@@ -46,13 +42,6 @@
 
 - DrumTransport derives gesture membership from anchor pitch/tick for all members, including the anchor itself; DrumEngine owns previous sounding bass context and clears it on silence/restart so slides never inherit ordinary-note direction.
 
-- HardwareStatus is read-only from shared guitar settings; decode fixed 32-byte report names separately, preserve live reports over stale GETs and never invent report IDs from SET/GET numbering.
-
-- USB CDC defaults to TEST_PC identity in xmos.ts after the hardware trial; accept TEST_PC and APP destinations with exact OP/CMD/sequence to retain compatible replies and reports.
-- Do not schedule USB OP05/CMD09 probes: the owner ruled out heartbeat; keep RX parsing and device REQ_ACK unchanged to isolate identity testing.
-- Pedal and editor tone selection send one 0xEB; 0xEC supplies names. Coalesce a tone-only timbre/FX refresh with version guards, never ACC/gain/mute/name scans, to preserve slot bypass without unrelated traffic.
-
-- FretMap decodes documented OP11/CMD03 55-byte snapshots (six nine-byte nibble maps, odd frets low nibble, tap last); replace held state on every report and clear on disconnect, never infer from MIDI or add polling.
 - Serial-held OCC selects DrumEngine liveChord on its existing clock; released/unknown chords suppress new bass notes, leaving note releases and drum timing unchanged.
 
 - Chord-track and one-touch chords are stored as C-relative degrees and spelled through musicKey.ts (inKey/toDegree); the key never rewrites stored degrees, so key changes stay lossless.
@@ -67,3 +56,5 @@
 
 - Bass release lives in bassRelease.ts: unrelated notes end BASS_RELEASE_GAP ticks before the next onset and DrumEngine releases other-gesture notes before each attack, because the mono bass voice turns any overlap into legato; bassTracks.json durations stay original.
 - A splice entering mid-section replays hits within ENTRY_LEAD ticks before the entry beat (deduplicated per drum), matching the offline LEAD cut rule.
+
+- Protocol, reply-matching and report-decoding rules live in src/lib/protocol/AGENTS.md.
