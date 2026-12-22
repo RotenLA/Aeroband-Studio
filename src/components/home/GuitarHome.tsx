@@ -34,7 +34,7 @@ import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 import { EXPRESSION_GROUPS, EXPRESSION_LABELS, expressionAudible, type ExpressionMix, type ExpressionValues, type ExpressionGroup } from '@/lib/midiExpression';
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
-import { TemplateBar } from './TemplateBar';
+import { homeHintsReady } from '@/lib/homeHints';
 import { SCENE_KEY, defaultScene, type SceneAccompaniment, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
@@ -215,11 +215,9 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   };
 
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
-    <div className="guitar-wrap">
+    <div className="guitar-wrap" data-hints-ready={homeHintsReady(connected, lineSync, Boolean(disconnecting))} data-panel-open={open !== null}>
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
-      <div className="scene-memory" style={area(185,162,765,234)}>
-        <TemplateBar storageKey="aeroband.scene.templates.v1" label="吉他场景" value={scene} defaults={defaultScene} validate={validateScene} onLoad={s=>{loadScene(s);onApplyScene(s);const a=s.accompaniment;if(a&&bass&&chordOn&&connected&&onChordTable){const key=a.key;void onChordTable(a.occ.map(c=>inKey(c,key))).then(ok=>{if(ok)hwKey.current=key;}).catch(e=>toast.error(`${t('写入一键和弦失败')}: ${String(e)}`));}}} />
-      </div>
+      {/* Scene preset bar temporarily hidden; current-scene persistence stays unchanged. */}
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="n" /><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.2" result="na" /><feComposite in="SourceGraphic" in2="na" operator="in" result="c" /><feDisplacementMap in="c" in2="n" scale="1.6" /></filter><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grain" />
@@ -248,12 +246,12 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
 
       {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
       <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />
-      {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)} />)}
-      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)} />
-      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={gArea(398, 488, 741, 595)} onClick={e => toggle('strings', e)} />
-      <Button variant="ghost" type="button" className={cn('hp-zone hp-area', open === 'neck' && 'on')} data-tip="指板调整" aria-label="指板调整" style={gArea(860, 494, 1518, 588)} onClick={e => toggle('neck', e)} />
+      {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone hp-hint hp-hint-tap', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>)}
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area hp-hint hp-hint-midi', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area hp-hint hp-hint-strings', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={gArea(398, 488, 741, 595)} onClick={e => toggle('strings', e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>
+      <Button variant="ghost" type="button" className={cn('hp-zone hp-area hp-hint hp-hint-neck', open === 'neck' && 'on')} data-tip="指板调整" aria-label="指板调整" style={gArea(860, 494, 1518, 588)} onClick={e => toggle('neck', e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>
 
-      <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-expression-hit', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(128, 588, 868, 816)} onClick={e => toggle('expression', e)}><svg viewBox="0 0 740 228" preserveAspectRatio="none" aria-hidden="true"><path d="M 29 15 L 703 13 C 706 52 706 100 685 126 C 664 147 626 143 589 143 C 526 142 482 136 447 145 C 398 156 366 178 320 195 C 277 211 231 218 190 210 C 126 203 89 171 65 128 C 45 94 35 57 29 15 Z" /></svg></Button>
+      <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-expression-hit hp-hint hp-hint-expression', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(128, 588, 868, 816)} onClick={e => toggle('expression', e)}><svg viewBox="0 0 740 228" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="expression-hint"><stop offset="0" stopColor="var(--hint-color)" /><stop offset=".55" stopColor="var(--hint-color)" stopOpacity=".65" /><stop offset="1" stopColor="var(--hint-color)" stopOpacity="0" /></radialGradient></defs><path className="hp-hint-glow" d="M 29 15 L 703 13 C 706 52 706 100 685 126 C 664 147 626 143 589 143 C 526 142 482 136 447 145 C 398 156 366 178 320 195 C 277 211 231 218 190 210 C 126 203 89 171 65 128 C 45 94 35 57 29 15 Z" /></svg></Button>
       {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
         <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <div key={group} className={cn('hp-expression-strip', !expressionAudible(group,expressionMix) && 'muted')}>
           <Field label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider disabled={!expressionAudible(group,expressionMix)} label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>
