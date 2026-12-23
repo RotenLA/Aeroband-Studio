@@ -33,7 +33,7 @@ type Query = { command: Command; max: number; zone?: number; key: 'mode' | 'soun
 export function guitarSettingsQueries(): Query[] {
   const queries: Query[] = [];
   for (const [op, cmd, key, max] of [
-    [3, 0x91, 'bpm', 300], [3, 0x94, 'capo', 12], [3, 0x9D, 'musicMode', 3],
+    [3, 0x91, 'bpm', 300], [3, 0x94, 'capo', 12], [3, 0x9D, 'musicMode', 2],
     [3, 0x97, 'leftMode', 1], [3, 0x9A, 'rightMode', 1],
     [3, 0xD9, 'sensitivity', 2], [3, 0xDC, 'muteEnabled', 1],
     [3, 0x11, 'drum', 1], [3, 0xB1, 'dual', 1],

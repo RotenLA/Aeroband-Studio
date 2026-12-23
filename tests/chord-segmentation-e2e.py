@@ -62,7 +62,7 @@ async def main():
     await page.evaluate('const b=Array(55).fill(0);b[0]=15;window.notify(17,3,b)')
     await page.evaluate('window.midiSent=[]')
     await page.evaluate('(m)=>window.notify(3,158,[m])',mode)
-    await expect(page.get_by_text('半自动/自动挡下由一键和弦控制。',exact=True)).to_be_visible()
+    await expect(page.get_by_text('进阶/新手模式下由一键和弦控制。',exact=True)).to_be_visible()
     await expect(switch).to_be_disabled()
     assert not await page.evaluate('window.midiSent.some(d=>d[0]===182 && [120,123].includes(d[1]))'), 'mode report must not clear bass'
     await page.wait_for_function('window.midiSent.some(d=>d[0]===150 && d[2]>0)')

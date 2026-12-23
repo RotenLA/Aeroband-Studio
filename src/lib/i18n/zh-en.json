@@ -963,5 +963,22 @@
   "断开 MIDI 输出": "Disconnect MIDI output",
   "串口断开：设备节点已消失（USB 被拔出或设备重新枚举）": "Serial port lost: the device node is gone (USB unplugged or the device re-enumerated)",
   "串口断开：设备节点仍在，但读取持续失败": "Serial port lost: the device node is still present but reading keeps failing",
-  "串口断开：读取失败": "Serial port lost: read failed"
+  "串口断开：读取失败": "Serial port lost: read failed",
+  "自由": "Free",
+  "进阶": "Intermediate",
+  "新手": "Beginner",
+  "● 自由": "● Free",
+  "切换自由模式失败:": "Failed to switch to Free mode:",
+  "进阶/新手模式下由一键和弦控制。": "Controlled by one-touch chords in Intermediate/Beginner mode.",
+  "声部1": "Part 1",
+  "声部2": "Part 2",
+  "回音响度": "Echo Volume",
+  "击弦灵敏度": "Hammer-on Sensitivity",
+  "勾弦灵敏度": "Pull-off Sensitivity",
+  "恢复固件默认": "Restore Firmware Defaults",
+  "正在读取左手参数…": "Reading left-hand settings…",
+  "左手参数读取失败，请重新打开": "Could not read left-hand settings. Reopen to retry.",
+  "连接琴后可调整": "Connect the guitar to adjust",
+  "左手参数超出范围": "Left-hand value out of range",
+  "声部音量超出范围": "Part volume out of range"
 }

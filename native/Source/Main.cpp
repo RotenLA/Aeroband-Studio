@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.8.1"
+#define AB_VERSION "1.8.2"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
 static void diag(const char* tag,const String& text) { if(diagLog) diagLog->write(tag,text.toStdString()); }

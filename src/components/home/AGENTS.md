@@ -10,7 +10,7 @@
 - Windows/panels mount through usePresence (src/hooks/usePresence.ts) so close plays the same fade as open; footswitch LED colour comes from actionColor in pedal.ts and the display follows it.
 - Footswitch F is locked to tap tempo (LOCKED_IDS in pedal.ts, forced on load) because the hardware fixes it; each control has one action and both displays show its current runtime value.
 - The home frame is the approved wall render (src/assets/home/studio-wall.webp, 1672×941, bundled locally); guitar art and hotspots are placed in its pixels via gX/gY/gArea so everything stays aligned at any size.
-- Only the effects and pedal windows grow from / shrink into their card (the card hides while open); guitar-part panels just fade as frosted glass over the live wall. Growth lives in src/lib/expand.ts (FLIP, transform only); centre them with auto margins (no translate/transform) and apply the start transform inline before first paint, so the FLIP never stacks transforms or starts off the card.
+- Only the effects and pedal windows grow from / shrink into their card (the card hides while open); guitar-part panels just fade, and every pop-up (.float-card/.hp-panel) uses the same opaque plate as those windows, because the owner wants one window look. Growth lives in src/lib/expand.ts (FLIP, transform only); centre them with auto margins (no translate/transform) and apply the start transform inline before first paint, so the FLIP never stacks transforms or starts off the card.
 
 - The home wall is one approved render that covers the stage edge to edge (guitar-wrap sized by container units, capped and shifted up slightly when cropping so the rack top and pedal bottom stay on screen); never blend a second copy or fade its edges, because seams duplicated the ceiling lights.
 
@@ -36,7 +36,7 @@
 
 - Bass switch uses the locally bundled, alpha-masked owner reference photo in both states rather than approximate metal gradients, retaining the supplied metal detail offline.
 
-- The lower-bout expression panel uses the same anchored Panel/Slider as tap controls and MIDI CC11 only; never route it through guitar serial commands.
+- The lower-bout mixer panel renders the MixerStrip list the route builds: hardware strips send on release through the guitar mixer, the bass strip is the only MIDI CC11 one; strips follow the play mode (beginner adds part 2).
 
 - The expression hotspot follows the lower-bout line art with an SVG path in original guitar pixels; only that path receives pointer hits, so no rectangle can overlay the contour.
 

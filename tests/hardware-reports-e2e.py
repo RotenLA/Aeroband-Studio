@@ -38,7 +38,7 @@ async def main():
    status=page.get_by_role('status',name='硬件状态',exact=True)
    await expect(status).to_contain_text('BPM 84');await expect(status).to_contain_text('移调 -1')
    await expect(status).to_contain_text('左手 1 / 右手 0')
-   await expect(page.get_by_role('button',name='演奏模式：半自动，点击切换',exact=True)).to_be_visible()
+   await expect(page.get_by_role('button',name='演奏模式：进阶，点击切换',exact=True)).to_be_visible()
    await page.evaluate('''()=>{let p=new Array(69).fill(0);p[0]=12;p[1]=44;p.splice(5,12,...new TextEncoder().encode('尤克里里'));p.splice(37,7,...new TextEncoder().encode('Ukulele'));window.notify(3,236,p);}''')
    await expect(status).to_contain_text('12 · 尤克里里')
    await expect(page.locator('.fx-preview-name')).to_have_text('尤克里里')

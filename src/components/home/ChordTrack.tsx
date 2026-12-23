@@ -68,7 +68,7 @@ export function ChordTrack({ pages, onPages, segmented, onSegmented, style, bass
       })}</div>
     </div>)}</div>
     <i className="ct-screw tl"/><i className="ct-screw tr"/><i className="ct-screw bl"/><i className="ct-screw br"/>
-    {!usable && <span className="ct-note">{t('半自动/自动挡下由一键和弦控制。')}</span>}
+    {!usable && <span className="ct-note">{t('进阶/新手模式下由一键和弦控制。')}</span>}
     </div>
     <div className="ct-side">
       <button type="button" className="ct-cap" aria-label={t("贝斯输出设置")} onClick={e => { onOpen(); setEdit(null); setTsMenu(null); setChannelMenu(channelMenu ? null : anchor(e, 220, 160)); }}>{t('伴奏')}</button>

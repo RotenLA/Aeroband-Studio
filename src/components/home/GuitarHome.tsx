@@ -31,19 +31,27 @@ import { CHORD_COLORS, DEFAULT_CHORDS, type Chord } from '@/lib/chords';
 import { defaultParams, type Ag2Params } from '@/lib/ag2Curve';
 import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
-import { EXPRESSION_GROUPS, EXPRESSION_LABELS, expressionAudible, type ExpressionMix, type ExpressionValues, type ExpressionGroup } from '@/lib/midiExpression';
+import { LEFT_HAND_KEYS, LEFT_HAND_MAX, LEFT_HAND_MIN, type LeftHand } from '@/lib/protocol/leftHand';
 
 type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
 import { homeHintsReady } from '@/lib/homeHints';
 import { SCENE_KEY, defaultScene, type SceneAccompaniment, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
+/** One mixer fader. Hardware strips send on release; the bass strip (MIDI OUT) also follows the drag. value null = not read yet. */
+export type MixerStrip = { id: string; label: string; value: number | null; max: number; muted: boolean; live?: boolean };
+const LEFT_HAND_LABELS: Record<typeof LEFT_HAND_KEYS[number], string> = { echo: '回音响度', hammer: '击弦灵敏度', pull: '勾弦灵敏度' };
 export type ChainChip = { label: string; name: string; on: boolean; page?: EffectPage; values: number[] };
 
 interface Props {
   fretMap: FretMap | null;
-  expression: ExpressionValues;
-  expressionMix: ExpressionMix;
-  onExpressionToggle: (group: ExpressionGroup, kind: 'mute') => void;
-  onExpression: (group: ExpressionGroup, value: number) => void;
+  mixer: MixerStrip[];
+  onMixerValue: (id: string, value: number) => void;
+  onMixerMute: (id: string) => void;
+  /** Left-hand tuning (hardware setting, never part of a scene): read when the fretboard panel opens. */
+  leftHand: LeftHand | null;
+  leftHandStatus: 'idle' | 'loading' | 'ready' | 'error';
+  onLeftHandOpen: () => void;
+  onLeftHand: (p: LeftHand) => void;
+  onLeftHandReset: () => void;
   /** Changing this closes any open guitar-part window (another window opened). */
   resetSignal?: number;
   disconnecting?: boolean;
@@ -74,7 +82,7 @@ interface Props {
   /** Full 14-slot table write; resolves true when the guitar accepted it. */
   onChordTable?: (table: Chord[]) => Promise<boolean | undefined>;
 }
-const MODE_BADGE = ['手动', '半自动', '自动'] as const;
+const MODE_BADGE = ['自由', '进阶', '新手'] as const;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = (n: number) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
@@ -104,7 +112,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, expression, expressionMix, onExpressionToggle, onExpression, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
+export function GuitarHome({ fretMap, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -163,6 +171,8 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
   const [velMax, setVelMax] = useState(127);
   const [noteDraft, setNoteDraft] = useState<number | null>(null);
   const [velDraft, setVelDraft] = useState<number | null>(null);
+  const [mixDraft, setMixDraft] = useState<{ id: string; v: number } | null>(null);
+  const [leftDraft, setLeftDraft] = useState<{ key: string; v: number } | null>(null);
   const [tapTab, setTapTab] = useState<'ag' | 'midi'>('ag');
   const [midi, setMidi] = useState(defaultScene().midi);
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
@@ -201,12 +211,12 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 260 : 360, p === 'strings' ? 600 : p === 'neck' ? 130 : p === 'expression' ? 290 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 300 : 360, p === 'strings' ? 600 : p === 'neck' ? 300 : p === 'expression' ? 96 + mixer.length * 66 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
   const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, occKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
-  useEffect(() => { if (open) onPanelOpen?.(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) onPanelOpen?.(); if (open === 'neck') onLeftHandOpen(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const { shown, closing } = usePresence(open);
   const zoneIdx = shown?.startsWith('tap') ? Number(shown.slice(3)) : -1;
   const zone = zones[zoneIdx];
@@ -253,10 +263,10 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
 
       <Button variant="ghost" type="button" data-language-value="" className={cn('hp-zone hp-expression-hit hp-hint hp-hint-expression', open === 'expression' && 'on')} data-tip={t('声部音量')} aria-label={t('声部音量')} style={gArea(128, 588, 868, 816)} onClick={e => toggle('expression', e)}><svg viewBox="0 0 740 228" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="expression-hint"><stop offset="0" stopColor="var(--hint-color)" /><stop offset=".55" stopColor="var(--hint-color)" stopOpacity=".65" /><stop offset="1" stopColor="var(--hint-color)" stopOpacity="0" /></radialGradient></defs><path className="hp-hint-glow" d="M 29 15 L 703 13 C 706 52 706 100 685 126 C 664 147 626 143 589 143 C 526 142 482 136 447 145 C 398 156 366 178 320 195 C 277 211 231 218 190 210 C 126 203 89 171 65 128 C 45 94 35 57 29 15 Z" /></svg></Button>
       {shown === 'expression' && <Panel closing={closing} title={t('声部音量')} className="hp-expression" style={anchor} onClose={() => setOpen(null)}>
-        <div data-language-value="" className="hp-expression-fields">{EXPRESSION_GROUPS.map(group => <div key={group} className={cn('hp-expression-strip', !expressionAudible(group,expressionMix) && 'muted')}>
-          <Field label={t(EXPRESSION_LABELS[group])} value={expression[group]}><Slider disabled={!expressionAudible(group,expressionMix)} label={t(EXPRESSION_LABELS[group])} min={0} max={127} value={expression[group]} onDraft={value => { if (value !== null) onExpression(group, value); }} onCommit={value => onExpression(group, value)} /></Field>
-          <div className="hp-expression-switches">{(['mute'] as const).map(kind => <Button variant="ghost" key={kind} type="button" aria-pressed={expressionMix[kind][group]} aria-label={`${t(EXPRESSION_LABELS[group])} ${t('静音')}`} title={t('静音')} className={cn('hp-expression-ms', kind, expressionMix[kind][group] && 'on')} onClick={()=>onExpressionToggle(group,kind)}>M</Button>)}</div>
-        </div>)}</div>
+        <div data-language-value="" className="hp-expression-fields">{mixer.map(s => { const level = mixDraft?.id === s.id ? mixDraft.v : s.value; const off = s.value === null; return <div key={s.id} className={cn('hp-expression-strip', (s.muted || off) && 'muted')}>
+          <Field label={t(s.label)} value={level ?? '—'}><Slider disabled={s.muted || off} label={t(s.label)} min={0} max={s.max} value={s.value ?? 0} onDraft={value => { setMixDraft(value === null ? null : { id: s.id, v: value }); if (s.live && value !== null) onMixerValue(s.id, value); }} onCommit={value => onMixerValue(s.id, value)} /></Field>
+          <div className="hp-expression-switches"><Button variant="ghost" type="button" disabled={off} aria-pressed={s.muted} aria-label={`${t(s.label)} ${t('静音')}`} title={t('静音')} className={cn('hp-expression-ms mute', s.muted && 'on')} onClick={() => onMixerMute(s.id)}>M</Button></div>
+        </div>; })}</div>
       </Panel>}
 
       {connected && musicMode === 0 && fretMap && <div data-testid="held-frets" className="held-frets" aria-hidden="true">
@@ -310,7 +320,12 @@ export function GuitarHome({ fretMap, expression, expressionMix, onExpressionTog
       </Panel>}
 
       {shown === 'neck' && <Panel closing={closing} title="指板调整" className="hp-neck" style={anchor} onClose={() => setOpen(null)}>
-        <div className="hp-locked"><Lock size={16} /><span>该功能暂未开放</span></div>
+        {!connected ? <div className="hp-locked"><Lock size={16} /><span>连接琴后可调整</span></div>
+          : !leftHand ? <div className="hp-locked"><span>{leftHandStatus === 'error' ? '左手参数读取失败，请重新打开' : '正在读取左手参数…'}</span></div>
+          : <>
+            {LEFT_HAND_KEYS.map(key => <Field key={key} label={LEFT_HAND_LABELS[key]} value={leftDraft?.key === key ? leftDraft.v : leftHand[key]}><Slider label={LEFT_HAND_LABELS[key]} min={LEFT_HAND_MIN} max={LEFT_HAND_MAX} value={leftHand[key]} onDraft={v => setLeftDraft(v === null ? null : { key, v })} onCommit={v => onLeftHand({ ...leftHand, [key]: v })} /></Field>)}
+            <Button type="button" variant="outline" className="hp-reset" onClick={onLeftHandReset}>恢复固件默认</Button>
+          </>}
       </Panel>}
 
       <div className="fx-preview" data-expand-from style={area(874, 86, 1416, 338)}>

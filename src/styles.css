@@ -934,3 +934,14 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .guitar-wrap[data-hints-ready="false"] .hp-hint::after{opacity:0}
 @keyframes home-hint-breathe{0%,100%{opacity:.06}50%{opacity:.16}}
 @media(prefers-reduced-motion:reduce){.guitar-wrap[data-hints-ready="true"] .hp-hint .hp-hint-glow{animation:none;opacity:.1}}
+
+/* ---- 1.8.2: every pop-up window is the same hanging plate as the expanded pedal / effects windows ---- */
+.float-card,.hp-panel,.render-lite .float-card,.render-lite .hp-panel{--plate-top:#211f1d;--plate-mid:#161513;--plate-bottom:#111110;
+  background:linear-gradient(180deg,var(--plate-top),var(--plate-mid) 26%,var(--plate-bottom));backdrop-filter:none;border:1px solid #050505;border-radius:7px;
+  box-shadow:inset 0 1px 0 #ffffff30,inset 1px 0 0 #ffffff0d,inset -1px 0 0 #ffffff0d,inset 0 -1px 0 #0009,0 2px 3px #000c,0 14px 30px #000b}
+.float-card .float-card-head,.hp-panel .float-card-head{align-items:center;font-size:13px;font-weight:600;padding-bottom:9px;border-bottom:1px solid #ffffff10}
+.hp-panel .hp-section-title{border-bottom-color:#ffffff10}
+.hp-panel .hp-select,.hp-panel .hp-seg,.hp-panel .curve-preset,.hp-panel .curve-canvas,.hp-panel .curve-values span,.hp-curve .hp-select,.hp-curve .hp-seg,.hp-curve .curve-preset,.hp-curve .curve-canvas,.hp-curve .curve-values span,.float-card .conn-select,.float-card .chord-opt:not(.on){background:linear-gradient(180deg,#191816,#131211);border-color:#2a2927}
+.vp-style-menu{background:linear-gradient(180deg,var(--plate-top),var(--plate-mid) 26%,var(--plate-bottom));border-color:#050505}
+.hp-reset{width:100%}
+html[lang=en] .mode-badge{font-size:15px}

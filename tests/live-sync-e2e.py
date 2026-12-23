@@ -51,7 +51,7 @@ async def main():
   c=page.locator('.pdl-unit').filter(has=page.locator('.pdl-display-id',has_text='C')).first
   await c.locator('.pdl-foot').click()
   await page.wait_for_timeout(200)
-  assert await page.locator('.mode-badge').inner_text()=='手动'
+  assert await page.locator('.mode-badge').inner_text()=='自由'
   print('pedal mode ->',await page.locator('.mode-badge').inner_text())
   await page.locator('.home-view').screenshot(path='/tmp/browser/live-sync/pedal.png')
   await page.wait_for_timeout(400)
@@ -73,7 +73,7 @@ async def main():
   await page.wait_for_timeout(1000)
   assert await page.locator('.pdl-display').filter(has_text='200 BPM').count()>0
   assert await page.locator('.pdl-display').filter(has_text='移调 +3').count()>0
-  assert await page.locator('.mode-badge').inner_text()=='半自动'
+  assert await page.locator('.mode-badge').inner_text()=='进阶'
   print('ERRORS',errors);assert not errors
   await browser.close()
 asyncio.run(main())

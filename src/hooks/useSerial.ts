@@ -409,7 +409,7 @@ export function useSerial() {
       snapshot.tiles.push({tile:0,slots,algos:slots.map(s=>s.algo)});
       const bus:DeviceSnapshot['tiles'][number]['slots']=[];
       for(let slot=0;slot<SLOT_COUNT[1];slot++) {
-        const params=await attempt({cmd:0x71,payload:new Uint8Array([0,slot])},`伴奏 Slot ${slot} 参数`);
+        const params=await attempt({cmd:0x71,payload:new Uint8Array([0,1,slot])},`伴奏 Slot ${slot} 参数`);
         const algo=parseAccField(slot,await attempt({cmd:0x77,payload:new Uint8Array([0,slot])},`伴奏 Slot ${slot} 算法`));
         const on=parseAccField(slot,await attempt({cmd:0x73,payload:new Uint8Array([0,slot])},`伴奏 Slot ${slot} 开关`),1);
         const legacy=tryParseSlotRead(1,slot,params);
@@ -424,7 +424,7 @@ export function useSerial() {
       }
       snapshot.tiles.push({tile:1,slots:bus,algos:bus.map(s=>s.algo)});
       for(const [name,id] of Object.entries(GAIN_IDS)) {
-        const gain=parseGainRead(id,await attempt({cmd:CMD.GAIN_GET,payload:new Uint8Array([0,0,id])},name));
+        const gain=parseGainRead(id,await attempt({cmd:CMD.GAIN_GET,payload:new Uint8Array([0,id])},name));
         if(gain!==null) snapshot.gains[name]=gain;
       }
       for(const [name,id] of Object.entries(MUTE_IDS)) {
@@ -554,6 +554,15 @@ export function useSerial() {
     }
   },[flush,mergeSettings]);
 
+  /** One explicit GET on the shared queue; never flushes pending writes. The caller decodes the reply. */
+  const query = useCallback(async (command: Command) => {
+    const transport = transportRef.current, epoch = connectionEpoch.current;
+    if (!transport) throw new Error('请先连接设备');
+    const data = await transport.request({...command, read:true, flags:0x40});
+    if (epoch !== connectionEpoch.current || transport !== transportRef.current) throw new Error('串口已断开');
+    return data;
+  }, []);
+
   const readToneSlotConfig = useCallback(async(command: Command) => {
     const transport=transportRef.current, epoch=connectionEpoch.current;
     if(!transport || !command.read) throw new Error('请先连接设备');
@@ -620,5 +629,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { fretMap, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }

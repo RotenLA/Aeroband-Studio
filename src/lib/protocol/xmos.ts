@@ -106,8 +106,8 @@ export function tryParseSlotRead(tile: 0|1, slot: number, row: number[]) {
   try { return parseSlotRead(tile, slot, row); } catch { return null; }
 }
 export const MUSIC_MODE_GET: Command = {cmd:0x9D,payload:new Uint8Array([]),read:true};
-/** CMD_MUSIC_MODE_SET 0x9C: 0=manual, 1=semi-auto, 2=auto. FX slots only accept writes in manual mode. */
-export const MUSIC_MODE_NAMES = ['手动挡','半自动','自动挡'] as const;
+/** CMD_MUSIC_MODE_SET 0x9C: 0=free (manual), 1=intermediate (semi-auto), 2=beginner (auto). FX slots only accept writes in free mode. */
+export const MUSIC_MODE_NAMES = ['自由','进阶','新手'] as const;
 export const MANUAL_MODE = 0;
 export const musicModeSet = (mode: number): Command => {
   if (!Number.isInteger(mode) || mode < 0 || mode > 2) throw new Error('音乐模式非法');

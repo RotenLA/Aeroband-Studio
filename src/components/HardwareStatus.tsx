@@ -6,7 +6,7 @@ import { preferredName } from '@/lib/i18n/translate';
 export function HardwareStatus({connected,settings}:{connected:boolean;settings:GuitarSettings|null}) {
   const {t,language}=useLanguage();
   if(!connected || !settings) return null;
-  const mode=['手动','半自动','自动'][settings.musicMode ?? -1];
+  const mode=['自由','进阶','新手'][settings.musicMode ?? -1];
   const name=preferredName({zh:settings.toneNameZh ?? '',en:settings.toneNameEn ?? ''},language);
   return <div className="hardware-status" role="status" aria-label={t('硬件状态')} data-language-value="">
     <span title={name}>{t('音色')} <b>{settings.toneSlot === undefined ? '—' : String(settings.toneSlot).padStart(2,'0')}{name && ` · ${name}`}</b></span>

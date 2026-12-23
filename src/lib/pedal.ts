@@ -25,7 +25,7 @@ export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capo
 export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
 /** Accompaniment sub-options: A, B, verse, chorus, break, bridge. Test phase: drives the vinyl drum player only, no guitar command. */
 export const DRUM_SUBS = ['开关A', '开关B', '主歌', '副歌', '骤停', '桥段'] as const;
-export const PLAY_MODES = ['手动', '半自动', '全自动'] as const;
+export const PLAY_MODES = ['自由', '进阶', '新手'] as const;
 export const TIMBRE_SLOT_MIN = 1, TIMBRE_SLOT_MAX = 20;
 export const SLOTS_PER_CONTROL = 1;
 
@@ -135,7 +135,7 @@ export const PEDAL_CMD = {
   drum: (on: boolean): Command => ({ cmd: 0x10, payload: new Uint8Array([0, on ? 1 : 0]) }),
   dual: (on: boolean): Command[] => [{ cmd: 0xb0, payload: new Uint8Array([0, on ? 1 : 0]) }, { cmd: 0xbe, payload: new Uint8Array([0]) }],
   /** CMD_BPM_SET 0x90: uint16 LE bpm. */
-  bpm: (b: number): Command => { const v = Math.max(20, Math.min(300, Math.round(b))); return { cmd: 0x90, payload: new Uint8Array([v & 0xff, v >> 8]) }; },
+  bpm: (b: number): Command => { const v = Math.max(40, Math.min(300, Math.round(b))); return { cmd: 0x90, payload: new Uint8Array([v & 0xff, v >> 8]) }; },
   timbreSlot: (s: number): Command => ({ cmd: 0xeb, payload: new Uint8Array([Math.max(TIMBRE_SLOT_MIN, Math.min(TIMBRE_SLOT_MAX, s))]) }),
 };
 
@@ -189,7 +189,7 @@ export type PedalRuntime = {capo:number;mode:number;drum:boolean;dual:boolean;sl
 export function actionReadout(a: Action, state: PedalRuntime, fxOn: boolean, bpm: number): string {
   switch(a.type) {
     case 'capoDown': case 'capoUp': case 'capoZero': return `移调 ${state.capo>0?'+':''}${state.capo}`;
-    case 'playMode': return PLAY_MODES[state.mode] ?? '手动';
+    case 'playMode': return PLAY_MODES[state.mode] ?? '自由';
     case 'drumToggle': return `伴奏控制 ${DRUM_SUBS[a.number ?? 0] ?? '开关A'} ${state.drum?'开启':'关闭'}`;
     case 'dualToggle': case 'expDual': return `双音 ${state.dual?'ON':'OFF'}`;
     case 'fxBypass': return `FX ${a.number ?? 0} ${fxOn?'ON':'OFF'}`;

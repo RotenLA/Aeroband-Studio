@@ -1,3 +1,5 @@
+import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
+import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
 import { createFileRoute } from "@tanstack/react-router";
 import { usePresence } from '@/hooks/usePresence';
 import { installExpand } from '@/lib/expand';
@@ -25,7 +27,7 @@ import { useBackgroundEgg, BackgroundCard } from "@/components/BackgroundEgg";
 import { CommandLog } from "@/components/CommandLog";
 import { ALL_PAGES, buildCommand } from "@/components/EffectTab";
 import { StudioEditor } from "@/components/StudioEditor";
-import { GuitarHome, type ChainChip } from "@/components/home/GuitarHome";
+import { GuitarHome, type ChainChip, type MixerStrip } from "@/components/home/GuitarHome";
 import { buildPacket, type Ag2Params } from "@/lib/ag2Curve";
 import type { Command } from "@/lib/protocol/xmos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -121,7 +123,7 @@ function withTilePagesReset(
 function Index() {
   const { language } = useLanguage();
   useEffect(() => { const shell = document.querySelector('.studio-shell'); shell?.setAttribute('data-language-ready', ''); return () => {shell?.removeAttribute('data-language-ready');}; }, []);
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan, fretMap } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan, fretMap } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -678,7 +680,7 @@ function Index() {
   // Timbre, effects and STORE all need manual mode, so entering the effects view switches the guitar to it first.
   const openEffects = useCallback(async () => {
     if (connected) {
-      try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换手动挡失败: ${String(e)}`); }
+      try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换自由模式失败: ${String(e)}`); }
     }
     setPedalOpen(false); setHomeClose(n => n + 1);
     setView('fx');
@@ -784,6 +786,76 @@ function Index() {
   }, [log, learning, pedalCfg, updatePedal, runControl]);
   const midi = useMidiIn(onMidi);
   const midiOut = useMidiOut();
+  // ---- Guitar mixer: performance / parts / drums use the guitar's own mixer commands; bass alone stays on MIDI OUT CC11 ----
+  const [mixer, setMixer] = useState<MixerState>({});
+  const mixerRead = useRef({ key: '', run: 0 });
+  useEffect(() => {
+    if (!connected) { mixerRead.current = { key: '', run: mixerRead.current.run + 1 }; setMixer({}); return; }
+    // Read once the connect sync is over, and again only when the play mode changes.
+    if (syncing || syncProgress !== null || musicMode === null) return;
+    const key = String(musicMode); if (mixerRead.current.key === key) return;
+    const run = mixerRead.current.run + 1; mixerRead.current = { key, run };
+    void (async () => {
+      for (const part of mixerPartsFor(musicMode)) {
+        try {
+          const value = parseMixerValue(part, await query(mixerGetValue(part)));
+          const muted = parseMixerMute(part, await query(mixerGetMute(part)));
+          if (run !== mixerRead.current.run) return;
+          if (value === null || muted === null) log('info', `调音台 ${part}: 返回格式不匹配，保留该项当前值`);
+          setMixer(m => ({ ...m, [part]: { ...m[part], ...(value === null ? {} : { value }), ...(muted === null ? {} : { muted }) } }));
+        } catch (e) { if (run !== mixerRead.current.run) return; log('err', `调音台 ${part}: 读取失败，继续其余项 (${String(e)})`); }
+      }
+    })();
+  }, [connected, syncing, syncProgress, musicMode, query, log]);
+  const changeMixer = useCallback((id: string, value: number) => {
+    if (id === 'bass') { midiOut.changeExpression('bass', value); return; }
+    const part = MIXER_PARTS.find(p => p === id); if (!part) return;
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    setMixer(m => ({ ...m, [part]: { ...m[part], value } }));
+    void request(mixerValueWrite(part, value)).catch(e => toast.error(String(e)));
+  }, [connected, request, midiOut.changeExpression]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleMixerMute = useCallback((id: string) => {
+    if (id === 'bass') { midiOut.toggleExpression('bass', 'mute'); return; }
+    const part = MIXER_PARTS.find(p => p === id); if (!part) return;
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    const muted = !(mixer[part]?.muted ?? false);
+    setMixer(m => ({ ...m, [part]: { ...m[part], muted } }));
+    void request(mixerMuteWrite(part, muted)).catch(e => toast.error(String(e)));
+  }, [connected, request, mixer, midiOut.toggleExpression]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hardwareStrip = (part: MixerPart, label: string): MixerStrip => ({ id: part, label, value: connected ? mixer[part]?.value ?? null : null, max: MIXER_MAX, muted: mixer[part]?.muted ?? false });
+  const beginner = connected && musicMode === 2;
+  const mixerStrips: MixerStrip[] = [
+    hardwareStrip('performance', beginner ? '声部1' : '演奏'),
+    ...(beginner ? [hardwareStrip('part2', '声部2')] : []),
+    { id: 'bass', label: '贝斯', value: midiOut.expression.bass, max: 127, muted: midiOut.expressionMix.mute.bass, live: true },
+    hardwareStrip('drums', '鼓'),
+  ];
+  // ---- Left-hand tuning: a hardware setting read when its panel opens, written on release ----
+  const [leftHand, setLeftHand] = useState<LeftHand | null>(null);
+  const [leftHandStatus, setLeftHandStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const leftRun = useRef(0);
+  useEffect(() => { if (!connected) { leftRun.current++; setLeftHand(null); setLeftHandStatus('idle'); } }, [connected]);
+  const readLeftHand = useCallback(async () => {
+    if (!connected) return;
+    const run = ++leftRun.current; setLeftHandStatus(s => s === 'ready' ? s : 'loading');
+    try {
+      const raw = parseLeftHand(await query(LEFT_HAND_GET));
+      if (run !== leftRun.current) return;
+      if (!raw) { setLeftHandStatus('error'); log('err', '左手参数: 返回格式不匹配'); return; }
+      const shown = clampLeftHand(raw);
+      if (LEFT_HAND_KEYS.some(k => shown[k] !== raw[k])) log('info', `左手参数超出 1~100，界面按边界显示：回音=${raw.echo} 击弦=${raw.hammer} 勾弦=${raw.pull}`);
+      setLeftHand(shown); setLeftHandStatus('ready');
+    } catch (e) { if (run !== leftRun.current) return; setLeftHandStatus('error'); log('err', `左手参数读取失败: ${String(e)}`); }
+  }, [connected, query, log]);
+  const writeLeftHand = useCallback((p: LeftHand) => {
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    setLeftHand(p);
+    void request([leftHandSet(p)]).catch(e => toast.error(String(e)));
+  }, [connected, request]);
+  const resetLeftHand = useCallback(() => {
+    if (!connected) { toast.info('未连接，设置未发送到琴', { id: 'guitar-offline' }); return; }
+    void request([LEFT_HAND_RESET]).then(readLeftHand).catch(e => toast.error(String(e)));
+  }, [connected, request, readLeftHand]);
   const sendMidiOut = midiOut.send;
   const { t } = useLanguage();
   useEffect(() => { drumEngine.setOutput(midiOut.active ? (d, ts) => { void sendMidiOut(d, ts).catch(() => undefined); } : null); if (!midiOut.active) drumEngine.halt(); }, [midiOut.active, sendMidiOut]);
@@ -827,12 +899,12 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar midiOut={{supported:midiOut.supported,ports:midiOut.ports,active:midiOut.active,selected:midiOut.selected,onSelect:midiOut.select,onScan:()=>{void midiOut.scan().catch(e=>toast.error(String(e)));},onOpen:id=>{void midiOut.open(id).catch(e=>toast.error(String(e)));},onClose:()=>{void midiOut.close().catch(e=>toast.error(String(e)));}}} serial={{ ports: serialPorts, value: serialPort, onChange: id => { setSerialPort(id); if(connected) void disconnect().then(()=>connect(921600,id)).catch(e=>toast.error(String(e))); }, onScan: () => { void scanSerial().catch(e => log('info', `串口扫描失败: ${String(e)}`)); }, native: typeof window !== 'undefined' && !!window.__JUCE__ }} supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, selected: midi.selected, onSelect: midi.select, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { void midi.close().then(()=>log('info', 'MIDI IN 已断开')).catch(e=>toast.error(String(e)));  }}}><HardwareStatus connected={connected} settings={guitarSettings} /></ConnectionBar>
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome fretMap={fretMap} expressionMix={midiOut.expressionMix} onExpressionToggle={midiOut.toggleExpression} expression={midiOut.expression} onExpression={midiOut.changeExpression} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
+      <div className="home-view"><GuitarHome fretMap={fretMap} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
           renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
-            <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 手动</small></span>
+            <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 自由</small></span>
             <PresetBar library="tone" scope="tile1" buildCurrent={()=>({...buildTile1Preset(), ...(timbre ? {timbre} : {})})} onInitialize={()=>{void initializeTone();}} initializing={initializing}
               onLoad={(p) => { void applyTonePreset(p as Tile1Preset).catch(e=>toast.error(String(e))); }}
               onClearAll={handleClearTile1} getMuteWrap={getMuteWrap}/>

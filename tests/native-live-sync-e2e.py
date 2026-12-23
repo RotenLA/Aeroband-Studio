@@ -57,7 +57,7 @@ async def main(bundle=None):
                 value = f'+{signed}' if signed>0 else str(signed)
                 label = 'Transpose' if language=='English' else '移调'
                 assert sum(f'{label} {value}' in text for text in displays)==2, displays
-                expected = ['Manual','Semi-auto','Auto'][mode] if language=='English' else ['手动','半自动','自动'][mode]
+                expected = ['Free','Intermediate','Beginner'][mode] if language=='English' else ['自由','进阶','新手'][mode]
                 assert await page.locator('.mode-badge').inner_text()==expected
                 expected_drum = f'Drum Machine {"ON" if drum else "OFF"}' if language=='English' else f'鼓机 {"开" if drum else "关"}'
                 assert any(expected_drum in text for text in displays), displays
@@ -70,7 +70,7 @@ async def main(bundle=None):
         c = page.locator('.pdl-unit').filter(has=page.locator('.pdl-display-id',has_text='C')).first
         await c.locator('.pdl-foot').click()
         await page.wait_for_timeout(500)
-        assert await page.locator('.mode-badge').inner_text()=='半自动'
+        assert await page.locator('.mode-badge').inner_text()=='进阶'
         # Keep the log open during a burst, then check the newest values still read back.
         await page.get_by_role('button',name='通讯日志',exact=True).click()
         await page.evaluate('for(let b=171;b<=180;b++){window.notify(3,146,[b,0]);window.notify(3,149,[5]);}')
