@@ -47,3 +47,5 @@
 
 - Native diagnostics go through ab::DiagLog (plain C++17, own writer thread, 50 MB × 20 volumes); the host records raw TX/RX/MIDI IN and the page forwards only non-frame log lines via diagLog, so logging never blocks I/O or duplicates frames.
 - macOS builds set deployment target 13.0 and arm64+x86_64 before project(), and the standalone UI build targets chrome120 + safari16.4, because an unset target only runs on the build machine's macOS or newer.
+
+- Performance feedback consumes documented serial reports only, never MIDI or polling; neck geometry and physical highlights share the same taper so display cannot drift from the line art.

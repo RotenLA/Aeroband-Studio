@@ -591,7 +591,6 @@ body:has(.fx-window:not(.pdl-window)) .fx-preview:not(.pdl-preview),body:has(.pd
   mask:var(--line) center/100% 100% no-repeat}
 
 /* ---- 1.2.2: graphics tier. Lite (integrated / software GPU) swaps live filters for baked equivalents. ---- */
-.plate-hit{position:absolute;z-index:1;border:0;padding:0;background:transparent;cursor:default;outline:none}
 .guitar-line{contain:paint;will-change:transform}
 .render-lite .guitar-line{filter:none}
 .render-lite .guitar-line-ink{mask-image:var(--line-lite)}
@@ -887,9 +886,9 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 
 /* Physical held-state feedback shares the warm line-art ink; no pointer interception. */
 .held-frets{position:absolute;inset:0;z-index:2;pointer-events:none}
-.held-frets i{position:absolute;width:.55%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fffbe8 0 30%,#ffd27a 55%,#ffa52e 100%);box-shadow:0 0 4px 1px #ffc062,0 0 10px 3px #ffa52ecc,0 0 18px 6px #ff8a1f55;animation:held-in .12s ease-out}
+.held-frets i{position:absolute;width:.55%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fffbe8 0 30%,#ffd27a 55%,#ffa52e 100%);box-shadow:0 0 4px 1px #ffc062,0 0 10px 3px #ffa52ecc,0 0 18px 6px #ff8a1f55;animation:held-in .12s ease-out;transition:opacity .08s ease-out}
 @keyframes held-in{from{opacity:0}}
-.chord-cell.held b,.chord-cell.held small{color:color-mix(in srgb,var(--chord) 45%,#fff)!important;filter:none;text-shadow:0 0 4px var(--chord),0 0 10px color-mix(in srgb,var(--chord) 70%,transparent),0 0 18px color-mix(in srgb,var(--chord) 40%,transparent)}
+.chord-cell.held b,.chord-cell.held small{opacity:var(--held-opacity,1);transition:opacity .08s ease-out;color:color-mix(in srgb,var(--chord) 45%,#fff)!important;filter:none;text-shadow:0 0 4px var(--chord),0 0 10px color-mix(in srgb,var(--chord) 70%,transparent),0 0 18px color-mix(in srgb,var(--chord) 40%,transparent)}
 
 /* Chord track text sits centred in its boxes; Georgia CJK labels share one optical baseline. */
 .ct-tabs{min-height:2.4cqw}
@@ -945,3 +944,9 @@ html[lang=en] .vp-side-key{font-size:9px!important}
 .vp-style-menu{background:linear-gradient(180deg,var(--plate-top),var(--plate-mid) 26%,var(--plate-bottom));border-color:#050505}
 .hp-reset{width:100%}
 html[lang=en] .mode-badge{font-size:15px}
+
+/* Serial-only performance feedback; no hit targets, render loop or protocol writes. */
+.string-feedback{position:absolute;z-index:2;pointer-events:none;overflow:visible}
+.string-feedback path{fill:none;stroke:#89efdb;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 2px #61dcca)}
+.render-lite .string-feedback path{filter:none}
+@media(prefers-reduced-motion:reduce){.held-frets i{animation:none}}

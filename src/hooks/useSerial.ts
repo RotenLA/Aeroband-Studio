@@ -1,4 +1,5 @@
 import { parseFretMap, type FretMap } from '@/lib/protocol/fretMap';
+import { parseStringEvent, type StringPulse } from '@/lib/protocol/stringEvent';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
@@ -83,6 +84,8 @@ export function useSerial() {
   /** First-connect sync progress 0..1 (guitar settings, then tone + FX); null when not in an initial sync. */
   const [syncProgress, setSyncProgress] = useState<number | null>(null);
   const [fretMap, setFretMap] = useState<FretMap | null>(null);
+  const [stringPulse, setStringPulse] = useState<StringPulse | null>(null);
+  const stringSequence = useRef(0);
   const [musicMode, setMusicModeState] = useState<number | null>(null);
   const [chords, setChords] = useState<(Chord | null)[] | null>(null);
   const chordSlotsRef = useRef<ChordSlot[] | null>(null);
@@ -170,7 +173,7 @@ export function useSerial() {
       const epoch = ++connectionEpoch.current;
       initialSyncRef.current = true;
       chainQueue.current?.cancel(); chainQueue.current = null;
-      guitarSettingsRef.current = null; setFretMap(null);
+      guitarSettingsRef.current = null; setFretMap(null); setStringPulse(null);
       try {
         if (window.__JUCE__) {
           const path = await chooseNativePort(portId);
@@ -206,6 +209,8 @@ export function useSerial() {
           if (connectionEpoch.current !== epoch) return;
           const map = parseFretMap(f);
           if (map) { setFretMap(map); return; }
+          const event = parseStringEvent(f);
+          if (event) { setStringPulse({ ...event, sequence: ++stringSequence.current }); return; }
           const patch = notificationPatch(f);
           const tag = `OP${f.op.toString(16).padStart(2,'0').toUpperCase()} CMD${f.cmd.toString(16).padStart(2,'0').toUpperCase()} Flags${f.flags.toString(16).padStart(2,'0').toUpperCase()}`;
           if (!patch) { log('info', `硬件上报（未识别，未应用） ${tag} 载荷[${hex(f.payload)}]`); return; }
@@ -284,7 +289,7 @@ export function useSerial() {
     catch (e) { log('err',`资源会话退出失败: ${String(e)}`); }
     transportRef.current?.abort();
     transportRef.current = null;
-    setFretMap(null); guitarSettingsRef.current=null; setGuitarSettings(null); setSyncProgress(null); setLiveToneName(null); setChords(null); chordSlotsRef.current=null; setChordModeState(null);
+    setFretMap(null); setStringPulse(null); guitarSettingsRef.current=null; setGuitarSettings(null); setSyncProgress(null); setLiveToneName(null); setChords(null); chordSlotsRef.current=null; setChordModeState(null);
     clientRef.current?.close();
     clientRef.current = null;
     nativeOpenRef.current = false;
@@ -629,5 +634,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }

@@ -16,7 +16,7 @@
 
 - Never use CSS translate to position effects/pedal windows: production compatibility transforms can survive animation teardown. Centre with auto margins; keep transform available to WAAPI (no important overrides).
 - MIDI IN uses the JUCE host's native MIDI (midiList/midiOpen/midiClose + "midiIn" event) when present and Web MIDI only in browsers, because WKWebView has no Web MIDI and WebView2 prompts; device lists refresh on opening the connection card or using its scan control.
-- Graphics tier lives in src/lib/renderTier.ts (GPU probe, frame-time probe for masked Apple GPUs); lite swaps the live chalk SVG filter for baked guitar-line-lite.webp and lighter blur. The only switch is the hidden Aeroband nameplate hit area.
+- Graphics tier lives in src/lib/renderTier.ts (GPU probe, frame-time probe for masked Apple GPUs); lite swaps the live chalk SVG filter for baked guitar-line-lite.webp and lighter blur. Always use automatic detection; never restore a manual override or expose switching on the nameplate.
 - Serial ports are listed inside the connection card (useSerial.scanSerial); the browser can only list already-allowed ports, so 授权新串口 still uses the browser chooser.
 
 - VinylPlayer never emits guitar protocol commands.

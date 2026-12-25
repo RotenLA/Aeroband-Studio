@@ -12,3 +12,22 @@ describe('graphics tier', () => {
     expect(classifyRenderer('ANGLE (NVIDIA RTX 4060)', true)).toBe('lite');
   });
 });
+
+test('automatic detection ignores a previously saved manual lite preference', async () => {
+  const originalDocument = globalThis.document;
+  const originalStorage = globalThis.localStorage;
+  let result: unknown;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => { throw new Error('Manual preference must not be read'); } } });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    createElement: () => ({ getContext: () => ({ getExtension: () => null, getParameter: () => 'NVIDIA RTX 4060' }) }),
+    documentElement: { classList: { toggle: (_name: string, enabled: boolean) => { result = enabled; } } },
+  } });
+  try {
+    const { initRenderTier } = await import('../src/lib/renderTier');
+    expect(await initRenderTier()).toBe('high');
+    expect(result).toBe(false);
+  } finally {
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: originalDocument });
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: originalStorage });
+  }
+});

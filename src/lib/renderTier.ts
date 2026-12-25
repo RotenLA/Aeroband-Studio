@@ -1,8 +1,4 @@
 /** Graphics tier: full effects on capable GPUs, a lighter path on integrated/software rendering. */
-export type RenderMode = 'auto' | 'high' | 'lite';
-const KEY = 'aeroband.renderMode';
-const ORDER: RenderMode[] = ['auto', 'high', 'lite'];
-export const MODE_LABEL: Record<RenderMode, string> = { auto: '自动', high: '满血', lite: '性能优先' };
 
 let detected: 'high' | 'lite' | null = null;
 
@@ -41,11 +37,8 @@ function probeFrames(): Promise<'high' | 'lite'> {
   });
 }
 
-export function readMode(): RenderMode {
-  try { const v = localStorage.getItem(KEY); return v === 'high' || v === 'lite' ? v : 'auto'; } catch { return 'auto'; }
-}
-function apply(mode: RenderMode) {
-  const tier = mode === 'auto' ? (detected ?? 'high') : mode;
+function apply() {
+  const tier = detected ?? 'high';
   document.documentElement.classList.toggle('render-lite', tier === 'lite');
   return tier;
 }
@@ -56,12 +49,6 @@ export async function initRenderTier(): Promise<'high' | 'lite'> {
     const gpu = probeGpu();
     detected = gpu === 'lite' ? 'lite' : gpu === 'high' ? 'high' : await probeFrames();
   }
-  return apply(readMode());
+  return apply();
 }
 
-/** Hidden switch: auto → high → lite → auto. */
-export function cycleMode(): { mode: RenderMode; tier: 'high' | 'lite' } {
-  const next = ORDER[(ORDER.indexOf(readMode()) + 1) % ORDER.length] ?? 'auto';
-  try { if (next === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, next); } catch { /* ignore */ }
-  return { mode: next, tier: apply(next) };
-}

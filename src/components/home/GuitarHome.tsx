@@ -1,4 +1,6 @@
 import { heldChordSlots, type FretMap } from '@/lib/protocol/fretMap';
+import type { StringPulse } from '@/lib/protocol/stringEvent';
+import { PerformanceGlow, neckY } from './PerformanceGlow';
 import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
@@ -7,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Seg, Slider, Toggle } from './Controls';
 import guitarLine from '@/assets/home/guitar-line.webp';
 import guitarLineLite from '@/assets/home/guitar-line-lite.webp';
-import { initRenderTier, cycleMode, MODE_LABEL } from '@/lib/renderTier';
+import { initRenderTier } from '@/lib/renderTier';
 import { toast } from 'sonner';
 import { ScaledDevice } from '@/components/hardware/DeviceFace';
 import type { EffectPage } from '@/config/effects';
@@ -43,6 +45,7 @@ export type ChainChip = { label: string; name: string; on: boolean; page?: Effec
 
 interface Props {
   fretMap: FretMap | null;
+  stringPulse: StringPulse | null;
   mixer: MixerStrip[];
   onMixerValue: (id: string, value: number) => void;
   onMixerMute: (id: string) => void;
@@ -112,7 +115,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -254,8 +257,6 @@ export function GuitarHome({ fretMap, mixer, onMixerValue, onMixerMute, leftHand
       </filter></svg>
       <div className={cn("guitar-line", syncDone && "sync-done", disconnecting && "sync-disconnect")} aria-hidden="true" style={{ ["--line" as string]: `url(${guitarLine})`, ["--line-lite" as string]: `url(${guitarLineLite})`, ["--sync" as string]: lineSync, left: fx(gX(128)), top: fy(gY(268)), width: `${((1536 * G) / FW) * 100}%`, height: `${((548 * G) / FH) * 100}%` } as CSSProperties}><div className="guitar-line-ink" /></div>
 
-      {/* Hidden graphics switch on the Aeroband nameplate: no tooltip, no outline, not discoverable. */}
-      <button type="button" className="plate-hit" aria-hidden="true" tabIndex={-1} style={area(298, 755, 428, 812)} onClick={() => { const r = cycleMode(); toast(`图形渲染：${MODE_LABEL[r.mode]}`, { description: r.mode === 'auto' ? `当前 ${r.tier === 'lite' ? '性能优先' : '满血'}` : undefined, duration: 1600 }); }} />
       {RINGS.map(({ zone: zi, x }) => <Button key={zi} variant="ghost" type="button" className={cn('hp-ring hp-zone hp-hint hp-hint-tap', open === `tap${zi}` && 'on')} data-tip={`敲击区 ${zi + 1}`} style={{ left: fx(gX(x)), top: fy(gY(RING_Y)), width: `${((RING_R * 2 * G) / FW) * 100}%` }} aria-label={`敲击区 ${zi + 1}`} onClick={e => openTap(zi, tapTab, e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>)}
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area hp-hint hp-hint-midi', open === 'midi' && 'on')} data-tip="MIDI 模式 / Clock" aria-label="MIDI 模式" style={gArea(183, 482, 338, 600)} onClick={e => toggle('midi', e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>
       <Button variant="ghost" type="button" className={cn('hp-zone hp-area hp-hint hp-hint-strings', open === 'strings' && 'on')} data-tip="琴弦力度曲线" aria-label="琴弦调整" style={gArea(398, 488, 741, 595)} onClick={e => toggle('strings', e)}><span className="hp-hint-glow" aria-hidden="true" /></Button>
@@ -269,11 +270,12 @@ export function GuitarHome({ fretMap, mixer, onMixerValue, onMixerMute, leftHand
         </div>; })}</div>
       </Panel>}
 
+      <PerformanceGlow pulse={stringPulse} connected={connected} style={gArea(128, 268, 1664, 816)} />
       {connected && musicMode === 0 && fretMap && <div data-testid="held-frets" className="held-frets" aria-hidden="true">
         {fretMap.strings.flatMap((frets, string) => frets.map((value, fret) => {
           if (!value || fret >= FRET_X.length - 1) return null;
           const x = (FRET_X[fret] + FRET_X[fret + 1]) / 2, y = 578.5 - string * 15;
-          return <i key={`${string}-${fret}`} data-string={string + 1} data-fret={fret + 1} style={{ left: fx(gX(x)), top: fy(gY(y)) }} />;
+          return <i key={`${string}-${fret}`} data-string={string + 1} data-fret={fret + 1} style={{ left: fx(gX(x)), top: fy(gY(neckY(x, y))), opacity: 0.15 + 0.85 * value / 15 }} />;
         }))}
       </div>}
       {/* One-touch chord drawer: slides out of the headstock over all 17 frets, fret 1 nearest the nut. */}
@@ -281,7 +283,8 @@ export function GuitarHome({ fretMap, mixer, onMixerValue, onMixerMute, leftHand
         {chordBusy && <span className="ct-spinner occ-spinner" role="status" aria-label={t('正在写入一键和弦')} />}
         <div className="chord-drawer-inner">{Array.from({length:7}, (_, i) => <div className="chord-fret" key={i}>{(chordMode === 1 ? [i, i + 7] : [i]).map(slot => {
           const c = chords[slot];
-          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i] } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? labelText(toDegree(c, occKey), occKey, notation) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? (() => { const l = chordLabel(toDegree(c, occKey), occKey, notation); return l.root + l.suffix; })() : '—'}</b></Button>;
+          const force = Math.max(0, ...(fretMap?.strings ?? []).map((frets, string) => chordMode !== 1 || (slot < 7 ? string >= 3 : string < 3) ? frets[i] ?? 0 : 0));
+          return <Button variant="ghost" type="button" key={slot} disabled={chordBusy} tabIndex={chordOn ? 0 : -1} className={cn('chord-cell', shown === 'chord' && chordFret === slot && 'on', heldSlots.includes(slot) && 'held')} style={{ ['--chord' as string]: CHORD_COLORS[i], ['--held-opacity' as string]: 0.35 + 0.65 * force / 15 } as CSSProperties} aria-label={`第 ${i + 1} 品${chordMode === 1 ? slot < 7 ? '上组' : '下组' : ''}和弦 ${c ? labelText(toDegree(c, occKey), occKey, notation) : '未识别'}`} onClick={e => openChord(slot, e)}><small>{i + 1}{chordMode === 1 ? slot < 7 ? '↑' : '↓' : ''}</small><b>{c ? (() => { const l = chordLabel(toDegree(c, occKey), occKey, notation); return l.root + l.suffix; })() : '—'}</b></Button>;
         })}</div>)}</div>
       </div>
       {chordOn && <Button variant="ghost" data-language-value="" className="hp-zone hp-area occ-mode" style={gArea(742, 492, 812, 588)} disabled={chordBusy} data-tip={t("切换一键和弦基础 / 高级")} aria-label={t(`一键和弦模式：${chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '未读取'}，点击切换`)} onClick={() => { setOpen(null); onChordMode?.(chordMode === 1 ? 0 : 1); }}><span>{t(chordBusy ? '…' : chordMode === 1 ? '高级' : chordMode === 0 ? '基础' : '—')}</span></Button>}
