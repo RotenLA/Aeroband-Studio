@@ -11,3 +11,4 @@
 - Drum selection is song-first (family = pack + header), style packs in tiers, and globally exclusive: no source file, identical cut or loop rhythm serves two discs; a missing native metre changes the disc's metre rather than borrowing another style.
 - Bass reuse is a filter, not a score: an unplayed line always wins, loops only (other parts stay on the verse line), and progression sources enter only with bar-aligned roots stated in .midchordinfo that the notes confirm.
 
+- The delivered set is curated: build-drum-discs.py makes spare candidates from a strictMeter template (no 4/4 substitute for a missing metre), then build-bass-tracks.py --sustain-only keeps at most 5 discs in 4/4 and 3 each in 2/4, 3/4, 6/8 per style, drops any disc without three different all-sustain bass lines within 30 BPM, and renumbers the drum manifests; bass lines may repeat across discs because the owner allows reuse.

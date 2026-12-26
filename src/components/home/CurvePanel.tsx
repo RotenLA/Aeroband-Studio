@@ -47,7 +47,7 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
   };
   const release = () => { if (drag.current === null) return; drag.current = null; onCommit(latest.current); };
 
-  return createPortal(<div className={cn('float-card hp-panel hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
+  return createPortal(<div className={cn('float-card hp-panel hp-dims hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
     <div className="hp-row"><span className="hp-label">止音丝</span><Seg label="止音丝" items={[{v:0,t:'关'},{v:1,t:'开'}]} value={hardware.muteEnabled===null?-1:hardware.muteEnabled?1:0} onChange={v=>hardware.onMute(v===1)} /></div>
     <div className="curve-globals">

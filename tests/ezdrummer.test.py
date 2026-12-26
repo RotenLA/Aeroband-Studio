@@ -106,14 +106,14 @@ class EZdrummerRules(unittest.TestCase):
                     if role in ('verse','chorus','bridge'):
                         pattern=frozenset((round(t/120),n) for t,n,_ in s['notes'])
                         self.assertNotIn(pattern,rhythms,(g['style'],d['name'],role));rhythms.add(pattern)
-        self.assertEqual(len(sources),195*6)
+        self.assertEqual(len(sources),6*sum(len(g['discs']) for g in data['styles']))
     def test_one_original_song_feeds_at_most_three_discs_and_jazz_swings(self):
         import collections
         report=json.loads((DATA/'drumSources.json').read_text());data=json.loads((DATA/'drumDiscs.json').read_text())
         songs=collections.Counter(d['song'] for d in report['discs'])
         self.assertLessEqual(max(songs.values()),3)
         whole=sum(all(v for k,v in d['sameSong'].items()) for d in report['discs'])
-        self.assertGreaterEqual(whole,160)
+        self.assertGreaterEqual(whole,.8*len(report['discs']))
         jazz=data['styles'][3]
         for d in jazz['discs']:self.assertNotEqual(d['feel'],'straight',d['name'])
     def test_bass_lines_never_fight_the_disc_feel_and_are_not_recycled(self):
@@ -130,7 +130,8 @@ class EZdrummerRules(unittest.TestCase):
                 self.assertLessEqual(feel_clash([n[0] for n in notes],tuple(d['ts']),d['feel']),.15,(x['style'],x['disc'],k))
                 self.assertLessEqual(x['sources'][k]['selection']['tempoDifference'],30.01)
             for k in ('introA','introB','fill','outro'):self.assertEqual(x['sources'][k]['id'],ids[0])
-        self.assertLessEqual(max(used.values()),2)
-        self.assertGreaterEqual(len(used),560)
+        # Sustain-only set (2026-12-26): the owner allows a line on several discs, never twice on one disc.
+        self.assertLessEqual(max(used.values()),4)
+        self.assertGreaterEqual(len(used),.9*3*len(sources))
 
 if __name__=='__main__':unittest.main()

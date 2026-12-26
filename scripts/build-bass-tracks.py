@@ -3,7 +3,8 @@
 Sources are Single Chord lines plus progressions whose bar-aligned roots are stated in the
 original .midchordinfo and agree with the notes; estimating roots stays opt-in.
 Only root shifts happen offline; chord-tone snapping is runtime-only.
-Usage: python3 scripts/build-bass-tracks.py database output-dir [--estimated-progressions]
+Usage: python3 scripts/build-bass-tracks.py database output-dir [midi-zip] [drum-root] [--estimated-progressions] [--sustain-only]
+Run from a folder holding src/data/drumDiscs.json (the drum candidates).
 """
 import sys,json,sqlite3,math,re,collections,zipfile,io
 import mido
@@ -150,7 +151,9 @@ def material_profile(notes, beats, bar):
 def compatible_material(source, verse):
     return all(not verse[k] or source[k] for k in ('heavySlap','walking'))
 
-def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_root=None):
+# Curated set: discs kept per style and metre, taken in order from the drum candidates.
+CURATED_LIMIT={'4/4':5,'2/4':3,'3/4':3,'6/8':3}
+def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_root=None,sustain_only=False):
     c=sqlite3.connect(f'file:{database}?mode=ro',uri=True)
     rows=c.execute("""select e.ID,e.Name,g.Name,ts.Name,e.Tempo,e.Keysign,h.Name,m.MIDI from MIDIENTITY e join GENRE g on g.ID=e.GenreID join TIMESIGS ts on ts.ID=e.TimeSigID join HEADER h on h.ID=e.HeaderID join MIDI_INFO m on m.EntID=e.ID""").fetchall()
     archive=zipfile.ZipFile(midi_archive) if midi_archive else None
@@ -186,6 +189,8 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
         supported=[h for h in harmony if h['evidenceCount']>0]
         # Reject heavily ambiguous progression estimates, rather than inventing certainty.
         if not stated and 'Chord Progression' in tags.get(id,set()) and (not supported or sum(h['confidence']>=.08 for h in supported)<len(supported)*.5):continue
+        # Sustain-only sets take a line only when every note is in the sustain layer; nothing is re-layered.
+        if sustain_only and any(n['technique']!='sustain' for n in ns):continue
         profile=material_profile(ns,end,bar)
         meter=tuple(map(int,ts.split('/')));onsets=[round(n['s']*480) for n in ns]
         declared='swing' if '@swing_' in files[id].lower() else 'straight' if '@straight_' in files[id].lower() else None
@@ -193,12 +198,18 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
         pool.append(dict(**profile,tags=tags.get(id,set()),onsets=onsets,declared=declared,stated=bool(stated),feel=measured if measured!='neutral' else declared or 'unknown',id=id,name=name,genre=genre,ts=ts,bpm=bpm,header=header,notes=normalize(ns,harmony),beats=end,root=root,confidence=confidence,layerCounts=dict(collections.Counter(n['technique'] for n in ns)),harmony=harmony,progression='Chord Progression' in tags.get(id,set()),slap='Slap' in tags.get(id,set()) or any(line.startswith('Slap ') for line in text.splitlines())))
     genres=[['Pop/Rock','Soul/R&B','Disco'],['Pop/Rock','Hard Rock','Metal'],['Country','Pop/Rock'],['Jazz','Boogie'],['Blues','Boogie','Pop/Rock'],['Fusion','Funk'],['Funk','Fusion','Disco'],['Latin'],['Latin','Jazz'],['House','Disco','Funk']]
     drums=json.loads(Path('src/data/drumDiscs.json').read_text());result=[];manifest=[];used=collections.Counter()
+    dropped=[];renumber={}
     for si,style in enumerate(drums['styles']):
-        tracks=[]
-        for di,disc in enumerate(style['discs']):
+        tracks=[];kept=[];per_meter=collections.Counter()
+        for candidate,disc in enumerate(style['discs']):
+            di=len(kept)
             ts='/'.join(map(str,disc['ts']));bar=disc['ts'][0]*4/disc['ts'][1];sections={};sources={}
             candidates=[r for r in pool if r['ts']==ts]
+            if sustain_only and (per_meter[ts]>=CURATED_LIMIT[ts] or not candidates):
+                if not candidates:dropped.append(dict(style=style['style'],disc=disc['name'],ts=ts,reason='no sustain-only bass line in this metre'))
+                continue
             if not candidates:raise ValueError(f'No bass sources for {ts}')
+            picked=[]
             drum_tempos=[]
             for k,section in disc['sections'].items():
                 if drum_root:
@@ -223,7 +234,7 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
                 labels={'introA':'intro','introB':'intro','verse':'verse','chorus':'chorus','bridge':'bridge','fill':'fill','outro':'ending'}
                 if key in ('verse','chorus','bridge'):
                     source,selection=choose(candidates,target,genres[si],groove,key,used,verse_source if key!='verse' else None,selected_ids if key!='verse' else None,section['notes'],bar,slap_preference=70 if si==6 else 30 if si==5 else 0,fits=fits,avoid=('Reggae',) if si==1 else ('Metal','Hard Rock','Reggae'),borrow=si not in (3,7,8))
-                    used[source['id']]+=1
+                    picked.append((source,selection))
                     selected_ids.append(source['id'])
                 else:
                     # The bass only sounds in the loops; the other parts stay on the verse line.
@@ -241,16 +252,35 @@ def build(database,outdir,estimated_progressions=False,midi_archive=None,drum_ro
                     if end>bar:notes.append([round(bar*480),45,85,round((end-bar)*480),45,round(bar*480)])
                 sections[key]={'beats':section['beats'],'notes':notes,'src':str(source['id'])}
                 sources[key]={'selection':selection,'midiPath':files[source['id']],'tempoOrigin':'MIDI Set Tempo' if archive else 'database Tempo','feel':source['feel'],'rootStatus':('stated_midchordinfo_bar_aligned' if source['stated'] else 'estimated_bar_aligned_not_verified' if source['progression'] else 'estimated_single_chord_not_verified'), **{k:source[k] for k in ('id','name','header','genre','bpm','root','confidence','slap','progression','harmony','layerCounts','density','longRatio','heavySlap','slapRatio','walking')}}
+            # A curated disc needs all three loops near the drum tempo and free of a clashing subdivision.
+            reason=next((f"{k}: {round(sel['tempoDifference'])} BPM from the drums" for k,(src,sel) in zip(('verse','chorus','bridge'),picked) if sel['tempoDifference']>30),None) or next((f'{k}: feel clashes' for k,(src,sel) in zip(('verse','chorus','bridge'),picked) if fits(src)<1),None)
+            if len({src['id'] for src,_ in picked})<3:reason=reason or 'fewer than three different bass lines fit'
+            if sustain_only and reason:dropped.append(dict(style=style['style'],disc=disc['name'],ts=ts,reason=reason));continue
+            for source,_ in picked:used[source['id']]+=1
+            per_meter[ts]+=1;kept.append(disc);renumber[(style['style'],candidate)]=di
             # Bass actually plays these loop roles; INTRO/FILL do not create a new bass source.
             bass_tempos=[sources[k]['bpm'] for k in ('verse','chorus','bridge')]
-            disc['bpm']=round(sum(drum_tempos+bass_tempos)/len(drum_tempos+bass_tempos))
+            disc['bpm']=math.floor(sum(drum_tempos+bass_tempos)/len(drum_tempos+bass_tempos)+.5)
             disc['tempoSources']={'drums':drum_tempos,'bass':bass_tempos}
             tracks.append({'channel':6,'sections':sections});manifest.append({'style':si,'disc':di,'sources':sources})
+        style['discs']=kept
         result.append(tracks)
     out=Path(outdir);out.mkdir(parents=True,exist_ok=True)
     (out/'drumDiscs.json').write_text(json.dumps(drums,separators=(',',':'),ensure_ascii=False))
     (out/'bassTracks.json').write_text(json.dumps(result,separators=(',',':')))
     (out/'bassSources.json').write_text(json.dumps(manifest,separators=(',',':')))
     print('pool',len(pool),'stated progressions',sum(r['stated'] for r in pool),'loop slots',sum(used.values()),'sources on two or more discs',sum(1 for n in used.values() if n>1),'max',max(used.values()))
-    print('195 bass tracks; unique sources',len(used),'technique notes',sum(1 for s in result for d in s for sec in d['sections'].values() for n in sec['notes'] if n[1]!=n[4]))
-if __name__=='__main__': build(sys.argv[1],sys.argv[2],'--estimated-progressions' in sys.argv[3:],sys.argv[3] if len(sys.argv)>3 and not sys.argv[3].startswith('--') else None,sys.argv[4] if len(sys.argv)>4 else None)
+    if sustain_only:
+        # The drum manifests follow the discs that were kept, renumbered in their new order.
+        report=Path('src/data/drumSources.json');outros=Path('src/data/drumOutroSources.json')
+        if report.exists():
+            data=json.loads(report.read_text());data['discs']=[dict(d,disc=renumber[(d['style'],d['disc'])]) for d in data['discs'] if (d['style'],d['disc']) in renumber]
+            (out/'drumSources.json').write_text(json.dumps(data,indent=2,ensure_ascii=False))
+        if outros.exists():
+            names={(g['style'],d['name']) for g in drums['styles'] for d in g['discs']}
+            (out/'drumOutroSources.json').write_text(json.dumps([o for o in json.loads(outros.read_text()) if (o['style'],o['disc']) in names],indent=2,ensure_ascii=False))
+    if sustain_only:(out/'bassSelectionExceptions.json').write_text(json.dumps(dict(policy='Sustain-only bass lines; a disc without three fitting loops is not made.',dropped=dropped),indent=2,ensure_ascii=False))
+    print(sum(len(t) for t in result),'bass tracks; unique sources',len(used),'technique notes',sum(1 for s in result for d in s for sec in d['sections'].values() for n in sec['notes'] if n[1]!=n[4]))
+if __name__=='__main__':
+    args=[a for a in sys.argv[1:] if not a.startswith('--')]
+    build(args[0],args[1],'--estimated-progressions' in sys.argv,args[2] if len(args)>2 else None,args[3] if len(args)>3 else None,'--sustain-only' in sys.argv)

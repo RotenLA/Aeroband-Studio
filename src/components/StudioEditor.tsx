@@ -133,7 +133,7 @@ export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,o
     try {const id=await onReadToneSlot(Number(storeSlot)); if(id===null) toast.info('该槽位未返回配置ID，不能确认名称或内容'); else setSlotIds(s=>({...s,[Number(storeSlot)]:id}));}
     catch(e){toast.error(String(e));} finally {setSlotReading(false);}
   };
-  const storeBlock=!onStore?'请先连接设备':!timbre?'请先选择音色':!nameZh.trim()||!nameEn.trim()?'请填写中英文名':new TextEncoder().encode(nameZh.trim()).length>32?'中文名过长（最多约10个汉字）':nameEn.trim().length>32||/[^\x20-\x7e]/.test(nameEn.trim())?'英文名只能是32个以内英文字符':null;
+  const storeBlock=!onStore?'请先连接设备':!timbre?'请先选择音质':!nameZh.trim()||!nameEn.trim()?'请填写中英文名':new TextEncoder().encode(nameZh.trim()).length>32?'中文名过长（最多约10个汉字）':nameEn.trim().length>32||/[^\x20-\x7e]/.test(nameEn.trim())?'英文名只能是32个以内英文字符':null;
   const doStore=async()=>{
     if(!onStore||storeBlock) return;
     setStoring(true);
@@ -169,11 +169,11 @@ export function StudioEditor({effectsPresets,order,activeModel,values,bypassed,o
     <div className="hw-warm" aria-hidden="true" style={{backgroundImage:HARDWARE_TEXTURES.map(u=>`url(${u})`).join(',')}}/>
     <section className="signal-chain" aria-label="五槽位效果链">
       <div className="chain-end chain-in">
-        <button ref={timbreBtn} type="button" className="store-btn timbre-btn" aria-label="音色" aria-expanded={!!timbreAt} onClick={openTimbre}>{TIMBRES.find(t=>t.code===timbre)?.name ?? timbre ?? '选择音色'}</button>
+        <button ref={timbreBtn} type="button" className="store-btn timbre-btn" aria-label="音质" aria-expanded={!!timbreAt} onClick={openTimbre}>{TIMBRES.find(t=>t.code===timbre)?.name ?? timbre ?? '选择音质'}</button>
         <span className="chain-end-label">TIMBRE</span>
       </div>
-      {timbreAt && <div className="float-card timbre-card" role="dialog" aria-label="选择音色" style={{top:timbreAt.top,left:timbreAt.left}} onKeyDown={e=>{if(e.key==='Escape')setTimbreAt(null);}}>
-        <div className="float-card-head"><span>选择音色</span><button className="float-close" aria-label="关闭音色" onClick={()=>setTimbreAt(null)}>×</button></div>
+      {timbreAt && <div className="float-card timbre-card" role="dialog" aria-label="选择音质" style={{top:timbreAt.top,left:timbreAt.left}} onKeyDown={e=>{if(e.key==='Escape')setTimbreAt(null);}}>
+        <div className="float-card-head"><span>选择音质</span><button className="float-close" aria-label="关闭音质" onClick={()=>setTimbreAt(null)}>×</button></div>
         <div className="timbre-list">{TIMBRES.map(t=><button key={t.code} type="button" className={cn('pick-tile',t.code===timbre && 'on')} aria-pressed={t.code===timbre} onClick={()=>{onTimbre(t.code);setTimbreAt(null);}}>{t.name}</button>)}</div>
       </div>}
       <div className="slot-track">

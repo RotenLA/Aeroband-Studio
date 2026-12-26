@@ -111,7 +111,7 @@ test('low slide-in target and slide-out anchor lift all group notes together',()
  expect([31,33].map(n=>mapBassPitch(n,33,cm7))).toEqual([34,36]);
 });
 test('delivered bass and explicit low anchors lift before allowed-note snapping',()=>{
- const funk=DRUM_DISCS[6]![11]!;
+ const funk=DRUM_DISCS[6]![4]!;
  let raised=0;
  for(const key of ['verse','chorus','bridge'] as const)for(const n of [...funk.tracks![1]!.sections[key].notes,[0,30,80,120,32,0]]){
   for(let letter=0;letter<7;letter++)for(const acc of [-1,0,1]){

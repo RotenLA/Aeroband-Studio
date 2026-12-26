@@ -58,3 +58,5 @@
 - A splice entering mid-section replays hits within ENTRY_LEAD ticks before the entry beat (deduplicated per drum), matching the offline LEAD cut rule.
 
 - Protocol, reply-matching and report-decoding rules live in src/lib/protocol/AGENTS.md.
+
+- The creation window's document (sections, metre grid, lanes, tone options, draft edits) lives in creation.ts as pure functions; the window only renders it, and nothing there plays or sends, so playback and hardware writing can be added without touching the editor.

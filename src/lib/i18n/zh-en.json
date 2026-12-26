@@ -104,7 +104,6 @@
   "关闭琴弦调整": "Close String Adjustment",
   "关闭背景": "Close Background",
   "关闭连接设置": "Close Connection Settings",
-  "关闭音色": "Close Tone",
   "内存错误 ERR_MEMORY": "Memory error ERR_MEMORY",
   "写入一键和弦失败:": "Failed to write one-touch chords:",
   "写入中…": "Writing…",
@@ -345,8 +344,6 @@
   "请先完整读取14个和弦槽位": "Read all 14 chord slots first",
   "请先点击基础/高级切换，确认一键和弦模式": "Click Basic/Advanced first to confirm the one-touch chord mode",
   "请先连接设备": "Connect a device first",
-  "请先选择音色": "Select a tone first",
-  "请先选择音色，再保存音色预设": "Select a tone before saving a tone preset",
   "请填写中英文名": "Enter both Chinese and English names",
   "请求 Flags": "Request Flags",
   "请求参数 HEX": "Request Parameters HEX",
@@ -392,7 +389,6 @@
   "选择串口": "Select Serial Port",
   "选择图片": "Select Image",
   "选择输入口": "Select Input",
-  "选择音色": "Select Tone",
   "通讯日志": "Communication Log",
   "通道": "Channel",
   "部件": "Control",
@@ -980,5 +976,11 @@
   "左手参数读取失败，请重新打开": "Could not read left-hand settings. Reopen to retry.",
   "连接琴后可调整": "Connect the guitar to adjust",
   "左手参数超出范围": "Left-hand value out of range",
-  "声部音量超出范围": "Part volume out of range"
+  "声部音量超出范围": "Part volume out of range",
+  "选择音质": "Select Timbre",
+  "请先选择音质": "Select a timbre first",
+  "请先选择音质，再保存音色预设": "Select a timbre before saving a tone preset",
+  "关闭音质": "Close Timbre",
+  "音质": "Timbre",
+  "钢琴": "Piano"
 }

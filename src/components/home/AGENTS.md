@@ -49,3 +49,5 @@
 
 - On connect the guitar's one-touch table is always treated as C; GuitarHome rewrites all 14 slots via onChordTable only when accompaniment is ON, the guitar is semi-auto/auto and the chosen key differs, because accompaniment OFF means no chord track or key; manual mode never writes the table.
 - Pedal window: footswitches/EXP always perform their action; only the control list rows select what is being configured.
+
+- The vinyl player's third key opens the creation window (components/creation, an .fx-window.crt-window grown from that key); favourites are gone. Dimming is one .window-dim layer driven by CSS :has() on .fx-window and .hp-dims panels, so no component tracks "a window is open"; chord-track menus deliberately do not dim.

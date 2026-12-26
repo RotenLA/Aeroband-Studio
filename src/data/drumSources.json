@@ -14485,77 +14485,855 @@
     }
   },
   "rejected": {
-    "Unsupported Toontrack articulation 96": 9,
-    "Unsupported Toontrack articulation 102": 3,
+    "Unsupported Toontrack articulation 96": 8,
+    "Unsupported Toontrack articulation 102": 2,
     "Unsupported Toontrack articulation 100": 1,
-    "Unsupported Toontrack articulation 99": 2,
-    "Unsupported Toontrack articulation 93": 10,
-    "Leading musical rest; select a natural alternative": 14,
-    "Unsupported Toontrack articulation 86": 21,
+    "Unsupported Toontrack articulation 99": 1,
+    "Unsupported Toontrack articulation 93": 5,
+    "Leading musical rest; select a natural alternative": 19,
+    "Unsupported Toontrack articulation 86": 13,
     "Unsupported Toontrack articulation 94": 1,
-    "Unsupported Toontrack articulation 95": 2,
-    "Unsupported Toontrack articulation 97": 2,
+    "Unsupported Toontrack articulation 95": 1,
     "Unsupported Toontrack articulation 65": 14,
-    "Unsupported Toontrack articulation 126": 46,
-    "Unsupported Toontrack articulation 117": 13,
+    "Unsupported Toontrack articulation 126": 50,
+    "Unsupported Toontrack articulation 117": 38,
     "Unsupported Toontrack articulation 116": 100,
+    "Unsupported Toontrack articulation 121": 3,
     "Unsupported Toontrack articulation 127": 76,
     "Unsupported Toontrack articulation 125": 28,
     "Unsupported Toontrack articulation 124": 3,
-    "Unsupported Toontrack articulation 123": 11,
-    "Unsupported Toontrack articulation 121": 1,
-    "Unsupported Toontrack articulation 120": 1,
+    "Unsupported Toontrack articulation 123": 6,
+    "Unsupported Toontrack articulation 120": 4,
     "Unsupported Toontrack articulation 119": 3,
-    "Unsupported Toontrack articulation 58": 12,
+    "Unsupported Toontrack articulation 58": 10,
     "Unsupported Toontrack articulation 87": 2,
     "Unsupported Toontrack articulation 83": 1
   },
-  "meterChanges": [
+  "meterChanges": [],
+  "missingMeters": [
     {
-      "style": "fusion",
-      "disc": 11,
-      "old": [
+      "style": "jazz",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "jazz",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
         3,
         4
-      ],
-      "new": [
-        4,
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "blues",
+      "ts": [
+        2,
         4
       ]
     },
     {
       "style": "fusion",
-      "disc": 14,
-      "old": [
+      "ts": [
         3,
         4
-      ],
-      "new": [
-        4,
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "fusion",
+      "ts": [
+        2,
         4
       ]
     },
     {
       "style": "funk",
-      "disc": 13,
-      "old": [
-        6,
-        8
-      ],
-      "new": [
-        4,
+      "ts": [
+        3,
         4
       ]
     },
     {
       "style": "funk",
-      "disc": 14,
-      "old": [
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
         6,
         8
-      ],
-      "new": [
-        4,
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "funk",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "latin",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "bossa",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        3,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        6,
+        8
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
+        4
+      ]
+    },
+    {
+      "style": "electronic",
+      "ts": [
+        2,
         4
       ]
     }
@@ -14699,276 +15477,6 @@
     {
       "style": "pop",
       "disc": 5,
-      "source": "EZdrummer/000343@MODERN_POP_GROOVES/409@STRAIGHT_6#8/082-S042@VERSE/Variation_01.mid",
-      "id": 50742,
-      "sha256": "e86345a8ab25dee633f70c8fc8abd44d621b10f4f43c7b7094412c806df87306",
-      "feel": "straight",
-      "song": "000343@MODERN_POP_GROOVES | So Far 82 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 6,
-      "source": "EZdrummer/000333@EIGHTIES_POP_GROOVES/405@STRAIGHT_4#4/104-S012@VERSE/Variation_01.mid",
-      "id": 37858,
-      "sha256": "d84705529f7ea61fc687c40a3e1719c4dc60b311af0ac6d12b011565e2f9ccd9",
-      "feel": "straight",
-      "song": "000333@EIGHTIES_POP_GROOVES | Continued Love 104 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 7,
-      "source": "EZdrummer/000346@POP!/306@SWING_4#4/123-S321@BEATS/Variation_05.mid",
-      "id": 54829,
-      "sha256": "6452ec35f644fcfafb288a64d42d2de22153a1b90a0be9e1c2190e2ac525d7cf",
-      "feel": "swing",
-      "song": "000346@POP! | Mellow Swing Rock 123 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 8,
-      "source": "EZdrummer/1916@EZX_DREAM_POP/24@STOMP/02@Variation_02.mid",
-      "id": 123842,
-      "sha256": "0aff24540daeca21e2414d448a4dc387fb9698cb005d17b72f0d2904eaae2bfa",
-      "feel": "straight",
-      "song": "1916@EZX_DREAM_POP | Dream Pop | (4, 4) | 24@STOMP",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": false
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 9,
-      "source": "EZdrummer/1947@EZX_ALCHEMY_OF_POP/206@Swing_4#4/125-S032@VERSE/Variation_01.mid",
-      "id": 129221,
-      "sha256": "46f09afbfb2cd2dadfe5b01b38c6a7c04304274cde720da14c9169e510d6cd42",
-      "feel": "swing",
-      "song": "1947@EZX_ALCHEMY_OF_POP | Ignis 125 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 10,
-      "source": "EZdrummer/000333@EIGHTIES_POP_GROOVES/406@SWING_4#4/101-S052@VERSE/Variation_01.mid",
-      "id": 38044,
-      "sha256": "1a21d09a7c44faf7a26d2affde7beab6f387b1857313e17c85712b67f1e50ec6",
-      "feel": "swing16",
-      "song": "000333@EIGHTIES_POP_GROOVES | Eighties Girl 101 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 11,
-      "source": "EZdrummer/000351@SIXTIES_POP_GROOVES/406@SWING_4#4/083-S072@VERSE/Variation_01.mid",
-      "id": 62843,
-      "sha256": "bf79c1d57925a537b61168c18c9fd516f696a0a811c2a79b94e969472ff9c3f1",
-      "feel": "swing16",
-      "song": "000351@SIXTIES_POP_GROOVES | Loose Joe 83 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 12,
-      "source": "EZdrummer/00008705@HITMAKER/605@STRAIGHT_4#4/118-S132@VERSE/Variation_02.mid",
-      "id": 11594,
-      "sha256": "66ea64a98cbb866edc15f2d77338ceead70eac46c73ce200cf1875c58fbf4b1a",
-      "feel": "straight",
-      "song": "00008705@HITMAKER | Every King's Breath 118 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 13,
-      "source": "EZdrummer/000353@UK_POP_GROOVES/205@STRAIGHT_4#4/065-S012@VERSE/Variation_01.mid",
-      "id": 67304,
-      "sha256": "30a12df73198fe3a6dca8158f2265a73713aac3c8ea38e0682b68d5782078228",
-      "feel": "straight",
-      "song": "000353@UK_POP_GROOVES | Confess 65 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 14,
-      "source": "EZdrummer/000346@POP!/406@SWING_4#4/126-S031@BEATS/Variation_02.mid",
-      "id": 54821,
-      "sha256": "672bd8aa1bb18e294f65c22b8a519274b4d3906886975c709abf257c47e4afb1",
-      "feel": "swing",
-      "song": "000346@POP! | Pink 126 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 15,
       "source": "EZdrummer/000306@SONGWRITERS_PACK_4/503@STRAIGHT_3#4/148-S062@VERSE/Variation_01.mid",
       "id": 21527,
       "sha256": "b3c62b98c5d31706d57147483172d09a9cad8da9c431528e6acd3e57aac2554b",
@@ -14995,142 +15503,7 @@
     },
     {
       "style": "pop",
-      "disc": 16,
-      "source": "EZdrummer/1916@EZX_DREAM_POP/05@BODY/01@Variation_01.mid",
-      "id": 123822,
-      "sha256": "664b24b075d042a101e42e2f54ae72ad9e93e90c8a4dacea1901eee2b6b7699e",
-      "feel": "straight",
-      "song": "1916@EZX_DREAM_POP | Dream Pop | (4, 4) | 05@BODY",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": false,
-        "fill": false,
-        "outro": false
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 17,
-      "source": "EZdrummer/1947@EZX_ALCHEMY_OF_POP/305@Straight_4#4/093-S052@VERSE/Variation_02.mid",
-      "id": 129141,
-      "sha256": "009110274b493d87a7350c447bca18802694a25213f64fe2fb4f201236e44ef0",
-      "feel": "straight",
-      "song": "1947@EZX_ALCHEMY_OF_POP | Terra II 93 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 18,
-      "source": "EZdrummer/000343@MODERN_POP_GROOVES/505@STRAIGHT_4#4/144-S092@VERSE/Variation_01.mid",
-      "id": 50860,
-      "sha256": "3a260f214bb3d7576015a23aeec57e5dc83747d25c0fd88825eaca2d53780f0f",
-      "feel": "straight",
-      "song": "000343@MODERN_POP_GROOVES | Endless Memory 144 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 19,
-      "source": "EZdrummer/000351@SIXTIES_POP_GROOVES/210@SWING_6#8/099-S062@VERSE/Variation_02.mid",
-      "id": 62874,
-      "sha256": "25cc9b95e279e9ed27ac147ea3e44f747e637d5f33966d80381078dd5e9e5f6d",
-      "feel": "swing16",
-      "song": "000351@SIXTIES_POP_GROOVES | Melody Chains 99 BPM | (6, 8)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 20,
-      "source": "EZdrummer/000351@SESSION_ESSENTIALS/210@SWING_6#8/050-S062@VERSE/Variation_01.mid",
-      "id": 61049,
-      "sha256": "da13767af1e2f8b46cb9463007c71cf4542e31b9f4b11093a08b8783945579fa",
-      "feel": "swing16",
-      "song": "000351@SESSION_ESSENTIALS | Mean 6/8 Shuffle 50 BPM | (6, 8)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 21,
+      "disc": 6,
       "source": "EZdrummer/02_@EZDRUMMER_3/99503@STRAIGHT_3#4/095-S452@VERSE/Variation_01.mid",
       "id": 80491,
       "sha256": "1337bf66ff49bd214216be533322804a55a1eaf9e9f05de9767cab26d40a25c0",
@@ -15157,34 +15530,7 @@
     },
     {
       "style": "pop",
-      "disc": 22,
-      "source": "EZdrummer/000329@AOR_BALLAD_GROOVES/210@SWING_6#8/052-S042@VERSE/Variation_01.mid",
-      "id": 26270,
-      "sha256": "e3173ed113e18ccb44c35819d3a74d20d8a299ae2934f73097890a26d40a8b99",
-      "feel": "swing16",
-      "song": "000329@AOR_BALLAD_GROOVES | Not Yet 52 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 23,
+      "disc": 7,
       "source": "EZdrummer/02_@EZDRUMMER_2_MODERN#VINTAGE/204@SWING_3#4/087-S062@VERSE/Variation_01.mid",
       "id": 78878,
       "sha256": "eaf95238ddf78c74b62f790762c54c448e3513942163fa81d00258f0901a5ade",
@@ -15211,147 +15557,12 @@
     },
     {
       "style": "pop",
-      "disc": 24,
-      "source": "EZdrummer/000011@SUPERIOR_DRUMMER_3/204@SWING_3#4/080-S062@VERSE/Variation_01.mid",
-      "id": 1273,
-      "sha256": "48e197d93835600e341ebeffd14f4db2f304c6329b63070761c44793000cd3ab",
-      "feel": "swing",
-      "song": "000011@SUPERIOR_DRUMMER_3 | Slow Waltz 80 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 25,
-      "source": "EZdrummer/00003@N.Y_-_VOLUME_3/403@STRAIGHT_3#4/108-S182@VERSE/Variation_01.mid",
-      "id": 3993,
-      "sha256": "8954b3b203e957ee7ec0e0a6d550855020589cf46dcd27164634c5307938fbca",
+      "disc": 8,
+      "source": "EZdrummer/000343@MODERN_POP_GROOVES/409@STRAIGHT_6#8/082-S042@VERSE/Variation_01.mid",
+      "id": 50742,
+      "sha256": "e86345a8ab25dee633f70c8fc8abd44d621b10f4f43c7b7094412c806df87306",
       "feel": "straight",
-      "song": "00003@N.Y_-_VOLUME_3 | Straight 108 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 26,
-      "source": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S04-2@VERSE/Variation_01.mid",
-      "id": 114619,
-      "sha256": "accfdc5b00886c90420c00edd37a3b6a890f4d4d223039e62e2dc27771a0d653",
-      "feel": "swing",
-      "song": "08@EZX_NASHVILLE | 3/4 Ballad 81 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 27,
-      "source": "EZdrummer/000337@INDIE_FOLK/303@STRAIGHT_3#4/145-S032@VERSE/Variation_01.mid",
-      "id": 44197,
-      "sha256": "b3e0b5e3d0f0841830546b9a4830c0bf671aca551a43bed457ba361abb5288d9",
-      "feel": "straight",
-      "song": "000337@INDIE_FOLK | Infinite Horse 145 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 28,
-      "source": "EZdrummer/00005@MUSIC_CITY_USA/504@SWING_3#4/144-S902@VERSE/Variation_01.mid",
-      "id": 6721,
-      "sha256": "a7b589c71feb81ffb262e2059a6589ce14c252bc957b2f8c8e36abd60ffe562f",
-      "feel": "swing",
-      "song": "00005@MUSIC_CITY_USA | Manic Swing 144 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "pop",
-      "disc": 29,
-      "source": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S022@VERSE/Variation_01.mid",
-      "id": 31578,
-      "sha256": "1eaeef307b31e85e1da552085638ae415ce145ca677aeff6ad33295d1603dc87",
-      "feel": "swing",
-      "song": "000330@BRITISH_INVASION_GROOVES | Highs and Lows 142 BPM | (3, 4)",
+      "song": "000343@MODERN_POP_GROOVES | So Far 82 BPM | (6, 8)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -15360,6 +15571,60 @@
         "bridge": "bridge",
         "fill": "fill",
         "outro": "bridge"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "pop",
+      "disc": 9,
+      "source": "EZdrummer/000351@SIXTIES_POP_GROOVES/210@SWING_6#8/099-S062@VERSE/Variation_02.mid",
+      "id": 62874,
+      "sha256": "25cc9b95e279e9ed27ac147ea3e44f747e637d5f33966d80381078dd5e9e5f6d",
+      "feel": "swing16",
+      "song": "000351@SIXTIES_POP_GROOVES | Melody Chains 99 BPM | (6, 8)",
+      "roles": {
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "verse",
+        "chorus": "chorus",
+        "bridge": "bridge",
+        "fill": "fill",
+        "outro": "fill"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "pop",
+      "disc": 10,
+      "source": "EZdrummer/000351@SESSION_ESSENTIALS/210@SWING_6#8/050-S062@VERSE/Variation_01.mid",
+      "id": 61049,
+      "sha256": "da13767af1e2f8b46cb9463007c71cf4542e31b9f4b11093a08b8783945579fa",
+      "feel": "swing16",
+      "song": "000351@SESSION_ESSENTIALS | Mean 6/8 Shuffle 50 BPM | (6, 8)",
+      "roles": {
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "verse",
+        "chorus": "chorus",
+        "bridge": "bridge",
+        "fill": "fill",
+        "outro": "verse"
       },
       "sameSong": {
         "introA": true,
@@ -15509,11 +15774,11 @@
     {
       "style": "rock",
       "disc": 5,
-      "source": "EZdrummer/000329@AOR_GROOVES/205@STRAIGHT_4#4/073-S072@VERSE/Variation_01.mid",
-      "id": 26349,
-      "sha256": "b12d67655f3579339b675edf3c7ccfa044450d0afa1b047509192719e680a871",
-      "feel": "straight",
-      "song": "000329@AOR_GROOVES | Karate 73 BPM | (4, 4)",
+      "source": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S022@VERSE/Variation_01.mid",
+      "id": 31578,
+      "sha256": "1eaeef307b31e85e1da552085638ae415ce145ca677aeff6ad33295d1603dc87",
+      "feel": "swing",
+      "song": "000330@BRITISH_INVASION_GROOVES | Highs and Lows 142 BPM | (3, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -15521,7 +15786,7 @@
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "fill"
+        "outro": "bridge"
       },
       "sameSong": {
         "introA": true,
@@ -15536,330 +15801,6 @@
     {
       "style": "rock",
       "disc": 6,
-      "source": "EZdrummer/000330@BRITISH_INVASION_GROOVES/410@SWING_6#8/087-S122@VERSE/Variation_04.mid",
-      "id": 31697,
-      "sha256": "3bdcec47bc060821371c2d4636e432573088ad6410fdc3550e78c62a049aa2a0",
-      "feel": "swing16",
-      "song": "000330@BRITISH_INVASION_GROOVES | Seeing Stars 87 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": false,
-        "fill": true,
-        "outro": false
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 7,
-      "source": "EZdrummer/000336@HARD_ROCK_GROOVES/505@STRAIGHT_4#4/164-S122@VERSE/Variation_01.mid",
-      "id": 41802,
-      "sha256": "d4b7694fb182bc054fdedb019d7fc0b86e90a8677fd1bd15e8e34314bcb843e0",
-      "feel": "straight",
-      "song": "000336@HARD_ROCK_GROOVES | Paranoir 164 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 8,
-      "source": "EZdrummer/000350@ROCK_SOLID/205@STRAIGHT_4#4/089-S152@VERSE/Variation_01.mid",
-      "id": 58607,
-      "sha256": "4de4401561b9c5f33aab134b700c8a62ac562a17319bba0ca1128a699ba72447",
-      "feel": "straight",
-      "song": "000350@ROCK_SOLID | Heavy Toms 89 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 9,
-      "source": "EZdrummer/000356@WEST_COAST_ROCK_GROOVES/405@STRAIGHT_4#4/124-S032@VERSE/Variation_01.mid",
-      "id": 68193,
-      "sha256": "e29946eec4399847f7ed3bd59823ec01f538884d58289eb05bfd05566c1bbd03",
-      "feel": "straight",
-      "song": "000356@WEST_COAST_ROCK_GROOVES | Stormy 124 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 10,
-      "source": "EZdrummer/000330@BASIC_ROCK_2/405@STRAIGHT_4#4/127-S072@VERSE/Variation_01.mid",
-      "id": 28890,
-      "sha256": "0c5839e767c3199d4e4cf6548e4081f7c51f9f7118d9f1c7be46b68e82fa374d",
-      "feel": "straight",
-      "song": "000330@BASIC_ROCK_2 | Seventy Nine 126 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 11,
-      "source": "EZdrummer/000350@ROCK!/505@STRAIGHT_4#4/150-S102@VERSE/Variation_01.mid",
-      "id": 58103,
-      "sha256": "45145d62b203c3c025ec6824408931daa7ea0338c1554a6fd1aa929e4e7bfc29",
-      "feel": "straight",
-      "song": "000350@ROCK! | Telephone 150 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 12,
-      "source": "EZdrummer/000320@ROCK_SONGS/505@STRAIGHT_4#4/126-S1704@VERSE/Variation_01.mid",
-      "id": 22938,
-      "sha256": "44eac5701d4a44d294633cd7085dd69c2cb2500dc564fc5631d4c1520e918797",
-      "feel": "straight",
-      "song": "000320@ROCK_SONGS | Hesashe 126 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 13,
-      "source": "EZdrummer/000329@ARENA_ROCK/406@SWING_4#4/086-S032@VERSE/Variation_01.mid",
-      "id": 27050,
-      "sha256": "e5deff6c4d02c24dc9f55547e1b14d8c19f63a930d7d5b769d301cebeb3b554e",
-      "feel": "swing16",
-      "song": "000329@ARENA_ROCK | Pink 86 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 14,
-      "source": "EZdrummer/000330@BRITISH_INVASION_GROOVES/405@STRAIGHT_4#4/120-S062@VERSE/Variation_01.mid",
-      "id": 31710,
-      "sha256": "60a4a1f7e2d72542dfbc96d3f9b584a513a50446c0cae0a89e398f8620784cfd",
-      "feel": "straight",
-      "song": "000330@BRITISH_INVASION_GROOVES | Cumulus 120 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 15,
-      "source": "EZdrummer/000329@AMERICAN_ROCK/205@STRAIGHT_4#4/070-S012@VERSE/Variation_01.mid",
-      "id": 25771,
-      "sha256": "2eaf20d681fe2400634e0b19218010982a634e5f9a7d255e3836a89c0e27d980",
-      "feel": "straight",
-      "song": "000329@AMERICAN_ROCK | Slow Push 70 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "chorus"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 16,
-      "source": "EZdrummer/000336@HARD_ROCK_GROOVES/405@STRAIGHT_4#4/089-S032@VERSE/Variation_01.mid",
-      "id": 41711,
-      "sha256": "1c21bc22b3843f9601b88cc57b11e5829da37728d2c343e316725041a619c68f",
-      "feel": "straight",
-      "song": "000336@HARD_ROCK_GROOVES | Love Rock 89 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 17,
-      "source": "EZdrummer/000331@CLASSIC_ROCK_GROOVES/505@STRAIGHT_4#4/136-S052@VERSE/Variation_01.mid",
-      "id": 32152,
-      "sha256": "1605763c3eb96b0c2283d238e95269c2f0c1994ac0bded33b020d7716e591004",
-      "feel": "straight",
-      "song": "000331@CLASSIC_ROCK_GROOVES | Your Own Way 136 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 18,
       "source": "EZdrummer/06@EZX_VINTAGE_ROCK/30@3#4/01@GROOVE_01/02@Hats_HalfOpen.mid",
       "id": 105538,
       "sha256": "4a9a0119b2e090d2f1b129c59a3bf92ff420d1402cad7020ccd9f617d32bc34d",
@@ -15886,7 +15827,7 @@
     },
     {
       "style": "rock",
-      "disc": 19,
+      "disc": 7,
       "source": "EZdrummer/000337@INDIE_FOLK/403@STRAIGHT_3#4/142-S022@VERSE/Variation_03.mid",
       "id": 44074,
       "sha256": "65201adff0ef095710113202e1c2478b11df6cd5fa6537739aaf8291a82731a6",
@@ -15913,61 +15854,7 @@
     },
     {
       "style": "rock",
-      "disc": 20,
-      "source": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S03-2@VERSE/Variation_03.mid",
-      "id": 113329,
-      "sha256": "29d366c9b199ce05ddaa0b9e837ce08f78ae3fd4cc200a44d09572879f8a0774",
-      "feel": "swing",
-      "song": "08@EZX_NASHVILLE | 3/4 Ballad 75 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "verse",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 21,
-      "source": "EZdrummer/000329@AOR_GROOVES/309@STRAIGHT_6#8/142-S052@VERSE/Variation_01.mid",
-      "id": 26371,
-      "sha256": "181602c01243989d3ad023d0e99c505be08bb903140df785e5a42699ee4bedf2",
-      "feel": "straight",
-      "song": "000329@AOR_GROOVES | Line Holder 142 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 22,
+      "disc": 8,
       "source": "EZdrummer/000330@BASIC_ROCK/409@STRAIGHT_6#8/112-S142@VERSE/Variation_01.mid",
       "id": 28654,
       "sha256": "080183a1842ed3a283b765dcdb7769a0b3b26c5dcaf98402b847febb27535fd9",
@@ -15994,7 +15881,7 @@
     },
     {
       "style": "rock",
-      "disc": 23,
+      "disc": 9,
       "source": "EZdrummer/000350@ROCK_SOLID/209@STRAIGHT_6#8/080-S022@VERSE/Variation_01.mid",
       "id": 58434,
       "sha256": "1002ecb281528bdf5e82f8893ee80ab2e14d8134cc670d5362aa0a646b88773c",
@@ -16021,155 +15908,20 @@
     },
     {
       "style": "rock",
-      "disc": 24,
-      "source": "EZdrummer/000343@MUSIC_CITY_USA/504@SWING_3#4/144-S902@VERSE/Variation_03.mid",
-      "id": 51648,
-      "sha256": "0f834325500b875f2ef41aefd24a47385143fdc35367dcc2f79c35bd4ebc52a9",
-      "feel": "swing",
-      "song": "000343@MUSIC_CITY_USA | Manic Swing 144 BPM | (3, 4)",
+      "disc": 10,
+      "source": "EZdrummer/000330@BASIC_ROCK_2/409@STRAIGHT_6#8/096-S022@VERSE/Variation_01.mid",
+      "id": 28909,
+      "sha256": "6c20a9616e06faee8904e595eae2446e1fa994750655ba5094a6e477985c2631",
+      "feel": "straight",
+      "song": "000330@BASIC_ROCK_2 | Deepest Black 96 BPM | (6, 8)",
       "roles": {
-        "introA": "intro",
-        "introB": "intro",
+        "introA": "fill",
+        "introB": "fill",
         "verse": "verse",
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 25,
-      "source": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/123-S302@HATS_CLOSED_VARIATIONS/Variation_01.mid",
-      "id": 6081,
-      "sha256": "edc1a043a50355416b8794b2422e49809b5448178ab6e4ad317c7a7adfbff15c",
-      "feel": "straight",
-      "song": "00004@CUSTOM#VINTAGE | Song 02 109 BPM | (3, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
         "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 26,
-      "source": "EZdrummer/1944@EZX_SIGNATURE_-_PART_2/904@SWING_3#4/097-S061@BASIC/Variation_01.mid",
-      "id": 128530,
-      "sha256": "78950646415ce79021b33295cda7a2595b2f143ba51cf8cb0b62474a65a62e3b",
-      "feel": "swing",
-      "song": "1944@EZX_SIGNATURE_-_PART_2 | Tight Brushing 97 BPM | (3, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 27,
-      "source": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/108-S132@HATS_CLOSED_VARIATIONS/Variation_01.mid",
-      "id": 6080,
-      "sha256": "394d6c1854d151c2ceb4dfe7186e78483ce9f6666eb910f3306f7ba4d9d28a45",
-      "feel": "straight",
-      "song": "00004@CUSTOM#VINTAGE | Song 01 107 BPM | (3, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 28,
-      "source": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_01.mid",
-      "id": 114604,
-      "sha256": "94020782190d2d4294e4a9b6230111f0dc5863efca6e6e045c026128cafb5ce3",
-      "feel": "swing",
-      "song": "08@EZX_NASHVILLE | 3/4 Waltz 110 BPM | (3, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "rock",
-      "disc": 29,
-      "source": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S022@VERSE/Variation_02.mid",
-      "id": 31579,
-      "sha256": "51b3893fae3ee5c4309c13ab20ed9734fc845b5b0c462a6e1cf6aa9276758c0c",
-      "feel": "swing",
-      "song": "000330@BRITISH_INVASION_GROOVES | Highs and Lows 142 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
       },
       "sameSong": {
         "introA": true,
@@ -16319,19 +16071,19 @@
     {
       "style": "folk",
       "disc": 5,
-      "source": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/405@STRAIGHT_4#4/105-S013@VERSE_GROOVES/Variation_01.mid",
-      "id": 130064,
-      "sha256": "78c68d80a25f54f657bc8a19bf709e318e3a83d139892b9f5ce453e8d4b43604",
-      "feel": "straight",
-      "song": "1953@EZX_ACOUSTIC_SONGWRITER | Cowboys 105 BPM | (4, 4)",
+      "source": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_01.mid",
+      "id": 114604,
+      "sha256": "94020782190d2d4294e4a9b6230111f0dc5863efca6e6e045c026128cafb5ce3",
+      "feel": "swing",
+      "song": "08@EZX_NASHVILLE | 3/4 Waltz 110 BPM | (3, 4)",
       "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
+        "introA": "groove",
+        "introB": "groove",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
         "fill": "fill",
-        "outro": "chorus"
+        "outro": "groove"
       },
       "sameSong": {
         "introA": true,
@@ -16339,26 +16091,26 @@
         "verse": true,
         "chorus": true,
         "bridge": true,
-        "fill": true,
+        "fill": false,
         "outro": true
       }
     },
     {
       "style": "folk",
       "disc": 6,
-      "source": "EZdrummer/1935@EZX_SINGER-SONGWRITER/510@SWING_6#8/053-S062@VERSE_1/Variation_01.mid",
-      "id": 127363,
-      "sha256": "4594ae3482de643e01dea04e96797ae0a2126f94fe7a42676f397b8d843892a7",
-      "feel": "swing16",
-      "song": "1935@EZX_SINGER-SONGWRITER | High and Low Kit 53 BPM | (6, 8)",
+      "source": "EZdrummer/1944@EZX_SIGNATURE_-_PART_2/904@SWING_3#4/097-S061@BASIC/Variation_01.mid",
+      "id": 128530,
+      "sha256": "78950646415ce79021b33295cda7a2595b2f143ba51cf8cb0b62474a65a62e3b",
+      "feel": "swing",
+      "song": "1944@EZX_SIGNATURE_-_PART_2 | Tight Brushing 97 BPM | (3, 4)",
       "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "verse",
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
         "fill": "fill",
-        "outro": "verse"
+        "outro": "fill"
       },
       "sameSong": {
         "introA": true,
@@ -16373,19 +16125,19 @@
     {
       "style": "folk",
       "disc": 7,
-      "source": "EZdrummer/000331@COUNTRY_GROOVES/405@STRAIGHT_4#4/104-S062@VERSE/Variation_01.mid",
-      "id": 32934,
-      "sha256": "90c4b14712321963c59e8226ffe8181e8e10ee642181266359cacdd093017a4a",
+      "source": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/108-S132@HATS_CLOSED_VARIATIONS/Variation_01.mid",
+      "id": 6080,
+      "sha256": "394d6c1854d151c2ceb4dfe7186e78483ce9f6666eb910f3306f7ba4d9d28a45",
       "feel": "straight",
-      "song": "000331@COUNTRY_GROOVES | Get to Memphis 104 BPM | (4, 4)",
+      "song": "00004@CUSTOM#VINTAGE | Song 01 107 BPM | (3, 4)",
       "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
         "fill": "fill",
-        "outro": "outro"
+        "outro": "fill"
       },
       "sameSong": {
         "introA": true,
@@ -16400,14 +16152,14 @@
     {
       "style": "folk",
       "disc": 8,
-      "source": "EZdrummer/000337@INDIE_FOLK/405@STRAIGHT_4#4/132-S092@VERSE/Variation_01.mid",
-      "id": 44150,
-      "sha256": "1825b3edf2102e80ccb487f9a7a76a43b491e09dfd5b28d00cad9a804b31a0ac",
-      "feel": "straight",
-      "song": "000337@INDIE_FOLK | Santa Fay 132 BPM | (4, 4)",
+      "source": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S053@VERSE_GROOVES/Variation_01.mid",
+      "id": 130075,
+      "sha256": "0bad5a1b53b2bc844a82f8e0b9239c131b8f9bc5434cd853b159ffa6354fd4f9",
+      "feel": "swing16",
+      "song": "1953@EZX_ACOUSTIC_SONGWRITER | Emotional 85 BPM | (6, 8)",
       "roles": {
-        "introA": "intro",
-        "introB": "intro",
+        "introA": "groove",
+        "introB": "groove",
         "verse": "verse",
         "chorus": "chorus",
         "bridge": "bridge",
@@ -16427,19 +16179,19 @@
     {
       "style": "folk",
       "disc": 9,
-      "source": "EZdrummer/000351@SINGER_SONGWRITER_GROOVES/405@STRAIGHT_4#4/092-S092@VERSE/Variation_01.mid",
-      "id": 62052,
-      "sha256": "648c039188b74a436387c982d00d900f6274cc8496302657c2b0d14fe20d30f5",
-      "feel": "straight",
-      "song": "000351@SINGER_SONGWRITER_GROOVES | Handy 92 BPM | (4, 4)",
+      "source": "EZdrummer/1935@EZX_SINGER-SONGWRITER/510@SWING_6#8/053-S062@VERSE_1/Variation_01.mid",
+      "id": 127363,
+      "sha256": "4594ae3482de643e01dea04e96797ae0a2126f94fe7a42676f397b8d843892a7",
+      "feel": "swing16",
+      "song": "1935@EZX_SINGER-SONGWRITER | High and Low Kit 53 BPM | (6, 8)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
         "verse": "verse",
         "chorus": "chorus",
-        "bridge": "bridge",
+        "bridge": "verse",
         "fill": "fill",
-        "outro": "bridge"
+        "outro": "verse"
       },
       "sameSong": {
         "introA": true,
@@ -16479,519 +16231,6 @@
       }
     },
     {
-      "style": "folk",
-      "disc": 11,
-      "source": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/306@SWING_4#4/096-S022@VERSE/Variation_01.mid",
-      "id": 24126,
-      "sha256": "dcc9880e0a1dc88309264f9e0b3b817b4d2616c3d2450314ee0c99c64e8f2742",
-      "feel": "swing16",
-      "song": "000329@ACOUSTIC_SONGWRITER_GROOVES | Already There 96 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 12,
-      "source": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/306@SWING_4#4/079-S023@VERSE_GROOVES/Variation_05.mid",
-      "id": 130389,
-      "sha256": "ed4730087ec086e108102484fb868bd8645fe59c559e9d2e0d90c5df8a7059de",
-      "feel": "swing16",
-      "song": "1953@EZX_ACOUSTIC_SONGWRITER | Vegas 79 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 13,
-      "source": "EZdrummer/000337@INDIE_FOLK/303@STRAIGHT_3#4/145-S032@VERSE/Variation_02.mid",
-      "id": 44198,
-      "sha256": "3807fba4103babde5126db3bd90def8c11cbfae43e8d4a3509b16e0a5216226a",
-      "feel": "straight",
-      "song": "000337@INDIE_FOLK | Infinite Horse 145 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 14,
-      "source": "EZdrummer/1935@EZX_SINGER-SONGWRITER/705@STRAIGHT_4#4/072-S013@VERSE_2/Variation_01.mid",
-      "id": 127229,
-      "sha256": "e3f6b0f2663113467e73b9955f7ab5341d69a47a0fb96535ee3df0ccf1ea0de9",
-      "feel": "straight",
-      "song": "1935@EZX_SINGER-SONGWRITER | Small Pop Kit - Brushes 72 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "verse",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": false,
-        "fill": true,
-        "outro": false
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 15,
-      "source": "EZdrummer/000331@COUNTRY_GROOVES/205@STRAIGHT_4#4/088-S142@VERSE/Variation_01.mid",
-      "id": 33081,
-      "sha256": "23bdf4104546cad2298df482f09ed895216c165eb413a59cedd82ed767506520",
-      "feel": "straight",
-      "song": "000331@COUNTRY_GROOVES | Push Ballad 88 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "chorus"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 16,
-      "source": "EZdrummer/000329@AMERICANA/405@STRAIGHT_4#4/097-S0204@VERSE/Variation_01.mid",
-      "id": 25384,
-      "sha256": "cfc73a54ee9993d2955b60bf262a919dd2ce8ac6b382b25ac50b435d9df7f3af",
-      "feel": "straight",
-      "song": "000329@AMERICANA | Amtrak DBL Time 97 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 17,
-      "source": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/306@SWING_4#4/094-S082@VERSE/Variation_01.mid",
-      "id": 24073,
-      "sha256": "1ee2371ebc9dc0d509b93160c57ea40a2f05c874cfaad80789185c2fcafafaeb",
-      "feel": "swing",
-      "song": "000329@ACOUSTIC_SONGWRITER_GROOVES | Bag of Apples 94 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 18,
-      "source": "EZdrummer/000351@SINGER_SONGWRITER_GROOVES/505@STRAIGHT_4#4/130-S052@VERSE/Variation_01.mid",
-      "id": 62054,
-      "sha256": "e2cbc9b9de2153ade5ae665265b696a8a46bbd15e636fd292dd3eb2618dc89a3",
-      "feel": "straight",
-      "song": "000351@SINGER_SONGWRITER_GROOVES | Muriels Piano 130 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 19,
-      "source": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/305@STRAIGHT_4#4/084-S063@VERSE_GROOVES/Variation_01.mid",
-      "id": 130310,
-      "sha256": "a6a86aec95abb7bd5bc169a40c43b129dc6cec5d19135ee66867566a9de5c054",
-      "feel": "straight",
-      "song": "1953@EZX_ACOUSTIC_SONGWRITER | In Trouble 84 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 20,
-      "source": "EZdrummer/1935@EZX_SINGER-SONGWRITER/306@SWING_4#4/116-S032@VERSE_1/Variation_01.mid",
-      "id": 127319,
-      "sha256": "cf32fac9304a1eb14e4066a001055bcbf006821c1926ff4644673259bde77098",
-      "feel": "swing",
-      "song": "1935@EZX_SINGER-SONGWRITER | Acoustic Indie Kit 116 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "verse",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 21,
-      "source": "EZdrummer/000337@INDIE_FOLK/405@STRAIGHT_4#4/122-S072@VERSE/Variation_01.mid",
-      "id": 44373,
-      "sha256": "c7fc92ca66dde778eddb279618c1aa757783c7744c88430cd26b7c48834084d9",
-      "feel": "straight",
-      "song": "000337@INDIE_FOLK | Slow and Easy 122 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 22,
-      "source": "EZdrummer/000329@AMERICANA/405@STRAIGHT_4#4/119-S1504@VERSE/Variation_01.mid",
-      "id": 25202,
-      "sha256": "b43bc0b8f336d7aebc17a4ae29a356dce5c0c4ade146d2236d7d56fcb444073d",
-      "feel": "straight",
-      "song": "000329@AMERICANA | Basic 119 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 23,
-      "source": "EZdrummer/000331@COUNTRY_GROOVES/505@STRAIGHT_4#4/152-S112@VERSE/Variation_01.mid",
-      "id": 33236,
-      "sha256": "452b2c9ea8862c5cf201770faeb994a061534d4fa35a873fa4b060bd63c4a916",
-      "feel": "straight",
-      "song": "000331@COUNTRY_GROOVES | Semi Train 152 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 24,
-      "source": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S053@VERSE_GROOVES/Variation_01.mid",
-      "id": 130075,
-      "sha256": "0bad5a1b53b2bc844a82f8e0b9239c131b8f9bc5434cd853b159ffa6354fd4f9",
-      "feel": "swing16",
-      "song": "1953@EZX_ACOUSTIC_SONGWRITER | Emotional 85 BPM | (6, 8)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 25,
-      "source": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/309@STRAIGHT_6#8/093-S072@VERSE/Variation_01.mid",
-      "id": 23741,
-      "sha256": "37751cd062189f21ea4d6e7bae4cb22a7250103b47ab79ebc3c24477b780fcf2",
-      "feel": "straight",
-      "song": "000329@ACOUSTIC_SONGWRITER_GROOVES | Usually 93 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 26,
-      "source": "EZdrummer/000337@INDIE_FOLK/403@STRAIGHT_3#4/142-S022@VERSE/Variation_04.mid",
-      "id": 44075,
-      "sha256": "a1edf09c9b4e006c956e642e94256635cc0bb7f4f19867b53d715e40b8a5fe40",
-      "feel": "straight",
-      "song": "000337@INDIE_FOLK | Fox Lie 142 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 27,
-      "source": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S04-2@VERSE/Variation_02.mid",
-      "id": 114620,
-      "sha256": "3dae63ebd964175d7d8c604a1be3f5461f45c454b7646c4b43624fdd78314031",
-      "feel": "swing",
-      "song": "08@EZX_NASHVILLE | 3/4 Ballad 81 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 28,
-      "source": "EZdrummer/00005@MUSIC_CITY_USA/504@SWING_3#4/144-S902@VERSE/Variation_02.mid",
-      "id": 6722,
-      "sha256": "b582d038fd473fd42ea4afaf669c93f2d1b9def35906ba2439ca419cde2698d0",
-      "feel": "swing",
-      "song": "00005@MUSIC_CITY_USA | Manic Swing 144 BPM | (3, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "folk",
-      "disc": 29,
-      "source": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_05.mid",
-      "id": 114605,
-      "sha256": "48bdc16b9af34ee7903b6cd5431b51493252473463de9c16d707784eaecdc8bc",
-      "feel": "swing",
-      "song": "08@EZX_NASHVILLE | 3/4 Waltz 110 BPM | (3, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": false,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
       "style": "jazz",
       "disc": 0,
       "source": "EZdrummer/000354@URBAN_JAZZ_GROOVES/406@SWING_4#4/112-S042@VERSE/Variation_01.mid",
@@ -17021,11 +16260,11 @@
     {
       "style": "jazz",
       "disc": 1,
-      "source": "EZdrummer/12@EZX_JAZZ/104@SWING_3#4/150-S102@HATS_CLOSED_VARIATIONS/Variation_01.mid",
-      "id": 117377,
-      "sha256": "22811ade6a5921d018de09f10b8dc68eea450bf29e4cb35681dfebc73d1ebf8a",
+      "source": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/130-S112@HATS_CLOSED_VARIATIONS/Variation_02.mid",
+      "id": 117112,
+      "sha256": "ffb7726d33ba98baf3521310c4ce60ebeba94305e5388e2f1aa3af751b6392ed",
       "feel": "swing",
-      "song": "12@EZX_JAZZ | Song 01 150 BPM | (3, 4)",
+      "song": "12@EZX_JAZZ | Song 02 130 BPM | (4, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -17129,14 +16368,14 @@
     {
       "style": "jazz",
       "disc": 5,
-      "source": "EZdrummer/00008709@THE_JAZZ_SESSIONS/206@SWING_4#4/200-S031@CYMBAL_IN_4/Variation_02.mid",
-      "id": 13481,
-      "sha256": "6391e2080fb1359107ca35cf5fa279e263aa157641548e853313b9eb2f37db59",
+      "source": "EZdrummer/12@EZX_JAZZ/104@SWING_3#4/150-S102@HATS_CLOSED_VARIATIONS/Variation_01.mid",
+      "id": 117377,
+      "sha256": "22811ade6a5921d018de09f10b8dc68eea450bf29e4cb35681dfebc73d1ebf8a",
       "feel": "swing",
-      "song": "00008709@THE_JAZZ_SESSIONS | Medium-Up Swing 200 BPM | (4, 4)",
+      "song": "12@EZX_JAZZ | Song 01 150 BPM | (3, 4)",
       "roles": {
-        "introA": "groove",
-        "introB": "groove",
+        "introA": "intro",
+        "introB": "intro",
         "verse": "groove",
         "chorus": "groove",
         "bridge": "groove",
@@ -17147,204 +16386,15 @@
         "introA": true,
         "introB": true,
         "verse": true,
-        "chorus": false,
+        "chorus": true,
         "bridge": true,
-        "fill": false,
-        "outro": false
+        "fill": true,
+        "outro": true
       }
     },
     {
       "style": "jazz",
       "disc": 6,
-      "source": "EZdrummer/000354@URBAN_JAZZ_GROOVES/406@SWING_4#4/100-S032@VERSE/Variation_01.mid",
-      "id": 68078,
-      "sha256": "f8f453382a185dbbfa3e74793220a0728edaf43f88164c9620fa076f61620f2f",
-      "feel": "swing16",
-      "song": "000354@URBAN_JAZZ_GROOVES | Medium Funky 100 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 7,
-      "source": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/130-S112@HATS_CLOSED_VARIATIONS/Variation_02.mid",
-      "id": 117112,
-      "sha256": "ffb7726d33ba98baf3521310c4ce60ebeba94305e5388e2f1aa3af751b6392ed",
-      "feel": "swing",
-      "song": "12@EZX_JAZZ | Song 02 130 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 8,
-      "source": "EZdrummer/000340@JAZZ/206@SWING_4#4/196-S1202@CYMBALS/Variation_02.mid",
-      "id": 44662,
-      "sha256": "12aadcf82c210d97ef41bcc296066f025f5476c1cad81932dc63eca3578bf0a7",
-      "feel": "swing",
-      "song": "000340@JAZZ | Twelve 196 BPM Basic | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 9,
-      "source": "EZdrummer/000330@BIG_BAND_GROOVES/404@SWING_3#4/155-S0450@RIDE_IN_3/Variation_01.mid",
-      "id": 30474,
-      "sha256": "b923d340a6a30134d53bccd5a8121fed252b9a16df206c29040839b343f0631a",
-      "feel": "swing",
-      "song": "000330@BIG_BAND_GROOVES | Medium Waltz Swing 155 BPM | (3, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 10,
-      "source": "EZdrummer/000330@BASIC_JAZZ/504@SWING_3#4/152-S103@SNARE_COMPING/Variation_01.mid",
-      "id": 28102,
-      "sha256": "8fe476758d21badf3bbcbd36092acfa3edae919d1bf0b271367bcb0ef3d6f2e4",
-      "feel": "swing",
-      "song": "000330@BASIC_JAZZ | Flowing 152 BPM | (3, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 11,
-      "source": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/064-S434@CYMBAL_VARIATIONS/Variation_01.mid",
-      "id": 117680,
-      "sha256": "a560fa22b1ba884334b4290c1cd9102fd5ca309b207da9a728cab1e16b42817f",
-      "feel": "swing16",
-      "song": "12@EZX_JAZZ | Song 01 64 BPM | (6, 8)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 12,
-      "source": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S444@CYMBAL_VARIATIONS/Variation_01.mid",
-      "id": 117681,
-      "sha256": "498c101d38cc148c60d2c5e168a6f46b4b5ff6d749cb1a4167a2d3502606fa00",
-      "feel": "swing16",
-      "song": "12@EZX_JAZZ | Song 02 75 BPM | (6, 8)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "jazz",
-      "disc": 13,
       "source": "EZdrummer/000340@JAZZ/204@SWING_3#4/134-S1807@CYMBALS/Variation_01.mid",
       "id": 44728,
       "sha256": "c067d327cd71ad88c7ff70ef99a5af6561acbbd89fbc89a67848929f9f866e0f",
@@ -17371,15 +16421,42 @@
     },
     {
       "style": "jazz",
-      "disc": 14,
-      "source": "EZdrummer/00008709@THE_JAZZ_SESSIONS/206@SWING_4#4/120-S011@CYMBAL_IN_4/Variation_01.mid",
-      "id": 13335,
-      "sha256": "41832d4c39111ca26bab1162339e81fa11ddc415f2e50adbb768565cc100f7b5",
+      "disc": 7,
+      "source": "EZdrummer/000330@BIG_BAND_GROOVES/404@SWING_3#4/155-S0450@RIDE_IN_3/Variation_01.mid",
+      "id": 30474,
+      "sha256": "b923d340a6a30134d53bccd5a8121fed252b9a16df206c29040839b343f0631a",
       "feel": "swing",
-      "song": "00008709@THE_JAZZ_SESSIONS | Medium Swing 120 BPM | (4, 4)",
+      "song": "000330@BIG_BAND_GROOVES | Medium Waltz Swing 155 BPM | (3, 4)",
       "roles": {
-        "introA": "groove",
-        "introB": "groove",
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
+        "fill": "fill",
+        "outro": "fill"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "jazz",
+      "disc": 8,
+      "source": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/064-S434@CYMBAL_VARIATIONS/Variation_01.mid",
+      "id": 117680,
+      "sha256": "a560fa22b1ba884334b4290c1cd9102fd5ca309b207da9a728cab1e16b42817f",
+      "feel": "swing16",
+      "song": "12@EZX_JAZZ | Song 01 64 BPM | (6, 8)",
+      "roles": {
+        "introA": "fill",
+        "introB": "fill",
         "verse": "groove",
         "chorus": "groove",
         "bridge": "groove",
@@ -17392,7 +16469,61 @@
         "verse": true,
         "chorus": true,
         "bridge": true,
-        "fill": false,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "jazz",
+      "disc": 9,
+      "source": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S444@CYMBAL_VARIATIONS/Variation_01.mid",
+      "id": 117681,
+      "sha256": "498c101d38cc148c60d2c5e168a6f46b4b5ff6d749cb1a4167a2d3502606fa00",
+      "feel": "swing16",
+      "song": "12@EZX_JAZZ | Song 02 75 BPM | (6, 8)",
+      "roles": {
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
+        "fill": "fill",
+        "outro": "groove"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "jazz",
+      "disc": 10,
+      "source": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S444@CYMBAL_VARIATIONS/Variation_04.mid",
+      "id": 117685,
+      "sha256": "981311b3824aa88eaedbef73fba95f0520f0a4b6e8876ce9bdcaec04beb8f15a",
+      "feel": "swing16",
+      "song": "12@EZX_JAZZ | Song 02 75 BPM | (6, 8)",
+      "roles": {
+        "introA": "fill",
+        "introB": "fill",
+        "verse": "groove",
+        "chorus": "groove",
+        "bridge": "groove",
+        "fill": "fill",
+        "outro": "groove"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
         "outro": true
       }
     },
@@ -17532,283 +16663,13 @@
       }
     },
     {
-      "style": "blues",
-      "disc": 5,
-      "source": "EZdrummer/000330@BLUES/201@SONGS/170-S0502@HATS_CLOSED/Variation_01.mid",
-      "id": 31315,
-      "sha256": "335e6b153f4f35a64e253090778b0422e10afd162150b6eb1d4e5359dc320706",
-      "feel": "straight",
-      "song": "000330@BLUES | Uptempo 02 170 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 6,
-      "source": "EZdrummer/000352@THE_BLUES/201@SONGS/172-S0502@HATS_CLOSED/Variation_01.mid",
-      "id": 63621,
-      "sha256": "bcd91bbf260f9b2f6b85350392490b333760a13432a0688b1e696bcc41c6ec40",
-      "feel": "swing",
-      "song": "000352@THE_BLUES | Uptempo Shuffle 172 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 7,
-      "source": "EZdrummer/000330@BLUES/201@SONGS/130-S1602@HATS_CLOSED/Variation_01.mid",
-      "id": 31211,
-      "sha256": "cae573353e20cd5356e91137cd12f57fce36df8ee9831d2c77c4e74d81fbc5ae",
-      "feel": "swing",
-      "song": "000330@BLUES | Backbeat 02 130 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 8,
-      "source": "EZdrummer/000330@BLUES/201@SONGS/066-S1102@HATS_CLOSED/Variation_01.mid",
-      "id": 31406,
-      "sha256": "855ee93da6973f4296b64e7a73663b924851eaa5915f32931399a7a70262931f",
-      "feel": "swing",
-      "song": "000330@BLUES | Slow 66 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 9,
-      "source": "EZdrummer/000352@THE_BLUES/201@SONGS/087-S0602@HATS_CLOSED/Variation_01.mid",
-      "id": 63619,
-      "sha256": "caa527f65948fea9c9ee1728a024250c2f06bff769a1c1ed700bae76eb993fb1",
-      "feel": "swing",
-      "song": "000352@THE_BLUES | Slow Shuffle 87 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 10,
-      "source": "EZdrummer/000330@BLUES/201@SONGS/104-S1502@HATS_CLOSED/Variation_01.mid",
-      "id": 31210,
-      "sha256": "b38c9391f868865cbde097bfbf203c20213a300c74c23c7db622869cf6f543a2",
-      "feel": "swing",
-      "song": "000330@BLUES | Backbeat 01 104 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 11,
-      "source": "EZdrummer/000352@THE_BLUES/301@SONGS/122-S1302@HATS_CLOSED/Variation_02.mid",
-      "id": 63394,
-      "sha256": "6f18d6d805d355196e6bc3a960bfd68336f4f06667e2ad31820ed6f6dd967e28",
-      "feel": "swing",
-      "song": "000352@THE_BLUES | Midtempo Swing 122 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 12,
-      "source": "EZdrummer/000330@BLUES/401@SONGS/150-S1302@HATS_CLOSED/Variation_01.mid",
-      "id": 31270,
-      "sha256": "72ec091f4ced68022ae074eeceaf6a6eaa062b21116cb8062e4a01637a1ed9d2",
-      "feel": "straight",
-      "song": "000330@BLUES | Uptempo 150 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 13,
-      "source": "EZdrummer/000352@THE_BLUES/301@SONGS/198-S1202@HATS_CLOSED/Variation_01.mid",
-      "id": 63380,
-      "sha256": "cd11aa85e3be9e1c5b7998cd2e1a6d72b48fddb012a58346f7e787a42896e90e",
-      "feel": "swing",
-      "song": "000352@THE_BLUES | Uptempo Swing 198 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "blues",
-      "disc": 14,
-      "source": "EZdrummer/000330@BLUES/401@SONGS/095-S1406@TOMS/Variation_02.mid",
-      "id": 31396,
-      "sha256": "64a3611d3aeabe8d9b03995ddf9ca1cf423aba4cc1f17808dff8ae5acadc4247",
-      "feel": "straight",
-      "song": "000330@BLUES | Diddly 95 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
       "style": "fusion",
       "disc": 0,
-      "source": "EZdrummer/000335@GOSPEL_FUSION/409@STRAIGHT_6#8/105-S082@VERSE/Variation_01.mid",
-      "id": 40564,
-      "sha256": "1f39558d9cca83ee292506f55d3ddaefd116af222a20e291f12517680d84df7c",
+      "source": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/095-S022@VERSE/Variation_01.mid",
+      "id": 40642,
+      "sha256": "9efd0bef41adde16e3db986d110871e52425d8491636f089ef35bebefa7b0516",
       "feel": "straight",
-      "song": "000335@GOSPEL_FUSION | Syncopated 105 BPM | (6, 8)",
+      "song": "000335@GOSPEL_FUSION | Shout 95 BPM | (4, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -17831,11 +16692,11 @@
     {
       "style": "fusion",
       "disc": 1,
-      "source": "EZdrummer/000334@FOUNDATIONAL_FUSION/309@STRAIGHT_6#8/092-S062@VERSE/Variation_01.mid",
-      "id": 38699,
-      "sha256": "c6aec3192179a527ece8e6daec5f78d152bd8fbdfebbbfd948b16de271a15ca3",
-      "feel": "straight",
-      "song": "000334@FOUNDATIONAL_FUSION | Modulated Sixes 92 BPM | (6, 8)",
+      "source": "EZdrummer/000342@LINEAR_FUSION/206@SWING_4#4/085-S012@VERSE/Variation_01.mid",
+      "id": 46760,
+      "sha256": "4fc9f270d456050abcd36d58388429df02528a1f8f5af4d8186671e1d12f91fa",
+      "feel": "swing16",
+      "song": "000342@LINEAR_FUSION | Fraction Fusion 85 BPM | (4, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -17843,7 +16704,7 @@
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "chorus"
+        "outro": "verse"
       },
       "sameSong": {
         "introA": true,
@@ -17858,33 +16719,6 @@
     {
       "style": "fusion",
       "disc": 2,
-      "source": "EZdrummer/000342@LINEAR_FUSION/309@STRAIGHT_6#8/120-S052@VERSE/Variation_01.mid",
-      "id": 46534,
-      "sha256": "4acb6a6dcd0af23462f0edd257d34a0788b732229f8b2718c7cb2d5efd432737",
-      "feel": "straight",
-      "song": "000342@LINEAR_FUSION | On the Horizon 120 BPM | (6, 8)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 3,
       "source": "EZdrummer/1951@EZX_FUSION/505@STRAIGHT_4#4/149-S022@VERSE/Variation_01.mid",
       "id": 129717,
       "sha256": "c87aa8adb277bd9f471e845df7bc942125a8f58b5de4d698422deff064256c0f",
@@ -17911,12 +16745,39 @@
     },
     {
       "style": "fusion",
-      "disc": 4,
+      "disc": 3,
       "source": "EZdrummer/000334@FUSION_GROOVES/405@STRAIGHT_4#4/100-S062@VERSE/Variation_01.mid",
       "id": 40166,
       "sha256": "71c9ccbc7fe3fcaba20fd5ba74cde6978e3461cd02243425b5565f13bf9fec07",
       "feel": "straight",
       "song": "000334@FUSION_GROOVES | Med Linear Groove 100 BPM | (4, 4)",
+      "roles": {
+        "introA": "intro",
+        "introB": "intro",
+        "verse": "verse",
+        "chorus": "chorus",
+        "bridge": "bridge",
+        "fill": "fill",
+        "outro": "fill"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "fusion",
+      "disc": 4,
+      "source": "EZdrummer/000334@FOUNDATIONAL_FUSION/506@SWING_4#4/132-S092@VERSE/Variation_01.mid",
+      "id": 38847,
+      "sha256": "acaf7b5afe73ecc6a5a7ded4a271ef4a8785114fe80e5b6cf715e6d0b3c7c41f",
+      "feel": "swing",
+      "song": "000334@FOUNDATIONAL_FUSION | Between the Cracks 132 BPM | (4, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -17966,60 +16827,6 @@
     {
       "style": "fusion",
       "disc": 6,
-      "source": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/095-S022@VERSE/Variation_01.mid",
-      "id": 40642,
-      "sha256": "9efd0bef41adde16e3db986d110871e52425d8491636f089ef35bebefa7b0516",
-      "feel": "straight",
-      "song": "000335@GOSPEL_FUSION | Shout 95 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "outro"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 7,
-      "source": "EZdrummer/000342@LINEAR_FUSION/206@SWING_4#4/085-S012@VERSE/Variation_01.mid",
-      "id": 46760,
-      "sha256": "4fc9f270d456050abcd36d58388429df02528a1f8f5af4d8186671e1d12f91fa",
-      "feel": "swing16",
-      "song": "000342@LINEAR_FUSION | Fraction Fusion 85 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 8,
       "source": "EZdrummer/000334@FOUNDATIONAL_FUSION/303@STRAIGHT_3#4/097-S012@VERSE/Variation_02.mid",
       "id": 38489,
       "sha256": "52b6c9a9c235f25d29d822b362c1eb27ba01c2355c25943129c4cf443e161226",
@@ -18046,39 +16853,66 @@
     },
     {
       "style": "fusion",
+      "disc": 7,
+      "source": "EZdrummer/000335@GOSPEL_FUSION/409@STRAIGHT_6#8/105-S082@VERSE/Variation_01.mid",
+      "id": 40564,
+      "sha256": "1f39558d9cca83ee292506f55d3ddaefd116af222a20e291f12517680d84df7c",
+      "feel": "straight",
+      "song": "000335@GOSPEL_FUSION | Syncopated 105 BPM | (6, 8)",
+      "roles": {
+        "introA": "intro",
+        "introB": "intro",
+        "verse": "verse",
+        "chorus": "chorus",
+        "bridge": "bridge",
+        "fill": "fill",
+        "outro": "outro"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "fusion",
+      "disc": 8,
+      "source": "EZdrummer/000342@LINEAR_FUSION/309@STRAIGHT_6#8/120-S052@VERSE/Variation_01.mid",
+      "id": 46534,
+      "sha256": "4acb6a6dcd0af23462f0edd257d34a0788b732229f8b2718c7cb2d5efd432737",
+      "feel": "straight",
+      "song": "000342@LINEAR_FUSION | On the Horizon 120 BPM | (6, 8)",
+      "roles": {
+        "introA": "intro",
+        "introB": "intro",
+        "verse": "verse",
+        "chorus": "chorus",
+        "bridge": "bridge",
+        "fill": "fill",
+        "outro": "fill"
+      },
+      "sameSong": {
+        "introA": true,
+        "introB": true,
+        "verse": true,
+        "chorus": true,
+        "bridge": true,
+        "fill": true,
+        "outro": true
+      }
+    },
+    {
+      "style": "fusion",
       "disc": 9,
-      "source": "EZdrummer/1951@EZX_FUSION/305@STRAIGHT_4#4/114-S042@VERSE/Variation_01.mid",
-      "id": 129718,
-      "sha256": "bfc14667eeebcd2d5210e1af1fa0aef517d40a838afbbe7a7d167ed1b5a9e2d4",
+      "source": "EZdrummer/000334@FOUNDATIONAL_FUSION/309@STRAIGHT_6#8/092-S062@VERSE/Variation_01.mid",
+      "id": 38699,
+      "sha256": "c6aec3192179a527ece8e6daec5f78d152bd8fbdfebbbfd948b16de271a15ca3",
       "feel": "straight",
-      "song": "1951@EZX_FUSION | Grooving Toms 114 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "verse",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 10,
-      "source": "EZdrummer/000334@FUSION_GROOVES/405@STRAIGHT_4#4/095-S012@VERSE/Variation_01.mid",
-      "id": 40267,
-      "sha256": "f9cccc38c6c63a475b58d370ada92564ecb108f64dbc2796c113779aa12350a1",
-      "feel": "straight",
-      "song": "000334@FUSION_GROOVES | Midtempo Groove 95 BPM | (4, 4)",
+      "song": "000334@FOUNDATIONAL_FUSION | Modulated Sixes 92 BPM | (6, 8)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -18086,115 +16920,7 @@
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 11,
-      "source": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/115-S012@VERSE/Variation_01.mid",
-      "id": 40435,
-      "sha256": "0559281cbec69c33204c097c1879345fb62221ebb159e1291a2147cb67918cfc",
-      "feel": "straight",
-      "song": "000335@GOSPEL_FUSION | Busy Backbeat 115 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 12,
-      "source": "EZdrummer/000342@LINEAR_FUSION/306@SWING_4#4/105-S042@VERSE/Variation_01.mid",
-      "id": 46762,
-      "sha256": "3be9cde96fa11d97e3e7e311e24e21e36a97a5cd17e898cc9fbd93fee79b2214",
-      "feel": "swing16",
-      "song": "000342@LINEAR_FUSION | Break It Up 105 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 13,
-      "source": "EZdrummer/1951@EZX_FUSION/305@STRAIGHT_4#4/100-S012@VERSE/Variation_01.mid",
-      "id": 129776,
-      "sha256": "385d2ec70070ab97a2e0371cfcdce49afa96cfcc52685fb54b2470c7ee9726eb",
-      "feel": "straight",
-      "song": "1951@EZX_FUSION | Syncopated Groove 100 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "verse",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "fusion",
-      "disc": 14,
-      "source": "EZdrummer/000334@FUSION_GROOVES/406@SWING_4#4/105-S022@VERSE/Variation_01.mid",
-      "id": 40385,
-      "sha256": "65f58df696af180a0cf3b3092faa0a9a5b382052ef155a0ad4ab1751c461c679",
-      "feel": "swing16",
-      "song": "000334@FUSION_GROOVES | Swunky 105 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
+        "outro": "chorus"
       },
       "sameSong": {
         "introA": true,
@@ -18290,33 +17016,6 @@
     {
       "style": "funk",
       "disc": 3,
-      "source": "EZdrummer/11@EZX_FUNKMASTERS/506@SWING_4#4/102-S032@HATS_CLOSED_VARIATIONS/Variation_02.mid",
-      "id": 116173,
-      "sha256": "b5ca7b51fd92206fc8f26ebfb1edc8213b07dfcd4d076c98a736eada58b5a24e",
-      "feel": "swing16",
-      "song": "11@EZX_FUNKMASTERS | Song 05 102 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 4,
       "source": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/106-S042@VERSE/Variation_01.mid",
       "id": 39140,
       "sha256": "377672b298985ce5ce82dbfaeb1a4c53f855731817edb604b9b7dcb65d766b69",
@@ -18343,61 +17042,7 @@
     },
     {
       "style": "funk",
-      "disc": 5,
-      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/406@SWING_4#4/105-S082@VERSE/Variation_01.mid",
-      "id": 50214,
-      "sha256": "4dfe49c8908446c168730b0e4dd624b0fefb31509d957be7c27ef4fffc213400",
-      "feel": "swing16",
-      "song": "000343@MODERN_FUNK_GROOVES | Nightliner 105 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 6,
-      "source": "EZdrummer/000346@POCKET_GROOVES/406@SWING_4#4/120-S032@VERSE/Variation_01.mid",
-      "id": 54356,
-      "sha256": "639652dfe8dd12cfe3d992e77320625b834f33f32ef9050fce0f0c649f50392b",
-      "feel": "swing16",
-      "song": "000346@POCKET_GROOVES | Jazzy Retro Funk 120 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 7,
+      "disc": 4,
       "source": "EZdrummer/11@EZX_FUNKMASTERS/505@STRAIGHT_4#4/100-S122@HATS_CLOSED_VARIATIONS/Variation_01.mid",
       "id": 116393,
       "sha256": "7ab672161b3c63cf155d21f8994b71aeb075a5eef5d308bbb9bf5a041cc2328a",
@@ -18424,120 +17069,12 @@
     },
     {
       "style": "funk",
-      "disc": 8,
-      "source": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/094-S012@VERSE/Variation_01.mid",
-      "id": 38992,
-      "sha256": "b9d4ba4aad809c87656749d8037539f93ebe962ffa0258346edc242899470a75",
+      "disc": 5,
+      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S142@VERSE/Variation_01.mid",
+      "id": 50187,
+      "sha256": "11e8d59aa3202a9abaefe95e406b1295ef1102ef7bd6fe1c7674a5bc3cd5fd26",
       "feel": "straight",
-      "song": "000334@FUNK | Basic Funk 94 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 9,
-      "source": "EZdrummer/000346@POCKET_GROOVES/405@STRAIGHT_4#4/110-S072@VERSE/Variation_01.mid",
-      "id": 54306,
-      "sha256": "4592f5a57fbf24a9b75a9b170457912e42d880c38cbcf30b1ee88490b5f773ff",
-      "feel": "straight",
-      "song": "000346@POCKET_GROOVES | Retro Funk 110 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 10,
-      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/605@STRAIGHT_4#4/130-S052@VERSE/Variation_01.mid",
-      "id": 50218,
-      "sha256": "013df1f7830c3204488e78d2122691936567166dcd6207b75b94adf2da19873c",
-      "feel": "straight",
-      "song": "000343@MODERN_FUNK_GROOVES | Bring It 130 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 11,
-      "source": "EZdrummer/11@EZX_FUNKMASTERS/206@SWING_4#4/105-S042@HATS_CLOSED_VARIATIONS/Variation_01.mid",
-      "id": 116596,
-      "sha256": "818a85f05eda30d57e41611ff3e69ae2e3c49660aea538b32cf79463b5d8e62b",
-      "feel": "swing16",
-      "song": "11@EZX_FUNKMASTERS | Song 02 104 BPM | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "funk",
-      "disc": 12,
-      "source": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/108-S022@VERSE/Variation_01.mid",
-      "id": 38993,
-      "sha256": "ce576a341dc6cc6bf436da0c5fc30b77d6ac5a345431da43e59cc8fcc58053cc",
-      "feel": "straight",
-      "song": "000334@FUNK | Stone House 108 BPM | (4, 4)",
+      "song": "000343@MODERN_FUNK_GROOVES | Thirty Four Funk 115 BPM | (3, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -18559,12 +17096,12 @@
     },
     {
       "style": "funk",
-      "disc": 13,
-      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/405@STRAIGHT_4#4/122-S152@VERSE/Variation_01.mid",
-      "id": 50216,
-      "sha256": "353c5de3c1c249fe889762f4b28c7e44d6c5c0bae36c62d2908cc322498b3182",
+      "disc": 6,
+      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/097-S132@VERSE/Variation_02.mid",
+      "id": 50299,
+      "sha256": "18158c9f2d582da49e1063fe9f158ca58989e399ee87e42045c1909daaac7d68",
       "feel": "straight",
-      "song": "000343@MODERN_FUNK_GROOVES | Wired 122 BPM | (4, 4)",
+      "song": "000343@MODERN_FUNK_GROOVES | Puzzle 97 BPM | (3, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -18572,7 +17109,7 @@
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "bridge"
+        "outro": "fill"
       },
       "sameSong": {
         "introA": true,
@@ -18586,12 +17123,12 @@
     },
     {
       "style": "funk",
-      "disc": 14,
-      "source": "EZdrummer/000346@POCKET_GROOVES/406@SWING_4#4/115-S122@VERSE/Variation_01.mid",
-      "id": 54420,
-      "sha256": "8e16bc51f4f95c495ea3b760b703294b095d3ad2c347f770523efe78cbacf191",
-      "feel": "swing16",
-      "song": "000346@POCKET_GROOVES | Jack Swing 115 BPM | (4, 4)",
+      "disc": 7,
+      "source": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S142@VERSE/Variation_02.mid",
+      "id": 50300,
+      "sha256": "bfc0738002097b1cb968f25eb72d1399a63f886a55251cd85fb927eec12c85eb",
+      "feel": "straight",
+      "song": "000343@MODERN_FUNK_GROOVES | Thirty Four Funk 115 BPM | (3, 4)",
       "roles": {
         "introA": "intro",
         "introB": "intro",
@@ -18599,7 +17136,7 @@
         "chorus": "chorus",
         "bridge": "bridge",
         "fill": "fill",
-        "outro": "verse"
+        "outro": "fill"
       },
       "sameSong": {
         "introA": true,
@@ -18749,19 +17286,19 @@
     {
       "style": "latin",
       "disc": 5,
-      "source": "EZdrummer/000342@LATIN_RHYTHMS/0205@STRAIGHT_4#4/104-S011@HI-HAT/Variation_01.mid",
-      "id": 45972,
-      "sha256": "328cf92e9806b7c8edcd6b3966c5405550c6d2c4c2c8e89fcb52e9accb1971df",
+      "source": "EZdrummer/000351@SALSA_GROOVES/0209@STRAIGHT_6#8/075-S0196@A_SECTION/Variation_01.mid",
+      "id": 59821,
+      "sha256": "ff2959abeabd4f473426d24c43b465741de04064d73d40ae6d7c9a16f31372e7",
       "feel": "straight",
-      "song": "000342@LATIN_RHYTHMS | Salsa 104 BPM | (4, 4)",
+      "song": "000351@SALSA_GROOVES | Bembe 75 BPM | (6, 8)",
       "roles": {
         "introA": "fill",
         "introB": "fill",
         "verse": "groove",
         "chorus": "groove",
-        "bridge": "groove",
+        "bridge": "bridge",
         "fill": "fill",
-        "outro": "fill"
+        "outro": "groove"
       },
       "sameSong": {
         "introA": true,
@@ -18776,11 +17313,11 @@
     {
       "style": "latin",
       "disc": 6,
-      "source": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0505@STRAIGHT_4#4/120-S041@BASIC_HI-HAT/Variation_01.mid",
-      "id": 45590,
-      "sha256": "62f9e6c07287876539084cf1b02aa4849685b35b7058eb0a54546665168b6c3e",
+      "source": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_01.mid",
+      "id": 46047,
+      "sha256": "d3bf669fbf412745e37c20bdc99185bc5bc9226f266e03ce9db92211b2e83793",
       "feel": "straight",
-      "song": "000341@LATIN_JAZZ_GROOVES | Samba 120 BPM | (4, 4)",
+      "song": "000342@LATIN_RHYTHMS | Cuban 6/8 84 BPM | (6, 8)",
       "roles": {
         "introA": "fill",
         "introB": "fill",
@@ -18803,11 +17340,11 @@
     {
       "style": "latin",
       "disc": 7,
-      "source": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/0605@STRAIGHT_4#4/160-S0735@FAST_HIHATS/Variation_01.mid",
-      "id": 125173,
-      "sha256": "687884b94904e6a0fef0c4dbc712598f06ed2876be3ba65229c1dd2458973b3d",
+      "source": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/5009@STRAIGHT_6#8/094-S1548@6-8_PATTERNS/Variation_08.mid",
+      "id": 125234,
+      "sha256": "35377364483fca8e8ed217e845e4a3310089d576bb930cf903ee6e305edcf163",
       "feel": "straight",
-      "song": "1928@EZX_LATIN_CUBAN_DRUMS | 160 BPM | (4, 4)",
+      "song": "1928@EZX_LATIN_CUBAN_DRUMS | 94 BPM | (6, 8)",
       "roles": {
         "introA": "fill",
         "introB": "fill",
@@ -18818,202 +17355,13 @@
         "outro": "groove"
       },
       "sameSong": {
-        "introA": true,
-        "introB": true,
+        "introA": false,
+        "introB": false,
         "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 8,
-      "source": "EZdrummer/000351@SALSA_GROOVES/0405@STRAIGHT_4#4/111-S0905@VERSE/Variation_01.mid",
-      "id": 59794,
-      "sha256": "cc33a857e252b98c5f4568656f5c2958e04b4a3b849369351f2a03143ab22791",
-      "feel": "straight",
-      "song": "000351@SALSA_GROOVES | Rumba Yambu 3-2 110 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "verse"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 9,
-      "source": "EZdrummer/000342@LATIN_RHYTHMS/2005@STRAIGHT_4#4/106-S101@HI-HAT/Variation_01.mid",
-      "id": 45978,
-      "sha256": "9772be8cc4fe4a38d6d6a40fa3b23955280390c9da47eec3e7dcfa8c6a4f8e3f",
-      "feel": "straight",
-      "song": "000342@LATIN_RHYTHMS | Timba Cubana 106 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 10,
-      "source": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0705@STRAIGHT_4#4/112-S051@BASIC_HI-HAT/Variation_01.mid",
-      "id": 45591,
-      "sha256": "7afa6c9c0183e2fbeee026ced0ba571b92e9478e18ef591472e5ce33f3f71d24",
-      "feel": "straight",
-      "song": "000341@LATIN_JAZZ_GROOVES | Tyner Latin Jazz 112 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 11,
-      "source": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/0705@STRAIGHT_4#4/108-S0838@SONGO_PATTERNS/Variation_12.mid",
-      "id": 125124,
-      "sha256": "ffa0afcc1495002f8110598be9d6af8cf935813de0488df0042b788cbce5f080",
-      "feel": "straight",
-      "song": "1928@EZX_LATIN_CUBAN_DRUMS | 108 BPM | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 12,
-      "source": "EZdrummer/000351@SALSA_GROOVES/0205@STRAIGHT_4#4/066-S0505@VERSE/Variation_01.mid",
-      "id": 59797,
-      "sha256": "00a175b4291764b9b6f120186230c98fb23cffa1f9acbf23db10a359d469af0e",
-      "feel": "straight",
-      "song": "000351@SALSA_GROOVES | Guaracha 66 BPM | (4, 4)",
-      "roles": {
-        "introA": "intro",
-        "introB": "intro",
-        "verse": "verse",
-        "chorus": "chorus",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "chorus"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 13,
-      "source": "EZdrummer/000342@LATIN_RHYTHMS/3005@STRAIGHT_4#4/110-S111@HI-HAT/Variation_01.mid",
-      "id": 45980,
-      "sha256": "3f7e4d83bb42a572d98b3fcdfd536bd8e44b07461f7f11e4271bec1528009cc2",
-      "feel": "straight",
-      "song": "000342@LATIN_RHYTHMS | Bomba 110 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "latin",
-      "disc": 14,
-      "source": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0806@SWING_4#4/108-S071@BASIC_HI-HAT/Variation_01.mid",
-      "id": 45834,
-      "sha256": "ae7e1ffc65e8bb9d85e004715e44f314b0ccfeb61a9b319299bd011e68a31f4f",
-      "feel": "swing",
-      "song": "000341@LATIN_JAZZ_GROOVES | Six plus Four 108 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
+        "chorus": false,
+        "bridge": false,
+        "fill": false,
+        "outro": false
       }
     },
     {
@@ -19152,276 +17500,6 @@
       }
     },
     {
-      "style": "bossa",
-      "disc": 5,
-      "source": "EZdrummer/04@EZX_COCKTAIL/2@SAMBA/A@Samba_1.mid",
-      "id": 82599,
-      "sha256": "c23e0b3e680fe12ab844b4b8471f433d3b9ccf31aaa8f272663c679b1386f94b",
-      "feel": "straight",
-      "song": "04@EZX_COCKTAIL | 4/4 Styles | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": false
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 6,
-      "source": "EZdrummer/1924@EZX_BIG_BAND/405@STRAIGHT_4#4/115-S0340@RIDE_8THS/Variation_03.mid",
-      "id": 124874,
-      "sha256": "3ffa1a385c117abdc6cc1fb1c947b84a0b21b2ed82cbf34188659eea19c0a8b4",
-      "feel": "straight",
-      "song": "1924@EZX_BIG_BAND | Medium Bossa Latin 115 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 7,
-      "source": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S041@SNARE/Variation_02.mid",
-      "id": 7875,
-      "sha256": "f1ac367f2b24f76dc51aa7f281d30342135fe349461ec81cfcf626c677ef9771",
-      "feel": "straight",
-      "song": "00006@ROOTS | Copa Bossa 114 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 8,
-      "source": "EZdrummer/000330@BIG_BAND_GROOVES/405@STRAIGHT_4#4/110-S0780@HI-HAT_SIDESTICK_8THS/Variation_02.mid",
-      "id": 30220,
-      "sha256": "390bb972a332da00756b8777af85288c9a4b70b2a010ed08e3eadf6ae84e956d",
-      "feel": "straight",
-      "song": "000330@BIG_BAND_GROOVES | Medium Latin Bossa 110 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 9,
-      "source": "EZdrummer/000087@DECADES/505@STRAIGHT_4#4/113-S0650@RIDE_8THS/Variation_04.mid",
-      "id": 14909,
-      "sha256": "5084632f3e5a2dd806ca41e3a48cfb7634f6d39818a055ec8bf03a89b5994c74",
-      "feel": "straight",
-      "song": "000087@DECADES | Latin Bossa Jazz 113 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 10,
-      "source": "EZdrummer/06@EZX_VINTAGE_ROCK/03@ETHNO/31@GROOVE_01/05@Ride.mid",
-      "id": 106197,
-      "sha256": "a56abaa6aee617f094858776ab4efbc7d80d2e552de9ac53643c93b1964332aa",
-      "feel": "straight",
-      "song": "06@EZX_VINTAGE_ROCK | Slow Bossa /121BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 11,
-      "source": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0505@STRAIGHT_4#4/120-S041@BASIC_HI-HAT/Variation_02.mid",
-      "id": 45594,
-      "sha256": "e151848e00d106f6a44af8216c73f7ec024e3543401f95f82c27160395705107",
-      "feel": "straight",
-      "song": "000341@LATIN_JAZZ_GROOVES | Samba 120 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 12,
-      "source": "EZdrummer/04@EZX_COCKTAIL/2@SAMBA/M@Samba_13.mid",
-      "id": 82603,
-      "sha256": "616e1c58db8abe27c701c7d6950f683ca4c325a54f06dbe8ec8ba050b992cbba",
-      "feel": "straight",
-      "song": "04@EZX_COCKTAIL | 4/4 Styles | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": false
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 13,
-      "source": "EZdrummer/1924@EZX_BIG_BAND/405@STRAIGHT_4#4/115-S0343@RIDE_16THS_FULL/Variation_03.mid",
-      "id": 124870,
-      "sha256": "8727fa3ecbe9c8fc48b57310a1361ae68ca65abdc9ec017955e5bc0a10403138",
-      "feel": "straight",
-      "song": "1924@EZX_BIG_BAND | Medium Bossa Latin 115 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "bossa",
-      "disc": 14,
-      "source": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S041@SNARE/Variation_03.mid",
-      "id": 7876,
-      "sha256": "13eb7b6a5a4ccb1dba7e2cdeefea10b60c3bc033ddbb9467923df53cd299dfe3",
-      "feel": "straight",
-      "song": "00006@ROOTS | Copa Bossa 114 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": false,
-        "bridge": false,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
       "style": "electronic",
       "disc": 0,
       "source": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/105-S211@BEATS/Variation_01.mid",
@@ -19553,276 +17631,6 @@
         "chorus": true,
         "bridge": true,
         "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 5,
-      "source": "EZdrummer/13@EZX_ELECTRONIC/17@808 120BPM/01@808 MainBeat 1.mid",
-      "id": 117888,
-      "sha256": "c14ca02a87c242eb51c2b96ba894ac5b89d4c1c98b6a8cd3d92e892a927905d9",
-      "feel": "straight",
-      "song": "13@EZX_ELECTRONIC | Electronic Kit MIDI | (4, 4) | 17@808 120BPM",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 6,
-      "source": "EZdrummer/000333@ELECTRONIC_BEATS/205@STRAIGHT_4#4/110-S301@BEATS/Variation_01.mid",
-      "id": 38106,
-      "sha256": "cf7dc8ef5d380db101ccc9fa4eb6a57190da700e6dd130e96986192f7be4aeb7",
-      "feel": "straight",
-      "song": "000333@ELECTRONIC_BEATS | Skye 110 BPM | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 7,
-      "source": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/120-S071@BREAKDOWN/Variation_01.mid",
-      "id": 37445,
-      "sha256": "73349b9c4ee3ae387d81a2ddfb77ec76f04d16317bbc126e98f630c4d2015934",
-      "feel": "straight",
-      "song": "000333@EDM_GROOVES | Calling 120 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "bridge",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 8,
-      "source": "EZdrummer/13@EZX_ELECTRONIC/01@ALIEN 120 BPM/01@Alien MainBeat 1.mid",
-      "id": 117854,
-      "sha256": "a0ea8ead13cf3710182c8242a7554cacdf493a5df14aa88031ac46e4d926b9e5",
-      "feel": "straight",
-      "song": "13@EZX_ELECTRONIC | Electronic Kit MIDI | (4, 4) | 01@ALIEN 120 BPM",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 9,
-      "source": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/100-S171@BEATS/Variation_01.mid",
-      "id": 38145,
-      "sha256": "d9af63885fb1c772723e4ab781fccea311655a9323c1e1a3796e6417385c14eb",
-      "feel": "straight",
-      "song": "000333@ELECTRONIC_BEATS | Halle 100 BPM | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "bridge",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "fill"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": false
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 10,
-      "source": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/125-S111@BREAKDOWN/Variation_02.mid",
-      "id": 37418,
-      "sha256": "422a696de51d9b68e18d78dbdf32ab17cb64a202680702d59d54d7e8acaa58da",
-      "feel": "straight",
-      "song": "000333@EDM_GROOVES | Dance Escape 125 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "bridge",
-        "chorus": "chorus",
-        "bridge": "chorus",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 11,
-      "source": "EZdrummer/13@EZX_ELECTRONIC/16@707 CLEAN 120BPM/01@707 Clean MainBeat 1.mid",
-      "id": 117885,
-      "sha256": "22fa5e6deff03d708b60a29013bc3e876016c881d2d5232723879e5bb03f49b6",
-      "feel": "straight",
-      "song": "13@EZX_ELECTRONIC | Electronic Kit MIDI | (4, 4) | 16@707 CLEAN 120BPM",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 12,
-      "source": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/090-S101@BEATS/Variation_01.mid",
-      "id": 38207,
-      "sha256": "c98ab145afc70fa56098eab0543e0b5f27bfca6b68d3b210e6c6f7352c7c83ff",
-      "feel": "straight",
-      "song": "000333@ELECTRONIC_BEATS | Eprom 90 BPM | (4, 4)",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 13,
-      "source": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/130-S311@BREAKDOWN/Variation_01.mid",
-      "id": 37444,
-      "sha256": "8f052fe07f73f857a8ed9eb817f74c249486f1ce792aab4af805324e8856416a",
-      "feel": "straight",
-      "song": "000333@EDM_GROOVES | Night Sky 130 BPM | (4, 4)",
-      "roles": {
-        "introA": "fill",
-        "introB": "fill",
-        "verse": "bridge",
-        "chorus": "chorus",
-        "bridge": "bridge",
-        "fill": "fill",
-        "outro": "bridge"
-      },
-      "sameSong": {
-        "introA": false,
-        "introB": false,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": false,
-        "outro": true
-      }
-    },
-    {
-      "style": "electronic",
-      "disc": 14,
-      "source": "EZdrummer/13@EZX_ELECTRONIC/14@606 CLEAN 125BPM/01@606 Clean MainBeat 1.mid",
-      "id": 117881,
-      "sha256": "b1ba211e3af2b4d10ddf5ed87d2e5a321177f8d1c6c632b861204f6f8dfbbcea",
-      "feel": "straight",
-      "song": "13@EZX_ELECTRONIC | Electronic Kit MIDI | (4, 4) | 14@606 CLEAN 125BPM",
-      "roles": {
-        "introA": "groove",
-        "introB": "groove",
-        "verse": "groove",
-        "chorus": "groove",
-        "bridge": "groove",
-        "fill": "fill",
-        "outro": "groove"
-      },
-      "sameSong": {
-        "introA": true,
-        "introB": true,
-        "verse": true,
-        "chorus": true,
-        "bridge": true,
-        "fill": true,
         "outro": true
       }
     }

@@ -192,7 +192,7 @@ def main(root, database, output, template):
         except ValueError:return None
         if not s['notes'] or s['notes'][0][0]!=0:return None
         return s
-    out=[];report=[];meter_changes=[]
+    out=[];report=[];meter_changes=[];missing=[]
     for group in json.load(open(template))['styles']:
         style=group['style'];pool=[r for r in records if fits(r,style)]
         families=collections.defaultdict(list)
@@ -271,7 +271,8 @@ def main(root, database, output, template):
             ib=slice_section(material(ia['src']),ia['src'],bar//2,start=ia['sourceStart']+bar//2,lead=LEAD) if half else dict(ia)
             return v,feel,dict(introA=ia,introB=ib,verse=vs,chorus=chorus[1],bridge=bridge[1],fill=fill[1],outro=outro[1])
         for index,old in enumerate(group['discs']):
-            desired=tuple(old['ts']);meters=[desired]+([(4,4)] if desired!=(4,4) else [])
+            # A curated template (strictMeter) never trades a missing metre for 4/4: that disc is simply not made.
+            desired=tuple(old['ts']);meters=[desired]+([(4,4)] if desired!=(4,4) and not group.get('strictMeter') else [])
             chosen=None
             for meter in meters:
                 order=sorted([f for f in families if f[2]==meter and family_usage[f]<SONG_LIMIT.get(style,2)],key=lambda f:(family_usage[f],tier(families[f][0],style),pack_usage[f[0]],-len({r['role'] for r in families[f]}),hashlib.md5(repr(f).encode()).hexdigest()))
@@ -283,7 +284,9 @@ def main(root, database, output, template):
                         if not strict:relaxed[style]+=1
                         break
                 if chosen:break
-            if not chosen:raise RuntimeError(f'{style} disc {index}: no original source set')
+            if not chosen:
+                if group.get('strictMeter'):missing.append(dict(style=style,ts=list(desired)));continue
+                raise RuntimeError(f'{style} disc {index}: no original source set')
             v,feel,sections=chosen
             for k,s in sections.items():used[s['src']]+=k!='introB'
             for k,s in sections.items():
@@ -294,15 +297,15 @@ def main(root, database, output, template):
             bpm=round(sum(tempos)/len(tempos));bpm=max(40,min(300,bpm))
             name=v['header']+' · '+v['name']+' · '+v['library']
             discs.append(dict(name=name,bpm=bpm,ts=list(v['ts']),feel=feel,sections=sections))
-            if v['ts']!=desired:meter_changes.append(dict(style=style,disc=index,old=list(desired),new=list(v['ts'])))
-            report.append(dict(style=style,disc=index,source=v['src'],id=v['id'],sha256=hashlib.sha256(v['path'].read_bytes()).hexdigest(),feel=feel,song=' | '.join(str(x) for x in v['family'] if x),
+            if v['ts']!=desired:meter_changes.append(dict(style=style,disc=len(discs)-1,old=list(desired),new=list(v['ts'])))
+            report.append(dict(style=style,disc=len(discs)-1,source=v['src'],id=v['id'],sha256=hashlib.sha256(v['path'].read_bytes()).hexdigest(),feel=feel,song=' | '.join(str(x) for x in v['family'] if x),
                                roles={k:by_src[s['src']]['role'] for k,s in sections.items()},sameSong={k:by_src[s['src']]['family']==v['family'] for k,s in sections.items()}))
         out.append(dict(style=style,packs=sorted({by_src[s['src']]['library'] for d in discs for s in d['sections'].values()}),discs=discs))
         print(style,len(discs),dict(collections.Counter(tuple(d['ts']) for d in discs)),dict(feels),dict(pack_usage),flush=True)
     print('relaxed uniqueness',dict(relaxed),'songs on two or more discs',sum(1 for n in family_usage.values() if n>1),flush=True)
     (output/'drumDiscs.json').write_text(json.dumps(dict(ppq=480,styles=out),separators=(',',':'),ensure_ascii=False))
     (output/'drumSources.json').write_text(json.dumps(dict(policy='Original Toontrack MIDI; verified core GM mapping, 38/40 distinct; unsupported articulations excluded; no generated velocities.',
-       matchedIndexRows=len(records),physicalFiles=len(files),mapping=GM_MAP,mappingByPack={r['pack']:maps[r['libid']] for r in records},rejected=dict(rejected),meterChanges=meter_changes,discs=report),indent=2,ensure_ascii=False))
+       matchedIndexRows=len(records),physicalFiles=len(files),mapping=GM_MAP,mappingByPack={r['pack']:maps[r['libid']] for r in records},rejected=dict(rejected),meterChanges=meter_changes,missingMeters=missing,discs=report),indent=2,ensure_ascii=False))
     outros=[dict(style=g['style'],disc=d['name'],src=d['sections']['outro']['src'],preferredFinish=not outro_score(d['sections']['outro']['notes'],round(d['ts'][0]*4/d['ts'][1]*480),4*480/d['ts'][1],round(d['sections']['outro']['beats']*480))[0]) for g in out for d in g['discs']]
     (output/'drumOutroSources.json').write_text(json.dumps(outros,indent=2,ensure_ascii=False))
     print('Total',len(report),'meter changes',meter_changes,flush=True)

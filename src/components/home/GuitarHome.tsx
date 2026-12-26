@@ -84,6 +84,9 @@ interface Props {
   onChords?: (slot: number, chord: Chord) => void;
   /** Full 14-slot table write; resolves true when the guitar accepted it. */
   onChordTable?: (table: Chord[]) => Promise<boolean | undefined>;
+  /** Opens the creation window (the vinyl player's third key). */
+  onCreate: () => void;
+  creating?: boolean;
 }
 const MODE_BADGE = ['自由', '进阶', '新手'] as const;
 
@@ -109,13 +112,13 @@ function Field({ label, value, children }: { label: string; value?: ReactNode; c
   return <label className="hp-field"><span className="hp-label">{label}{value !== undefined && <b className="hp-value">{value}</b>}</span>{children}</label>;
 }
 function Panel({ title, sub, onClose, className, style, children, closing }: { title: string; sub?: string; onClose: () => void; className?: string; style?: React.CSSProperties; children: ReactNode; closing?: boolean }) {
-  return createPortal(<div className={cn('float-card hp-panel', className, closing && 'closing')} style={style} role="dialog" aria-label={title}>
+  return createPortal(<div className={cn('float-card hp-panel hp-dims', className, closing && 'closing')} style={style} role="dialog" aria-label={title}>
     <div className="float-card-head"><span>{title}{sub && <small> {sub}</small>}</span><Button variant="ghost" className="float-close" aria-label={`关闭${title}`} onClick={onClose}>×</Button></div>
     {children}
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -339,7 +342,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
         </Button>)}</div>
       </div>
       <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} musicKey={musicKey} notation={notation} onKey={setMusicKey} onNotation={setNotation} busy={chordBusy} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
-      <VinylPlayer style={area(1258, 375, 1483, 615)} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1258, 375, 1483, 615)} onCreate={onCreate} creating={!!creating} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

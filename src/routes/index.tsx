@@ -32,6 +32,8 @@ import { buildPacket, type Ag2Params } from "@/lib/ag2Curve";
 import type { Command } from "@/lib/protocol/xmos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
+import { CreationWindow } from "@/components/creation/CreationWindow";
+import { createDraft } from "@/lib/creation";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
@@ -654,6 +656,8 @@ function Index() {
   // Only one window at a time: opening any window closes or collapses the others first.
   const [homeClose, setHomeClose] = useState(0);
   const [pedalOpen, setPedalOpen] = useState(false);
+  const [creationOpen, setCreationOpen] = useState(false);
+  const [creationDraft, setCreationDraft] = useState(createDraft);
   const fxPresence = usePresence(view === 'fx');
   const fxEgg = useBackgroundEgg();
   // The app is a control surface: the browser's right-click menu (reload, back…) stays hidden except in text fields.
@@ -682,7 +686,7 @@ function Index() {
     if (connected) {
       try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换自由模式失败: ${String(e)}`); }
     }
-    setPedalOpen(false); setHomeClose(n => n + 1);
+    setPedalOpen(false); setCreationOpen(false); setHomeClose(n => n + 1);
     setView('fx');
   }, [connected, setMusicMode]);
   // ---- Foot controller: MIDI IN → mapped actions → guitar over serial ----
@@ -692,6 +696,7 @@ function Index() {
   useEffect(() => installExpand(), []);
   const updatePedal = useCallback((c: PedalConfig) => { const next = normalizePedalConfig(c); setPedalCfg(next); savePedalConfig(next); }, []);
   const pedalPresence = usePresence(pedalOpen);
+  const creationPresence = usePresence(creationOpen);
   const logsPresence = usePresence(logsOpen);
   const [pedalSel, setPedalSel] = useState<ControlId | null>('A');
   const [learning, setLearning] = useState<ControlId | null>(null);
@@ -899,9 +904,11 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar midiOut={{supported:midiOut.supported,ports:midiOut.ports,active:midiOut.active,selected:midiOut.selected,onSelect:midiOut.select,onScan:()=>{void midiOut.scan().catch(e=>toast.error(String(e)));},onOpen:id=>{void midiOut.open(id).catch(e=>toast.error(String(e)));},onClose:()=>{void midiOut.close().catch(e=>toast.error(String(e)));}}} serial={{ ports: serialPorts, value: serialPort, onChange: id => { setSerialPort(id); if(connected) void disconnect().then(()=>connect(921600,id)).catch(e=>toast.error(String(e))); }, onScan: () => { void scanSerial().catch(e => log('info', `串口扫描失败: ${String(e)}`)); }, native: typeof window !== 'undefined' && !!window.__JUCE__ }} supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, selected: midi.selected, onSelect: midi.select, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { void midi.close().then(()=>log('info', 'MIDI IN 已断开')).catch(e=>toast.error(String(e)));  }}}><HardwareStatus connected={connected} settings={guitarSettings} /></ConnectionBar>
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
-          renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
+      <div className="home-view"><GuitarHome fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
+          renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setCreationOpen(false); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
+        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} onClose={() => setCreationOpen(false)} />}
+        <div className="window-dim" aria-hidden="true" />
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
             <span className="fx-window-title">效果器<small className={cn('fx-manual', musicMode === MANUAL_MODE && 'on')}>● 自由</small></span>

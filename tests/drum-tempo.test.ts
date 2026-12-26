@@ -31,7 +31,7 @@ test('preview and accompaniment reset only the visual epoch at their start', () 
  const e = setup(); e.setBpm(143); e.setTempoLocked(true); e.preview(0,0); expect(e.getSnapshot().phaseOrigin).toBe(1000); expect(e.tempo).toBe(143);
  e.halt(); now = 2300; e.pedal(2); expect(e.getSnapshot().phaseOrigin).toBe(2300); expect(e.tempo).toBe(143);
 });
-test('195 discs carry positive source tempo and two-bar outros', () => {
+test('all discs carry positive source tempo and two-bar outros', () => {
  for (const d of DRUM_DISCS.flat()) { expect(d.bpm).toBeGreaterThan(0); expect(d.sections.outro.beats).toBe(2 * barBeats(d.ts)); }
  expect(discAt(0,0)?.bpm).toBe(FIRST_BPM);
 });

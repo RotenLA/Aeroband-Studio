@@ -31,86 +31,26 @@
   },
   {
     "style": "pop",
-    "disc": "So Far 82 BPM · Verse 01 · Modern Pop Grooves",
-    "src": "EZdrummer/000343@MODERN_POP_GROOVES/409@STRAIGHT_6#8/082-S045@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Continued Love 104 BPM · Verse 01 · Eighties Pop Grooves",
-    "src": "EZdrummer/000333@EIGHTIES_POP_GROOVES/405@STRAIGHT_4#4/104-S012@VERSE/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Mellow Swing Rock 123 BPM · Beats 05 · Pop!",
-    "src": "EZdrummer/000346@POP!/306@SWING_4#4/123-S321@BEATS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Dream Pop · Stomp 02 · EZX Dream Pop",
-    "src": "EZdrummer/00003@N.Y_-_VOLUME_3/205@STRAIGHT_4#4/078-S039@ENDINGS/Variation_01.mid",
-    "preferredFinish": true
-  },
-  {
-    "style": "pop",
-    "disc": "Ignis 125 BPM · Verse 01 · EZX Alchemy of Pop",
-    "src": "EZdrummer/1947@EZX_ALCHEMY_OF_POP/206@Swing_4#4/125-S036@FILLS/Variation_09.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Eighties Girl 101 BPM · Verse 01 · Eighties Pop Grooves",
-    "src": "EZdrummer/000333@EIGHTIES_POP_GROOVES/406@SWING_4#4/101-S055@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Loose Joe 83 BPM · Verse 01 · Sixties Pop Grooves",
-    "src": "EZdrummer/000351@SIXTIES_POP_GROOVES/406@SWING_4#4/083-S073@PRE_CHORUS/Variation_05.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Every King's Breath 118 BPM · Verse 02 · Hitmaker",
-    "src": "EZdrummer/00008705@HITMAKER/605@STRAIGHT_4#4/118-S132@VERSE/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Confess 65 BPM · Verse 01 · UK Pop Grooves",
-    "src": "EZdrummer/000353@UK_POP_GROOVES/205@STRAIGHT_4#4/065-S016@FILLS/Variation_19.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Pink 126 BPM · Beats 02 · Pop!",
-    "src": "EZdrummer/000346@POP!/406@SWING_4#4/126-S031@BEATS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
     "disc": "Indie Waltz 148 BPM · Verse 01 · Songwriters Pack 4",
     "src": "EZdrummer/000306@SONGWRITERS_PACK_4/503@STRAIGHT_3#4/148-S066@FILLS/Variation_03.mid",
     "preferredFinish": false
   },
   {
     "style": "pop",
-    "disc": "Dream Pop · Body 01 · EZX Dream Pop",
-    "src": "EZdrummer/02_@EZDRUMMER_2_MODERN#VINTAGE/405@STRAIGHT_4#4/103-S077@ENDINGS/Variation_02.mid",
-    "preferredFinish": true
-  },
-  {
-    "style": "pop",
-    "disc": "Terra II 93 BPM · Verse 02 · EZX Alchemy of Pop",
-    "src": "EZdrummer/1947@EZX_ALCHEMY_OF_POP/305@Straight_4#4/093-S056@FILLS/Variation_06.mid",
+    "disc": "Straight in Three 95 BPM · Verse 01 · EZdrummer 3",
+    "src": "EZdrummer/02_@EZDRUMMER_3/99503@STRAIGHT_3#4/095-S459@ENDINGS/Variation_02.mid",
     "preferredFinish": false
   },
   {
     "style": "pop",
-    "disc": "Endless Memory 144 BPM · Verse 01 · Modern Pop Grooves",
-    "src": "EZdrummer/000343@MODERN_POP_GROOVES/505@STRAIGHT_4#4/144-S092@VERSE/Variation_03.mid",
+    "disc": "60s Ballad 87 BPM · Verse 01 · EZdrummer 2 Modern/Vintage",
+    "src": "EZdrummer/02_@EZDRUMMER_2_MODERN#VINTAGE/204@SWING_3#4/087-S067@ENDINGS/Variation_01.mid",
+    "preferredFinish": false
+  },
+  {
+    "style": "pop",
+    "disc": "So Far 82 BPM · Verse 01 · Modern Pop Grooves",
+    "src": "EZdrummer/000343@MODERN_POP_GROOVES/409@STRAIGHT_6#8/082-S045@BRIDGE/Variation_01.mid",
     "preferredFinish": false
   },
   {
@@ -123,60 +63,6 @@
     "style": "pop",
     "disc": "Mean 6/8 Shuffle 50 BPM · Verse 01 · Session Essentials",
     "src": "EZdrummer/000351@SESSION_ESSENTIALS/210@SWING_6#8/050-S062@VERSE/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Straight in Three 95 BPM · Verse 01 · EZdrummer 3",
-    "src": "EZdrummer/02_@EZDRUMMER_3/99503@STRAIGHT_3#4/095-S459@ENDINGS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Not Yet 52 BPM · Verse 01 · AOR Ballad Grooves",
-    "src": "EZdrummer/000329@AOR_BALLAD_GROOVES/210@SWING_6#8/052-S045@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "60s Ballad 87 BPM · Verse 01 · EZdrummer 2 Modern/Vintage",
-    "src": "EZdrummer/02_@EZDRUMMER_2_MODERN#VINTAGE/204@SWING_3#4/087-S067@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Slow Waltz 80 BPM · Verse 01 · Superior Drummer 3",
-    "src": "EZdrummer/000011@SUPERIOR_DRUMMER_3/204@SWING_3#4/080-S062@VERSE/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Straight 108 BPM · Verse 01 · N.Y - Volume 3",
-    "src": "EZdrummer/00003@N.Y_-_VOLUME_3/403@STRAIGHT_3#4/108-S186@FILLS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "3/4 Ballad 81 BPM · Verse 01 · EZX Nashville",
-    "src": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S04-5@FILLS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Infinite Horse 145 BPM · Verse 01 · Indie Folk",
-    "src": "EZdrummer/000337@INDIE_FOLK/303@STRAIGHT_3#4/145-S036@FILLS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Manic Swing 144 BPM · Verse 01 · Music City USA",
-    "src": "EZdrummer/00005@MUSIC_CITY_USA/504@SWING_3#4/144-S906@FILLS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "pop",
-    "disc": "Highs and Lows 142 BPM · Verse 01 · British Invasion Grooves",
-    "src": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S023@PRE_CHORUS/Variation_04.mid",
     "preferredFinish": false
   },
   {
@@ -211,80 +97,8 @@
   },
   {
     "style": "rock",
-    "disc": "Karate 73 BPM · Verse 01 · AOR Grooves",
-    "src": "EZdrummer/000329@AOR_GROOVES/205@STRAIGHT_4#4/073-S076@FILLS/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Seeing Stars 87 BPM · Verse 04 · British Invasion Grooves",
-    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Paranoir 164 BPM · Verse 01 · Hard Rock Grooves",
-    "src": "EZdrummer/000336@HARD_ROCK_GROOVES/505@STRAIGHT_4#4/164-S126@FILLS/Variation_08.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Heavy Toms 89 BPM · Verse 01 · Rock Solid",
-    "src": "EZdrummer/000350@ROCK_SOLID/205@STRAIGHT_4#4/089-S152@VERSE/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Stormy 124 BPM · Verse 01 · West Coast Rock Grooves",
-    "src": "EZdrummer/000356@WEST_COAST_ROCK_GROOVES/405@STRAIGHT_4#4/124-S033@PRE_CHORUS/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Seventy Nine 126 BPM · Verse 01 · Basic Rock 2",
-    "src": "EZdrummer/000330@BASIC_ROCK_2/405@STRAIGHT_4#4/127-S076@FILLS/Variation_17.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Telephone 150 BPM · Verse 01 · Rock!",
-    "src": "EZdrummer/000350@ROCK!/505@STRAIGHT_4#4/150-S106@FILLS/Variation_09.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Hesashe 126 BPM · Verse 01 · Rock Songs",
-    "src": "EZdrummer/000320@ROCK_SONGS/505@STRAIGHT_4#4/126-S1710@OUTRO/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Pink 86 BPM · Verse 01 · Arena Rock",
-    "src": "EZdrummer/000329@ARENA_ROCK/406@SWING_4#4/086-S035@BRIDGE/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Cumulus 120 BPM · Verse 01 · British Invasion Grooves",
-    "src": "EZdrummer/000330@BRITISH_INVASION_GROOVES/405@STRAIGHT_4#4/120-S063@PRE_CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Slow Push 70 BPM · Verse 01 · American Rock",
-    "src": "EZdrummer/000329@AMERICAN_ROCK/205@STRAIGHT_4#4/070-S014@CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Love Rock 89 BPM · Verse 01 · Hard Rock Grooves",
-    "src": "EZdrummer/000336@HARD_ROCK_GROOVES/405@STRAIGHT_4#4/089-S033@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Your Own Way 136 BPM · Verse 01 · Classic Rock Grooves",
-    "src": "EZdrummer/000331@CLASSIC_ROCK_GROOVES/505@STRAIGHT_4#4/136-S056@FILLS/Variation_07.mid",
+    "disc": "Highs and Lows 142 BPM · Verse 01 · British Invasion Grooves",
+    "src": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S023@PRE_CHORUS/Variation_04.mid",
     "preferredFinish": false
   },
   {
@@ -301,18 +115,6 @@
   },
   {
     "style": "rock",
-    "disc": "3/4 Ballad 75 BPM · Verse 03 · EZX Nashville",
-    "src": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S03-2@VERSE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Line Holder 142 BPM · Verse 01 · AOR Grooves",
-    "src": "EZdrummer/000329@AOR_GROOVES/309@STRAIGHT_6#8/142-S056@FILLS/Variation_05.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
     "disc": "Alonely 112 BPM · Verse 01 · Basic Rock",
     "src": "EZdrummer/000330@BASIC_ROCK/409@STRAIGHT_6#8/112-S146@FILLS/Variation_03.mid",
     "preferredFinish": false
@@ -325,38 +127,8 @@
   },
   {
     "style": "rock",
-    "disc": "Manic Swing 144 BPM · Verse 03 · Music City USA",
-    "src": "EZdrummer/000343@MUSIC_CITY_USA/504@SWING_3#4/144-S903@PRE_CHORUS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Song 02 109 BPM · Hats Closed Variations 01 · Custom/Vintage",
-    "src": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/123-S307@FILL_VARIATIONS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Tight Brushing 97 BPM · Basic 01 · EZX Signature - Part 2",
-    "src": "EZdrummer/1944@EZX_SIGNATURE_-_PART_2/904@SWING_3#4/097-S069@FILLS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Song 01 107 BPM · Hats Closed Variations 01 · Custom/Vintage",
-    "src": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/108-S137@FILL_VARIATIONS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "3/4 Waltz 110 BPM · Basic Variations 01 · EZX Nashville",
-    "src": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_11.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "rock",
-    "disc": "Highs and Lows 142 BPM · Verse 02 · British Invasion Grooves",
-    "src": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S023@PRE_CHORUS/Variation_03.mid",
+    "disc": "Deepest Black 96 BPM · Verse 01 · Basic Rock 2",
+    "src": "EZdrummer/000330@BASIC_ROCK_2/409@STRAIGHT_6#8/096-S026@FILLS/Variation_03.mid",
     "preferredFinish": false
   },
   {
@@ -391,8 +163,26 @@
   },
   {
     "style": "folk",
-    "disc": "Cowboys 105 BPM · Verse Grooves 01 · EZX Acoustic Songwriter",
-    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/405@STRAIGHT_4#4/105-S015@CHORUS_GROOVES/Variation_03.mid",
+    "disc": "3/4 Waltz 110 BPM · Basic Variations 01 · EZX Nashville",
+    "src": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_11.mid",
+    "preferredFinish": false
+  },
+  {
+    "style": "folk",
+    "disc": "Tight Brushing 97 BPM · Basic 01 · EZX Signature - Part 2",
+    "src": "EZdrummer/1944@EZX_SIGNATURE_-_PART_2/904@SWING_3#4/097-S069@FILLS/Variation_02.mid",
+    "preferredFinish": false
+  },
+  {
+    "style": "folk",
+    "disc": "Song 01 107 BPM · Hats Closed Variations 01 · Custom/Vintage",
+    "src": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/108-S137@FILL_VARIATIONS/Variation_03.mid",
+    "preferredFinish": false
+  },
+  {
+    "style": "folk",
+    "disc": "Emotional 85 BPM · Verse Grooves 01 · EZX Acoustic Songwriter",
+    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_01.mid",
     "preferredFinish": false
   },
   {
@@ -403,141 +193,9 @@
   },
   {
     "style": "folk",
-    "disc": "Get to Memphis 104 BPM · Verse 01 · Country Grooves",
-    "src": "EZdrummer/000331@COUNTRY_GROOVES/405@STRAIGHT_4#4/104-S067@ENDINGS/Variation_01.mid",
-    "preferredFinish": true
-  },
-  {
-    "style": "folk",
-    "disc": "Santa Fay 132 BPM · Verse 01 · Indie Folk",
-    "src": "EZdrummer/000337@INDIE_FOLK/405@STRAIGHT_4#4/132-S096@FILLS/Variation_07.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Handy 92 BPM · Verse 01 · Singer Songwriter Grooves",
-    "src": "EZdrummer/000351@SINGER_SONGWRITER_GROOVES/405@STRAIGHT_4#4/092-S095@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
     "disc": "Slow 93 BPM · Verse 07 · Americana",
-    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Already There 96 BPM · Verse 01 · Acoustic Songwriter Grooves",
-    "src": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/306@SWING_4#4/096-S022@VERSE/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Vegas 79 BPM · Verse Grooves 05 · EZX Acoustic Songwriter",
-    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/306@SWING_4#4/079-S022@SIDESTICK_GROOVES/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Infinite Horse 145 BPM · Verse 02 · Indie Folk",
-    "src": "EZdrummer/000337@INDIE_FOLK/303@STRAIGHT_3#4/145-S036@FILLS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Small Pop Kit - Brushes 72 BPM · Verse 2 01 · EZX Singer-Songwriter",
-    "src": "EZdrummer/000329@AMERICANA/205@STRAIGHT_4#4/076-S0110@OUTRO/Variation_03.mid",
-    "preferredFinish": true
-  },
-  {
-    "style": "folk",
-    "disc": "Push Ballad 88 BPM · Verse 01 · Country Grooves",
-    "src": "EZdrummer/000331@COUNTRY_GROOVES/205@STRAIGHT_4#4/088-S144@CHORUS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Amtrak DBL Time 97 BPM · Verse 01 · Americana",
-    "src": "EZdrummer/000329@AMERICANA/405@STRAIGHT_4#4/097-S0207@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Bag of Apples 94 BPM · Verse 01 · Acoustic Songwriter Grooves",
-    "src": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/306@SWING_4#4/094-S085@BRIDGE/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Muriels Piano 130 BPM · Verse 01 · Singer Songwriter Grooves",
-    "src": "EZdrummer/000351@SINGER_SONGWRITER_GROOVES/505@STRAIGHT_4#4/130-S056@FILLS/Variation_16.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "In Trouble 84 BPM · Verse Grooves 01 · EZX Acoustic Songwriter",
-    "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/305@STRAIGHT_4#4/084-S062@SIDESTICK_GROOVES/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Acoustic Indie Kit 116 BPM · Verse 1 01 · EZX Singer-Songwriter",
-    "src": "EZdrummer/1935@EZX_SINGER-SONGWRITER/306@SWING_4#4/116-S032@VERSE_1/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Slow and Easy 122 BPM · Verse 01 · Indie Folk",
-    "src": "EZdrummer/000337@INDIE_FOLK/405@STRAIGHT_4#4/122-S076@FILLS/Variation_08.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Basic 119 BPM · Verse 01 · Americana",
-    "src": "EZdrummer/000329@AMERICANA/405@STRAIGHT_4#4/119-S1507@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Semi Train 152 BPM · Verse 01 · Country Grooves",
-    "src": "EZdrummer/000331@COUNTRY_GROOVES/505@STRAIGHT_4#4/152-S112@VERSE/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Emotional 85 BPM · Verse Grooves 01 · EZX Acoustic Songwriter",
     "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_37.mid",
     "preferredFinish": true
-  },
-  {
-    "style": "folk",
-    "disc": "Usually 93 BPM · Verse 01 · Acoustic Songwriter Grooves",
-    "src": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/309@STRAIGHT_6#8/093-S072@VERSE/Variation_05.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Fox Lie 142 BPM · Verse 04 · Indie Folk",
-    "src": "EZdrummer/000337@INDIE_FOLK/403@STRAIGHT_3#4/142-S026@FILLS/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "3/4 Ballad 81 BPM · Verse 02 · EZX Nashville",
-    "src": "EZdrummer/08@EZX_NASHVILLE/008@3#4_AND_6#8/S04-3@BRIDGE/Variation_07.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "Manic Swing 144 BPM · Verse 02 · Music City USA",
-    "src": "EZdrummer/00005@MUSIC_CITY_USA/504@SWING_3#4/144-S906@FILLS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "folk",
-    "disc": "3/4 Waltz 110 BPM · Basic Variations 05 · EZX Nashville",
-    "src": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_08.mid",
-    "preferredFinish": false
   },
   {
     "style": "jazz",
@@ -547,8 +205,8 @@
   },
   {
     "style": "jazz",
-    "disc": "Song 01 150 BPM · Hats Closed Variations 01 · EZX Jazz",
-    "src": "EZdrummer/12@EZX_JAZZ/104@SWING_3#4/150-S107@FILL_VARIATIONS/Variation_02.mid",
+    "disc": "Song 02 130 BPM · Hats Closed Variations 02 · EZX Jazz",
+    "src": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/130-S117@FILL_VARIATIONS/Variation_11.mid",
     "preferredFinish": false
   },
   {
@@ -571,38 +229,20 @@
   },
   {
     "style": "jazz",
-    "disc": "Medium-Up Swing 200 BPM · Cymbal in 4 02 · The Jazz Sessions",
-    "src": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/217-S147@FILL_VARIATIONS/Variation_06.mid",
+    "disc": "Song 01 150 BPM · Hats Closed Variations 01 · EZX Jazz",
+    "src": "EZdrummer/12@EZX_JAZZ/104@SWING_3#4/150-S107@FILL_VARIATIONS/Variation_02.mid",
     "preferredFinish": false
   },
   {
     "style": "jazz",
-    "disc": "Medium Funky 100 BPM · Verse 01 · Urban Jazz Grooves",
-    "src": "EZdrummer/000354@URBAN_JAZZ_GROOVES/406@SWING_4#4/100-S032@VERSE/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "jazz",
-    "disc": "Song 02 130 BPM · Hats Closed Variations 02 · EZX Jazz",
-    "src": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/130-S117@FILL_VARIATIONS/Variation_11.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "jazz",
-    "disc": "Twelve 196 BPM Basic · Cymbals 02 · Jazz",
-    "src": "EZdrummer/000340@JAZZ/206@SWING_4#4/196-S1202@CYMBALS/Variation_05.mid",
+    "disc": "Waltz 134 BPM Intermediate · Cymbals 01 · Jazz",
+    "src": "EZdrummer/000340@JAZZ/204@SWING_3#4/134-S1809@ENDINGS/Variation_01.mid",
     "preferredFinish": false
   },
   {
     "style": "jazz",
     "disc": "Medium Waltz Swing 155 BPM · Ride in 3 01 · Big Band Grooves",
     "src": "EZdrummer/000330@BIG_BAND_GROOVES/404@SWING_3#4/155-S0459@FILLS_AND_BREAKS/Variation_25.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "jazz",
-    "disc": "Flowing 152 BPM · Snare Comping 01 · Basic Jazz",
-    "src": "EZdrummer/000330@BASIC_JAZZ/504@SWING_3#4/152-S104@SNARE_#_KICK_COMPING/Variation_06.mid",
     "preferredFinish": false
   },
   {
@@ -619,14 +259,14 @@
   },
   {
     "style": "jazz",
-    "disc": "Waltz 134 BPM Intermediate · Cymbals 01 · Jazz",
-    "src": "EZdrummer/000340@JAZZ/204@SWING_3#4/134-S1809@ENDINGS/Variation_01.mid",
+    "disc": "Song 02 75 BPM · Cymbal Variations 04 · EZX Jazz",
+    "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S446@SWIRLS/Variation_04.mid",
     "preferredFinish": false
   },
   {
     "style": "jazz",
-    "disc": "Medium Swing 120 BPM · Cymbal in 4 01 · The Jazz Sessions",
-    "src": "EZdrummer/00008709@THE_JAZZ_SESSIONS/206@SWING_4#4/120-S012@CYMBAL_IN_2/Variation_01.mid",
+    "disc": "Song 01 64 BPM · Cymbal Variations 01 · EZX Jazz",
+    "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/064-S436@SWIRLS/Variation_03.mid",
     "preferredFinish": false
   },
   {
@@ -660,81 +300,15 @@
     "preferredFinish": false
   },
   {
-    "style": "blues",
-    "disc": "Uptempo 02 170 BPM · Hats Closed 01 · Blues",
-    "src": "EZdrummer/000330@BLUES/201@SONGS/170-S0509@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Uptempo Shuffle 172 BPM · Hats Closed 01 · The Blues",
-    "src": "EZdrummer/000352@THE_BLUES/201@SONGS/172-S0509@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Backbeat 02 130 BPM · Hats Closed 01 · Blues",
-    "src": "EZdrummer/000330@BLUES/201@SONGS/130-S1609@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Slow 66 BPM · Hats Closed 01 · Blues",
-    "src": "EZdrummer/000330@BLUES/201@SONGS/066-S1107@BREAKS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Slow Shuffle 87 BPM · Hats Closed 01 · The Blues",
-    "src": "EZdrummer/000352@THE_BLUES/201@SONGS/087-S0608@FILLS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Backbeat 01 104 BPM · Hats Closed 01 · Blues",
-    "src": "EZdrummer/000330@BLUES/201@SONGS/104-S1507@BREAKS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Midtempo Swing 122 BPM · Hats Closed 02 · The Blues",
-    "src": "EZdrummer/000352@THE_BLUES/301@SONGS/122-S1309@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Uptempo 150 BPM · Hats Closed 01 · Blues",
-    "src": "EZdrummer/000330@BLUES/401@SONGS/150-S1305@SNARES/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Uptempo Swing 198 BPM · Hats Closed 01 · The Blues",
-    "src": "EZdrummer/000352@THE_BLUES/301@SONGS/198-S1204@CYMBALS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "blues",
-    "disc": "Diddly 95 BPM · Toms 02 · Blues",
-    "src": "EZdrummer/000330@BLUES/401@SONGS/095-S1409@ENDINGS/Variation_01.mid",
+    "style": "fusion",
+    "disc": "Shout 95 BPM · Verse 01 · Gospel Fusion",
+    "src": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/095-S027@ENDINGS/Variation_01.mid",
     "preferredFinish": false
   },
   {
     "style": "fusion",
-    "disc": "Syncopated 105 BPM · Verse 01 · Gospel Fusion",
-    "src": "EZdrummer/000335@GOSPEL_FUSION/409@STRAIGHT_6#8/105-S087@ENDINGS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Modulated Sixes 92 BPM · Verse 01 · Foundational Fusion",
-    "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/309@STRAIGHT_6#8/092-S064@CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "On the Horizon 120 BPM · Verse 01 · Linear Fusion",
-    "src": "EZdrummer/000342@LINEAR_FUSION/309@STRAIGHT_6#8/120-S056@FILLS/Variation_06.mid",
+    "disc": "Fraction Fusion 85 BPM · Verse 01 · Linear Fusion",
+    "src": "EZdrummer/000342@LINEAR_FUSION/206@SWING_4#4/085-S012@VERSE/Variation_02.mid",
     "preferredFinish": false
   },
   {
@@ -751,20 +325,14 @@
   },
   {
     "style": "fusion",
+    "disc": "Between the Cracks 132 BPM · Verse 01 · Foundational Fusion",
+    "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/506@SWING_4#4/132-S096@FILLS/Variation_04.mid",
+    "preferredFinish": false
+  },
+  {
+    "style": "fusion",
     "disc": "Three Polymetrics 97 BPM · Verse 01 · Foundational Fusion",
     "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/303@STRAIGHT_3#4/097-S015@BRIDGE/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Shout 95 BPM · Verse 01 · Gospel Fusion",
-    "src": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/095-S027@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Fraction Fusion 85 BPM · Verse 01 · Linear Fusion",
-    "src": "EZdrummer/000342@LINEAR_FUSION/206@SWING_4#4/085-S012@VERSE/Variation_02.mid",
     "preferredFinish": false
   },
   {
@@ -775,38 +343,20 @@
   },
   {
     "style": "fusion",
-    "disc": "Grooving Toms 114 BPM · Verse 01 · EZX Fusion",
-    "src": "EZdrummer/1951@EZX_FUSION/305@STRAIGHT_4#4/114-S042@VERSE/Variation_02.mid",
+    "disc": "Syncopated 105 BPM · Verse 01 · Gospel Fusion",
+    "src": "EZdrummer/000335@GOSPEL_FUSION/409@STRAIGHT_6#8/105-S087@ENDINGS/Variation_03.mid",
     "preferredFinish": false
   },
   {
     "style": "fusion",
-    "disc": "Midtempo Groove 95 BPM · Verse 01 · Fusion Grooves",
-    "src": "EZdrummer/000334@FUSION_GROOVES/405@STRAIGHT_4#4/095-S016@FILLS/Variation_05.mid",
+    "disc": "On the Horizon 120 BPM · Verse 01 · Linear Fusion",
+    "src": "EZdrummer/000342@LINEAR_FUSION/309@STRAIGHT_6#8/120-S056@FILLS/Variation_06.mid",
     "preferredFinish": false
   },
   {
     "style": "fusion",
-    "disc": "Busy Backbeat 115 BPM · Verse 01 · Gospel Fusion",
-    "src": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/115-S016@FILLS/Variation_20.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Break It Up 105 BPM · Verse 01 · Linear Fusion",
-    "src": "EZdrummer/000342@LINEAR_FUSION/306@SWING_4#4/105-S042@VERSE/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Syncopated Groove 100 BPM · Verse 01 · EZX Fusion",
-    "src": "EZdrummer/1951@EZX_FUSION/305@STRAIGHT_4#4/100-S013@PRE_CHORUS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "fusion",
-    "disc": "Swunky 105 BPM · Verse 01 · Fusion Grooves",
-    "src": "EZdrummer/000334@FUSION_GROOVES/406@SWING_4#4/105-S026@FILLS/Variation_18.mid",
+    "disc": "Modulated Sixes 92 BPM · Verse 01 · Foundational Fusion",
+    "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/309@STRAIGHT_6#8/092-S064@CHORUS/Variation_03.mid",
     "preferredFinish": false
   },
   {
@@ -829,26 +379,8 @@
   },
   {
     "style": "funk",
-    "disc": "Song 05 102 BPM · Hats Closed Variations 02 · EZX Funkmasters",
-    "src": "EZdrummer/11@EZX_FUNKMASTERS/506@SWING_4#4/102-S032@HATS_CLOSED_VARIATIONS/Variation_05.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
     "disc": "Picking Pieces 106 BPM · Verse 01 · Funk",
     "src": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/106-S046@FILLS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Nightliner 105 BPM · Verse 01 · Modern Funk Grooves",
-    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/406@SWING_4#4/105-S083@PRE_CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Jazzy Retro Funk 120 BPM · Verse 01 · Pocket Grooves",
-    "src": "EZdrummer/000346@POCKET_GROOVES/406@SWING_4#4/120-S032@VERSE/Variation_02.mid",
     "preferredFinish": false
   },
   {
@@ -859,44 +391,20 @@
   },
   {
     "style": "funk",
-    "disc": "Basic Funk 94 BPM · Verse 01 · Funk",
-    "src": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/094-S015@BRIDGE/Variation_01.mid",
+    "disc": "Thirty Four Funk 115 BPM · Verse 01 · Modern Funk Grooves",
+    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S146@FILLS/Variation_06.mid",
     "preferredFinish": false
   },
   {
     "style": "funk",
-    "disc": "Retro Funk 110 BPM · Verse 01 · Pocket Grooves",
-    "src": "EZdrummer/000346@POCKET_GROOVES/405@STRAIGHT_4#4/110-S075@BRIDGE/Variation_04.mid",
+    "disc": "Puzzle 97 BPM · Verse 02 · Modern Funk Grooves",
+    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/097-S136@FILLS/Variation_06.mid",
     "preferredFinish": false
   },
   {
     "style": "funk",
-    "disc": "Bring It 130 BPM · Verse 01 · Modern Funk Grooves",
-    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/605@STRAIGHT_4#4/130-S053@PRE_CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Song 02 104 BPM · Hats Closed Variations 01 · EZX Funkmasters",
-    "src": "EZdrummer/11@EZX_FUNKMASTERS/206@SWING_4#4/105-S042@HATS_CLOSED_VARIATIONS/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Stone House 108 BPM · Verse 01 · Funk",
-    "src": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/108-S026@FILLS/Variation_10.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Wired 122 BPM · Verse 01 · Modern Funk Grooves",
-    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/405@STRAIGHT_4#4/122-S153@PRE_CHORUS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "funk",
-    "disc": "Jack Swing 115 BPM · Verse 01 · Pocket Grooves",
-    "src": "EZdrummer/000346@POCKET_GROOVES/406@SWING_4#4/115-S122@VERSE/Variation_03.mid",
+    "disc": "Thirty Four Funk 115 BPM · Verse 02 · Modern Funk Grooves",
+    "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S146@FILLS/Variation_05.mid",
     "preferredFinish": false
   },
   {
@@ -931,62 +439,26 @@
   },
   {
     "style": "latin",
-    "disc": "Salsa 104 BPM · Hi-Hat 01 · Latin Rhythms",
-    "src": "EZdrummer/000342@LATIN_RHYTHMS/0205@STRAIGHT_4#4/104-S013@FILL-INS/Variation_07.mid",
+    "disc": "Bembe 75 BPM · A Section 01 · Salsa Grooves",
+    "src": "EZdrummer/000351@SALSA_GROOVES/0209@STRAIGHT_6#8/075-S0198@C_SECTION/Variation_08.mid",
     "preferredFinish": false
   },
   {
     "style": "latin",
-    "disc": "Samba 120 BPM · Basic Hi-Hat 01 · Latin Jazz Grooves",
-    "src": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0505@STRAIGHT_4#4/120-S043@FULL_KIT_HI-HAT/Variation_02.mid",
+    "disc": "Cuban 6/8 84 BPM · Hi-Hat 01 · Latin Rhythms",
+    "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_03.mid",
     "preferredFinish": false
   },
   {
     "style": "latin",
-    "disc": "160 BPM · Fast Hihats 01 · EZX Latin Cuban Drums",
-    "src": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/0605@STRAIGHT_4#4/160-S0735@FAST_HIHATS/Variation_03.mid",
+    "disc": "94 BPM · 6-8 Patterns 08 · EZX Latin Cuban Drums",
+    "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_07.mid",
     "preferredFinish": false
   },
   {
     "style": "latin",
-    "disc": "Rumba Yambu 3-2 110 BPM · Verse 01 · Salsa Grooves",
-    "src": "EZdrummer/000351@SALSA_GROOVES/0405@STRAIGHT_4#4/111-S0905@VERSE/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "Timba Cubana 106 BPM · Hi-Hat 01 · Latin Rhythms",
-    "src": "EZdrummer/000342@LATIN_RHYTHMS/2005@STRAIGHT_4#4/106-S104@FILL-INS/Variation_11.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "Tyner Latin Jazz 112 BPM · Basic Hi-Hat 01 · Latin Jazz Grooves",
-    "src": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0705@STRAIGHT_4#4/112-S054@BASIC_CYMBAL/Variation_06.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "108 BPM · Songo Patterns 12 · EZX Latin Cuban Drums",
-    "src": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/0705@STRAIGHT_4#4/108-S0838@SONGO_PATTERNS/Variation_16.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "Guaracha 66 BPM · Verse 01 · Salsa Grooves",
-    "src": "EZdrummer/000351@SALSA_GROOVES/0205@STRAIGHT_4#4/066-S0592@CORO_1/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "Bomba 110 BPM · Hi-Hat 01 · Latin Rhythms",
-    "src": "EZdrummer/000342@LATIN_RHYTHMS/3005@STRAIGHT_4#4/110-S114@FILL-INS/Variation_24.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "Six plus Four 108 BPM · Basic Hi-Hat 01 · Latin Jazz Grooves",
-    "src": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0806@SWING_4#4/108-S075@FILLS/Variation_11.mid",
+    "disc": "94 BPM · 6-8 Patterns 08 · EZX Latin Cuban Drums",
+    "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_03.mid",
     "preferredFinish": false
   },
   {
@@ -1020,66 +492,6 @@
     "preferredFinish": false
   },
   {
-    "style": "bossa",
-    "disc": "4/4 Styles · Samba 1 · EZX Cocktail",
-    "src": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S044@FILLS/Variation_07.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Medium Bossa Latin 115 BPM · Ride 8ths 03 · EZX Big Band",
-    "src": "EZdrummer/1924@EZX_BIG_BAND/405@STRAIGHT_4#4/115-S0343@RIDE_16THS_FULL/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Copa Bossa 114 BPM · Snare 02 · Roots",
-    "src": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S044@FILLS/Variation_09.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Medium Latin Bossa 110 BPM · Hi-Hat Sidestick 8ths 02 · Big Band Grooves",
-    "src": "EZdrummer/000330@BIG_BAND_GROOVES/405@STRAIGHT_4#4/110-S0781@HI-HAT_SIDESTICK_16THS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Latin Bossa Jazz 113 BPM · Ride 8ths 04 · Decades",
-    "src": "EZdrummer/000087@DECADES/505@STRAIGHT_4#4/113-S0650@RIDE_8THS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Slow Bossa /121BPM · Ride · EZX Vintage Rock",
-    "src": "EZdrummer/06@EZX_VINTAGE_ROCK/03@ETHNO/36@GROOVE_07/05@Ride.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Samba 120 BPM · Basic Hi-Hat 02 · Latin Jazz Grooves",
-    "src": "EZdrummer/000341@LATIN_JAZZ_GROOVES/0505@STRAIGHT_4#4/120-S043@FULL_KIT_HI-HAT/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "4/4 Styles · Samba 13 · EZX Cocktail",
-    "src": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S044@FILLS/Variation_12.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Medium Bossa Latin 115 BPM · Ride 16ths Full 03 · EZX Big Band",
-    "src": "EZdrummer/1924@EZX_BIG_BAND/405@STRAIGHT_4#4/115-S0344@HI-HAT_8THS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "bossa",
-    "disc": "Copa Bossa 114 BPM · Snare 03 · Roots",
-    "src": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S044@FILLS/Variation_10.mid",
-    "preferredFinish": false
-  },
-  {
     "style": "electronic",
     "disc": "Cindness 105 BPM · Beats 01 · Electronic Beats",
     "src": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/105-S212@BREAKS/Variation_02.mid",
@@ -1107,66 +519,6 @@
     "style": "electronic",
     "disc": "Caspian 125 BPM · Breakdown 01 · EDM Grooves",
     "src": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/125-S082@BUILDUP/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Electronic Kit MIDI · 808 Mainbeat 1 · EZX Electronic",
-    "src": "EZdrummer/13@EZX_ELECTRONIC/17@808 120BPM/06@808 MainBeat 6.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Skye 110 BPM · Beats 01 · Electronic Beats",
-    "src": "EZdrummer/000333@ELECTRONIC_BEATS/205@STRAIGHT_4#4/110-S302@BREAKS/Variation_03.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Calling 120 BPM · Breakdown 01 · EDM Grooves",
-    "src": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/120-S072@BUILDUP/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Electronic Kit MIDI · Alien Mainbeat 1 · EZX Electronic",
-    "src": "EZdrummer/13@EZX_ELECTRONIC/01@ALIEN 120 BPM/07@Alien MainBeat 7.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Halle 100 BPM · Beats 01 · Electronic Beats",
-    "src": "EZdrummer/02_@EZDRUMMER_3/99705@STRAIGHT_4#4/100-S674@FILLS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Dance Escape 125 BPM · Breakdown 02 · EDM Grooves",
-    "src": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/125-S111@BREAKDOWN/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Electronic Kit MIDI · 707 Clean Mainbeat 1 · EZX Electronic",
-    "src": "EZdrummer/13@EZX_ELECTRONIC/16@707 CLEAN 120BPM/02@707 Clean MainBeat 2.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Eprom 90 BPM · Beats 01 · Electronic Beats",
-    "src": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/090-S102@BREAKS/Variation_02.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Night Sky 130 BPM · Breakdown 01 · EDM Grooves",
-    "src": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/130-S312@BUILDUP/Variation_01.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "electronic",
-    "disc": "Electronic Kit MIDI · 606 Clean Mainbeat 1 · EZX Electronic",
-    "src": "EZdrummer/13@EZX_ELECTRONIC/14@606 CLEAN 125BPM/04@606 Clean MainBeat 4.mid",
     "preferredFinish": false
   }
 ]

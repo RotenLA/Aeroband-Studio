@@ -12,3 +12,20 @@ export function presetToneCommand(library: PresetLibrary, timbre: unknown): stri
 export function presetEnables(order: number[], bypassed: Record<number, boolean>, count = 5): boolean[] {
   return Array.from({ length: count }, (_, slot) => !!order[slot] && !bypassed[slot]);
 }
+
+/** Tone presets shipped with the app: a timbre with an empty effects chain. */
+export const TONE_SEEDS = [
+  { name: '拨片木吉他', timbre: 'GA000' },
+  { name: '钢琴', timbre: 'KA000' },
+] as const;
+export type TonePresetSeed = { name: string; timbre: string; savedAt: 0; tile1Order: number[]; paramValues: Record<string, number[]> };
+/**
+ * One-time start of the tone library: drops the entries `legacy` marks (old automatic copies of the
+ * effects presets), adds the shipped tones that are missing, and keeps everything else the user saved.
+ */
+export function seedToneLibrary<T extends { name: string }>(list: T[], legacy: (preset: T) => boolean = () => false): (T | TonePresetSeed)[] {
+  const kept = list.filter(p => !legacy(p));
+  const names = new Set(kept.map(p => p.name));
+  const seeds: TonePresetSeed[] = TONE_SEEDS.filter(seed => !names.has(seed.name)).map(seed => ({ name: seed.name, timbre: seed.timbre, savedAt: 0, tile1Order: [], paramValues: {} }));
+  return [...kept, ...seeds].sort((x, y) => x.name.localeCompare(y.name));
+}

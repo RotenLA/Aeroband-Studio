@@ -62,11 +62,5 @@
   "该拍号暂无碟片": "No discs in this time signature",
   "贝斯输出设置": "Bass output settings",
   "关闭贝斯设置": "Close bass settings",
-  "MIDI 通道": "MIDI channel",
-  "收藏": "FAV",
-  "取消收藏": "Remove favorite",
-  "收藏当前碟片": "Favorite current disc",
-  "收藏碟片": "Favorite disc",
-  "暂无匹配收藏": "No matching favorites",
-  "收藏读写失败": "Favorites could not be saved or loaded"
+  "MIDI 通道": "MIDI channel"
 }
