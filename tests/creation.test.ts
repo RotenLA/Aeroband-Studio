@@ -2,11 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import {
   ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_SUSTAIN, BASS_TONES, BASS_VEL_LANE, DRUM_TONES, FRET_LANES, FRET_ROWS, HARDWARE_SLOTS, METERS, PART2_TONES, SECTIONS, arpStep, clampFretVel, clearSteps, copySteps, createDraft,
   draftSteps, fitDraft, fretMuteAt, fretStepAt, hasBassResend, hitCount, kindForMode, nudgeFretStep, part1Tones, pasteSteps, replaceCell, sectionBars, setFretStep, setStep, stepsPerBar, sustainVelocity, toggleFretMute,
-  toggleStep, tracksFor, varyVelocities, type Draft, type FretStep,
+  toggleStep, tracksFor, varyVelocities, sectionsFor, setPartBars, type Draft, type FretStep,
 } from '../src/lib/creation';
 import { FRET_TECH, MUTE_NOTE, PREVIEW_CHORD, fitBars, fretCell, parseRhythmTxt, pickNoiseVelocity, sectionEvents, serializeRhythmTxt } from '../src/lib/creationRhythm';
 import { A_TO_C, FRET_PRESETS, fretPool, generateFret, generateRhythm, rhythmMaterial } from '../src/lib/creationGenerate';
-import { CHANNELS, routeEvent } from '../src/lib/creationPlayer';
+import { CHANNELS, routeEvent, type Segment } from '../src/lib/creationPlayer';
+import { wholeAudition } from '../src/lib/creationAudition';
 import { DEFAULT_CHORDS, chordMidi } from '../src/lib/chords';
 import { seedToneLibrary } from '../src/lib/presetPolicy';
 
@@ -67,7 +68,7 @@ describe('creation window model', () => {
     let d = toggleStep(createDraft(), 'rhythm', 'fill', 'd36', 15, 96);
     d = toggleStep(d, 'rhythm', 'fill', BASS_LANE.id, 6, 4);
     d = fitDraft({ ...d, meter: [2, 4] });
-    expect(draftSteps(d, 'fill')).toBe(8);
+    expect(draftSteps(d, 'rhythm', 'fill')).toBe(8);
     expect(d.cells['rhythm:fill']?.['d36']).toHaveLength(8);
     expect(hitCount(d.cells['rhythm:fill'])).toBe(1);
     expect(d.cells['rhythm:fill']?.[BASS_LANE.id]?.[6]).toBe(2);
@@ -91,7 +92,7 @@ describe('tone preset library start', () => {
 
 describe('creation rhythm data', () => {
   const fret = (hits: [number, FretStep][]) => hits.reduce((d, [step, value]) => setFretStep(d, 'part1', 'verse', step, value), createDraft());
-  const events = (d: Draft, track: 'part1' | 'part2' | 'rhythm' = 'part1') => sectionEvents(track, d.cells[`${track}:verse`], draftSteps(d, 'verse'));
+  const events = (d: Draft, track: 'part1' | 'part2' | 'rhythm' = 'part1') => sectionEvents(track, d.cells[`${track}:verse`], draftSteps(d, track, 'verse'));
   test('pick noise 18 follows every open down or up strum at 80% of its velocity, with its own note-off, and nothing else', () => {
     expect(pickNoiseVelocity(100)).toBe(80);
     expect(pickNoiseVelocity(82)).toBe(66);
@@ -237,7 +238,7 @@ describe('creation generation', () => {
       const count = rhythmMaterial(d.style, meter).length, r = generateRhythm(d, allIds, count);
       expect(r.material).toBe(false);
       for (const id of allIds) {
-        const cell = r.draft.cells[`rhythm:${id}`], total = draftSteps(d, id);
+        const cell = r.draft.cells[`rhythm:${id}`], total = draftSteps(d, 'rhythm', id);
         expect(cell).toBeDefined();
         for (const row of Object.values(cell!)) expect(row).toHaveLength(total);
       }
@@ -263,21 +264,21 @@ describe('creation generation', () => {
       }
     }
   });
-  test('the pattern library has 206 firmware-verified patterns and covers 4/4, 3/4, 2/4 and 6/8 for both parts', () => {
+  test('the pattern library has 206 firmware-verified patterns and covers picking and strumming in every metre', () => {
     expect(FRET_PRESETS).toHaveLength(206);
     for (const meter of METERS) for (const track of ['part1', 'part2'] as const) {
-      expect(fretPool(track, meter, 100).length).toBeGreaterThan(0);
-      const d = { ...createDraft(), meter }, r = generateFret(d, track, allIds, 0);
+      const d = { ...createDraft(), meter }, r = generateFret(d, track, ['pick', 'strum'], 0);
       expect(r.material).toBe(true);
-      for (const id of allIds) {
+      for (const id of ['pick', 'strum'] as const) {
+        expect(fretPool(id, meter, 100).length).toBeGreaterThan(0);
         const cell = r.draft.cells[`${track}:${id}`]!;
-        expect(cell[FRET_ROWS.note]).toHaveLength(draftSteps(d, id));
+        expect(cell[FRET_ROWS.note]).toHaveLength(draftSteps(d, track, id));
         expect(hitCount(cell)).toBeGreaterThan(0);
         for (const v of cell[FRET_ROWS.vel]!) if (v) { expect(v).toBeGreaterThanOrEqual(22); expect(v).toBeLessThanOrEqual(108); }
       }
     }
-    expect(fretPool('part1', [4, 4], 100)[0]?.c).toBe('扫弦');
-    expect(fretPool('part2', [4, 4], 100)[0]?.c).toBe('分解');
+    expect(new Set(fretPool('pick', [4, 4], 100).map(p => p.c))).toEqual(new Set(['分解', '琶音']));
+    expect(new Set(fretPool('strum', [4, 4], 100).map(p => p.c))).toEqual(new Set(['扫弦']));
   });
   test('generating one section leaves the others alone', () => {
     const d = toggleStep(createDraft(), 'rhythm', 'chorus', 'd36', 0, 96);
@@ -308,5 +309,78 @@ describe('creation audition routing', () => {
     expect(down.map(n => [n.channel, n.note, n.delayMs])).toEqual([[4, 48, 0], [3, 52, 15], [2, 55, 30], [1, 60, 45]]);
     expect(up.map(n => n.channel)).toEqual([0, 1, 2, 3]);
     expect(routeEvent('part1', ev(9, 'fret', 2), ctx, () => 0.5)[0]).toMatchObject({ channel: 2, note: 55, delayMs: 28 });
+  });
+});
+
+describe('part patterns', () => {
+  test('a guitar part has a picking and a strumming pattern of 2 or 4 bars, no song sections', () => {
+    expect(sectionsFor('part1').map(x => x.id)).toEqual(['pick', 'strum']);
+    expect(sectionsFor('part2').map(x => x.id)).toEqual(['pick', 'strum']);
+    expect(sectionsFor('rhythm')).toHaveLength(7);
+    const d = setPartBars(createDraft(), 'part1', 'pick', 4);
+    expect(draftSteps(d, 'part1', 'pick')).toBe(64);
+    expect(draftSteps(d, 'part1', 'strum')).toBe(32);
+    expect(draftSteps(d, 'part2', 'pick')).toBe(32);
+  });
+  test('going from 4 bars back to 2 cuts what lies beyond', () => {
+    let d = setPartBars(createDraft(), 'part1', 'strum', 4);
+    d = setFretStep(d, 'part1', 'strum', 0, { note: 0, vel: 80 });
+    d = setFretStep(d, 'part1', 'strum', 40, { note: 2, vel: 80 });
+    d = setPartBars(setPartBars(d, 'part1', 'strum', 2), 'part1', 'strum', 4);
+    expect(fretStepAt(d.cells['part1:strum'], 0)?.note).toBe(0);
+    expect(fretStepAt(d.cells['part1:strum'], 40)).toBeNull();
+  });
+});
+
+describe('whole-piece audition', () => {
+  const full = () => {
+    let d = createDraft();
+    for (const id of ['verse', 'chorus', 'outro'] as const) {
+      d = toggleStep(d, 'rhythm', id, 'd36', 0, 96);
+      d = toggleStep(d, 'rhythm', id, BASS_LANE.id, 0, 4);
+      d = toggleStep(d, 'rhythm', id, BASS_LANE.id, 16 % draftSteps(d, 'rhythm', id), 4);
+    }
+    for (const part of ['part1', 'part2'] as const) {
+      d = setFretStep(d, part, 'pick', 0, { note: 12, vel: 80 });
+      d = setFretStep(d, part, 'strum', 0, { note: 0, vel: 80 });
+    }
+    return d;
+  };
+  const o = { style: false, bass: true, transpose: 0 };
+  const notes = (seg: Segment, voice: string) => seg.events.filter(e => e.ev.voice === voice).map(e => e.ev);
+  test('drum machine: one bar of verse on C, one of chorus on G, then the whole outro on C', () => {
+    const plan = wholeAudition(full(), o);
+    expect(plan.map(s => [s.section, s.steps, s.chord?.tap])).toEqual([['verse', 16, 108], ['chorus', 16, 115], ['outro', 32, 108]]);
+    expect(plan[1]!.chord!.strings).toEqual(chordMidi(DEFAULT_CHORDS[4]!));
+    expect(plan.every(s => s.events.every(e => e.track === 'rhythm'))).toBe(true);
+  });
+  test('the bass follows the chord and ends on one long root in the second outro bar', () => {
+    const [verse, chorus, outro] = wholeAudition(full(), o);
+    expect(notes(verse!, 'bass')[0]!.note % 12).toBe(0);
+    expect(notes(chorus!, 'bass')[0]!.note % 12).toBe(7);
+    const tail = notes(outro!, 'bass').filter(e => e.tick >= 1920);
+    expect(tail.map(e => [e.note % 12, e.tick, e.duration])).toEqual([[0, 1920, 1910]]);
+  });
+  test('free mode has no bass and announces no chord', () => {
+    const plan = wholeAudition(full(), { ...o, bass: false });
+    expect(plan.flatMap(s => notes(s, 'bass'))).toEqual([]);
+    expect(plan.map(s => s.chord?.tap)).toEqual([null, null, null]);
+  });
+  test('style pack: parts pick on C, strum on G, then strum on C and close with one down strum of C', () => {
+    const [verse, chorus, outro] = wholeAudition(full(), { ...o, style: true });
+    const part = (seg: Segment, tick: number) => seg.events.filter(e => e.track === 'part1' && e.ev.tick === tick && e.ev.voice === 'fret').map(e => e.ev.note);
+    expect(part(verse!, 0)).toEqual([12]);
+    expect(part(chorus!, 0)).toEqual([0]);
+    expect(part(outro!, 0)).toEqual([0]);
+    expect(part(outro!, 1920)).toEqual([0]);
+    expect(outro!.events.filter(e => e.track !== 'rhythm' && e.ev.tick > 1920)).toEqual([]);
+  });
+  test('transpose moves the chord strings and the bass together', () => {
+    const [plain] = wholeAudition(full(), o), [up] = wholeAudition(full(), { ...o, transpose: 2 });
+    expect(up!.chord!.strings).toEqual(plain!.chord!.strings.map(n => n === 127 ? 127 : n + 2));
+    expect(notes(up!, 'bass')[0]!.note).toBe(notes(plain!, 'bass')[0]!.note + 2);
+  });
+  test('an empty draft has nothing to play', () => {
+    expect(wholeAudition(createDraft(), { ...o, style: true })).toEqual([]);
   });
 });

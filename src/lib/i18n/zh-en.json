@@ -393,7 +393,7 @@
   "通道": "Channel",
   "部件": "Control",
   "配置ID": "Configuration ID",
-  "闭镲": "Closed Hi-Hat",
+  "闭镲": "HH Closed",
   "音乐模式=": "Music mode=",
   "音乐模式非法": "Invalid music mode",
   "音效": "Sound Effect",
@@ -982,5 +982,18 @@
   "请先选择音质，再保存音色预设": "Select a timbre before saving a tone preset",
   "关闭音质": "Close Timbre",
   "音质": "Timbre",
-  "钢琴": "Piano"
+  "钢琴": "Piano",
+  "控制": "Control",
+  "收回控制": "Collapse Control",
+  "请先连接串口": "Connect the serial port first",
+  "控制模板": "Control Template",
+  "选择控制模板": "Select Control Template",
+  "保存控制模板": "Save Control Template",
+  "删除控制模板": "Delete Control Template",
+  "导入控制模板": "Import Control Template",
+  "导出当前控制模板": "Export Current Control Template",
+  "导出全部控制模板": "Export All Control Template",
+  "上一个控制模板": "Previous Control Template",
+  "下一个控制模板": "Next Control Template",
+  "控制模板名称": "Control Template Name"
 }

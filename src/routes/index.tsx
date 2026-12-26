@@ -35,6 +35,7 @@ import { GainsMutesPanel } from "@/components/GainsMutesPanel";
 import { CreationWindow } from "@/components/creation/CreationWindow";
 import { DEFAULT_CHORDS, chordMidi, chordName } from "@/lib/chords";
 import { createDraft } from "@/lib/creation";
+import type { TrackTs } from "@/lib/chordTrack";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSerial } from "@/hooks/useSerial";
@@ -684,9 +685,8 @@ function Index() {
   }, [writeRaw, connected]);
   // Timbre, effects and STORE all need manual mode, so entering the effects view switches the guitar to it first.
   const openEffects = useCallback(async () => {
-    if (connected) {
-      try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换自由模式失败: ${String(e)}`); }
-    }
+    if (!connected) { toast.info('请先连接串口', { id: 'guitar-offline' }); return; }
+    try { await setMusicMode(MANUAL_MODE); } catch (e) { toast.error(`切换自由模式失败: ${String(e)}`); }
     setPedalOpen(false); setCreationOpen(false); setHomeClose(n => n + 1);
     setView('fx');
   }, [connected, setMusicMode]);
@@ -707,8 +707,11 @@ function Index() {
   const [latch, setLatch] = useState({ capo:0,mode:0,slot:1,drum: false, dual: false });
   const taps = useRef<number[]>([]);
   const [bpm, setBpm] = useState<number | null>(120);
+  /** The tempo last known to be on the guitar; only a different app tempo is sent to it. */
+  const guitarBpm = useRef<number | null>(null);
   useEffect(() => {
     if (guitarSettings?.bpm === undefined) return;
+    guitarBpm.current = guitarSettings.bpm;
     drumEngine.setBpm(guitarSettings.bpm); setBpm(guitarSettings.bpm); taps.current = [];
   }, [guitarSettings?.bpm]);
   useEffect(() => {
@@ -767,7 +770,7 @@ function Index() {
           break;
         }
         case 'fxBypass': handleBypass(a.number ?? 0); break;
-        case 'tapTempo': { const now = performance.now(); const last = taps.current[taps.current.length - 1]; taps.current = last !== undefined && now - last > 1500 ? [now] : [...taps.current, now].slice(-3); const b = tapBpm(taps.current); if (b) { drumEngine.setBpm(b); setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
+        case 'tapTempo': { const now = performance.now(); const last = taps.current[taps.current.length - 1]; taps.current = last !== undefined && now - last > 1500 ? [now] : [...taps.current, now].slice(-3); const b = tapBpm(taps.current); if (b) { guitarBpm.current = b; drumEngine.setBpm(b); setBpm(b); sendPedal([PEDAL_CMD.bpm(b)]); } break; }
         case 'none': break;
       }
     }
@@ -865,12 +868,24 @@ function Index() {
   const sendMidiOut = midiOut.send;
   const creationMidi = useMemo(() => ({ active: !!midiOut.active, send: (d: number[], ts: number) => { void sendMidiOut(d, ts).catch(() => undefined); } }), [midiOut.active, sendMidiOut]);
   // The first seven one-touch chords as the guitar holds them; C major defaults while nothing has been read.
-  const creationChords = useMemo(() => DEFAULT_CHORDS.map((fallback, i) => { const c = chords?.[i] ?? fallback; return { name: chordName(c), midi: chordMidi(c) }; }), [chords]);
+  const creationChords = useMemo(() => DEFAULT_CHORDS.map((fallback, i) => { const c = chords?.[i] ?? fallback; return { name: chordName(c), midi: chordMidi(c), chord: c }; }), [chords]);
   const { t } = useLanguage();
   useEffect(() => { drumEngine.setOutput(midiOut.active ? (d, ts) => { void sendMidiOut(d, ts).catch(() => undefined); } : null); if (!midiOut.active) drumEngine.halt(); }, [midiOut.active, sendMidiOut]);
   useEffect(() => { drumEngine.onMissingOutput = () => toast.info(t('未连接 MIDI 输出，鼓点暂不发声'), { id: 'drum-no-out' }); }, [t]);
   const drumState = useSyncExternalStore(drumEngine.subscribe, drumEngine.getSnapshot, drumEngine.getSnapshot);
   useEffect(() => { setBpm(drumState.tempo); }, [drumState.tempo]);
+  // One tempo everywhere: a change made anywhere in the app goes to the guitar, never during the read-only connect sync.
+  useEffect(() => {
+    const tempo = Math.round(drumState.tempo);
+    if (!connected) { guitarBpm.current = null; return; }
+    if (syncing || syncProgress !== null || tempo === guitarBpm.current) return;
+    guitarBpm.current = tempo;
+    sendPedal([PEDAL_CMD.bpm(tempo)]);
+  }, [drumState.tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Metre is shared by the chord track and the creation window (the guitar has no command for it).
+  const [meter, setMeter] = useState<TrackTs>([4, 4]);
+  // Every expandable module talks to the guitar, so none stays open without it.
+  useEffect(() => { if (!connected) { setPedalOpen(false); setCreationOpen(false); setView('home'); setLearning(null); } }, [connected]);
   const drumOn = !!drumState.playing && !drumState.playing.preview;
   const leds = useMemo(() => {
     const out = {} as Record<ControlId, LedState>;
@@ -908,10 +923,10 @@ function Index() {
       <SerialPortPicker />
       <ConnectionBar midiOut={{supported:midiOut.supported,ports:midiOut.ports,active:midiOut.active,selected:midiOut.selected,onSelect:midiOut.select,onScan:()=>{void midiOut.scan().catch(e=>toast.error(String(e)));},onOpen:id=>{void midiOut.open(id).catch(e=>toast.error(String(e)));},onClose:()=>{void midiOut.close().catch(e=>toast.error(String(e)));}}} serial={{ ports: serialPorts, value: serialPort, onChange: id => { setSerialPort(id); if(connected) void disconnect().then(()=>connect(921600,id)).catch(e=>toast.error(String(e))); }, onScan: () => { void scanSerial().catch(e => log('info', `串口扫描失败: ${String(e)}`)); }, native: typeof window !== 'undefined' && !!window.__JUCE__ }} supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, selected: midi.selected, onSelect: midi.select, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { void midi.close().then(()=>log('info', 'MIDI IN 已断开')).catch(e=>toast.error(String(e)));  }}}><HardwareStatus connected={connected} settings={guitarSettings} /></ConnectionBar>
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
-          renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setCreationOpen(false); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
+      <div className="home-view"><GuitarHome ts={meter} onTs={setMeter} fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
+          renderPedal={style => pedalReady ? <PedalPreview canOpen={connected} readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setCreationOpen(false); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
-        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
+        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} bpm={Math.round(drumState.tempo)} onBpm={v => drumEngine.setBpm(v)} meter={meter} onMeter={setMeter} transpose={connected ? guitarSettings?.capo ?? 0 : 0} onMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
         <div className="window-dim" aria-hidden="true" />
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">

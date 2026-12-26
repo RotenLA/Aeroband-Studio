@@ -6,7 +6,10 @@ import { validTimbre } from './presetPolicy';
 
 export type CreationKind = 'drum' | 'style';
 export type TrackId = 'part1' | 'part2' | 'rhythm';
-export type SectionId = 'introA' | 'introB' | 'verse' | 'chorus' | 'bridge' | 'fill' | 'outro';
+/** Drum-machine sections, and the two patterns a guitar part holds instead (it has no song sections). */
+export type PartPattern = 'pick' | 'strum';
+export type SectionId = 'introA' | 'introB' | 'verse' | 'chorus' | 'bridge' | 'fill' | 'outro' | PartPattern;
+export type PartBars = 2 | 4;
 export type Meter = readonly [number, number];
 export type PartType = 'fret' | 'key';
 export type LoopBars = 4 | 8;
@@ -20,6 +23,13 @@ export const SECTIONS: readonly { id: SectionId; name: string; loop: boolean }[]
   { id: 'fill', name: '加花', loop: false },
   { id: 'outro', name: '尾奏', loop: false },
 ];
+export const PART_SECTIONS: readonly { id: PartPattern; name: string; loop: boolean }[] = [
+  { id: 'pick', name: '拨弦节奏型', loop: true },
+  { id: 'strum', name: '扫弦节奏型', loop: true },
+];
+export const isPartPattern = (section: SectionId): section is PartPattern => section === 'pick' || section === 'strum';
+export const sectionsFor = (track: TrackId): readonly { id: SectionId; name: string; loop: boolean }[] => track === 'rhythm' ? SECTIONS : PART_SECTIONS;
+export const sectionName = (section: SectionId) => [...SECTIONS, ...PART_SECTIONS].find(s => s.id === section)?.name ?? '';
 export const METERS: readonly Meter[] = [[4, 4], [3, 4], [2, 4], [6, 8]];
 export const TRACK_NAMES: Record<TrackId, string> = { part1: '声部 1', part2: '声部 2', rhythm: '鼓机' };
 
@@ -163,6 +173,8 @@ export type Draft = {
   meter: Meter;
   bpm: number;
   loopBars: Record<'verse' | 'chorus' | 'bridge', LoopBars>;
+  /** Each part pattern chooses 2 or 4 bars of its own. */
+  partBars: Record<'part1' | 'part2', Record<PartPattern, PartBars>>;
   partType: Record<'part1' | 'part2', PartType>;
   tones: { part1: string | null; part2Pick: string; part2Strum: string; bass: string; drum: string };
   bassResend: boolean;
@@ -170,12 +182,15 @@ export type Draft = {
 };
 export const cellKey = (track: TrackId, section: SectionId) => `${track}:${section}`;
 export const loopBarsOf = (draft: Draft, section: SectionId): LoopBars => section === 'verse' || section === 'chorus' || section === 'bridge' ? draft.loopBars[section] : 4;
-export const draftSteps = (draft: Draft, section: SectionId) => sectionSteps(section, draft.meter, loopBarsOf(draft, section));
+export const partBarsOf = (draft: Draft, track: TrackId, section: PartPattern): PartBars => draft.partBars[track === 'part2' ? 'part2' : 'part1'][section];
+export const draftSteps = (draft: Draft, track: TrackId, section: SectionId) => isPartPattern(section)
+  ? partBarsOf(draft, track, section) * stepsPerBar(draft.meter) : sectionSteps(section, draft.meter, loopBarsOf(draft, section));
 
 export function createDraft(): Draft {
   return {
     name: '', style: 0, meter: [4, 4], bpm: 100,
     loopBars: { verse: 4, chorus: 4, bridge: 4 },
+    partBars: { part1: { pick: 2, strum: 2 }, part2: { pick: 2, strum: 2 } },
     partType: { part1: 'fret', part2: 'fret' },
     tones: { part1: null, part2Pick: 'GA010', part2Strum: EMPTY_TONE, bass: 'BE010', drum: 'DA000' },
     bassResend: false,
@@ -194,7 +209,7 @@ export function density(cell: Cell | undefined, steps: number): number[] {
 }
 /** Toggle one step: a rest becomes a hit at `value`, a hit becomes a rest. A bass note (value = length) gets a sustain velocity with it. Never mutates the draft. */
 export function toggleStep(draft: Draft, track: TrackId, section: SectionId, lane: string, step: number, value: number, velocity = DEFAULT_VELOCITY): Draft {
-  const key = cellKey(track, section), total = draftSteps(draft, section);
+  const key = cellKey(track, section), total = draftSteps(draft, track, section);
   if (step < 0 || step >= total) return draft;
   const cell = draft.cells[key] ?? {};
   const rowOf = (id: string) => Array.from({ length: total }, (_, i) => cell[id]?.[i] ?? 0);
@@ -210,12 +225,12 @@ export function toggleStep(draft: Draft, track: TrackId, section: SectionId, lan
 export const bassVelocity = (v: number) => Math.max(BASS_SUSTAIN.min, Math.min(BASS_SUSTAIN.max, Math.round(v)));
 /** Replace a whole section of a track, trimmed or padded to the section's length. */
 export function replaceCell(draft: Draft, track: TrackId, section: SectionId, cell: Cell): Draft {
-  const total = draftSteps(draft, section);
+  const total = draftSteps(draft, track, section);
   const next = Object.fromEntries(Object.entries(cell).map(([lane, steps]) => [lane, Array.from({ length: total }, (_, i) => steps[i] ?? 0)]));
   return { ...draft, cells: { ...draft.cells, [cellKey(track, section)]: next } };
 }
 export function setStep(draft: Draft, track: TrackId, section: SectionId, lane: string, step: number, value: number): Draft {
-  const key = cellKey(track, section), total = draftSteps(draft, section);
+  const key = cellKey(track, section), total = draftSteps(draft, track, section);
   if (step < 0 || step >= total) return draft;
   const cell = draft.cells[key] ?? {};
   const row = Array.from({ length: total }, (_, i) => cell[lane]?.[i] ?? 0);
@@ -224,7 +239,7 @@ export function setStep(draft: Draft, track: TrackId, section: SectionId, lane: 
 }
 /** Write or clear the technique of one step; the mute bar under it is untouched. */
 export function setFretStep(draft: Draft, track: TrackId, section: SectionId, step: number, value: FretStep | null): Draft {
-  const key = cellKey(track, section), total = draftSteps(draft, section);
+  const key = cellKey(track, section), total = draftSteps(draft, track, section);
   if (step < 0 || step >= total) return draft;
   const cell = draft.cells[key] ?? {}, next: Cell = { ...cell };
   const put = (id: string, v: number) => { const row = Array.from({ length: total }, (_, i) => cell[id]?.[i] ?? 0); row[step] = v; next[id] = row; };
@@ -265,7 +280,7 @@ export function copySteps(draft: Draft, track: TrackId, section: SectionId, from
   return Object.fromEntries(Object.entries(cell).map(([lane, steps]) => [lane, Array.from({ length: count }, (_, i) => steps[from + i] ?? 0)]));
 }
 export function pasteSteps(draft: Draft, track: TrackId, section: SectionId, from: number, clip: Cell): Draft {
-  const key = cellKey(track, section), total = draftSteps(draft, section);
+  const key = cellKey(track, section), total = draftSteps(draft, track, section);
   const cell = draft.cells[key] ?? {};
   const next: Cell = { ...cell };
   for (const [lane, steps] of Object.entries(clip)) {
@@ -275,11 +290,19 @@ export function pasteSteps(draft: Draft, track: TrackId, section: SectionId, fro
   }
   return { ...draft, cells: { ...draft.cells, [key]: next } };
 }
+/** Choose 2 or 4 bars for one part pattern; going back to 2 cuts what lies beyond. */
+export function setPartBars(draft: Draft, track: 'part1' | 'part2', section: PartPattern, bars: PartBars): Draft {
+  const next: Draft = { ...draft, partBars: { ...draft.partBars, [track]: { ...draft.partBars[track], [section]: bars } } };
+  const key = cellKey(track, section), cell = draft.cells[key];
+  if (!cell) return next;
+  const total = draftSteps(next, track, section);
+  return { ...next, cells: { ...next.cells, [key]: Object.fromEntries(Object.entries(cell).map(([lane, steps]) => [lane, steps.slice(0, total)])) } };
+}
 /** Changing metre or loop length keeps what still fits and drops the rest, so no hit lies outside its section. */
 export function fitDraft(draft: Draft): Draft {
   const cells: Record<string, Cell> = {};
   for (const [key, cell] of Object.entries(draft.cells)) {
-    const section = key.split(':')[1] as SectionId, total = draftSteps(draft, section);
+    const [track, section] = key.split(':') as [TrackId, SectionId], total = draftSteps(draft, track, section);
     cells[key] = Object.fromEntries(Object.entries(cell).map(([lane, steps]) => [lane, Array.from({ length: total }, (_, i) => {
       const v = steps[i] ?? 0;
       return lane === BASS_LANE.id ? Math.min(v, total - i) : v;

@@ -1,7 +1,7 @@
 /** MIDI-only audition. Written durations and hardware-style string releases are deliberately separate. */
 import { MUTE } from './chords';
 import { STRING_NOTES, type SectionId, type TrackId } from './creation';
-import { ARP_GAP_MS, ARP_JITTER_MS, PPQ, PREVIEW_CHORD, STEP_TICKS, type RhythmEvent } from './creationRhythm';
+import { ARP_GAP_MS, ARP_JITTER_MS, MUTE_NOTE, PPQ, STEP_TICKS, type RhythmEvent } from './creationRhythm';
 
 export const CHANNELS = { drum: 9, bass: 10, part2Open: 11, part2Other: 12, part1Other: 14, part1Mute: 15, part1Key: 7 } as const;
 const OPEN_TECHS: ReadonlySet<number> = new Set([0, 2, 4, 5, 7, 9, 11, 12]);
@@ -50,10 +50,11 @@ export type ControlEvent = { tick: number; controller: number; value: number };
 export function controlChannels(track: TrackId, ctx: RouteContext): number[] {
   return track === 'rhythm' ? [9, 10] : track === 'part2' ? [11] : ctx.partType?.part1 === 'key' ? [7] : [0, 1, 2, 3, 4, 5];
 }
-export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent }[]; controls?: { track: TrackId; ev: ControlEvent }[] };
+/** `chord` overrides the audition chord for one segment: its open strings, and the note tapped on channel 15 when it changes. */
+export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent }[]; controls?: { track: TrackId; ev: ControlEvent }[]; chord?: { strings: number[]; tap: number | null } };
 type Send = (data: number[], timestamp: number) => void;
 export type PlayOptions = {
-  source: () => Segment[]; loop: boolean; bpm: number; send: Send; context: RouteContext | (() => RouteContext); chordNote: number | null;
+  source: () => Segment[]; loop: boolean; bpm: number | (() => number); send: Send; context: RouteContext | (() => RouteContext); chordNote: number | null;
   onStep: (section: SectionId, step: number) => void; onEnd: () => void;
 };
 type Clock = { now: () => number; repeat: (run: () => void) => ReturnType<typeof setInterval>; cancel: (id: ReturnType<typeof setInterval>) => void };
@@ -102,18 +103,31 @@ export class CreationPlayer {
       this.emit([0x80 | held.channel, held.note, 0], t); map.delete(key);
     });
   }
+  private releaseMute(time: number) {
+    for (const ch of [CHANNELS.part1Mute, CHANNELS.part2Other]) this.send?.([0x80 | ch, MUTE_NOTE, 0], time);
+  }
   start(o: PlayOptions) {
     this.stop();
     let segments = prepare(o.source());
     if (!segments.length) { o.onEnd(); return; }
     this.send = o.send; this.options = o;
     this.chord = JSON.stringify([this.context().chord, this.context().partType]);
-    const tickMs = 60000 / Math.max(1, o.bpm) / PPQ;
+    // A mute left pressed by an interrupted session would silence a pattern that has no mute of its own.
+    this.releaseMute(this.clock.now());
+    const tempo = () => Math.max(1, typeof o.bpm === 'function' ? o.bpm() : o.bpm);
+    let tickMs = 60000 / tempo() / PPQ;
     let segStart = this.clock.now() + 60, index = 0, cursor = 0, controlCursor = 0, lastStep = -1, endAt: number | null = null;
-    if (o.chordNote !== null) this.add(segStart - 40, t => this.attack({ channel: 15, note: o.chordNote!, velocity: 100, delayMs: 0, jitter: false }, 'part1', PPQ / 8 * tickMs, t));
+    const tap = (note: number, at: number) => this.add(at, t => this.attack({ channel: 15, note, velocity: 100, delayMs: 0, jitter: false }, 'part1', PPQ / 8 * tickMs, t));
+    const firstChord = segments[0]!.chord;
+    let chordStrings = firstChord ? JSON.stringify(firstChord.strings) : '';
+    const firstTap = firstChord ? firstChord.tap : o.chordNote;
+    if (firstTap !== null) tap(firstTap, segStart - 40);
     const run = () => {
       this.refreshContext();
       const now = this.clock.now();
+      // A tempo change keeps the position in the bar and only changes the speed from here on.
+      const nextTick = 60000 / tempo() / PPQ;
+      if (nextTick !== tickMs) { if (segStart < now) segStart = now - (now - segStart) * nextTick / tickMs; tickMs = nextTick; }
       while (endAt === null) {
         const seg = segments[index]!, end = segStart + seg.steps * STEP_TICKS * tickMs;
         // Only prepare due source events: no MIDI messages are queued into a hardware port's future.
@@ -124,7 +138,8 @@ export class CreationPlayer {
           this.add(at, t => {
             if (track !== 'rhythm' && CLEAR_TECHS.has(ev.note)) this.clearStrings(t, track);
             const epoch = track === 'rhythm' ? 0 : this.generation[track];
-            for (const n of routeEvent(track, ev, this.context())) this.add(t + n.delayMs, time => {
+            const context = seg.chord ? { ...this.context(), chord: seg.chord.strings } : this.context();
+            for (const n of routeEvent(track, ev, context)) this.add(t + n.delayMs, time => {
               if (n.string !== undefined && track !== 'rhythm' && this.generation[track] !== epoch) return;
               this.attack(n, track, Math.max(1, ev.duration * tickMs), time);
             });
@@ -139,9 +154,17 @@ export class CreationPlayer {
         }
         if (end > now) break;
         segStart = end; cursor = 0; controlCursor = 0; lastStep = -1;
-        if (++index < segments.length) continue;
-        const again = o.loop ? prepare(o.source()) : [];
-        if (again.length) { segments = again; index = 0; } else endAt = end;
+        if (++index >= segments.length) {
+          const again = o.loop ? prepare(o.source()) : [];
+          if (again.length) { segments = again; index = 0; } else { endAt = end; break; }
+        }
+        // A new chord releases the strings still ringing from the previous one, then is announced on channel 15.
+        const chord = segments[index]!.chord;
+        if (chord && JSON.stringify(chord.strings) !== chordStrings) {
+          chordStrings = JSON.stringify(chord.strings);
+          this.add(segStart, t => this.clearStrings(t));
+          if (chord.tap !== null) tap(chord.tap, segStart);
+        }
       }
       // Merge note-offs, delayed strings and controls by musical time (not by which source was scanned first).
       while (true) {
@@ -161,6 +184,8 @@ export class CreationPlayer {
     const now = this.clock.now();
     this.queue = []; this.clearStrings(now);
     for (const h of this.normal.values()) this.emit([0x80 | h.channel, h.note, 0], now);
+    // Sent whether or not the mute is still tracked as held: the guitar must never stay in its muted tone.
+    this.releaseMute(now);
     for (const ch of this.used) for (const cc of [64, 123]) this.send?.([0xB0 | ch, cc, 0], now);
     this.normal.clear(); this.used.clear(); this.send = null; this.options = null;
   }

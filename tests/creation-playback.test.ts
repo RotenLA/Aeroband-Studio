@@ -8,6 +8,8 @@ function harness(events: Segment['events'], controls?: Segment['controls'], cont
   const sent: { data: number[]; time: number; now: number }[] = [];
   const player = new CreationPlayer({ now: () => now, repeat: run => { pump = run; return 1 as unknown as ReturnType<typeof setInterval>; }, cancel: () => { pump = () => {}; } });
   player.start({ source: () => [{ section: 'verse', steps: 16, events, ...(controls ? { controls } : {}) }], loop, bpm: 120, context: () => context, chordNote: null, send: (data, time) => sent.push({ data, time, now }), onStep: () => {}, onEnd: () => {} });
+  // The mute release every playback starts with is checked on its own below.
+  sent.length = 0;
   return { player, sent, context, advance: (time: number) => { now = time; pump(); } };
 }
 describe('AG02 audition rules', () => {
@@ -100,6 +102,35 @@ describe('AG02 audition rules', () => {
     const count = h.sent.length; h.advance(1000); expect(h.sent).toHaveLength(count);
     expect(h.sent.every(m => m.time <= m.now)).toBe(true);
     expect(h.sent.filter(m => (m.data[0]! & 0xF0) === 0xB0).map(m => m.data[1])).toEqual([64, 123]);
+  });
+  test('stopping always releases the mute on both voices, even after the mute note itself has ended', () => {
+    const h = harness([{ track: 'part1', ev: ev(10, 0, 'mute') }]);
+    h.advance(70); h.advance(200); h.sent.length = 0; h.player.stop();
+    expect(h.sent.filter(m => m.data[1] === 10).map(m => m.data)).toEqual([[0x8F, 10, 0], [0x8C, 10, 0]]);
+  });
+  test('a new segment chord releases the ringing strings and is tapped on channel 15', () => {
+    let now = 0, pump = () => {};
+    const sent: number[][] = [];
+    const player = new CreationPlayer({ now: () => now, repeat: run => { pump = run; return 1 as unknown as ReturnType<typeof setInterval>; }, cancel: () => { pump = () => {}; } });
+    const seg = (strings: number[], tap: number): Segment => ({ section: 'verse', steps: 16, events: [{ track: 'part1', ev: ev(12) }], chord: { strings, tap } });
+    player.start({ source: () => [seg(chord, 108), seg([67, 62, 59, 55, 50, 43], 115)], loop: false, bpm: 120, context: { bass: true, chord }, chordNote: null, send: data => sent.push(data), onStep: () => {}, onEnd: () => {} });
+    for (let t = 0; t <= 2200; t += 10) { now = t; pump(); }
+    const ons = sent.filter(d => (d[0]! & 0xF0) === 0x90).map(d => [d[0]! & 15, d[1]]);
+    expect(ons).toEqual([[15, 108], [0, 64], [15, 115], [0, 67]]);
+    const release = sent.findIndex(d => d[0] === 0x80 && d[1] === 64), next = sent.findIndex(d => d[0] === 0x90 && d[1] === 67);
+    expect(release).toBeGreaterThan(-1); expect(release).toBeLessThan(next);
+    player.stop();
+  });
+  test('a tempo change during playback applies from there on', () => {
+    let now = 0, pump = () => {}, tempo = 120;
+    const sent: number[][] = [];
+    const player = new CreationPlayer({ now: () => now, repeat: run => { pump = run; return 1 as unknown as ReturnType<typeof setInterval>; }, cancel: () => { pump = () => {}; } });
+    player.start({ source: () => [{ section: 'verse', steps: 16, events: [{ track: 'rhythm', ev: ev(36, 960, 'drum') }] }], loop: false, bpm: () => tempo, context: { bass: true, chord }, chordNote: null, send: data => sent.push(data), onStep: () => {}, onEnd: () => {} });
+    sent.length = 0;
+    // Half a bar at 120 is reached at 60 + 1000 ms; doubling the tempo halfway there brings it to 810 ms.
+    now = 560; pump(); tempo = 240; pump(); now = 800; pump(); expect(sent).toHaveLength(0);
+    now = 820; pump(); expect(sent.map(d => d[0])).toEqual([0x99]);
+    player.stop();
   });
   test('complete arrangement releases held open strings at the end', () => {
     const h = harness([{ track: 'part1', ev: ev(12) }], undefined, { bass: true, chord }, false);

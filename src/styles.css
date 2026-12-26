@@ -954,7 +954,7 @@ html[lang=en] .mode-badge{font-size:15px}
 @media(prefers-reduced-motion:reduce){.window-dim{transition:none}}
 
 /* ---- Creation window: the pedal window's plate, flat controls, no hardware ornaments ---- */
-.fx-window.crt-window{width:min(1480px,calc(100% - 48px));top:16px;bottom:16px;--primary:var(--brand-orange);--ring:var(--brand-orange);--crt-line:#ffffff12;--crt-well:#0e0d0c;font-size:12px}
+.fx-window.crt-window{width:min(1480px,calc(100% - 48px));top:16px;bottom:16px;height:fit-content;max-height:calc(100% - 32px);margin-block:auto;--primary:var(--brand-orange);--ring:var(--brand-orange);--crt-line:#ffffff12;--crt-well:#0e0d0c;font-size:12px}
 .crt-head{gap:16px}
 .crt-head .fx-window-title{align-items:center;gap:12px;flex-shrink:0}
 .crt-badge{padding:3px 9px;border:1px solid color-mix(in srgb,var(--brand-orange) 45%,transparent);border-radius:999px;color:var(--brand-orange);font-size:11px;font-weight:500}
@@ -965,21 +965,24 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-window input.crt-name,.crt-window input.crt-bpm{height:28px;border:1px solid #2a2927;border-radius:5px;background:linear-gradient(180deg,#191816,#131211);color:var(--foreground);font-size:12px;padding:0 9px;outline:none}
 .crt-window input.crt-name{width:170px}.crt-window input.crt-bpm{width:64px;font-family:var(--font-mono)}
 .crt-window input:focus-visible{border-color:var(--brand-orange)}
+.crt-window .crt-drag{display:flex;align-items:center;width:64px;height:28px;padding:0 9px;border:1px solid #2a2927;border-radius:5px;background:linear-gradient(180deg,#191816,#131211);color:var(--foreground);font:12px var(--font-mono);cursor:ns-resize;touch-action:none;user-select:none;outline:none}
+.crt-window .crt-drag.on,.crt-window .crt-drag:focus-visible{border-color:var(--brand-orange);color:var(--brand-orange)}
 .crt-window .hp-seg{background:#0b0a0966;border-color:#ffffff17;padding:2px}
 .crt-window .hp-seg button{height:22px;padding:0 9px;font-size:11px;min-width:0}
 .crt-window .hp-seg button.on{background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff1c;color:var(--brand-orange)}
 .crt-window .hp-toggle{background:#ffffff1f}.crt-window .hp-toggle.on{background:var(--brand-orange)}
-.crt-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 16px;overflow:auto}
+.crt-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:14px 16px;overflow:auto}
 .crt-note{margin:0;color:var(--muted-foreground);font-size:10.5px;line-height:1.5}
-/* overview: tracks down, sections across */
-.crt-overview{flex:1;min-height:0;display:flex;flex-direction:column}
-.crt-matrix{flex:1;min-height:0;display:grid;grid-template-columns:232px repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(118px,1fr);gap:8px;max-height:calc(52px + var(--rows,1) * 268px)}
-.crt-row{display:contents}
+/* overview: each guitar part holds two patterns; the drum machine runs its sections across */
+.crt-overview{display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.crt-part{display:grid;grid-template-columns:232px repeat(2,minmax(0,1fr));gap:8px}
+.crt-matrix{display:grid;grid-template-columns:232px repeat(7,minmax(0,1fr));gap:8px}
+.crt-pattern-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 0;font-size:12px}
 .crt-corner,.crt-col-head{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:2px 4px 6px;border-bottom:1px solid var(--crt-line);font-size:12px;font-weight:600}
 .crt-corner small,.crt-col-head small{font-weight:400;font-size:10.5px;color:var(--muted-foreground)}
 .crt-col-head{align-items:center;text-align:center}.crt-col-head .hp-seg{width:72px}
 .crt-track,.crt-cell{border:1px solid #050505;border-radius:7px;background:linear-gradient(180deg,#1d1b19,#151412);box-shadow:inset 0 1px 0 #ffffff14}
-.crt-track{display:flex;flex-direction:column;gap:8px;padding:10px 11px;min-width:0}
+.crt-track{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:9px 11px;min-width:0}
 .crt-track-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .crt-track-title b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crt-track-tones,.crt-side-tones{display:flex;flex-direction:column;gap:6px}
@@ -987,13 +990,19 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-track-tones .setting-select,.crt-side-tones .setting-select{width:138px;flex-shrink:0}
 .crt-cell{display:flex;flex-direction:column;min-width:0;overflow:hidden;transition:border-color .12s}
 .crt-cell:hover:not(.locked){border-color:color-mix(in srgb,var(--brand-orange) 55%,#050505)}
-.crt-window .crt-cell-open{flex:1;min-height:0;width:100%;height:auto;padding:10px 8px 6px;border-radius:0;display:flex;align-items:stretch;justify-content:center;background:none}
+.crt-window .crt-cell-open{flex:1 0 auto;min-height:62px;width:100%;height:62px;padding:8px 8px 5px;border-radius:0;display:flex;align-items:stretch;justify-content:center;background:none}
 .crt-window .crt-cell-open:hover{background:#ffffff05}
 .crt-cell-empty{align-self:center;color:#ffffff38;font-size:12px;letter-spacing:.08em}
-.crt-preview{flex:1;min-width:0;display:flex;align-items:flex-end;gap:1px;height:100%;min-height:26px}
-.crt-preview i{flex:1;min-width:0;border-radius:1px 1px 0 0;background:color-mix(in srgb,var(--brand-orange) 78%,#fff);min-height:0}
-.crt-preview i.bar{box-shadow:-1px 0 0 #ffffff26}
-.crt-cell-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 5px 9px;border-top:1px solid var(--crt-line);font-size:10.5px;color:var(--muted-foreground);white-space:nowrap}
+/* MIDI-shaped miniature: position and length of the notes, not their loudness */
+.crt-shape{display:block;flex:1;min-width:0;width:100%;height:100%;overflow:visible}
+.crt-shape line{stroke:#ffffff14;stroke-width:1px;vector-effect:non-scaling-stroke}
+.crt-shape rect{fill:color-mix(in srgb,var(--brand-orange) 82%,#fff)}
+.crt-shape .bass{fill:#7fc8b8}
+.crt-shape .up{fill:#f0b35a}
+.crt-shape .muted,.crt-shape .hit{fill:#9a8f80}
+.crt-shape .mute{fill:#f0b35a;opacity:.55}
+.crt-cell.playing{border-color:var(--brand-orange)}
+.crt-cell-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 5px 5px;border-top:1px solid var(--crt-line);font-size:10.5px;color:var(--muted-foreground);white-space:nowrap}
 .crt-window .crt-mini{height:22px;padding:0 7px;gap:4px;border-radius:4px;border:1px solid #2a2927;background:#171614;font-size:10.5px;color:var(--foreground)}
 .crt-window .crt-mini svg{width:11px;height:11px}
 .crt-window .crt-mini:hover:not(:disabled),.crt-window .crt-act:hover:not(:disabled){border-color:var(--brand-orange);color:var(--brand-orange);background:#171614}
@@ -1006,7 +1015,7 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--crt-line);flex-shrink:0}
 .crt-foot-gap{flex:1}
 /* bar editor */
-.crt-editor{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.crt-editor{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
 .crt-edit-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .crt-window .crt-back{height:28px;padding:0 10px;gap:6px;border-radius:5px;border:1px solid #2a2927;background:#171614;font-size:12px}
 .crt-window .crt-back svg{width:14px;height:14px}
@@ -1014,10 +1023,9 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-window .crt-tabs button{height:24px;padding:0 11px;border-radius:5px;font-size:12px;color:var(--muted-foreground)}
 .crt-window .crt-tabs button.on{background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff1c;color:var(--brand-orange)}
 .crt-bars{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding-bottom:2px}
-.crt-window .crt-bar{width:84px;height:44px;flex-shrink:0;padding:5px 7px;gap:7px;border:1px solid #050505;border-radius:6px;background:linear-gradient(180deg,#1d1b19,#151412);align-items:stretch;justify-content:flex-start}
+.crt-window .crt-bar{width:104px;height:38px;flex-shrink:0;padding:5px 7px;gap:7px;border:1px solid #050505;border-radius:6px;background:linear-gradient(180deg,#1d1b19,#151412);align-items:stretch;justify-content:flex-start}
 .crt-window .crt-bar b{align-self:center;font:600 12px var(--font-mono);color:var(--muted-foreground)}
 .crt-window .crt-bar.on{border-color:var(--brand-orange)}.crt-window .crt-bar.on b{color:var(--brand-orange)}
-.crt-bars-info{align-self:center;margin-left:auto;color:var(--muted-foreground);font:11px var(--font-mono);white-space:nowrap}
 .crt-edit-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:14px}
 .crt-grid-wrap{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #050505;border-radius:7px;background:var(--crt-well);box-shadow:inset 0 1px 3px #000a}
 .crt-grid{display:flex;flex-direction:column;gap:2px;min-width:calc(78px + var(--steps) * 26px)}
@@ -1063,6 +1071,8 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-window .crt-tech.arp{color:#0c1a17;background:color-mix(in srgb,#7fc8b8 calc(42% + var(--v,1) * 58%),#16221f);border-color:#a9e2d5}
 .crt-window .crt-tech:hover{border-color:var(--brand-orange)}
 .crt-window .crt-tech.cur{outline:2px solid #fff;outline-offset:-2px}
+.crt-window .crt-tech,.crt-window .crt-step{position:relative}
+.crt-window .crt-tech.more::after,.crt-window .crt-step.more::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:#fff}
 .crt-window .crt-tech.now{box-shadow:0 0 0 2px #ffe2b8}
 .crt-window .crt-mute{height:9px;min-width:0;padding:0;border-radius:2px;border:1px solid #ffffff12;background:#ffffff08}
 .crt-window .crt-mute:hover{border-color:#f0b35a}

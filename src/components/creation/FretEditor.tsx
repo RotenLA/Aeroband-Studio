@@ -8,8 +8,10 @@ import { ARP_CODE, FRET_LANES, FRET_VEL, FRET_VELOCITY, STRING_NOTES, arpStep, c
 export type AuditionChord = { name: string; strings: boolean[] };
 type Props = {
   cell: Cell; total: number; spb: number; beat: number; bar: number; playStep: number | null;
+  /** Sixteenth steps per grid cell (1 = 1/16, 2 = 1/8, 4 = 1/4); a coarser grid shows fewer cells and keeps every note. */
+  res: number;
   chords: readonly AuditionChord[]; chord: number;
-  onBar: (bar: number) => void; onChord: (index: number) => void; onStep: (step: number, value: FretStep | null) => void; onMute: (step: number) => void;
+  onBar: (bar: number) => void; onChord: (index: number) => void; onStep: (step: number, value: FretStep | null) => void; onMute: (from: number, count: number, on: boolean) => void;
 };
 const SHORT = new Map(FRET_LANES.map(l => [l.note, l.short]));
 /** Digit keys pick the string of that number. */
@@ -17,7 +19,7 @@ const KEY_STRING: Readonly<Record<string, number>> = { '1': 12, '2': 11, '3': 9,
 const ALL_STRINGS = [true, true, true, true, true, true];
 
 /** Technique grid of a FRET part: one row per bar, one technique per sixteenth, a mute bar under every step. */
-export function FretEditor({ cell, total, spb, beat, bar, playStep, chords, chord, onBar, onChord, onStep, onMute }: Props) {
+export function FretEditor({ cell, total, spb, beat, bar, playStep, res, chords, chord, onBar, onChord, onStep, onMute }: Props) {
   const { t } = useLanguage();
   const root = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -56,7 +58,7 @@ export function FretEditor({ cell, total, spb, beat, bar, playStep, chords, chor
       if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { setPop(null); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSel(s => s < 0 ? 0 : Math.max(0, Math.min(total - 1, s + (e.key === 'ArrowLeft' ? -1 : 1)))); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSel(s => s < 0 ? 0 : Math.max(0, Math.min(total - 1, s + (e.key === 'ArrowLeft' ? -res : res)))); return; }
       if (sel < 0 || sel >= total) return;
       const cur = fretStepAt(cell, sel), vel = cur?.vel ?? FRET_VELOCITY;
       const digit = /^(?:Digit|Numpad)([1-6])$/.exec(e.code)?.[1], letter = e.code.replace(/^Key/, '');
@@ -68,7 +70,7 @@ export function FretEditor({ cell, total, spb, beat, bar, playStep, chords, chor
         return;
       }
       const note = digit ? KEY_STRING[digit] : letter === 'D' ? (e.shiftKey ? 1 : 0) : letter === 'U' ? (e.shiftKey ? 3 : 2) : letter === 'M' ? (e.shiftKey ? 6 : 8) : undefined;
-      if (note !== undefined) { e.preventDefault(); setPop(null); onStep(sel, { note, vel: cur && cur.note !== ARP_CODE ? cur.vel : FRET_VELOCITY }); setSel(Math.min(total - 1, sel + 1)); return; }
+      if (note !== undefined) { e.preventDefault(); setPop(null); onStep(sel, { note, vel: cur && cur.note !== ARP_CODE ? cur.vel : FRET_VELOCITY }); setSel(Math.min(total - 1, sel + res)); return; }
       if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); setPop(null); onStep(sel, null); }
     };
     document.addEventListener('keydown', key);
@@ -115,7 +117,6 @@ export function FretEditor({ cell, total, spb, beat, bar, playStep, chords, chor
         <label><input type="checkbox" checked={v > 0} onChange={e => { const next = [...arp]; next[k] = e.target.checked ? base : 0; setArp(next); }} />{`${6 - k} ${t('弦')}`}</label>
         <input type="range" aria-label={`${6 - k} ${t('弦')} ${t('力度')}`} min={FRET_VEL.min} max={FRET_VEL.max} value={v || base} onChange={e => { const next = [...arp]; next[k] = clampFretVel(Number(e.target.value)); setArp(next); }} /><b>{v || '—'}</b>
       </div>)}
-      <p className="crt-note">{t('每根弦之间有轻微、带随机的时间差；弦的音符与拨6弦~拨1弦相同。')}</p>
     </>; })()}
   </div>, host);
 
@@ -123,20 +124,27 @@ export function FretEditor({ cell, total, spb, beat, bar, playStep, chords, chor
     <div className="crt-fret-chords"><span>{t('试听和弦')}</span>
       {chords.map((c, i) => <Button key={i} variant="ghost" type="button" aria-pressed={i === chord} className={cn('crt-chord', i === chord && 'on')} onClick={() => onChord(i)}><b>{i + 1}</b><span data-language-value="">{c.name}</span></Button>)}</div>
     {Array.from({ length: bars }, (_, b) => { const n = Math.min(spb, total - b * spb);
-      return <div key={b} className={cn('crt-fret-row', b === bar && 'on')} style={{ ['--steps' as string]: spb } as CSSProperties}>
+      const slots = Array.from({ length: Math.ceil(n / res) }, (_, k) => {
+        const from = b * spb + k * res, size = Math.min(res, n - k * res), range = Array.from({ length: size }, (_, j) => from + j);
+        const used = range.filter(j => fretStepAt(cell, j));
+        return { pos: k * res, from, size, at: used[0] ?? from, used: used.length, muted: range.some(j => fretMuteAt(cell, j)) };
+      });
+      return <div key={b} className={cn('crt-fret-row', b === bar && 'on')} style={{ ['--steps' as string]: Math.ceil(spb / res) } as CSSProperties}>
         <Button variant="ghost" type="button" className="crt-fret-no" aria-label={`${t('第')} ${b + 1} ${t('小节')}`} onClick={() => onBar(b)}>{n < spb ? '½' : b + 1}</Button>
-        {Array.from({ length: n }, (_, pos) => { const i = b * spb + pos, x = fretStepAt(cell, i), muted = fretMuteAt(cell, i), onBeat = pos % beat === 0;
-          return <div key={pos} className={cn('crt-slot', onBeat && pos > 0 && 'beat')}>
-            <small className="crt-slot-no">{onBeat ? `${b + 1}.${pos / beat + 1}` : ''}</small>
-            <Button variant="ghost" type="button" aria-pressed={!!x} aria-label={`${t('第')} ${i + 1} ${t('步')}`} title={t(x ? '左键上下拖动调力度，右键更换' : '左键选择技巧')}
-              className={cn('crt-tech', onBeat && 'down', x && 'has', x?.note === ARP_CODE && 'arp', i === sel && 'cur', i === playStep && 'now')}
+        {slots.map((slot, k) => { const i = slot.at, x = fretStepAt(cell, i), onBeat = slot.pos % beat === 0, inside = (step: number) => step >= slot.from && step < slot.from + slot.size;
+          // A note between the grid lines of a coarser view is still shown, and marked.
+          const hidden = slot.used > 1 || (slot.used === 1 && i !== slot.from);
+          return <div key={slot.pos} className={cn('crt-slot', onBeat && slot.pos > 0 && 'beat')}>
+            <small className="crt-slot-no">{onBeat ? `${b + 1}.${slot.pos / beat + 1}` : ''}</small>
+            <Button variant="ghost" type="button" aria-pressed={!!x} aria-label={`${t('第')} ${slot.from + 1} ${t('步')}`} title={t(x ? '左键上下拖动调力度，右键更换' : '左键选择技巧')}
+              className={cn('crt-tech', onBeat && 'down', x && 'has', x?.note === ARP_CODE && 'arp', inside(sel) && 'cur', playStep !== null && inside(playStep) && 'now', hidden && 'more')}
               style={x ? { ['--v' as string]: (x.vel - FRET_VEL.min) / (FRET_VEL.max - FRET_VEL.min) } as CSSProperties : undefined}
               onPointerDown={e => down(e, i)} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
               onContextMenu={e => { e.preventDefault(); if (!x) return; setSel(i); onBar(b); openPop(i, e.currentTarget); }}>
               {x ? x.note === ARP_CODE ? <><b>{`${t('琶音')}${x.up ? '↑' : '↓'}`}</b><small>{`${(x.arp ?? []).filter(Boolean).length} ${t('弦')}`}</small></> : <><b>{t(SHORT.get(x.note) ?? String(x.note))}</b><small>{x.vel}</small></> : '·'}
             </Button>
-            <Button variant="ghost" type="button" aria-pressed={muted} aria-label={`${t('闷音')} ${t('第')} ${i + 1} ${t('步')}`} title={t('闷音（note 10）')}
-              className={cn('crt-mute', muted && 'on', muted && pos > 0 && fretMuteAt(cell, i - 1) && 'jl', muted && pos < n - 1 && fretMuteAt(cell, i + 1) && 'jr')} onClick={() => onMute(i)} />
+            <Button variant="ghost" type="button" aria-pressed={slot.muted} aria-label={`${t('闷音')} ${t('第')} ${slot.from + 1} ${t('步')}`} title={t('闷音')}
+              className={cn('crt-mute', slot.muted && 'on', slot.muted && k > 0 && slots[k - 1]?.muted && 'jl', slot.muted && slots[k + 1]?.muted && 'jr')} onClick={() => onMute(slot.from, slot.size, !slot.muted)} />
           </div>; })}
       </div>; })}
     {card}

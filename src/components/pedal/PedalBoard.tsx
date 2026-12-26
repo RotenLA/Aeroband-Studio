@@ -75,9 +75,9 @@ export function PedalRig({ config, leds, exp, selected, onPress, onExp, bpm, rea
 }
 
 /** Home preview: press to use; editing happens only in the expanded window. */
-export function PedalPreview(props: BoardProps & { style: React.CSSProperties; onOpen: () => void }) {
+export function PedalPreview(props: BoardProps & { style: React.CSSProperties; canOpen: boolean; onOpen: () => void }) {
   return <div className="fx-preview pdl-preview" data-expand-from style={props.style}>
-    <div className="fx-preview-head"><span>踏板</span><Button variant="ghost" className="fx-open" onClick={props.onOpen}><Maximize2 />展开</Button></div>
+    <div className="fx-preview-head"><span>控制</span><Button variant="ghost" className="fx-open" disabled={!props.canOpen} title={props.canOpen ? undefined : '请先连接串口'} onClick={props.onOpen}><Maximize2 />展开</Button></div>
     <PedalRig {...props} selected={null} />
   </div>;
 }
@@ -96,10 +96,10 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
     onConfig({ ...config, actions: { ...config.actions, [sel]: list } });
   };
   const choices = sel === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
-  return <div className={cn('fx-window pdl-window', closing && 'closing')} role="dialog" aria-label="踏板">
-    <div className="pdl-window-head"><span className="fx-window-title">踏板</span>
-      <TemplateBar storageKey="aeroband.pedal.templates.v1" label="踏板模板" value={config} defaults={defaultPedalConfig} validate={validatePedalConfig} onLoad={onConfig} />
-      <button type="button" className="fx-window-close fx-collapse" aria-label="收回踏板" onClick={onClose}><Minimize2 />收回</button></div>
+  return <div className={cn('fx-window pdl-window', closing && 'closing')} role="dialog" aria-label="控制">
+    <div className="pdl-window-head"><span className="fx-window-title">控制</span>
+      <TemplateBar storageKey="aeroband.pedal.templates.v1" label="控制模板" value={config} defaults={defaultPedalConfig} validate={validatePedalConfig} onLoad={onConfig} />
+      <button type="button" className="fx-window-close fx-collapse" aria-label="收回控制" onClick={onClose}><Minimize2 />收回</button></div>
     <div className="pdl-window-body">
       <section className="pdl-card">
         <div className="pdl-card-title">MIDI 输入映射<small>请在控件列表中选择控件</small></div>

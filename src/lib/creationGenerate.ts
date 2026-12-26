@@ -8,8 +8,8 @@ import discData from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import presetData from '@/data/fretPresets.json';
 import {
-  ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_VEL_LANE, FRET_ROWS, SECTIONS, bassVelocity, draftSteps, drumLaneFor, replaceCell, stepsPerBar, sustainVelocity,
-  type Cell, type Draft, type FretStep, type Meter, type SectionId, type TrackId,
+  ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_VEL_LANE, FRET_ROWS, SECTIONS, bassVelocity, draftSteps, drumLaneFor, isPartPattern, replaceCell, stepsPerBar, sustainVelocity,
+  type Cell, type Draft, type FretStep, type Meter, type PartPattern, type SectionId, type TrackId,
 } from './creation';
 import { STEP_TICKS, fretCell, tileCell } from './creationRhythm';
 import { drumPlan, generateDrumTrack, type DrumSpec } from './muse/drums';
@@ -100,11 +100,11 @@ export function generateRhythm(draft: Draft, sections: readonly SectionId[], var
   const src = material[v];
   let next = draft;
   if (src) {
-    for (const id of sections) { const cell = materialCell(src, id, draftSteps(draft, id)); if (cell) next = replaceCell(next, 'rhythm', id, cell); }
+    for (const id of sections) { const cell = materialCell(src, id, draftSteps(draft, 'rhythm', id)); if (cell) next = replaceCell(next, 'rhythm', id, cell); }
     return { draft: next, source: src.disc.name, material: true };
   }
   const cells = museCells(draft, v - material.length);
-  for (const id of sections) { const g = cells[id]; if (g) next = replaceCell(next, 'rhythm', id, tileCell(g.cell, g.steps, draftSteps(draft, id))); }
+  for (const id of sections) { const g = cells[id]; if (g) next = replaceCell(next, 'rhythm', id, tileCell(g.cell, g.steps, draftSteps(draft, 'rhythm', id))); }
   return { draft: next, source: '', material: false };
 }
 
@@ -113,39 +113,27 @@ export function generateRhythm(draft: Draft, sections: readonly SectionId[], var
 type Preset = { n: string; en: string; c: string; ts: number[]; b: number; spb: number; bpm: number; s: (0 | [number, number] | [number, number, number[], number])[]; m: number[] };
 export const FRET_PRESETS = presetData as unknown as Preset[];
 const presetSteps = (p: Preset): (FretStep | null)[] => p.s.map(x => !x ? null : x[0] === ARP_CODE ? { note: ARP_CODE, vel: x[1], arp: (x[2] ?? []).slice(0, 6), up: !!x[3] } : { note: x[0], vel: x[1] });
-const presetDensity = (p: Preset) => p.s.filter(Boolean).length / Math.max(1, p.s.length);
-/** Strummed patterns suit the lead part, broken and arpeggiated ones the second part; each part still reaches the whole library. */
-const CATEGORY_ORDER: Record<'part1' | 'part2', readonly string[]> = { part1: ['扫弦', '分解', '琶音'], part2: ['分解', '琶音', '扫弦'] };
-/** Patterns of the library in the chosen metre, the part's preferred kind first, nearest tempo first. */
-export function fretPool(track: 'part1' | 'part2', meter: Meter, bpm: number): Preset[] {
-  const order = CATEGORY_ORDER[track];
-  return FRET_PRESETS.map((p, i) => ({ p, i })).filter(x => x.p.ts[0] === meter[0] && x.p.ts[1] === meter[1] && x.p.spb === stepsPerBar(meter))
-    .sort((a, b) => order.indexOf(a.p.c) - order.indexOf(b.p.c) || Math.abs(a.p.bpm - bpm) - Math.abs(b.p.bpm - bpm) || a.i - b.i).map(x => x.p);
+/** A plucked pattern comes from the broken and arpeggiated kinds, a strummed one from the strums. */
+const PATTERN_CATEGORIES: Record<PartPattern, readonly string[]> = { pick: ['分解', '琶音'], strum: ['扫弦'] };
+/** Patterns of the library for one part pattern in the chosen metre, nearest tempo first. */
+export function fretPool(pattern: PartPattern, meter: Meter, bpm: number): Preset[] {
+  const kinds = PATTERN_CATEGORIES[pattern];
+  return FRET_PRESETS.map((p, i) => ({ p, i })).filter(x => kinds.includes(x.p.c) && x.p.ts[0] === meter[0] && x.p.ts[1] === meter[1] && x.p.spb === stepsPerBar(meter))
+    .sort((a, b) => kinds.indexOf(a.p.c) - kinds.indexOf(b.p.c) || Math.abs(a.p.bpm - bpm) - Math.abs(b.p.bpm - bpm) || a.i - b.i).map(x => x.p);
 }
-/** A technique track: the verse takes the chosen pattern, the chorus a busier one of the same kind, the bridge a sparser one; intro, fill and outro are cut from the verse pattern. */
+/** Each part pattern takes one library pattern, repeated or cut to its 2 or 4 bars; part 2 starts one further along so the parts differ. */
 export function generateFret(draft: Draft, track: 'part1' | 'part2', sections: readonly SectionId[], variant: number): Generated {
-  const pool = fretPool(track, draft.meter, draft.bpm);
-  if (!pool.length) return { draft, source: '', material: false };
-  const base = pool[Math.max(0, Math.floor(variant)) % pool.length]!, spb = stepsPerBar(draft.meter);
-  const near = pool.filter(p => p !== base && p.c === base.c).slice(0, 8);
-  const chorus = near.filter(p => presetDensity(p) > presetDensity(base)).sort((a, b) => presetDensity(b) - presetDensity(a))[0] ?? base;
-  const bridge = near.filter(p => p !== chorus && presetDensity(p) <= presetDensity(base)).sort((a, b) => presetDensity(a) - presetDensity(b))[0] ?? near.find(p => p !== chorus) ?? base;
-  const whole = (p: Preset, total: number) => tileCell(fretCell(presetSteps(p), p.m), p.b * p.spb, total);
   let next = draft;
+  const names: string[] = [];
   for (const id of sections) {
-    const total = draftSteps(draft, id), steps = presetSteps(base);
-    let cell: Cell;
-    if (id === 'chorus') cell = whole(chorus, total);
-    else if (id === 'bridge') cell = whole(bridge, total);
-    else if (id === 'fill') { const from = (base.b - 1) * spb; cell = tileCell(fretCell(steps.slice(from, from + spb), base.m.slice(from, from + spb)), spb, total); }
-    else if (id === 'outro') {
-      // One bar of the pattern, then a single closing stroke on the last downbeat.
-      const bar = steps.slice(0, spb), close = bar.find(Boolean) ?? null;
-      cell = fretCell([...bar, close, ...Array.from({ length: Math.max(0, total - spb - 1) }, () => null)].slice(0, total), base.m.slice(0, spb));
-    } else cell = whole(base, total);
-    next = replaceCell(next, track, id, cell);
+    if (!isPartPattern(id)) continue;
+    const pool = fretPool(id, draft.meter, draft.bpm);
+    if (!pool.length) continue;
+    const base = pool[(Math.max(0, Math.floor(variant)) + (track === 'part2' ? 1 : 0)) % pool.length]!;
+    next = replaceCell(next, track, id, tileCell(fretCell(presetSteps(base), base.m), base.b * base.spb, draftSteps(draft, track, id)));
+    names.push(base.n);
   }
-  return { draft: next, source: base.n, material: true };
+  return { draft: next, source: names.join(' / '), material: names.length > 0 };
 }
 export function generateTrack(draft: Draft, track: TrackId, sections: readonly SectionId[], variant: number): Generated {
   return track === 'rhythm' ? generateRhythm(draft, sections, variant) : generateFret(draft, track, sections, variant);

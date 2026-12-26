@@ -86,6 +86,8 @@ interface Props {
   onChordTable?: (table: Chord[]) => Promise<boolean | undefined>;
   /** Opens the creation window (the vinyl player's third key). */
   onCreate: () => void;
+  /** Metre of the chord track; the creation window shares it. */
+  ts: TrackTs; onTs: (ts: TrackTs) => void;
   creating?: boolean;
 }
 const MODE_BADGE = ['自由', '进阶', '新手'] as const;
@@ -118,7 +120,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, ts: trackTs, onTs: setTrackTs }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -164,7 +166,6 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   const occKey = bass ? musicKey : C_KEY;
   const trackEditable = canEditChordTrack(connected, musicMode);
   useEffect(() => { drumEngine.setBass(bass); return () => { drumEngine.setBass(false); }; }, [bass]);
-  const [trackTs, setTrackTs] = useState<TrackTs>([4, 4]);
   useEffect(() => { drumEngine.setChordPages(trackPages, trackTs, segmented); }, [trackPages, trackTs, segmented]);
   // One fade out/in when a connect sync reaches 100%; ordinary scene changes never touch lineSync.
   const [syncDone, setSyncDone] = useState(false);
@@ -212,12 +213,16 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
     const top = lower ? Math.max(72,Math.min(r.bottom+8,vh-h-12)) : (below && r.bottom + h + 12 <= vh) || r.bottom + h + 20 <= vh ? r.bottom + 8 : r.top - h - 8 >= 72 ? r.top - h - 8 : Math.max(72, vh - h - 12);
     setAnchor({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), top, width: w, maxHeight: vh - 84 });
   };
+  // Every guitar module reads and writes over serial, so none opens without it.
+  const linked = () => { if (connected) return true; toast.info(t('请先连接串口'), { id: 'guitar-offline' }); return false; };
+  useEffect(() => { if (!connected) setOpen(null); }, [connected]);
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
+    if (!linked()) return;
     place(e, 340, 430);
     const id = `tap${zone}` as PanelId;
     setOpen(o => (o === id && tapTab === tab ? null : id)); setTapTab(tab);
   };
-  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { place(e, p === 'strings' ? 440 : p === 'neck' ? 300 : 360, p === 'strings' ? 600 : p === 'neck' ? 300 : p === 'expression' ? 96 + mixer.length * 66 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
+  const toggle = (p: PanelId, e: MouseEvent<HTMLElement>) => { if (!linked()) return; place(e, p === 'strings' ? 440 : p === 'neck' ? 300 : 360, p === 'strings' ? 600 : p === 'neck' ? 300 : p === 'expression' ? 96 + mixer.length * 66 : 440, p === 'strings', p === 'expression'); setOpen(o => o === p ? null : p); };
   const openChord = (i: number, e: MouseEvent<HTMLElement>) => { place(e, 380, 560); setChordFret(i); setDraft(toDegree(chords[i] ?? { letter: 0, acc: 0, attr: 0 }, occKey)); setOpen(o => (o === 'chord' && chordFret === i ? null : 'chord')); };
   useEffect(() => { if (!chordOn) setOpen(o => (o === 'chord' ? null : o)); }, [chordOn]);
   useEffect(() => { void initRenderTier(); }, []);
@@ -335,14 +340,14 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
       </Panel>}
 
       <div className="fx-preview" data-expand-from style={area(874, 86, 1416, 338)}>
-        <div className="fx-preview-head"><span>音色</span><b data-language-value="" className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" onClick={onOpenEffects}><Maximize2 />展开</Button></div>
+        <div className="fx-preview-head"><span>音色</span><b data-language-value="" className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" disabled={!connected} title={connected ? undefined : t('请先连接串口')} onClick={onOpenEffects}><Maximize2 />展开</Button></div>
         <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={`旁通效果器槽位 ${i}`} aria-pressed={c.page ? !c.on : undefined} onClick={() => c.page ? onBypassSlot(i) : onOpenEffects()}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>
       </div>
       <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} musicKey={musicKey} notation={notation} onKey={setMusicKey} onNotation={setNotation} busy={chordBusy} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
-      <VinylPlayer style={area(1258, 375, 1483, 615)} onCreate={onCreate} creating={!!creating} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer style={area(1258, 375, 1483, 615)} onCreate={onCreate} canCreate={connected} creating={!!creating} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

@@ -1,185 +1,192 @@
-import asyncio, re
+"""Creation window in the running app, against a mocked guitar (serial) and a mocked MIDI output."""
+import asyncio, os, re
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 
-HERE = Path(__file__).parent
-SHOTS = HERE / "screenshots"; SHOTS.mkdir(parents=True, exist_ok=True)
-expect.set_options(timeout=12_000)
-STUB = """window.__sent=[];navigator.requestMIDIAccess=async()=>{const o={id:'o1',name:'Test Synth',open:async()=>{},close:async()=>{},clear(){},send(d,t){window.__sent.push([...d])}};return{outputs:new Map([['o1',o]]),inputs:new Map(),onstatechange:null}};"""
+SHOTS = Path(os.environ.get("CREATION_SHOTS", "/tmp/browser/creation/shots")); SHOTS.mkdir(parents=True, exist_ok=True)
+URL = os.environ.get("CREATION_URL", "http://localhost:8080/")
+expect.set_options(timeout=15_000)
+MOCK = r'''(() => {
+let stream, mode=0, bpm=120; window.sent=[]; window.__midi=[];
+const crc=a=>{let c=0;for(let b of a){c^=b;for(let i=0;i<8;i++)c=((c<<1)^((c&128)?7:0))&255;}return c;};
+const frame=(op,cmd,idx,p,flags=128)=>{let b=[90,90,0,2,11,flags,op,cmd,idx,p.length&255,p.length>>8,crc(p),...p];b[2]=crc(b.slice(3,12));return new Uint8Array(b);};
+window.notify=(op,cmd,p,flags=0)=>{stream.enqueue(frame(op,cmd,99,p,flags));};
+const open=()=>new ReadableStream({start:c=>stream=c});
+const port={getInfo:()=>({usbVendorId:1,usbProductId:2}),open:async()=>{port.readable=open();},close:async()=>{},readable:null,writable:new WritableStream({write:b=>{
+window.sent.push(Array.from(b));if(b[5]&128)return;
+const op=b[6],cmd=b[7],idx=b[8],p=Array.from(b.slice(12));let r=[0];
+if(cmd===238)r=[0,...new TextEncoder().encode('Tone'),0];
+else if(op===18&&cmd===85)r=[0,...new TextEncoder().encode('Tone'),0];
+else if(op===3&&cmd===145)r=[bpm];else if(op===3&&cmd===148)r=[0];else if(op===3&&cmd===157)r=[mode];
+else if(op===3&&cmd===156){mode=p[0];r=[0];}
+else if(op===3&&[17,177].includes(cmd))r=[0,0];
+else if(op===3&&cmd===33)r=[0,71,65,48,48,48];
+else if(op===3&&[170,172].includes(cmd))r=[0,p[1],1];
+else if(op===3&&[174,201,223].includes(cmd))r=[0,1];
+setTimeout(()=>stream.enqueue(frame(op,cmd,idx,r)),1);
+}})};
+Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>port,getPorts:async()=>[port]}});
+const out={id:'o1',name:'Test Synth',open:async()=>{},close:async()=>{},clear(){},send(d){window.__midi.push([...d])}};
+navigator.requestMIDIAccess=async()=>({outputs:new Map([['o1',out]]),inputs:new Map(),onstatechange:null});
+})();'''
+
+# Frames: op at byte 6, cmd at byte 7, payload from byte 12.
+SETS = "(cmd) => window.sent.filter(f => f[6] === 3 && f[7] === cmd).map(f => f.slice(12))"
+TOOLTIP = "请先连接串口"
 
 async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(headless=True)
-        context = await browser.new_context(viewport={"width": 1280, "height": 1800})
-        page = await context.new_page()
-        await page.add_init_script(STUB)
-        page.on("pageerror", lambda e: print("PAGEERROR:", e))
-        page.on("console", lambda m: m.type == "error" and print("CONSOLE ERROR:", m.text))
+        page = await (await browser.new_context(viewport={"width": 1500, "height": 1300})).new_page()
+        await page.add_init_script(MOCK)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
         try:
-            await page.goto(__import__("os").environ.get("CREATION_URL", "http://localhost:8080/"), wait_until="domcontentloaded")
-            await expect(page.get_by_role("button", name="创作", exact=True)).to_be_enabled()
-            await page.get_by_role("button", name="创作", exact=True).click()
-            win = page.get_by_role("dialog", name="创作", exact=True)
-            await expect(win).to_be_visible()
-            await win.get_by_role("radiogroup", name="创作类型").get_by_role("radio", name="风格包").click()
-            # play without MIDI OUT
-            await win.get_by_role("button", name=re.compile("^播放")).click()
-            await expect(page.get_by_text("请先连接 MIDI 输出")).to_be_visible()
-            print("check 1 ok: playing without MIDI OUT is refused")
-            await win.get_by_role("button", name="整体生成", exact=True).click()
-            await expect(page.get_by_text(re.compile("^已生成 · "))).to_be_visible()
-            await expect(win.locator(".crt-cell.empty")).to_have_count(0)
-            await win.screenshot(path=str(SHOTS / "overview.png"))
-            print("check 2 ok: generate-all fills all 21 cells")
-            await win.get_by_role("button", name="声部 1 主歌 编辑", exact=True).click()
-            await expect(win.locator(".crt-fret-row")).to_have_count(4)
-            await win.locator(".crt-edit-main").screenshot(path=str(SHOTS / "fret-generated.png"))
-            await win.get_by_role("button", name="清空整段", exact=True).click()
-            await expect(win.locator(".crt-tech.has")).to_have_count(0)
-            c1 = win.get_by_role("button", name="第 1 步", exact=True)
-            # right click on empty: nothing
-            await c1.click(button="right")
-            await expect(win.locator(".crt-pop")).to_have_count(0)
-            # left click on empty: popup
-            await c1.click()
-            pop = win.get_by_role("dialog", name="选择技巧")
-            await expect(pop).to_be_visible()
-            await pop.get_by_role("button", name="下扫", exact=True).click()
-            await expect(pop).to_have_count(0)
-            await expect(c1).to_have_text("下扫80")
-            print("check 3 ok: right-click empty does nothing, left-click opens the menu and writes 下扫 at 80")
-            # left click filled: select only; drag up changes velocity
-            box = await c1.bounding_box()
-            await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-            await page.mouse.down(); await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2 - 20, steps=4); await page.mouse.up()
-            await expect(win.locator(".crt-pop")).to_have_count(0)
-            await expect(c1).to_have_text("下扫90")
-            await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-            await page.mouse.down(); await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2 - 200, steps=4); await page.mouse.up()
-            await expect(c1).to_have_text("下扫108")
-            print("check 4 ok: dragging a filled step changes velocity, capped at 108")
-            # right click filled: popup with velocity + change to arp
-            await c1.click(button="right")
-            await expect(pop).to_be_visible()
-            await pop.get_by_role("button", name="琶音", exact=True).click()
-            await expect(pop.get_by_role("button", name="跟随和弦")).to_be_visible()
-            await expect(c1).to_have_text("琶音↓5 弦")
-            await pop.get_by_role("button", name="高音4根").click()
-            await expect(c1).to_have_text("琶音↓4 弦")
-            await pop.get_by_role("button", name="↑ 1弦→6弦").click()
-            await expect(c1).to_have_text("琶音↑4 弦")
-            await pop.screenshot(path=str(SHOTS / "arp-pop.png"))
-            await win.locator(".crt-edit-main").screenshot(path=str(SHOTS / "fret-arp.png"))
-            await page.keyboard.press("Escape")
-            await expect(pop).to_have_count(0)
-            print("check 5 ok: right-click filled opens the menu; arpeggio follows the chord (5 strings of C), presets and direction work")
-            # keyboard: select step 3 then D -> 下扫, moves on; Shift+U; mute bar
-            c3 = win.get_by_role("button", name="第 3 步", exact=True)
-            await c3.click(); await page.keyboard.press("Escape")
-            await page.keyboard.press("d")
-            await expect(c3).to_have_text("下扫80")
-            await page.keyboard.press("Shift+U")
-            await expect(win.get_by_role("button", name="第 4 步", exact=True)).to_have_text("上制80")
-            await page.keyboard.press("2")
-            await expect(win.get_by_role("button", name="第 5 步", exact=True)).to_have_text("拨2弦80")
-            await page.keyboard.press("ArrowLeft"); await page.keyboard.press("Delete")
-            await expect(win.get_by_role("button", name="第 5 步", exact=True)).to_have_text("·")
-            m3 = win.get_by_role("button", name="闷音 第 3 步", exact=True)
-            await m3.click(); await win.get_by_role("button", name="闷音 第 4 步", exact=True).click()
-            await expect(m3).to_have_attribute("aria-pressed", "true")
-            await win.locator(".crt-edit-main").screenshot(path=str(SHOTS / "fret-edit.png"))
-            print("check 6 ok: keyboard entry and mute bar")
-            # drum editor
-            await win.get_by_role("tablist", name="轨道").get_by_role("tab", name="鼓机").click()
-            await win.get_by_role("button", name="清空整段", exact=True).click()
-            k = win.get_by_role("button", name="底鼓 第 1 步", exact=True); h = win.get_by_role("button", name="闭镲 第 1 步", exact=True)
-            await k.click(); await h.click()
-            await expect(k).to_have_attribute("aria-pressed", "true")
-            await k.click()
-            await expect(k).to_have_attribute("aria-pressed", "true")
-            await expect(k).to_have_class(re.compile("picked"))
-            s = win.get_by_role("slider", name="力度 1", exact=True)
-            b = await s.bounding_box()
-            await page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
-            await expect(s).to_have_attribute("aria-valuenow", re.compile("^6[0-9]$"))
-            await win.get_by_role("button", name="闭镲 第 1 步", exact=True).click()
-            await expect(s).to_have_attribute("aria-valuenow", "96")
-            await k.click(button="right")
-            await expect(k).to_have_attribute("aria-pressed", "false")
-            await expect(h).to_have_attribute("aria-pressed", "true")
-            await win.get_by_role("button", name="生成本小节", exact=True).click()
-            await win.locator(".crt-edit-main").screenshot(path=str(SHOTS / "drum.png"))
-            print("check 7 ok: stacked notes keep their own velocity; left selects, right deletes")
-            # connect MIDI OUT and play
+            await page.goto(URL, wait_until="domcontentloaded")
+            create = page.get_by_role("button", name="创作", exact=True)
+            await expect(create).to_be_disabled()
+            await expect(page.locator(".pdl-preview .fx-open")).to_be_disabled()
+            await expect(page.locator(".fx-preview:not(.pdl-preview) .fx-open")).to_be_disabled()
+            await page.get_by_role("button", name="琴弦调整", exact=True).click(force=True)
+            await expect(page.get_by_text(TOOLTIP, exact=True)).to_be_visible()
+            await expect(page.locator(".hp-curve")).to_have_count(0)
+            print("check 1 ok: offline, nothing serial-related opens")
+
             await page.get_by_role("button", name="连接", exact=True).click()
-            await page.get_by_role("button", name="扫描 MIDI 输出").click()
-            await page.get_by_role("combobox", name="MIDI 输出口", exact=True).click()
+            dialog = page.get_by_role("dialog", name="连接设置")
+            await dialog.get_by_role("button", name="连接", exact=True).click()
+            await dialog.get_by_role("button", name="扫描 MIDI 输出").click()
+            await dialog.get_by_role("combobox", name="MIDI 输出口", exact=True).click()
             await page.get_by_role("option", name="Test Synth", exact=True).click()
-            await page.get_by_role("button", name="连接 MIDI 输出").click()
-            await expect(page.get_by_role("button", name="断开 MIDI 输出")).to_be_visible()
+            await dialog.get_by_role("button", name="连接 MIDI 输出").click()
+            await expect(dialog.get_by_role("button", name="断开 MIDI 输出")).to_be_visible()
             await page.get_by_role("button", name="关闭连接设置").click()
-            await page.evaluate("window.__sent.length=0")
-            playb = win.get_by_role("button", name=re.compile("^播放"))
-            await playb.click()
-            stopb = win.get_by_role("button", name=re.compile("^停止"))
-            await expect(stopb).to_be_visible()
-            await page.wait_for_function("window.__sent.filter(m=>m[0]===0x99).length>6 && window.__sent.some(m=>m[0]===0x9A)")
-            await expect(win.locator(".crt-step.now").first).to_be_visible()
-            sent = await page.evaluate("window.__sent")
-            notes = [m for m in sent if m[0] & 0xF0 == 0x90]
-            assert notes[0] == [0x9F, 108, 100], notes[:3]
-            print("section loop statuses", [hex(x) for x in sorted({m[0] for m in sent})])
-            assert any(m[0] == 0x90 and m[1] == 64 for m in sent) and any(m[0] == 0x93 and m[1] == 52 for m in sent) and [0x9F, 10, 100] in sent, sent[:30]
-            # Changing the audition chord during playback must release old open strings, without stopping.
-            await win.get_by_role("tablist", name="轨道").get_by_role("tab", name="声部 1", exact=True).click()
-            await page.evaluate("window.__sent.length=0")
-            await win.get_by_role("button", name="5 G", exact=True).click()
-            await expect(stopb).to_be_visible()
-            changed = await page.evaluate("window.__sent")
-            tap_at = next(i for i, m in enumerate(changed) if m == [0x9F, 115, 100])
-            assert any((m[0] & 0xF0) == 0x80 and ((m[0] & 15) <= 5 or (m[0] & 15) == 11) for m in changed[:tap_at]), changed
-            print("live chord change releases old strings before chord tap and keeps playback running")
-            await win.get_by_role("button", name="1 C", exact=True).click()
-            await stopb.click()
-            await expect(playb).to_be_visible()
-            sent = await page.evaluate("window.__sent")
-            assert [0xB9, 123, 0] in sent and [0xBA, 123, 0] in sent and not any(m[1] == 120 for m in sent if m[0] & 0xF0 == 0xB0), sent[-8:]
-            ons = [m for m in sent if m[0] & 0xF0 == 0x90]; offs = [m for m in sent if m[0] & 0xF0 == 0x80]
-            assert len(offs) >= len(ons), (len(ons), len(offs))
-            assert all(49 <= m[2] <= 110 for m in sent if m[0] == 0x9A), [m for m in sent if m[0] == 0x9A][:5]
-            print("check 8 ok: section loop sends chord tap ch15/108 first, arpeggio on string channels, mute bar note 10 on ch15, drums ch9, bass ch10 (49-110); stop releases every note and sends CC123, never CC120")
-            # whole arrangement with the three tracks
-            await win.get_by_role("button", name="返回段落总览").click()
-            await page.evaluate("window.__sent.length=0")
-            await playb.click()
-            await page.wait_for_function("[0x9B,0x9E,0x99,0x9A].every(s=>window.__sent.some(m=>m[0]===s)) && window.__sent.some(m=>m[0]>=0x90&&m[0]<=0x95)")
-            sent = await page.evaluate("window.__sent")
-            strings = sorted({(m[0] & 15, m[1]) for m in sent if 0x90 <= m[0] <= 0x95})
-            print("part1 strings (channel, pitch):", strings)
-            assert set(strings) <= {(0, 64), (1, 60), (2, 55), (3, 52), (4, 48)}, strings
-            assert all(m[1] in (64, 60, 55, 52, 48) for m in sent if m[0] == 0x9B), [m for m in sent if m[0] == 0x9B][:6]
-            assert all(m[1] in (1, 3, 6, 8, 13, 15, 18) or (m[0] == 0x9C and m[1] == 10) for m in sent if m[0] in (0x9C, 0x9E)), [m for m in sent if m[0] in (0x9C, 0x9E)][:6]
-            await win.get_by_role("button", name=re.compile("^停止")).click()
-            await expect(playb).to_be_visible()
-            print("check 9 ok: style pack routes part 1 to string channels 0-4 with C-chord pitches + ch14, part 2 to chord pitches on ch11 / effects ch12")
-            # chord tap + english
-            await win.get_by_role("button", name="声部 2 副歌 编辑", exact=True).click()
-            await page.evaluate("window.__sent.length=0")
-            await win.get_by_role("button", name="5 G").click()
-            await page.wait_for_function("window.__sent.length>=2")
-            assert await page.evaluate("window.__sent") == [[0x9F, 115, 100], [0x8F, 115, 0]]
-            await win.locator(".crt-edit-main").screenshot(path=str(SHOTS / "fret-part2.png"))
-            await page.get_by_role("button", name="English").click()
-            en = page.locator(".crt-window")
-            await expect(en.get_by_text("Audition chord")).to_be_visible()
-            await en.locator(".crt-tech.has").first.click(button="right")
-            await expect(en.locator(".crt-pop")).to_be_visible()
-            await en.screenshot(path=str(SHOTS / "english.png"))
-            print("check 10 ok: chord button taps ch15 note 115; English labels")
+            await expect(create).to_be_enabled()
+            await expect(page.locator(".mode-badge")).to_have_attribute("data-mode", "0", timeout=30_000)
+            await expect(page.locator(".guitar-wrap")).to_have_attribute("data-hints-ready", "true", timeout=30_000)
+            await expect(page.locator(".pdl-preview .fx-preview-head")).to_contain_text("控制")
+            assert await page.evaluate(SETS, 0x90) == [], "connecting must not send a tempo to the guitar"
+            print("check 2 ok: connected; the pedal card is now 控制; no tempo pushed on connect")
+
+            await create.click()
+            win = page.get_by_role("dialog", name="创作", exact=True)
+            kind = win.get_by_role("radiogroup", name="创作类型")
+            drum, style = kind.get_by_role("radio", name="鼓机"), kind.get_by_role("radio", name="风格包")
+            await expect(drum).to_be_checked()
+            await expect(win.get_by_role("status")).to_have_text("自由模式没有贝斯声音")
+            await expect(win).not_to_contain_text("DA000")
+            await win.screenshot(path=str(SHOTS / "drum-overview.png"))
+            box = await win.bounding_box(); assert box["height"] < 520, box
+            await style.click()
+            await expect(style).to_be_checked()
+            await expect(page.locator(".mode-badge")).to_have_attribute("data-mode", "2")
+            await drum.click()
+            await expect(page.locator(".mode-badge")).to_have_attribute("data-mode", "0")
+            await page.evaluate("window.notify(3,158,[1])")
+            await expect(page.locator(".mode-badge")).to_have_attribute("data-mode", "1")
+            await expect(win.get_by_role("status")).to_have_count(0)
+            await style.click(); await expect(style).to_be_checked()
+            await drum.click()
+            await expect(page.locator(".mode-badge")).to_have_attribute("data-mode", "1")
+            await page.evaluate("window.notify(3,158,[2])")
+            await expect(style).to_be_checked()
+            assert [p[0] for p in await page.evaluate(SETS, 0x9C)] == [2, 0, 2, 1], await page.evaluate(SETS, 0x9C)
+            print("check 3 ok: the switch follows and sets the guitar mode, returning to free / intermediate")
+
+            await win.get_by_role("button", name="整体生成", exact=True).click()
+            await expect(win.locator(".crt-cell")).to_have_count(11)
+            await expect(win.locator(".crt-cell.empty")).to_have_count(0)
+            await expect(win).not_to_contain_text("音符")
+            await win.screenshot(path=str(SHOTS / "style-overview.png"))
+            print("check 4 ok: two patterns per part and seven drum sections are filled")
+
+            await page.evaluate("window.__midi.length=0")
+            one = win.get_by_role("button", name="试听 声部 1 拨弦节奏型", exact=True)
+            await one.click()
+            await page.wait_for_function("window.__midi.some(m=>m[0]===0x9F&&m[1]===108) && window.__midi.some(m=>m[0]>=0x90&&m[0]<=0x95)")
+            await one.click()
+            await expect(one).to_have_attribute("aria-pressed", "false")
+            sent = await page.evaluate("window.__midi")
+            assert [0x8F, 10, 0] in sent[-12:] and [0x8C, 10, 0] in sent[-12:], sent[-12:]
+            assert not any(m[0] in (0x99, 0x9A) for m in sent), "a part cell plays that part only"
+            print("check 5 ok: one cell auditions alone and stopping releases the mute")
+
+            await page.evaluate("window.__midi.length=0")
+            await win.get_by_role("button", name="整体试听", exact=True).click()
+            await page.wait_for_function("window.__midi.some(m=>m[0]===0x9F&&m[1]===115)", timeout=20_000)
+            await expect(win.get_by_role("button", name="整体试听", exact=True)).to_be_visible(timeout=30_000)
+            sent = await page.evaluate("window.__midi")
+            taps = [m[1] for m in sent if m[0] == 0x9F and m[1] >= 108]
+            assert taps == [108, 115, 108], taps
+            print("check 6 ok: whole audition runs C, G, C and ends by itself")
+
+            tempo = win.get_by_role("spinbutton", name="BPM")
+            await expect(tempo).to_have_text("120")
+            b = await tempo.bounding_box(); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 40, steps=5)
+            await expect(tempo).to_have_text("140")
+            assert await page.evaluate(SETS, 0x90) == [], "nothing is sent while dragging"
+            await page.mouse.up()
+            await page.wait_for_function("window.sent.some(f=>f[6]===3&&f[7]===0x90)")
+            assert await page.evaluate(SETS, 0x90) == [[140, 0]]
+            await tempo.dblclick()
+            field = win.get_by_role("textbox", name="BPM")
+            await field.fill("96"); await field.press("Enter")
+            await expect(tempo).to_have_text("96")
+            await page.wait_for_function("window.sent.filter(f=>f[6]===3&&f[7]===0x90).length===2")
+            await page.evaluate("window.notify(17,17,[150,0])")
+            await expect(tempo).to_have_text("150")
+            await expect(page.locator(".pdl-preview")).to_contain_text("150")
+            assert await page.evaluate(SETS, 0x90) == [[140, 0], [96, 0]], "a tempo reported by the guitar is not echoed back"
+            print("check 7 ok: tempo is sent on release or Enter, and follows the guitar")
+
+            await win.get_by_role("button", name="声部 1 拨弦节奏型 编辑", exact=True).click()
+            await expect(win.locator(".crt-tech")).to_have_count(32)
+            grid = win.get_by_role("radiogroup", name="步进精度")
+            await grid.get_by_role("radio", name="1/8").click(); await expect(win.locator(".crt-tech")).to_have_count(16)
+            await grid.get_by_role("radio", name="1/4").click(); await expect(win.locator(".crt-tech")).to_have_count(8)
+            await grid.get_by_role("radio", name="1/16").click()
+            await win.get_by_role("radiogroup", name="小节数").get_by_role("radio", name="4 小节").click()
+            await expect(win.locator(".crt-tech")).to_have_count(64)
+            await win.get_by_role("radiogroup", name="小节数").get_by_role("radio", name="2 小节").click()
+            await expect(win.locator(".crt-tech")).to_have_count(32)
+            await expect(win.get_by_role("button", name="导入 MIDI 开发中")).to_be_disabled()
+            await expect(win.get_by_role("button", name="导出文件")).to_be_enabled()
+            await page.evaluate("window.__midi.length=0")
+            strip = win.get_by_role("button", name="试听本条", exact=True)
+            await strip.click()
+            await page.wait_for_function("window.__midi.some(m=>m[0]>=0x90&&m[0]<=0x95)")
+            await expect(win.locator(".crt-tech.now")).to_have_count(1)
+            await win.screenshot(path=str(SHOTS / "fret-editor.png"))
+            await win.locator(".crt-side").get_by_role("button", name="停止", exact=True).click()
+            print("check 8 ok: grid step, 2/4 bars, strip audition and renamed file buttons")
+
+            await win.get_by_role("tablist", name="轨道").get_by_role("tab", name="鼓机").click()
+            await expect(win.locator(".crt-grid .crt-lane:not(.crt-ruler)").first.locator(".crt-step")).to_have_count(16)
+            await win.get_by_role("button", name="清空整段", exact=True).click()
+            await win.get_by_role("button", name="闭镲 第 2 步", exact=True).click()
+            await win.get_by_role("radiogroup", name="步进精度").get_by_role("radio", name="1/8").click()
+            await expect(win.locator(".crt-grid .crt-lane:not(.crt-ruler)").first.locator(".crt-step")).to_have_count(8)
+            await expect(win.locator(".crt-step.on.more")).to_have_count(1)
+            await win.screenshot(path=str(SHOTS / "drum-editor.png"))
+            await page.get_by_role("button", name="English", exact=True).click()
+            english = page.locator(".crt-window")
+            await expect(english.get_by_role("button", name="HH Open 46", exact=True)).to_be_visible()
+            await expect(english.get_by_role("button", name="HH Closed 42", exact=True)).to_be_visible()
+            await english.screenshot(path=str(SHOTS / "english.png"))
+            await page.get_by_role("button", name="中文", exact=True).click()
+            print("check 9 ok: drum grid follows the step setting; English hat names")
+
+            await page.get_by_role("button", name="连接", exact=True).click()
+            await dialog.get_by_role("button", name="断开", exact=True).click()
+            await expect(win).to_have_count(0)
+            await expect(create).to_be_disabled()
+            assert not errors, errors
+            print("check 10 ok: disconnecting closes the window; no page errors")
         except Exception:
-            print("FAILED at", page.url)
-            print(await page.locator("body").aria_snapshot())
-            await page.screenshot(path=str(HERE / "failure.png"))
+            print("FAILED at", page.url, errors)
+            await page.screenshot(path=str(SHOTS / "failure.png"))
+            print((await page.locator("body").aria_snapshot())[:6000])
             raise
         finally:
             await browser.close()
