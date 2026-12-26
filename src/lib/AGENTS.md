@@ -59,6 +59,8 @@
 
 - Protocol, reply-matching and report-decoding rules live in src/lib/protocol/AGENTS.md.
 
-- The creation window's document (sections, metre grid, lanes, tone options, draft edits) lives in creation.ts as pure functions; the window only renders it, and nothing there plays or sends, so playback and hardware writing can be added without touching the editor.
+- The creation window's document lives in creation.ts as pure functions (drum lanes per step; a FRET track holds one technique per step in rows fn/fv/fm/fu/fa0-5: technique, velocity 22–108, mute bar, arpeggio); the window only renders it, so writers and players never read component state.
 
-- Creation rhythm data (technique protocol names, txt read/write, section-to-note events, pick noise 18, one-shot notes, audition-chord channel) lives in creationRhythm.ts, ported from MIDI Muse; derived notes such as pick noise are computed there on output and never stored in a draft, so the editor and every later writer agree.
+- Creation timing follows the firmware-verified AerobandStrummer in creationRhythm.ts (pick noise 18 at 80% under strums 0/2, every technique note off after a 32nd, mute note 10 at 100 released 10 ticks early with techniques inside 5 ticks late, arpeggio 14±3 ms per string); derived notes are computed on output and never stored in a draft.
+- Creation generation (creationGenerate.ts) is material first: disc drums with their paired bass moved A→C root, the reference generators copied unmodified into src/lib/muse only for a metre the style has no disc in, and the 206-pattern library (src/data/fretPresets.json) for FRET parts; drum-machine bass always stays in the sustain layer.
+- Creation audition (creationPlayer.ts) is MIDI OUT only with zero-based channels (drums 9, bass 10, part 2 open/other 11/12, part 1 other 14 and strums/picks on string channels 0–5 with the chosen one-touch chord, chord tap on 15 from note 108); it has its own short-lookahead clock, halts the vinyl engine on start and never touches serial.

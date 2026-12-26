@@ -45,49 +45,99 @@ export const sectionSteps = (section: SectionId, meter: Meter, loopBars: LoopBar
 export type Lane = { id: string; note: number; name: string; short: string; group: string };
 /** GM drum rows, top to bottom; snare 38 and rim 40 stay separate samples. */
 export const DRUM_LANES: readonly Lane[] = [
-  { id: 'd49', note: 49, name: '吊镲', short: '吊镲', group: 'cymbal' },
+  { id: 'd49', note: 49, name: '吊镲 1', short: '吊镲1', group: 'cymbal' },
+  { id: 'd57', note: 57, name: '吊镲 2', short: '吊镲2', group: 'cymbal' },
   { id: 'd51', note: 51, name: '叮叮镲', short: '叮叮', group: 'cymbal' },
+  { id: 'd53', note: 53, name: '镲帽', short: '镲帽', group: 'cymbal' },
   { id: 'd46', note: 46, name: '开镲', short: '开镲', group: 'hat' },
   { id: 'd42', note: 42, name: '闭镲', short: '闭镲', group: 'hat' },
   { id: 'd44', note: 44, name: '踩镲', short: '踩镲', group: 'hat' },
   { id: 'd48', note: 48, name: '高音嗵鼓', short: '高嗵', group: 'tom' },
+  { id: 'd47', note: 47, name: '中高音嗵鼓', short: '中高嗵', group: 'tom' },
   { id: 'd45', note: 45, name: '中音嗵鼓', short: '中嗵', group: 'tom' },
-  { id: 'd41', note: 41, name: '落地嗵鼓', short: '低嗵', group: 'tom' },
+  { id: 'd43', note: 43, name: '低音嗵鼓', short: '低嗵', group: 'tom' },
+  { id: 'd41', note: 41, name: '落地嗵鼓', short: '落地嗵', group: 'tom' },
+  { id: 'd39', note: 39, name: '拍手', short: '拍手', group: 'snare' },
   { id: 'd40', note: 40, name: '军鼓边击', short: '边击', group: 'snare' },
   { id: 'd38', note: 38, name: '军鼓', short: '军鼓', group: 'snare' },
   { id: 'd37', note: 37, name: '鼓边', short: '鼓边', group: 'snare' },
   { id: 'd36', note: 36, name: '底鼓', short: '底鼓', group: 'kick' },
 ];
-/** FRET technique keys of the rhythm format; 10 and 14 are unused, 16/20 undefined, 18 is added by the writer, never edited. */
+/** GM notes without a row of their own play on the nearest row of the same instrument family; anything else is left out. */
+const DRUM_ALIAS: Readonly<Record<number, number>> = { 35: 36, 50: 48, 52: 57, 55: 57, 59: 51, 58: 51, 54: 42, 56: 53 };
+export const drumLaneFor = (note: number): string | null => { const n = DRUM_ALIAS[note] ?? note; return DRUM_LANES.some(l => l.note === n) ? `d${n}` : null; };
+/** FRET techniques of the rhythm format, in menu order. Note 10 is the mute bar, 18 pick noise (added on output), 16/20 undefined. */
 export const FRET_LANES: readonly Lane[] = [
   { id: 'f0', note: 0, name: '下扫', short: '下扫', group: 'strum' },
   { id: 'f1', note: 1, name: '制音下扫', short: '下制', group: 'strum' },
   { id: 'f2', note: 2, name: '上扫', short: '上扫', group: 'strum' },
   { id: 'f3', note: 3, name: '制音上扫', short: '上制', group: 'strum' },
-  { id: 'f12', note: 12, name: '拨 1 弦', short: '1 弦', group: 'pluck' },
-  { id: 'f11', note: 11, name: '拨 2 弦', short: '2 弦', group: 'pluck' },
-  { id: 'f9', note: 9, name: '拨 3 弦', short: '3 弦', group: 'pluck' },
-  { id: 'f7', note: 7, name: '拨 4 弦', short: '4 弦', group: 'pluck' },
-  { id: 'f5', note: 5, name: '拨 5 弦', short: '5 弦', group: 'pluck' },
-  { id: 'f4', note: 4, name: '拨 6 弦', short: '6 弦', group: 'pluck' },
+  { id: 'f12', note: 12, name: '拨 1 弦', short: '拨1弦', group: 'pluck' },
+  { id: 'f11', note: 11, name: '拨 2 弦', short: '拨2弦', group: 'pluck' },
+  { id: 'f9', note: 9, name: '拨 3 弦', short: '拨3弦', group: 'pluck' },
+  { id: 'f7', note: 7, name: '拨 4 弦', short: '拨4弦', group: 'pluck' },
+  { id: 'f5', note: 5, name: '拨 5 弦', short: '拨5弦', group: 'pluck' },
+  { id: 'f4', note: 4, name: '拨 6 弦', short: '拨6弦', group: 'pluck' },
   { id: 'f6', note: 6, name: '手掌静音', short: '掌静', group: 'mute' },
   { id: 'f8', note: 8, name: '拍弦', short: '拍弦', group: 'hit' },
   { id: 'f13', note: 13, name: '打板 1（开放）', short: '打板1', group: 'hit' },
   { id: 'f15', note: 15, name: '打板 2（闷音）', short: '打板2', group: 'hit' },
 ];
+/** Arpeggio: a virtual technique that rolls chosen strings, each with its own velocity. */
+export const ARP_CODE = 100;
+/** Notes the six strings pick, index 0 = string 6 … index 5 = string 1. */
+export const STRING_NOTES = [4, 5, 7, 9, 11, 12] as const;
+/** Technique velocity range of the firmware-verified pattern editor. */
+export const FRET_VEL = { min: 22, max: 108 } as const;
+export const clampFretVel = (v: number) => Math.max(FRET_VEL.min, Math.min(FRET_VEL.max, Math.round(v)));
+/** A technique track holds one technique per step: rows for the technique (note + 1), its velocity, the mute bar and the arpeggio's direction and strings. */
+export const FRET_ROWS = { note: 'fn', vel: 'fv', mute: 'fm', up: 'fu', arp: ['fa0', 'fa1', 'fa2', 'fa3', 'fa4', 'fa5'] } as const;
+export type FretStep = { note: number; vel: number; arp?: number[]; up?: boolean };
+export function fretStepAt(cell: Cell | undefined, step: number): FretStep | null {
+  const code = cell?.[FRET_ROWS.note]?.[step] ?? 0;
+  if (!code) return null;
+  const note = code - 1, vel = clampFretVel(cell?.[FRET_ROWS.vel]?.[step] || FRET_VELOCITY);
+  if (note !== ARP_CODE) return { note, vel };
+  return { note, vel, arp: FRET_ROWS.arp.map(id => { const v = cell?.[id]?.[step] ?? 0; return v ? clampFretVel(v) : 0; }), up: !!cell?.[FRET_ROWS.up]?.[step] };
+}
+export const fretMuteAt = (cell: Cell | undefined, step: number) => !!cell?.[FRET_ROWS.mute]?.[step];
+/** Strings an arpeggio rolls when nothing else is known: every string of the chord being auditioned. */
+export const arpStep = (vel: number, strings: readonly boolean[] = [true, true, true, true, true, true], up = false): FretStep => {
+  const v = clampFretVel(vel);
+  return { note: ARP_CODE, vel: v, arp: STRING_NOTES.map((_, k) => strings[k] ? v : 0), up };
+};
+/** An arpeggio keeps at least one string and its velocity is that of its loudest string. */
+export function normalizeFretStep(step: FretStep): FretStep {
+  if (step.note !== ARP_CODE) return { note: step.note, vel: clampFretVel(step.vel) };
+  const arp = STRING_NOTES.map((_, k) => { const v = step.arp?.[k] ?? 0; return v ? clampFretVel(v) : 0; });
+  if (!arp.some(Boolean)) arp[0] = clampFretVel(step.vel);
+  return { note: ARP_CODE, vel: Math.max(...arp), arp, up: !!step.up };
+}
+/** Scale a step's velocity: a plain technique moves by `delta`, an arpeggio scales every string by the same percentage. */
+export function nudgeFretStep(step: FretStep, delta: number): FretStep {
+  if (step.note !== ARP_CODE) return { note: step.note, vel: clampFretVel(step.vel + delta) };
+  const peak = Math.max(1, ...(step.arp ?? [])), ratio = clampFretVel(peak + delta) / peak;
+  return normalizeFretStep({ ...step, arp: (step.arp ?? []).map(v => v ? clampFretVel(v * ratio) : 0) });
+}
 /** The bass of a drum machine is one sustain lane that follows the current chord. */
 export const BASS_LANE: Lane = { id: 'bass', note: -1, name: '贝斯 · Sustain', short: '贝斯', group: 'bass' };
 /** Sustain velocity layer of the bass voice. */
 export const BASS_SUSTAIN = { min: 49, max: 110 } as const;
 /** Bass velocity is kept beside the note length, in a row of its own that is never drawn as a lane. */
 export const BASS_VEL_LANE = 'bassVel';
+/** Bass pitch on the root of C (48 = the root itself); 0 also means the root. */
+export const BASS_PITCH_LANE = 'bassPitch';
+export const BASS_ROOT = 48;
+/** Rows that describe a note of another row: never counted or drawn as hits. */
+const AUX_ROWS: ReadonlySet<string> = new Set([BASS_VEL_LANE, BASS_PITCH_LANE, 'fv', 'fm', 'fu', 'fa0', 'fa1', 'fa2', 'fa3', 'fa4', 'fa5']);
 /** Scale a 1..127 velocity proportionally into the sustain layer, so a drum-machine bass never leaves it. */
 export const sustainVelocity = (v: number) => BASS_SUSTAIN.min + Math.round((Math.max(1, Math.min(127, v)) - 1) * (BASS_SUSTAIN.max - BASS_SUSTAIN.min) / 126);
 export const DEFAULT_VELOCITY = 96;
 /** Default velocity of a new technique step, as in the reference pattern editor. */
 export const FRET_VELOCITY = 80;
+export const isFretTrack = (track: TrackId) => track !== 'rhythm';
 
-export const lanesFor = (track: TrackId) => track === 'rhythm' ? [...DRUM_LANES, BASS_LANE] : [...FRET_LANES];
+export const lanesFor = (_track: TrackId) => [...DRUM_LANES, BASS_LANE];
 
 export type ToneOption = { code: string; name: string };
 /** Timbres the hardware accepts for the voices that take a bare timbre (no effects chain). */
@@ -134,12 +184,12 @@ export function createDraft(): Draft {
 }
 /** Hits in a cell (bass notes count once each). */
 export function hitCount(cell: Cell | undefined): number {
-  return cell ? Object.entries(cell).reduce((sum, [lane, steps]) => lane === BASS_VEL_LANE ? sum : sum + steps.filter(v => v > 0).length, 0) : 0;
+  return cell ? Object.entries(cell).reduce((sum, [lane, steps]) => AUX_ROWS.has(lane) ? sum : sum + steps.filter(v => v > 0).length, 0) : 0;
 }
 /** Hits per step across every lane of a cell, for the overview preview. */
 export function density(cell: Cell | undefined, steps: number): number[] {
   const out = Array.from({ length: steps }, () => 0);
-  if (cell) for (const [id, lane] of Object.entries(cell)) if (id !== BASS_VEL_LANE) lane.forEach((v, i) => { if (v > 0 && i < steps) out[i] = (out[i] ?? 0) + 1; });
+  if (cell) for (const [id, lane] of Object.entries(cell)) if (!AUX_ROWS.has(id)) lane.forEach((v, i) => { if (v > 0 && i < steps) out[i] = (out[i] ?? 0) + 1; });
   return out;
 }
 /** Toggle one step: a rest becomes a hit at `value`, a hit becomes a rest. A bass note (value = length) gets a sustain velocity with it. Never mutates the draft. */
@@ -151,9 +201,10 @@ export function toggleStep(draft: Draft, track: TrackId, section: SectionId, lan
   const row = rowOf(lane), on = !row[step];
   row[step] = on ? Math.max(1, Math.round(value)) : 0;
   if (lane !== BASS_LANE.id) return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row } } };
-  const vel = rowOf(BASS_VEL_LANE);
+  const vel = rowOf(BASS_VEL_LANE), pitch = rowOf(BASS_PITCH_LANE);
   vel[step] = on ? bassVelocity(velocity) : 0;
-  return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row, [BASS_VEL_LANE]: vel } } };
+  pitch[step] = on ? BASS_ROOT : 0;
+  return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row, [BASS_VEL_LANE]: vel, [BASS_PITCH_LANE]: pitch } } };
 }
 /** A bass velocity always lies inside the sustain layer. */
 export const bassVelocity = (v: number) => Math.max(BASS_SUSTAIN.min, Math.min(BASS_SUSTAIN.max, Math.round(v)));
@@ -171,12 +222,41 @@ export function setStep(draft: Draft, track: TrackId, section: SectionId, lane: 
   row[step] = Math.max(0, Math.round(value));
   return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row } } };
 }
+/** Write or clear the technique of one step; the mute bar under it is untouched. */
+export function setFretStep(draft: Draft, track: TrackId, section: SectionId, step: number, value: FretStep | null): Draft {
+  const key = cellKey(track, section), total = draftSteps(draft, section);
+  if (step < 0 || step >= total) return draft;
+  const cell = draft.cells[key] ?? {}, next: Cell = { ...cell };
+  const put = (id: string, v: number) => { const row = Array.from({ length: total }, (_, i) => cell[id]?.[i] ?? 0); row[step] = v; next[id] = row; };
+  const s = value ? normalizeFretStep(value) : null;
+  put(FRET_ROWS.note, s ? s.note + 1 : 0);
+  put(FRET_ROWS.vel, s ? s.vel : 0);
+  put(FRET_ROWS.up, s?.up ? 1 : 0);
+  FRET_ROWS.arp.forEach((id, k) => put(id, s?.arp?.[k] ?? 0));
+  return { ...draft, cells: { ...draft.cells, [key]: next } };
+}
+/** Flip the mute bar (note 10) under one step. */
+export function toggleFretMute(draft: Draft, track: TrackId, section: SectionId, step: number): Draft {
+  return setStep(draft, track, section, FRET_ROWS.mute, step, fretMuteAt(draft.cells[cellKey(track, section)], step) ? 0 : 1);
+}
 /** Clear a whole section, or only the steps of one bar of it. */
 export function clearSteps(draft: Draft, track: TrackId, section: SectionId, from = 0, count = Infinity): Draft {
   const key = cellKey(track, section), cell = draft.cells[key];
   if (!cell) return draft;
   const next: Cell = {};
   for (const [lane, steps] of Object.entries(cell)) next[lane] = steps.map((v, i) => i >= from && i < from + count ? 0 : v);
+  return { ...draft, cells: { ...draft.cells, [key]: next } };
+}
+/** Fine-tune a span: every velocity moves by a small random amount; no note is added, removed or leaves its allowed range. */
+export function varyVelocities(draft: Draft, track: TrackId, section: SectionId, from = 0, count = Infinity, random: () => number = Math.random, spread = 6): Draft {
+  const key = cellKey(track, section), cell = draft.cells[key];
+  if (!cell) return draft;
+  const clampOf = (id: string) => id === BASS_VEL_LANE ? bassVelocity : id === FRET_ROWS.vel || (FRET_ROWS.arp as readonly string[]).includes(id) ? clampFretVel : /^d\d+$/.test(id) ? (v: number) => Math.max(1, Math.min(127, Math.round(v))) : null;
+  const next: Cell = {};
+  for (const [id, steps] of Object.entries(cell)) { const clamp = clampOf(id); next[id] = clamp ? steps.map((v, i) => v > 0 && i >= from && i < from + count ? clamp(v + (random() * 2 - 1) * spread) : v) : steps; }
+  // An arpeggio's own velocity stays that of its loudest string.
+  const vel = next[FRET_ROWS.vel];
+  if (vel) next[FRET_ROWS.vel] = vel.map((v, i) => next[FRET_ROWS.note]?.[i] === ARP_CODE + 1 ? Math.max(...FRET_ROWS.arp.map(id => next[id]?.[i] ?? 0), v) : v);
   return { ...draft, cells: { ...draft.cells, [key]: next } };
 }
 /** Copy `count` steps starting at `from` out of a cell. */

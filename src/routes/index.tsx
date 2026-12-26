@@ -33,6 +33,7 @@ import type { Command } from "@/lib/protocol/xmos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GainsMutesPanel } from "@/components/GainsMutesPanel";
 import { CreationWindow } from "@/components/creation/CreationWindow";
+import { DEFAULT_CHORDS, chordMidi, chordName } from "@/lib/chords";
 import { createDraft } from "@/lib/creation";
 import { PresetBar, type Tile0Preset, type Tile1Preset, type PresetScope } from "@/components/PresetBar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -862,6 +863,9 @@ function Index() {
     void request([LEFT_HAND_RESET]).then(readLeftHand).catch(e => toast.error(String(e)));
   }, [connected, request, readLeftHand]);
   const sendMidiOut = midiOut.send;
+  const creationMidi = useMemo(() => ({ active: !!midiOut.active, send: (d: number[], ts: number) => { void sendMidiOut(d, ts).catch(() => undefined); } }), [midiOut.active, sendMidiOut]);
+  // The first seven one-touch chords as the guitar holds them; C major defaults while nothing has been read.
+  const creationChords = useMemo(() => DEFAULT_CHORDS.map((fallback, i) => { const c = chords?.[i] ?? fallback; return { name: chordName(c), midi: chordMidi(c) }; }), [chords]);
   const { t } = useLanguage();
   useEffect(() => { drumEngine.setOutput(midiOut.active ? (d, ts) => { void sendMidiOut(d, ts).catch(() => undefined); } : null); if (!midiOut.active) drumEngine.halt(); }, [midiOut.active, sendMidiOut]);
   useEffect(() => { drumEngine.onMissingOutput = () => toast.info(t('未连接 MIDI 输出，鼓点暂不发声'), { id: 'drum-no-out' }); }, [t]);
@@ -907,7 +911,7 @@ function Index() {
       <div className="home-view"><GuitarHome fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
           renderPedal={style => pedalReady ? <PedalPreview readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setCreationOpen(false); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
-        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} onClose={() => setCreationOpen(false)} />}
+        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
         <div className="window-dim" aria-hidden="true" />
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">
