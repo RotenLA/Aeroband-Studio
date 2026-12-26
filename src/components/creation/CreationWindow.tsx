@@ -54,6 +54,8 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose, mi
   const [noteSel, setNoteSel] = useState<{ lane: string; step: number } | null>(null);
   const velDrag = useRef<{ lane: string; step: number } | null>(null);
   const [chordSel, setChordSel] = useState(0);
+  const chordRef = useRef(0);
+  const chordsRef = useRef(chords); chordsRef.current = chords;
   const [playing, setPlaying] = useState(false);
   const [playAt, setPlayAt] = useState<{ section: SectionId; step: number } | null>(null);
   const player = useRef<CreationPlayer | null>(null);
@@ -84,7 +86,8 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose, mi
   useEffect(() => { if (playing) stop(); }, [closing, midi.active, draft.bpm, draft.meter, edit?.section, edit === null, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const chordStrings = chords.map(c => ({ name: c.name, strings: [5, 4, 3, 2, 1, 0].map(i => (c.midi[i] ?? MUTE) !== MUTE) }));
   const tapChord = (index: number) => {
-    setChordSel(index);
+    chordRef.current = index; setChordSel(index);
+    player.current?.refreshContext();
     const note = PREVIEW_CHORD.notes[index];
     if (!midi.active || note === undefined) return;
     const now = performance.now();
@@ -102,7 +105,7 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose, mi
     // Free mode has drums only; every other mode also needs to know which chord the bass and parts follow.
     const withChord = musicMode !== 0;
     (player.current ??= new CreationPlayer()).start({
-      source, loop: looping, bpm: draft.bpm, send: midi.send, context: { bass: withChord, chord: chords[chordSel]?.midi ?? [] }, chordNote: withChord ? PREVIEW_CHORD.notes[chordSel] ?? null : null,
+      source, loop: looping, bpm: draft.bpm, send: midi.send, context: () => ({ bass: withChord, chord: chordsRef.current[chordRef.current]?.midi ?? [], partType: draftRef.current.partType }), chordNote: withChord ? PREVIEW_CHORD.notes[chordSel] ?? null : null,
       onStep: (section, step) => setPlayAt({ section, step }), onEnd: () => { setPlaying(false); setPlayAt(null); },
     });
     setPlaying(true);

@@ -10,13 +10,14 @@ STUB = """window.__sent=[];navigator.requestMIDIAccess=async()=>{const o={id:'o1
 async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(headless=True)
-        context = await browser.new_context(viewport={"width": 1527, "height": 1336})
+        context = await browser.new_context(viewport={"width": 1280, "height": 1800})
         page = await context.new_page()
         await page.add_init_script(STUB)
         page.on("pageerror", lambda e: print("PAGEERROR:", e))
         page.on("console", lambda m: m.type == "error" and print("CONSOLE ERROR:", m.text))
         try:
             await page.goto(__import__("os").environ.get("CREATION_URL", "http://localhost:8080/"), wait_until="domcontentloaded")
+            await expect(page.get_by_role("button", name="创作", exact=True)).to_be_enabled()
             await page.get_by_role("button", name="创作", exact=True).click()
             win = page.get_by_role("dialog", name="创作", exact=True)
             await expect(win).to_be_visible()
@@ -128,7 +129,17 @@ async def main():
             notes = [m for m in sent if m[0] & 0xF0 == 0x90]
             assert notes[0] == [0x9F, 108, 100], notes[:3]
             print("section loop statuses", [hex(x) for x in sorted({m[0] for m in sent})])
-            assert [0x90, 64, 108] in sent and [0x93, 52, 108] in sent and [0x9E, 10, 100] in sent, sent[:30]
+            assert any(m[0] == 0x90 and m[1] == 64 for m in sent) and any(m[0] == 0x93 and m[1] == 52 for m in sent) and [0x9F, 10, 100] in sent, sent[:30]
+            # Changing the audition chord during playback must release old open strings, without stopping.
+            await win.get_by_role("tablist", name="轨道").get_by_role("tab", name="声部 1", exact=True).click()
+            await page.evaluate("window.__sent.length=0")
+            await win.get_by_role("button", name="5 G", exact=True).click()
+            await expect(stopb).to_be_visible()
+            changed = await page.evaluate("window.__sent")
+            tap_at = next(i for i, m in enumerate(changed) if m == [0x9F, 115, 100])
+            assert any((m[0] & 0xF0) == 0x80 and ((m[0] & 15) <= 5 or (m[0] & 15) == 11) for m in changed[:tap_at]), changed
+            print("live chord change releases old strings before chord tap and keeps playback running")
+            await win.get_by_role("button", name="1 C", exact=True).click()
             await stopb.click()
             await expect(playb).to_be_visible()
             sent = await page.evaluate("window.__sent")
@@ -136,7 +147,7 @@ async def main():
             ons = [m for m in sent if m[0] & 0xF0 == 0x90]; offs = [m for m in sent if m[0] & 0xF0 == 0x80]
             assert len(offs) >= len(ons), (len(ons), len(offs))
             assert all(49 <= m[2] <= 110 for m in sent if m[0] == 0x9A), [m for m in sent if m[0] == 0x9A][:5]
-            print("check 8 ok: section loop sends chord tap ch15/108 first, arpeggio on string channels, mute bar note 10 on ch14, drums ch9, bass ch10 (49-110); stop releases every note and sends CC123, never CC120")
+            print("check 8 ok: section loop sends chord tap ch15/108 first, arpeggio on string channels, mute bar note 10 on ch15, drums ch9, bass ch10 (49-110); stop releases every note and sends CC123, never CC120")
             # whole arrangement with the three tracks
             await win.get_by_role("button", name="返回段落总览").click()
             await page.evaluate("window.__sent.length=0")
@@ -146,11 +157,11 @@ async def main():
             strings = sorted({(m[0] & 15, m[1]) for m in sent if 0x90 <= m[0] <= 0x95})
             print("part1 strings (channel, pitch):", strings)
             assert set(strings) <= {(0, 64), (1, 60), (2, 55), (3, 52), (4, 48)}, strings
-            assert all(m[1] in (0, 2, 4, 5, 7, 9, 11, 12) for m in sent if m[0] == 0x9B), [m for m in sent if m[0] == 0x9B][:6]
-            assert all(m[1] in (1, 3, 6, 8, 10, 13, 15, 18) for m in sent if m[0] in (0x9C, 0x9E)), [m for m in sent if m[0] in (0x9C, 0x9E)][:6]
+            assert all(m[1] in (64, 60, 55, 52, 48) for m in sent if m[0] == 0x9B), [m for m in sent if m[0] == 0x9B][:6]
+            assert all(m[1] in (1, 3, 6, 8, 13, 15, 18) or (m[0] == 0x9C and m[1] == 10) for m in sent if m[0] in (0x9C, 0x9E)), [m for m in sent if m[0] in (0x9C, 0x9E)][:6]
             await win.get_by_role("button", name=re.compile("^停止")).click()
             await expect(playb).to_be_visible()
-            print("check 9 ok: style pack routes part 1 to string channels 0-4 with C-chord pitches + ch14, part 2 to ch11/ch12")
+            print("check 9 ok: style pack routes part 1 to string channels 0-4 with C-chord pitches + ch14, part 2 to chord pitches on ch11 / effects ch12")
             # chord tap + english
             await win.get_by_role("button", name="声部 2 副歌 编辑", exact=True).click()
             await page.evaluate("window.__sent.length=0")

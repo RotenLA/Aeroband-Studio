@@ -13,7 +13,7 @@ export const PPQ = 480;
 export const STEP_TICKS = PPQ / 4;
 /** A written drum or bass note ends this many ticks before the next step. */
 const NOTE_TAIL = 10;
-/** Every technique note is released a thirty-second note after it starts. */
+/** Written technique duration; audition ignores this for open strings and releases effects normally. */
 export const NOTE_LEN_TICKS = PPQ / 8;
 
 /** Protocol names of the editable techniques, by note number. */

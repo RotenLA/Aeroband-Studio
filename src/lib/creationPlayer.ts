@@ -1,108 +1,167 @@
-/**
- * Audition of a creation draft over MIDI OUT. Routing follows the guitar's voices (all channels zero-based):
- * drums 9, bass 10, part 2 open techniques 11 / other techniques 12, part 1 other techniques 14 and its strums and
- * picks spread over the string channels 0–5 with the pitches of the auditioned chord. Nothing here touches the serial port.
- */
+/** MIDI-only audition. Written durations and hardware-style string releases are deliberately separate. */
 import { MUTE } from './chords';
 import { STRING_NOTES, type SectionId, type TrackId } from './creation';
 import { ARP_GAP_MS, ARP_JITTER_MS, PPQ, PREVIEW_CHORD, STEP_TICKS, type RhythmEvent } from './creationRhythm';
 
-export const CHANNELS = { drum: 9, bass: 10, part2Open: 11, part2Other: 12, part1Other: 14 } as const;
-/** Open strums and string picks: the techniques that sound the chord itself. */
+export const CHANNELS = { drum: 9, bass: 10, part2Open: 11, part2Other: 12, part1Other: 14, part1Mute: 15, part1Key: 7 } as const;
 const OPEN_TECHS: ReadonlySet<number> = new Set([0, 2, 4, 5, 7, 9, 11, 12]);
-export type RouteContext = { bass: boolean; chord: readonly number[] };
-/** `delayMs` is counted from the event's own time; `jitter` marks rolled strings that playback humanises. */
-export type MidiNote = { channel: number; note: number; velocity: number; delayMs: number; jitter: boolean };
-
-/** Where one editor note goes. `chord` holds the absolute pitch of strings 1 → 6 (0x7F = string not played). */
-export function routeEvent(track: TrackId, ev: RhythmEvent, ctx: RouteContext): MidiNote[] {
-  const delayMs = (ev.gap ?? 0) * ARP_GAP_MS, jitter = (ev.gap ?? 0) > 0;
-  const plain = (channel: number): MidiNote[] => [{ channel, note: ev.note, velocity: ev.velocity, delayMs, jitter }];
-  if (track === 'rhythm') return ev.voice === 'drum' ? plain(CHANNELS.drum) : ev.voice === 'bass' && ctx.bass ? plain(CHANNELS.bass) : [];
-  if (track === 'part2') return plain(OPEN_TECHS.has(ev.note) ? CHANNELS.part2Open : CHANNELS.part2Other);
-  if (!OPEN_TECHS.has(ev.note)) return plain(CHANNELS.part1Other);
-  const string = (channel: number, k: number): MidiNote | null => { const pitch = ctx.chord[channel] ?? MUTE; return pitch === MUTE ? null : { channel, note: pitch, velocity: ev.velocity, delayMs: delayMs + k * ARP_GAP_MS, jitter: jitter || k > 0 }; };
-  if (ev.note === 0 || ev.note === 2) {
-    // A down strum runs string 6 → 1, an up strum 1 → 6; only strings the chord plays sound.
-    const order = ev.note === 0 ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5];
-    return order.filter(ch => (ctx.chord[ch] ?? MUTE) !== MUTE).map((ch, k) => string(ch, k)).filter((n): n is MidiNote => n !== null);
-  }
-  const k = STRING_NOTES.indexOf(ev.note as typeof STRING_NOTES[number]);
-  const one = string(5 - k, 0);
-  return one ? [one] : [];
+const CLEAR_TECHS: ReadonlySet<number> = new Set([1, 3, 8]);
+export const PERFORMANCE_VELOCITY = 90;
+export type RouteContext = { bass: boolean; chord: readonly number[]; partType?: { part1: 'fret' | 'key'; part2: 'fret' | 'key' }; performanceVelocity?: number };
+export type MidiNote = { channel: number; note: number; velocity: number; delayMs: number; jitter: boolean; string?: number };
+const velocity = (n: number) => Math.max(1, Math.min(127, Math.round(n)));
+/** AG02 performance weighting; every sounding open string gets its own random draw. */
+export function auditionVelocity(written: number, performance = PERFORMANCE_VELOCITY, random = Math.random) {
+  return velocity((written + Math.floor(random() * 21) - 10) * (0.8 + Math.max(0, Math.min(127, performance)) / 127 * 0.3));
 }
-
-export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent }[] };
+/** Internal/chord order is string 1→6 (channel 0→5). Equal-distance ties prefer bass strings. */
+export function nearestString(wanted: number, chord: readonly number[]): number | null {
+  const available = [0, 1, 2, 3, 4, 5].filter(i => (chord[i] ?? MUTE) !== MUTE);
+  available.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || b - a);
+  return available[0] ?? null;
+}
+export function strumStrings(chord: readonly number[], up: boolean, performance = PERFORMANCE_VELOCITY, random = Math.random): number[] {
+  const all = (up ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0]).filter(i => (chord[i] ?? MUTE) !== MUTE);
+  const n = all.length;
+  if (n <= 3 || performance > 102 || (n === 4 && performance > 72)) return all;
+  const short = performance <= 72 ? (n === 4 || n === 5 ? 3 : 4) : n - 1;
+  return all.slice(0, random() < 0.8 ? short : short + 1);
+}
+/** Open techniques are expanded for BOTH voices before choosing the physical output channel. */
+export function routeEvent(track: TrackId, ev: RhythmEvent, ctx: RouteContext, random = Math.random): MidiNote[] {
+  const base = (ev.gap ?? 0) * ARP_GAP_MS + ((ev.gap ?? 0) > 0 ? (random() * 2 - 1) * ARP_JITTER_MS : 0);
+  const plain = (channel: number): MidiNote[] => [{ channel, note: ev.note, velocity: ev.velocity, delayMs: base, jitter: false }];
+  if (track === 'rhythm') return ev.voice === 'drum' ? plain(9) : ev.voice === 'bass' && ctx.bass ? plain(10) : [];
+  if (ev.note === 10) return plain(track === 'part1' ? 15 : 12);
+  if (!OPEN_TECHS.has(ev.note)) return plain(track === 'part1' ? 14 : 12);
+  const performance = ctx.performanceVelocity ?? PERFORMANCE_VELOCITY;
+  const up = ev.note === 2, sweep = ev.note === 0 || ev.note === 2;
+  const wanted = 5 - STRING_NOTES.indexOf(ev.note as typeof STRING_NOTES[number]);
+  const nearest = sweep ? null : nearestString(wanted, ctx.chord);
+  const strings = sweep ? strumStrings(ctx.chord, up, performance, random) : nearest === null ? [] : [nearest];
+  const span = sweep && strings.length > 1 ? 30 + random() * 30 : 0;
+  return strings.map((string, i) => ({
+    channel: track === 'part2' ? 11 : ctx.partType?.part1 === 'key' ? 7 : string,
+    note: ctx.chord[string]!, velocity: auditionVelocity(ev.velocity, performance, random),
+    delayMs: base + (strings.length > 1 ? i * span / (strings.length - 1) : 0), jitter: false, string,
+  }));
+}
+export type ControlEvent = { tick: number; controller: number; value: number };
+export function controlChannels(track: TrackId, ctx: RouteContext): number[] {
+  return track === 'rhythm' ? [9, 10] : track === 'part2' ? [11] : ctx.partType?.part1 === 'key' ? [7] : [0, 1, 2, 3, 4, 5];
+}
+export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent }[]; controls?: { track: TrackId; ev: ControlEvent }[] };
 type Send = (data: number[], timestamp: number) => void;
 export type PlayOptions = {
-  /** Read at the start and again at every loop restart, so edits made while playing are heard on the next pass. */
-  source: () => Segment[]; loop: boolean; bpm: number; send: Send; context: RouteContext; chordNote: number | null;
+  source: () => Segment[]; loop: boolean; bpm: number; send: Send; context: RouteContext | (() => RouteContext); chordNote: number | null;
   onStep: (section: SectionId, step: number) => void; onEnd: () => void;
 };
-const LOOKAHEAD_MS = 40, TICK_MS = 10;
+type Clock = { now: () => number; repeat: (run: () => void) => ReturnType<typeof setInterval>; cancel: (id: ReturnType<typeof setInterval>) => void };
+type Held = { channel: number; note: number; token: number };
 const prepare = (segments: Segment[]) => segments.filter(s => s.steps > 0).map(s => ({ ...s, events: [...s.events].sort((a, b) => a.ev.tick - b.ev.tick) }));
 
 export class CreationPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
-  private offs: { time: number; channel: number; note: number }[] = [];
-  private used = new Set<number>();
   private send: Send | null = null;
+  private options: PlayOptions | null = null;
+  private queue: { time: number; run: (time: number) => void }[] = [];
+  private strings = new Map<string, Held>();
+  private normal = new Map<string, Held>();
+  private used = new Set<number>();
+  private generation = { part1: 0, part2: 0 };
+  private token = 0;
+  private chord = '';
+  constructor(private clock: Clock = { now: () => performance.now(), repeat: run => setInterval(run, 10), cancel: id => clearInterval(id) }) {}
   get playing() { return this.timer !== null; }
-
+  private context() { const c = this.options!.context; return typeof c === 'function' ? c() : c; }
+  private emit(data: number[], time: number) { this.send?.(data, time); this.used.add(data[0]! & 15); }
+  private add(time: number, run: (time: number) => void) { this.queue.push({ time, run }); }
+  /** Clear only a voice's open strings; keep effect/mute/bass/drum duration releases intact. */
+  private clearStrings(time: number, part?: 'part1' | 'part2') {
+    for (const p of part ? [part] : ['part1', 'part2'] as const) this.generation[p]++;
+    for (const [key, held] of this.strings) if (!part || key.startsWith(`${part}:`)) {
+      this.emit([0x80 | held.channel, held.note, 0], time); this.strings.delete(key);
+    }
+  }
+  /** Called on the same user click that changes the audition chord; also checked each clock turn. */
+  refreshContext() {
+    if (!this.options) return;
+    const ctx = this.context(), signature = JSON.stringify([ctx.chord, ctx.partType]);
+    if (signature !== this.chord) { this.clearStrings(this.clock.now()); this.chord = signature; }
+  }
+  private attack(n: MidiNote, track: TrackId, durationMs: number, time: number) {
+    const key = n.string === undefined ? `${n.channel}:${n.note}` : `${track}:${n.string}`;
+    const map = n.string === undefined ? this.normal : this.strings;
+    const old = map.get(key);
+    if (old) this.emit([0x80 | old.channel, old.note, 0], time);
+    const held = { channel: n.channel, note: n.note, token: ++this.token };
+    map.set(key, held); this.emit([0x90 | n.channel, n.note, n.velocity], time);
+    // Open strings IGNORE written note-offs, including when several strings share channel 7 or 11.
+    if (n.string === undefined) this.add(time + durationMs, t => {
+      if (map.get(key)?.token !== held.token) return;
+      this.emit([0x80 | held.channel, held.note, 0], t); map.delete(key);
+    });
+  }
   start(o: PlayOptions) {
     this.stop();
     let segments = prepare(o.source());
     if (!segments.length) { o.onEnd(); return; }
-    const tickMs = 60000 / Math.max(1, o.bpm) / PPQ, noteLen = (ticks: number) => Math.max(1, ticks * tickMs);
-    this.send = o.send;
-    let segStart = performance.now() + 60, index = 0, cursor = 0, lastStep = -1, endAt: number | null = null;
-    if (o.chordNote !== null) {
-      // Tell the guitar which chord is held: a short tap, as the reference editor does.
-      o.send([0x90 | PREVIEW_CHORD.channel, o.chordNote, PREVIEW_CHORD.velocity], segStart - 40);
-      this.offs.push({ time: segStart - 40 + noteLen(PPQ / 8), channel: PREVIEW_CHORD.channel, note: o.chordNote });
-      this.used.add(PREVIEW_CHORD.channel);
-    }
+    this.send = o.send; this.options = o;
+    this.chord = JSON.stringify([this.context().chord, this.context().partType]);
+    const tickMs = 60000 / Math.max(1, o.bpm) / PPQ;
+    let segStart = this.clock.now() + 60, index = 0, cursor = 0, controlCursor = 0, lastStep = -1, endAt: number | null = null;
+    if (o.chordNote !== null) this.add(segStart - 40, t => this.attack({ channel: 15, note: o.chordNote!, velocity: 100, delayMs: 0, jitter: false }, 'part1', PPQ / 8 * tickMs, t));
     const run = () => {
-      const now = performance.now(), horizon = now + LOOKAHEAD_MS;
+      this.refreshContext();
+      const now = this.clock.now();
       while (endAt === null) {
         const seg = segments[index]!, end = segStart + seg.steps * STEP_TICKS * tickMs;
+        // Only prepare due source events: no MIDI messages are queued into a hardware port's future.
         while (cursor < seg.events.length) {
           const { track, ev } = seg.events[cursor]!, at = segStart + ev.tick * tickMs;
-          if (at > horizon) break;
+          if (at > now) break;
           cursor++;
-          for (const n of routeEvent(track, ev, o.context)) {
-            const time = at + n.delayMs + (n.jitter ? (Math.random() * 2 - 1) * ARP_JITTER_MS : 0);
-            o.send([0x90 | n.channel, n.note, n.velocity], time);
-            this.offs.push({ time: time + noteLen(ev.duration), channel: n.channel, note: n.note });
-            this.used.add(n.channel);
-          }
+          this.add(at, t => {
+            if (track !== 'rhythm' && CLEAR_TECHS.has(ev.note)) this.clearStrings(t, track);
+            const epoch = track === 'rhythm' ? 0 : this.generation[track];
+            for (const n of routeEvent(track, ev, this.context())) this.add(t + n.delayMs, time => {
+              if (n.string !== undefined && track !== 'rhythm' && this.generation[track] !== epoch) return;
+              this.attack(n, track, Math.max(1, ev.duration * tickMs), time);
+            });
+          });
         }
-        if (cursor < seg.events.length || end > horizon) break;
-        segStart = end; cursor = 0; lastStep = -1;
+        const controls = [...(seg.controls ?? [])].sort((a, b) => a.ev.tick - b.ev.tick);
+        while (controlCursor < controls.length) {
+          const { track, ev } = controls[controlCursor]!, at = segStart + ev.tick * tickMs;
+          if (at > now) break;
+          controlCursor++;
+          this.add(at, t => { for (const ch of controlChannels(track, this.context())) this.emit([0xB0 | ch, ev.controller, ev.value], t); });
+        }
+        if (end > now) break;
+        segStart = end; cursor = 0; controlCursor = 0; lastStep = -1;
         if (++index < segments.length) continue;
         const again = o.loop ? prepare(o.source()) : [];
-        if (again.length) { segments = again; index = 0; } else { endAt = end; }
+        if (again.length) { segments = again; index = 0; } else endAt = end;
       }
-      this.flush(horizon);
+      // Merge note-offs, delayed strings and controls by musical time (not by which source was scanned first).
+      while (true) {
+        this.queue.sort((a, b) => a.time - b.time);
+        const next = this.queue[0];
+        if (!next || next.time > now) break;
+        this.queue.shift(); next.run(next.time);
+      }
       if (endAt !== null) { if (now >= endAt) { this.stop(); o.onEnd(); } return; }
       const seg = segments[index]!, step = Math.floor((now - segStart) / (STEP_TICKS * tickMs));
       if (step !== lastStep && step >= 0 && step < seg.steps) { lastStep = step; o.onStep(seg.section, step); }
     };
-    this.timer = setInterval(run, TICK_MS);
-    run();
+    this.timer = this.clock.repeat(run); run();
   }
-  private flush(horizon: number) {
-    const due = this.offs.filter(x => x.time <= horizon);
-    if (!due.length) return;
-    this.offs = this.offs.filter(x => x.time > horizon);
-    for (const x of due) this.send?.([0x80 | x.channel, x.note, 0], x.time);
-  }
-  /** Release every sounding note now and silence the channels that were used (note-offs, then CC64 and CC123; never CC120). */
   stop() {
-    if (this.timer !== null) { clearInterval(this.timer); this.timer = null; }
-    const now = performance.now();
-    for (const x of this.offs) this.send?.([0x80 | x.channel, x.note, 0], now);
+    if (this.timer !== null) { this.clock.cancel(this.timer); this.timer = null; }
+    const now = this.clock.now();
+    this.queue = []; this.clearStrings(now);
+    for (const h of this.normal.values()) this.emit([0x80 | h.channel, h.note, 0], now);
     for (const ch of this.used) for (const cc of [64, 123]) this.send?.([0xB0 | ch, cc, 0], now);
-    this.offs = []; this.used.clear(); this.send = null;
+    this.normal.clear(); this.used.clear(); this.send = null; this.options = null;
   }
 }

@@ -289,28 +289,24 @@ describe('creation generation', () => {
 describe('creation audition routing', () => {
   const chord = chordMidi(DEFAULT_CHORDS[0]!), ctx = { bass: true, chord };
   const ev = (note: number, voice: 'fret' | 'pick' | 'mute' | 'drum' | 'bass' = 'fret', gap?: number) => ({ voice, note, tick: 0, duration: 60, velocity: 90, ...(gap === undefined ? {} : { gap }) });
-  test('drums go to channel 9 and bass to channel 10; free mode sends drums only', () => {
+  test('drums 9 and bass 10 keep written velocity; free mode sends no bass', () => {
     expect(routeEvent('rhythm', ev(36, 'drum'), ctx)).toEqual([{ channel: 9, note: 36, velocity: 90, delayMs: 0, jitter: false }]);
     expect(routeEvent('rhythm', ev(48, 'bass'), ctx)[0]?.channel).toBe(10);
     expect(routeEvent('rhythm', ev(48, 'bass'), { ...ctx, bass: false })).toEqual([]);
-    expect(routeEvent('rhythm', ev(36, 'drum'), { ...ctx, bass: false })).toHaveLength(1);
   });
-  test('part 2 sends open strums and picks to channel 11 and every other technique to channel 12', () => {
-    for (const n of [0, 2, 4, 5, 7, 9, 11, 12]) expect(routeEvent('part2', ev(n), ctx)).toEqual([{ channel: CHANNELS.part2Open, note: n, velocity: 90, delayMs: 0, jitter: false }]);
-    for (const n of [1, 3, 6, 8, 13, 15]) expect(routeEvent('part2', ev(n), ctx)[0]).toMatchObject({ channel: 12, note: n });
-    expect(routeEvent('part2', ev(10, 'mute'), ctx)[0]?.channel).toBe(12);
-    expect(routeEvent('part2', ev(18, 'pick'), ctx)[0]?.channel).toBe(12);
+  test('both voices expand open techniques to chord pitches; effects remain direct', () => {
+    for (const part of ['part1', 'part2'] as const) {
+      for (const n of [1, 3, 6, 8, 13, 15, 18]) expect(routeEvent(part, ev(n), ctx)[0]).toMatchObject({ channel: part === 'part1' ? 14 : 12, note: n, velocity: 90 });
+      expect(routeEvent(part, ev(10, 'mute'), ctx)[0]?.channel).toBe(part === 'part1' ? 15 : 12);
+      expect(routeEvent(part, ev(12), ctx, () => 0.5)[0]).toMatchObject({ channel: part === 'part1' ? 0 : 11, note: 64, string: 0 });
+      // Unplayed string 6 resolves to the nearest playable string 5.
+      expect(routeEvent(part, ev(4), ctx, () => 0.5)[0]).toMatchObject({ note: 48, string: 4 });
+    }
   });
-  test('part 1 sends the other techniques to channel 14 and plays strums and picks on the string channels with the chord pitches', () => {
-    for (const n of [1, 3, 6, 8, 10, 13, 15, 18]) expect(routeEvent('part1', ev(n), ctx)).toEqual([{ channel: 14, note: n, velocity: 90, delayMs: 0, jitter: false }]);
-    // C major: string 6 is not played, strings 5 → 1 sound C3 E3 G3 C4 E4.
-    expect(chord).toEqual([64, 60, 55, 52, 48, 0x7f]);
-    expect(routeEvent('part1', ev(0), ctx).map(n => [n.channel, n.note])).toEqual([[4, 48], [3, 52], [2, 55], [1, 60], [0, 64]]);
-    expect(routeEvent('part1', ev(2), ctx).map(n => [n.channel, n.note])).toEqual([[0, 64], [1, 60], [2, 55], [3, 52], [4, 48]]);
-    expect(routeEvent('part1', ev(0), ctx).map(n => n.delayMs)).toEqual([0, 14, 28, 42, 56]);
-    expect(routeEvent('part1', ev(12), ctx)).toEqual([{ channel: 0, note: 64, velocity: 90, delayMs: 0, jitter: false }]);
-    expect(routeEvent('part1', ev(5), ctx)[0]).toMatchObject({ channel: 4, note: 48 });
-    expect(routeEvent('part1', ev(4), ctx)).toEqual([]);
-    expect(routeEvent('part1', ev(9, 'fret', 2), ctx)[0]).toMatchObject({ channel: 2, note: 55, delayMs: 28, jitter: true });
+  test('strum total time is 30–60ms evenly shared and down/up keep the correct ends', () => {
+    const down = routeEvent('part1', ev(0), ctx, () => 0.5), up = routeEvent('part1', ev(2), ctx, () => 0.5);
+    expect(down.map(n => [n.channel, n.note, n.delayMs])).toEqual([[4, 48, 0], [3, 52, 15], [2, 55, 30], [1, 60, 45]]);
+    expect(up.map(n => n.channel)).toEqual([0, 1, 2, 3]);
+    expect(routeEvent('part1', ev(9, 'fret', 2), ctx, () => 0.5)[0]).toMatchObject({ channel: 2, note: 55, delayMs: 28 });
   });
 });
