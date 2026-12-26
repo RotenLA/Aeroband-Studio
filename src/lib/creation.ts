@@ -79,7 +79,13 @@ export const FRET_LANES: readonly Lane[] = [
 export const BASS_LANE: Lane = { id: 'bass', note: -1, name: '贝斯 · Sustain', short: '贝斯', group: 'bass' };
 /** Sustain velocity layer of the bass voice. */
 export const BASS_SUSTAIN = { min: 49, max: 110 } as const;
+/** Bass velocity is kept beside the note length, in a row of its own that is never drawn as a lane. */
+export const BASS_VEL_LANE = 'bassVel';
+/** Scale a 1..127 velocity proportionally into the sustain layer, so a drum-machine bass never leaves it. */
+export const sustainVelocity = (v: number) => BASS_SUSTAIN.min + Math.round((Math.max(1, Math.min(127, v)) - 1) * (BASS_SUSTAIN.max - BASS_SUSTAIN.min) / 126);
 export const DEFAULT_VELOCITY = 96;
+/** Default velocity of a new technique step, as in the reference pattern editor. */
+export const FRET_VELOCITY = 80;
 
 export const lanesFor = (track: TrackId) => track === 'rhythm' ? [...DRUM_LANES, BASS_LANE] : [...FRET_LANES];
 
@@ -128,22 +134,34 @@ export function createDraft(): Draft {
 }
 /** Hits in a cell (bass notes count once each). */
 export function hitCount(cell: Cell | undefined): number {
-  return cell ? Object.values(cell).reduce((sum, steps) => sum + steps.filter(v => v > 0).length, 0) : 0;
+  return cell ? Object.entries(cell).reduce((sum, [lane, steps]) => lane === BASS_VEL_LANE ? sum : sum + steps.filter(v => v > 0).length, 0) : 0;
 }
 /** Hits per step across every lane of a cell, for the overview preview. */
 export function density(cell: Cell | undefined, steps: number): number[] {
   const out = Array.from({ length: steps }, () => 0);
-  if (cell) for (const lane of Object.values(cell)) lane.forEach((v, i) => { if (v > 0 && i < steps) out[i] = (out[i] ?? 0) + 1; });
+  if (cell) for (const [id, lane] of Object.entries(cell)) if (id !== BASS_VEL_LANE) lane.forEach((v, i) => { if (v > 0 && i < steps) out[i] = (out[i] ?? 0) + 1; });
   return out;
 }
-/** Toggle one step: a rest becomes a hit at `value`, a hit becomes a rest. Never mutates the draft. */
-export function toggleStep(draft: Draft, track: TrackId, section: SectionId, lane: string, step: number, value: number): Draft {
+/** Toggle one step: a rest becomes a hit at `value`, a hit becomes a rest. A bass note (value = length) gets a sustain velocity with it. Never mutates the draft. */
+export function toggleStep(draft: Draft, track: TrackId, section: SectionId, lane: string, step: number, value: number, velocity = DEFAULT_VELOCITY): Draft {
   const key = cellKey(track, section), total = draftSteps(draft, section);
   if (step < 0 || step >= total) return draft;
   const cell = draft.cells[key] ?? {};
-  const row = Array.from({ length: total }, (_, i) => cell[lane]?.[i] ?? 0);
-  row[step] = row[step] ? 0 : Math.max(1, Math.round(value));
-  return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row } } };
+  const rowOf = (id: string) => Array.from({ length: total }, (_, i) => cell[id]?.[i] ?? 0);
+  const row = rowOf(lane), on = !row[step];
+  row[step] = on ? Math.max(1, Math.round(value)) : 0;
+  if (lane !== BASS_LANE.id) return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row } } };
+  const vel = rowOf(BASS_VEL_LANE);
+  vel[step] = on ? bassVelocity(velocity) : 0;
+  return { ...draft, cells: { ...draft.cells, [key]: { ...cell, [lane]: row, [BASS_VEL_LANE]: vel } } };
+}
+/** A bass velocity always lies inside the sustain layer. */
+export const bassVelocity = (v: number) => Math.max(BASS_SUSTAIN.min, Math.min(BASS_SUSTAIN.max, Math.round(v)));
+/** Replace a whole section of a track, trimmed or padded to the section's length. */
+export function replaceCell(draft: Draft, track: TrackId, section: SectionId, cell: Cell): Draft {
+  const total = draftSteps(draft, section);
+  const next = Object.fromEntries(Object.entries(cell).map(([lane, steps]) => [lane, Array.from({ length: total }, (_, i) => steps[i] ?? 0)]));
+  return { ...draft, cells: { ...draft.cells, [cellKey(track, section)]: next } };
 }
 export function setStep(draft: Draft, track: TrackId, section: SectionId, lane: string, step: number, value: number): Draft {
   const key = cellKey(track, section), total = draftSteps(draft, section);

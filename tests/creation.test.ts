@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  BASS_LANE, BASS_TONES, DRUM_TONES, FRET_LANES, HARDWARE_SLOTS, PART2_TONES, clearSteps, copySteps, createDraft, draftSteps, fitDraft, hasBassResend, hitCount,
-  kindForMode, part1Tones, pasteSteps, sectionBars, stepsPerBar, toggleStep, tracksFor,
+  BASS_LANE, BASS_TONES, BASS_VEL_LANE, DRUM_TONES, FRET_LANES, HARDWARE_SLOTS, PART2_TONES, clearSteps, copySteps, createDraft, draftSteps, fitDraft, hasBassResend, hitCount,
+  kindForMode, part1Tones, pasteSteps, replaceCell, sectionBars, setStep, stepsPerBar, sustainVelocity, toggleStep, tracksFor,
 } from '../src/lib/creation';
+import { FRET_TECH, PREVIEW_CHORD, fitBars, parseRhythmTxt, pickNoiseRow, pickNoiseVelocity, sectionEvents, serializeRhythmTxt } from '../src/lib/creationRhythm';
 import { seedToneLibrary } from '../src/lib/presetPolicy';
 
 describe('creation window model', () => {
@@ -81,5 +82,83 @@ describe('tone preset library start', () => {
     const names = seedToneLibrary([mine, copy, own], p => 'auto' in p).map(p => p.name);
     expect(names.sort()).toEqual(['我的清音', '拨片木吉他', '钢琴'].sort());
     expect(seedToneLibrary([own]).find(p => p.name === '钢琴')).toBe(own);
+  });
+});
+
+describe('creation rhythm data', () => {
+  const fret = (hits: [string, number, number][]) => hits.reduce((d, [lane, step, v]) => toggleStep(d, 'part1', 'verse', lane, step, v), createDraft());
+  test('pick noise 18 follows every open down or up strum at 80% of its velocity minus 5, and nothing else', () => {
+    expect(pickNoiseVelocity(100)).toBe(75);
+    expect(pickNoiseVelocity(82)).toBe(61);
+    expect(pickNoiseVelocity(1)).toBe(1);
+    const d = fret([['f0', 0, 100], ['f1', 2, 100], ['f2', 4, 60], ['f3', 6, 100], ['f12', 8, 100], ['f13', 10, 100]]);
+    const picks = sectionEvents('part1', d.cells['part1:verse'], draftSteps(d, 'verse')).filter(e => e.note === 18);
+    expect(picks.map(e => [e.tick, e.velocity])).toEqual([[0, 75], [480, 43]]);
+    expect(pickNoiseRow(d.cells['part1:verse'], 16).filter(v => v > 0)).toEqual([75, 43]);
+  });
+  test('notes 16 and 20 are never written', () => {
+    const d = FRET_LANES.reduce((acc, l, i) => toggleStep(acc, 'part1', 'verse', l.id, i, 90), createDraft());
+    const notes = new Set(sectionEvents('part1', d.cells['part1:verse'], 64).map(e => e.note));
+    expect(notes.has(16)).toBe(false);
+    expect(notes.has(20)).toBe(false);
+    expect(notes.has(18)).toBe(true);
+  });
+  test('open strums, single-string picks and pick noise send no note-off; the other techniques do', () => {
+    const d = FRET_LANES.reduce((acc, l, i) => toggleStep(acc, 'part1', 'verse', l.id, i, 90), createDraft());
+    const off = new Map(sectionEvents('part1', d.cells['part1:verse'], 64).map(e => [e.note, e.off]));
+    for (const n of [0, 2, 4, 5, 7, 9, 11, 12, 18]) expect(off.get(n)).toBe(false);
+    for (const n of [1, 3, 6, 8, 13, 15]) expect(off.get(n)).toBe(true);
+  });
+  test('a drum-machine bass note always lands in the sustain layer 49–110', () => {
+    expect(sustainVelocity(1)).toBe(49);
+    expect(sustainVelocity(127)).toBe(110);
+    expect(sustainVelocity(64)).toBe(80);
+    let d = toggleStep(createDraft(), 'rhythm', 'verse', BASS_LANE.id, 0, 4, 127);
+    d = toggleStep(d, 'rhythm', 'verse', BASS_LANE.id, 8, 2, 10);
+    d = toggleStep(d, 'rhythm', 'verse', 'd36', 0, 127);
+    const ev = sectionEvents('rhythm', d.cells['rhythm:verse'], draftSteps(d, 'verse'));
+    expect(ev.filter(e => e.voice === 'bass').map(e => [e.tick, e.velocity, e.duration])).toEqual([[0, 110, 470], [960, 49, 230]]);
+    expect(ev.find(e => e.voice === 'drum')).toMatchObject({ note: 36, velocity: 127 });
+    expect(hitCount(d.cells['rhythm:verse'])).toBe(3);
+    d = setStep(d, 'rhythm', 'verse', BASS_VEL_LANE, 0, sustainVelocity(64));
+    expect(sectionEvents('rhythm', d.cells['rhythm:verse'], 64).find(e => e.voice === 'bass')?.velocity).toBe(80);
+    expect(toggleStep(d, 'rhythm', 'verse', BASS_LANE.id, 0, 4).cells['rhythm:verse']?.[BASS_VEL_LANE]?.[0]).toBe(0);
+  });
+  test('rhythm txt round-trips techniques and velocities, without pick noise', () => {
+    const d = fret([['f0', 0, 91], ['f2', 6, 93], ['f1', 12, 80], ['f12', 16, 102], ['f15', 30, 47]]);
+    const text = serializeRhythmTxt({ bpm: 112, meter: [4, 4], steps: 32, cell: d.cells['part1:verse'] });
+    expect(text).toContain('{NOTES        ,DN_STRUM         ,RHYTHM   ,91     ,0      ,110   },');
+    expect(text).toContain('{RHY_MARKER   ,END              ,NONE     ,NONE   ,3840   ,3840  },');
+    expect(text).not.toContain('PICKN');
+    const back = parseRhythmTxt(text);
+    expect([back.bpm, back.meter, back.steps, back.skipped]).toEqual([112, [4, 4], 32, 0]);
+    for (const lane of ['f0', 'f2', 'f1', 'f12', 'f15']) expect(back.cell[lane]).toEqual(d.cells['part1:verse']?.[lane]?.slice(0, 32));
+  });
+  test('a reference txt is snapped to sixteenths and unknown technique names are skipped, not guessed', () => {
+    const doc = parseRhythmTxt(`{MIDI_PARAM       ,SET_TEMPO        ,NONE     ,NONE   ,0      ,535714},
+{MIDI_PARAM       ,TIME_SIGNATURE   ,4        ,NONE   ,0      ,4     },
+{NOTES            ,DN_STRUM         ,RHYTHM   ,91     ,2      ,120   },
+{NOTES            ,HIT_RIM          ,RHYTHM   ,60     ,10     ,120   },
+{NOTES            ,UP_STRUM         ,RHYTHM   ,93     ,734    ,840   },
+{RHY_MARKER       ,END              ,NONE     ,NONE   ,3840   ,3840  },`);
+    expect([doc.bpm, doc.steps, doc.skipped]).toEqual([112, 32, 1]);
+    expect(doc.cell['f0']?.[0]).toBe(91);
+    expect(doc.cell['f2']?.[6]).toBe(93);
+  });
+  test('a 4/4 pattern brought into 3/4 keeps the first three beats of every bar on the bar line', () => {
+    const cell = { f0: Array.from({ length: 32 }, (_, i) => i % 4 === 0 ? 80 + i : 0) };
+    const fitted = fitBars(cell, 32, 16, 12);
+    expect(fitted.steps).toBe(24);
+    expect(fitted.cell['f0']?.[0]).toBe(80);
+    expect(fitted.cell['f0']?.[12]).toBe(96);
+    expect(fitted.cell['f0']?.filter(v => v > 0)).toHaveLength(6);
+    const d = replaceCell({ ...createDraft(), meter: [3, 4] }, 'part1', 'fill', fitted.cell);
+    expect(d.cells['part1:fill']?.['f0']).toHaveLength(12);
+  });
+  test('every editable technique has a protocol name, and the audition chord is zero-based channel 15 from note 108', () => {
+    for (const l of FRET_LANES) expect(FRET_TECH[l.note]).toBeTruthy();
+    expect(PREVIEW_CHORD.channel).toBe(15);
+    expect(PREVIEW_CHORD.notes[0]).toBe(108);
+    expect(PREVIEW_CHORD.notes).toHaveLength(7);
   });
 });

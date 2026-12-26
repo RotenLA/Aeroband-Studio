@@ -60,3 +60,5 @@
 - Protocol, reply-matching and report-decoding rules live in src/lib/protocol/AGENTS.md.
 
 - The creation window's document (sections, metre grid, lanes, tone options, draft edits) lives in creation.ts as pure functions; the window only renders it, and nothing there plays or sends, so playback and hardware writing can be added without touching the editor.
+
+- Creation rhythm data (technique protocol names, txt read/write, section-to-note events, pick noise 18, one-shot notes, audition-chord channel) lives in creationRhythm.ts, ported from MIDI Muse; derived notes such as pick noise are computed there on output and never stored in a draft, so the editor and every later writer agree.

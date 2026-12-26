@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, Check, ClipboardPaste, Copy, Eraser, HardDriveDownload, Minimize2, Play, Save, SlidersHorizontal, Sparkles, Trash2, Zap } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { ArrowLeft, Check, ClipboardPaste, Copy, Download, Eraser, HardDriveDownload, Minimize2, Play, Save, SlidersHorizontal, Sparkles, Trash2, Upload, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SettingSelect } from '@/components/ui/setting-select';
@@ -9,11 +9,12 @@ import { loadPresets, seedTonePresets } from '@/components/PresetBar';
 import { VINYL_STYLES } from '@/lib/vinyl';
 import { cn } from '@/lib/utils';
 import {
-  BASS_LANE, BASS_TONES, BPM_MAX, BPM_MIN, DEFAULT_VELOCITY, DRUM_TONES, EMPTY_TONE, HARDWARE_SLOTS, METERS, PART2_TONES, SECTIONS, TRACK_NAMES,
+  BASS_LANE, BASS_TONES, BASS_VEL_LANE, BPM_MAX, BPM_MIN, DEFAULT_VELOCITY, DRUM_TONES, FRET_VELOCITY, EMPTY_TONE, HARDWARE_SLOTS, METERS, PART2_TONES, SECTIONS, TRACK_NAMES,
   cellKey, clearSteps, copySteps, density, draftSteps, fitDraft, hasBassResend, hitCount, kindForMode, lanesFor, part1Tones, pasteSteps, sectionBars, loopBarsOf,
-  setStep, stepsPerBar, stepsPerBeat, toggleStep, tracksFor,
+  replaceCell, setStep, stepsPerBar, stepsPerBeat, sustainVelocity, toggleStep, tracksFor,
   type Cell, type CreationKind, type Draft, type LoopBars, type Meter, type SectionId, type TrackId,
 } from '@/lib/creation';
+import { fitBars, parseRhythmTxt, pickNoiseRow, serializeRhythmTxt } from '@/lib/creationRhythm';
 
 const MODE_NAMES = ['自由', '进阶', '新手'] as const;
 const QUANTIZE = [{ v: 1, t: '1/16' }, { v: 2, t: '1/8' }, { v: 4, t: '1/4' }] as const;
@@ -21,7 +22,7 @@ const barsText = (bars: number) => bars === 0.5 ? '½' : String(bars);
 
 type Props = { closing?: boolean; musicMode: number | null; draft: Draft; onDraft: (next: Draft) => void; onClose: () => void };
 
-/** Step 1 of the creation feature: the full window and its editing gestures. Generation, audition and writing are not wired yet. */
+/** The creation window: section overview and bar editor. Generation, audition and writing are not wired yet. */
 export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: Props) {
   const { t } = useLanguage();
   const [offlineKind, setOfflineKind] = useState<CreationKind>('drum');
@@ -31,6 +32,8 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
   const [bar, setBar] = useState(0);
   const [lane, setLane] = useState<string>('d36');
   const [quantize, setQuantize] = useState<number>(1);
+  const [velocity, setVelocity] = useState(DEFAULT_VELOCITY);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [clip, setClip] = useState<Cell | null>(null);
   const [writeOpen, setWriteOpen] = useState(false);
   const [slot, setSlot] = useState(1);
@@ -39,7 +42,7 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
   useEffect(() => { seedTonePresets(); setTones(part1Tones(loadPresets('tile1', 'tone'))); }, []);
   // A style-pack track cannot stay open once the guitar leaves beginner mode.
   useEffect(() => { if (edit && !tracks.includes(edit.track)) setEdit(null); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const later = () => toast.info(t('这一版只有界面，该功能在后续版本接入'), { id: 'creation-later' });
+  const later = () => toast.info(t('该功能在后续版本接入'), { id: 'creation-later' });
   const patch = (p: Partial<Draft>) => onDraft(fitDraft({ ...draft, ...p }));
   const tone = (p: Partial<Draft['tones']>) => onDraft({ ...draft, tones: { ...draft.tones, ...p } });
   const meterText = `${draft.meter[0]}/${draft.meter[1]}`;
@@ -47,7 +50,7 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
   const part1 = draft.tones.part1 && tones.includes(draft.tones.part1) ? draft.tones.part1 : '';
   const isKey = (track: TrackId) => track !== 'rhythm' && draft.partType[track] === 'key';
 
-  const open = (track: TrackId, section: SectionId) => { setEdit({ track, section }); setBar(0); setLane(track === 'rhythm' ? 'd36' : 'f0'); };
+  const open = (track: TrackId, section: SectionId) => { setEdit({ track, section }); setBar(0); setLane(track === 'rhythm' ? 'd36' : 'f0'); if ((track === 'rhythm') !== (edit?.track === 'rhythm') || !edit) setVelocity(track === 'rhythm' ? DEFAULT_VELOCITY : FRET_VELOCITY); };
   const toneFields = (track: TrackId) => track === 'part1' ? <label className="crt-field"><span>{t('音色')}</span>
       <SettingSelect aria-label={t('声部 1 音色')} value={part1} disabled={!tones.length} onChange={e => tone({ part1: e.target.value || null })}>
         <option value="">{t(tones.length ? '未选择' : '暂无已保存音色')}</option>{tones.map(name => <option key={name} value={name}>{t(name)}</option>)}</SettingSelect></label>
@@ -95,10 +98,31 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
     const active = lanes.find(l => l.id === lane) ?? lanes[0];
     const bass = cell[BASS_LANE.id] ?? [];
     const held = (step: number) => { for (let i = step - 1; i >= 0 && i > step - 64; i--) { const len = bass[i] ?? 0; if (len) return i + len > step; } return false; };
-    const setVelocity = (e: ReactPointerEvent<HTMLDivElement>, step: number) => {
-      if (!active || active.id === BASS_LANE.id || !(cell[active.id]?.[step])) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      onDraft(setStep(draft, track, section, active.id, step, Math.max(1, Math.min(127, Math.round(127 * (r.bottom - e.clientY) / r.height)))));
+    const isBassLane = active?.id === BASS_LANE.id;
+    const velocityAt = (step: number) => !active || !cell[active.id]?.[step] ? 0 : isBassLane ? cell[BASS_VEL_LANE]?.[step] || DEFAULT_VELOCITY : cell[active.id]?.[step] ?? 0;
+    const dragVelocity = (e: ReactPointerEvent<HTMLDivElement>, step: number) => {
+      if (!active || !(cell[active.id]?.[step])) return;
+      const r = e.currentTarget.getBoundingClientRect(), raw = Math.max(1, Math.min(127, Math.round(127 * (r.bottom - e.clientY) / r.height)));
+      onDraft(isBassLane ? setStep(draft, track, section, BASS_VEL_LANE, step, sustainVelocity(raw)) : setStep(draft, track, section, active.id, step, raw));
+    };
+    const noise = track === 'rhythm' ? [] : pickNoiseRow(cell, total);
+    const exportTxt = () => {
+      const url = URL.createObjectURL(new Blob([serializeRhythmTxt({ bpm: draft.bpm, meter: draft.meter, steps: total, cell })], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = `RHY_${(draft.name.trim() || 'custom').replace(/[\\/:*?"<>|]+/g, '_')}_${draft.meter.join('')}_${draft.bpm}.txt`; a.click();
+      URL.revokeObjectURL(url);
+    };
+    const importTxt = async (file: File) => {
+      try {
+        const doc = parseRhythmTxt(await file.text());
+        if (!Object.keys(doc.cell).length) throw new Error('no notes');
+        const fitted = fitBars(doc.cell, doc.steps, stepsPerBar(doc.meter), spb);
+        onDraft(replaceCell(draft, track, section, fitted.cell));
+        setBar(0);
+        toast.success(`${t('已载入')} ${file.name}`, { id: 'creation-import' });
+        if (doc.skipped) toast.info(`${doc.skipped} ${t('个未知技巧已跳过')}`, { id: 'creation-import-skip' });
+        if (fitted.steps > total) toast.info(t('超出本段长度的部分已舍去'), { id: 'creation-import-trim' });
+      } catch { toast.error(t('txt 解析失败，请检查格式'), { id: 'creation-import' }); }
     };
     return <div className="crt-editor">
       <div className="crt-edit-bar">
@@ -118,16 +142,20 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
               <Button variant="ghost" type="button" className="crt-lane-name" title={t(l.name)} onClick={() => setLane(l.id)}>{t(l.short)}{l.note >= 0 && <small>{l.note}</small>}</Button>
               {Array.from({ length: count }, (_, i) => { const step = from + i, v = cell[l.id]?.[step] ?? 0, isBass = l.id === BASS_LANE.id;
                 return <Button key={i} variant="ghost" type="button" aria-pressed={v > 0} aria-label={`${t(l.name)} ${t('第')} ${i + 1} ${t('步')}`} className={cn('crt-step', i % beat === 0 && 'beat', v > 0 && 'on', isBass && !v && held(step) && 'held')} style={v > 0 && !isBass ? { ['--v' as string]: v / 127 } as CSSProperties : undefined}
-                  onClick={() => { setLane(l.id); onDraft(toggleStep(draft, track, section, l.id, step, isBass ? Math.min(quantize, total - step) : DEFAULT_VELOCITY)); }}>{isBass && v > 0 ? 'R' : ''}</Button>; })}
+                  onClick={() => { setLane(l.id); onDraft(toggleStep(draft, track, section, l.id, step, isBass ? Math.min(quantize, total - step) : velocity, velocity)); }}>{isBass && v > 0 ? 'R' : ''}</Button>; })}
             </div>)}
+            {track !== 'rhythm' && <div className="crt-lane crt-locked" aria-label={t('拨片噪音')}>
+              <span className="crt-lane-name" title={t('随每次下扫、上扫自动添加')}>{t('拨片')}<small>18</small></span>
+              {Array.from({ length: count }, (_, i) => { const v = noise[from + i] ?? 0; return <span key={i} className={cn('crt-step', i % beat === 0 && 'beat', v > 0 && 'on')} style={v > 0 ? { ['--v' as string]: v / 127 } as CSSProperties : undefined}>{v > 0 ? v : ''}</span>; })}
+            </div>}
           </div>
           <div className="crt-velocity" style={{ ['--steps' as string]: count } as CSSProperties}>
             <span className="crt-lane-name">{t('力度')}<small>{active ? t(active.short) : ''}</small></span>
-            {Array.from({ length: count }, (_, i) => { const step = from + i, v = active && active.id !== BASS_LANE.id ? cell[active.id]?.[step] ?? 0 : 0;
-              return <div key={i} className={cn('crt-vel', i % beat === 0 && 'beat')} role="slider" aria-label={`${t('力度')} ${i + 1}`} aria-valuemin={1} aria-valuemax={127} aria-valuenow={v} tabIndex={-1} onPointerDown={e => setVelocity(e, step)}><i style={{ height: `${v / 127 * 100}%` }} />{v > 0 && <small>{v}</small>}</div>; })}
+            {Array.from({ length: count }, (_, i) => { const step = from + i, v = velocityAt(step);
+              return <div key={i} className={cn('crt-vel', i % beat === 0 && 'beat')} role="slider" aria-label={`${t('力度')} ${i + 1}`} aria-valuemin={isBassLane ? 49 : 1} aria-valuemax={isBassLane ? 110 : 127} aria-valuenow={v} tabIndex={-1} onPointerDown={e => dragVelocity(e, step)}><i style={{ height: `${v / 127 * 100}%` }} />{v > 0 && <small>{v}</small>}</div>; })}
           </div>
-          {track === 'rhythm' && <p className="crt-note">{t('贝斯为 Sustain 力度层，音高随当前和弦换算；R 表示根音，长度按量化设定')}</p>}
-          {track !== 'rhythm' && <p className="crt-note">{t('拨片噪音由写入时按每次下扫、上扫自动添加，不需要编辑')}</p>}
+          {track === 'rhythm' && <p className="crt-note">{t('贝斯为 Sustain 力度层（49–110），音高随当前和弦换算；R 表示根音，长度按量化设定')}</p>}
+          {track !== 'rhythm' && <p className="crt-note">{t('拨片噪音（18）随每次下扫、上扫自动添加，力度为该扫弦的 80% 再减 5，不能单独编辑')}</p>}
         </div>
         <aside className="crt-side">
           <div className="crt-side-title">{`${t(TRACK_NAMES[track])} · ${t(SECTIONS.find(s => s.id === section)?.name ?? '')}`}</div>
@@ -137,6 +165,12 @@ export function CreationWindow({ closing, musicMode, draft, onDraft, onClose }: 
           <Button variant="ghost" type="button" className="crt-act" disabled={!clip} onClick={() => { if (clip) onDraft(pasteSteps(draft, track, section, from, clip)); }}><ClipboardPaste />{t('粘贴到本小节')}</Button>
           <Button variant="ghost" type="button" className="crt-act" onClick={() => onDraft(clearSteps(draft, track, section, from, count))}><Eraser />{t('清空本小节')}</Button>
           <Button variant="ghost" type="button" className="crt-act" onClick={() => onDraft(clearSteps(draft, track, section))}><Trash2 />{t('清空整段')}</Button>
+          {track !== 'rhythm' && <>
+            <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void importTxt(f); e.target.value = ''; }} />
+            <Button variant="ghost" type="button" className="crt-act" onClick={() => fileRef.current?.click()}><Upload />{t('导入 txt')}</Button>
+            <Button variant="ghost" type="button" className="crt-act" disabled={!hitCount(cell)} onClick={exportTxt}><Download />{t('导出 txt')}</Button>
+          </>}
+          <label className="crt-field"><span>{t('默认力度')}</span><input className="crt-bpm" type="number" aria-label={t('默认力度')} min={1} max={127} value={velocity} onChange={e => setVelocity(Math.max(1, Math.min(127, Math.round(Number(e.target.value)) || 1)))} /></label>
           <label className="crt-field"><span>{t('量化')}</span><Seg label={t('量化')} items={QUANTIZE} value={quantize} onChange={setQuantize} /></label>
           <div className="crt-side-tones">{toneFields(track)}</div>
         </aside>

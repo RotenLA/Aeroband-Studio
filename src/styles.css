@@ -1034,6 +1034,10 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-window .crt-step.held{background:color-mix(in srgb,var(--lane) 30%,#15130f);border-color:color-mix(in srgb,var(--lane) 40%,transparent)}
 .crt-lane.g-cymbal,.crt-lane.g-strum{--lane:#f0b35a}.crt-lane.g-hat,.crt-lane.g-pluck{--lane:#f2924a}.crt-lane.g-tom,.crt-lane.g-hit{--lane:#d9764a}.crt-lane.g-snare,.crt-lane.g-mute{--lane:#eb5e14}.crt-lane.g-kick{--lane:#ff8a3d}
 .crt-lane.g-bass{--lane:#7fc8b8;margin-top:8px;padding-top:8px;border-top:1px solid var(--crt-line)}
+.crt-lane.crt-locked{--lane:#8d877d;margin-top:8px;padding-top:8px;border-top:1px solid var(--crt-line)}
+.crt-locked .crt-lane-name{cursor:default}
+.crt-locked .crt-step{display:grid;place-items:center;height:22px;border-radius:3px;border:1px dashed #ffffff12;background:none;font:9px var(--font-mono);color:#17110a}
+.crt-locked .crt-step.on{border-style:solid;background:color-mix(in srgb,var(--lane) calc(30% + var(--v,1) * 50%),#1a1815);border-color:#ffffff24;color:#f1ece4}
 .crt-velocity{height:96px;padding-top:8px;border-top:1px solid var(--crt-line);flex-shrink:0;min-width:calc(78px + var(--steps) * 26px)}
 .crt-velocity .crt-lane-name{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding-left:6px;font-size:11px;color:var(--muted-foreground)}
 .crt-vel{position:relative;display:flex;align-items:flex-end;justify-content:center;border-radius:3px;background:#ffffff05;cursor:ns-resize}
