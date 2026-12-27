@@ -1014,6 +1014,8 @@ html[lang=en] .mode-badge{font-size:15px}
 .crt-window .crt-act.primary:hover:not(:disabled){background:color-mix(in srgb,var(--brand-orange) 14%,#161513)}
 .crt-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--crt-line);flex-shrink:0}
 .crt-foot-gap{flex:1}
+.crt-rows{font-size:11px;opacity:.7;white-space:nowrap}
+.crt-rows.over{color:var(--destructive);opacity:1;font-weight:600}
 /* bar editor */
 .crt-editor{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
 .crt-edit-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}

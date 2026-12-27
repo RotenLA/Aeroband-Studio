@@ -1,13 +1,20 @@
 /** MIDI-only audition. Written durations and hardware-style string releases are deliberately separate. */
 import { MUTE } from './chords';
-import { STRING_NOTES, type SectionId, type TrackId } from './creation';
+import { STRING_NOTES, type PartPattern, type SectionId, type TrackId } from './creation';
 import { ARP_GAP_MS, ARP_JITTER_MS, MUTE_NOTE, PPQ, STEP_TICKS, type RhythmEvent } from './creationRhythm';
 
 export const CHANNELS = { drum: 9, bass: 10, part2Open: 11, part2Other: 12, part1Other: 14, part1Mute: 15, part1Key: 7 } as const;
 const OPEN_TECHS: ReadonlySet<number> = new Set([0, 2, 4, 5, 7, 9, 11, 12]);
 const CLEAR_TECHS: ReadonlySet<number> = new Set([1, 3, 8]);
 export const PERFORMANCE_VELOCITY = 90;
-export type RouteContext = { bass: boolean; chord: readonly number[]; partType?: { part1: 'fret' | 'key'; part2: 'fret' | 'key' }; performanceVelocity?: number };
+/** Part 2 tone → programs for [body channel 11, effects channel 12], bank (CC0) 0. MIDI audition only; the guitar file is unaffected. */
+export const PART2_PROGRAMS: Readonly<Record<string, readonly [number, number]>> = { GA010: [54, 100], KA000: [65, 109] };
+export function part2ProgramMessages(tone: string): number[][] {
+  const programs = PART2_PROGRAMS[tone];
+  if (!programs) return [];
+  return [CHANNELS.part2Open, CHANNELS.part2Other].flatMap((channel, i) => [[0xB0 | channel, 0, 0], [0xC0 | channel, programs[i]!]]);
+}
+export type RouteContext = { bass: boolean; chord: readonly number[]; partType?: { part1: 'fret' | 'key'; part2: 'fret' | 'key' }; part2Tones?: Record<PartPattern, string>; performanceVelocity?: number };
 export type MidiNote = { channel: number; note: number; velocity: number; delayMs: number; jitter: boolean; string?: number };
 const velocity = (n: number) => Math.max(1, Math.min(127, Math.round(n)));
 /** AG02 performance weighting; every sounding open string gets its own random draw. */
@@ -51,7 +58,7 @@ export function controlChannels(track: TrackId, ctx: RouteContext): number[] {
   return track === 'rhythm' ? [9, 10] : track === 'part2' ? [11] : ctx.partType?.part1 === 'key' ? [7] : [0, 1, 2, 3, 4, 5];
 }
 /** `chord` overrides the audition chord for one segment: its open strings, and the note tapped on channel 15 when it changes. */
-export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent }[]; controls?: { track: TrackId; ev: ControlEvent }[]; chord?: { strings: number[]; tap: number | null } };
+export type Segment = { section: SectionId; steps: number; events: { track: TrackId; ev: RhythmEvent; pattern?: PartPattern }[]; controls?: { track: TrackId; ev: ControlEvent }[]; chord?: { strings: number[]; tap: number | null } };
 type Send = (data: number[], timestamp: number) => void;
 export type PlayOptions = {
   source: () => Segment[]; loop: boolean; bpm: number | (() => number); send: Send; context: RouteContext | (() => RouteContext); chordNote: number | null;
@@ -72,11 +79,20 @@ export class CreationPlayer {
   private generation = { part1: 0, part2: 0 };
   private token = 0;
   private chord = '';
+  private part2Tone = '';
   constructor(private clock: Clock = { now: () => performance.now(), repeat: run => setInterval(run, 10), cancel: id => clearInterval(id) }) {}
   get playing() { return this.timer !== null; }
   private context() { const c = this.options!.context; return typeof c === 'function' ? c() : c; }
   private emit(data: number[], time: number) { this.send?.(data, time); this.used.add(data[0]! & 15); }
   private add(time: number, run: (time: number) => void) { this.queue.push({ time, run }); }
+  /** Both part 2 channels change tone together, just before the first note of the pattern that uses it. */
+  private selectPart2(tone: string, time: number) {
+    if (tone === this.part2Tone) return;
+    const messages = part2ProgramMessages(tone);
+    if (!messages.length) return;
+    this.part2Tone = tone;
+    for (const data of messages) this.send?.(data, time);
+  }
   /** Clear only a voice's open strings; keep effect/mute/bass/drum duration releases intact. */
   private clearStrings(time: number, part?: 'part1' | 'part2') {
     for (const p of part ? [part] : ['part1', 'part2'] as const) this.generation[p]++;
@@ -110,7 +126,7 @@ export class CreationPlayer {
     this.stop();
     let segments = prepare(o.source());
     if (!segments.length) { o.onEnd(); return; }
-    this.send = o.send; this.options = o;
+    this.send = o.send; this.options = o; this.part2Tone = '';
     this.chord = JSON.stringify([this.context().chord, this.context().partType]);
     // A mute left pressed by an interrupted session would silence a pattern that has no mute of its own.
     this.releaseMute(this.clock.now());
@@ -132,13 +148,14 @@ export class CreationPlayer {
         const seg = segments[index]!, end = segStart + seg.steps * STEP_TICKS * tickMs;
         // Only prepare due source events: no MIDI messages are queued into a hardware port's future.
         while (cursor < seg.events.length) {
-          const { track, ev } = seg.events[cursor]!, at = segStart + ev.tick * tickMs;
+          const { track, ev, pattern } = seg.events[cursor]!, at = segStart + ev.tick * tickMs;
           if (at > now) break;
           cursor++;
           this.add(at, t => {
             if (track !== 'rhythm' && CLEAR_TECHS.has(ev.note)) this.clearStrings(t, track);
             const epoch = track === 'rhythm' ? 0 : this.generation[track];
             const context = seg.chord ? { ...this.context(), chord: seg.chord.strings } : this.context();
+            if (track === 'part2' && pattern && context.part2Tones) this.selectPart2(context.part2Tones[pattern], t);
             for (const n of routeEvent(track, ev, context)) this.add(t + n.delayMs, time => {
               if (n.string !== undefined && track !== 'rhythm' && this.generation[track] !== epoch) return;
               this.attack(n, track, Math.max(1, ev.duration * tickMs), time);

@@ -1,7 +1,7 @@
 import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
 import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
 import { builtinCatalog, canonicalCfgId, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
-import { hardwareCommands, savedStyleSelection, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
+import { hardwareCommands, rowLimitError, savedStyleSelection, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
 import { CreationPlayer } from '@/lib/creationPlayer';
 import { wholeAudition } from '@/lib/creationAudition';
 import { kindForMode, fitDraft, type Draft } from '@/lib/creation';
@@ -964,7 +964,7 @@ function Index() {
     if (same) return same;
     const doc = newDisc(d, kind, allDiscsRef.current, tone);
     // Validate the entire resource before saving or opening any session.
-    hardwareCommands({...doc,tone:docTone(doc)});
+    hardwareCommands({...doc,tone:docTone(doc)}, undefined, true);
     const next = [...localDiscs, doc]; await saveDiscLibrary(next);
     setLocalDiscs(next);allDiscsRef.current = [...catalog, ...next];
     setDraftDirty(false);setDraftId(doc.cfgId);
@@ -972,6 +972,8 @@ function Index() {
   };
   const loadTemporary = async (doc: DiscDocument) => {
     if (!connected || resourceLock.current) return;
+    const tooLong = rowLimitError(doc.draft, doc.kind);
+    if (tooLong) {toast.error(t(tooLong));return;}
     const commands = hardwareCommands({...doc, tone: docTone(doc)});
     resourceLock.current = true;setResourceBusy(true);stopDiscPreview();
     try {
@@ -986,6 +988,9 @@ function Index() {
   };
   const tryDraft = async (d: Draft, slot?: number) => {
     if (!connected || resourceLock.current) return false;
+    // Refused before anything is saved or sent, so the message never claims a partial write.
+    const tooLong = rowLimitError(d, kindForMode(musicMode));
+    if (tooLong) {toast.error(t(tooLong));return false;}
     resourceLock.current=true;setResourceBusy(true);stopDiscPreview();
     try {
       const doc = await persistDraft(d);
@@ -1016,7 +1021,7 @@ function Index() {
     const source = () => wholeAudition(doc.draft,{style:doc.kind==='style',bass:musicMode!==0,transpose:guitarSettings?.capo??0});
     if (!source().some(s=>s.events.length)) {toast.info(t('没有可播放的内容'));return;}
     (discPreview.current ??= new CreationPlayer()).start({source,loop:true,bpm:()=>drumEngine.getSnapshot().tempo,send:creationMidi.send,chordNote:null,
-      context:()=>({bass:musicMode!==0,chord:creationChords[0]?.midi??[],partType:doc.draft.partType}),onStep:()=>{},onEnd:()=>setPreviewId(null)});
+      context:()=>({bass:musicMode!==0,chord:creationChords[0]?.midi??[],partType:doc.draft.partType,part2Tones:{pick:doc.draft.tones.part2Pick,strum:doc.draft.tones.part2Strum}}),onStep:()=>{},onEnd:()=>setPreviewId(null)});
     setPreviewId(doc.cfgId);
   };
   const currentChanged = !!selectedDisc && selectedDisc.cfgId !== draftId;

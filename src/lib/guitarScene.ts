@@ -1,4 +1,5 @@
 import { defaultParams, buildPacket, type Ag2Params } from './ag2Curve';
+import { withCurveMode } from './curveEditing';
 import { midiLocalControl, midiOutputChannel, midiClockMode, mpeMode, pitchBendRange, tapZoneMode, tapZoneSound, tapMidiEnable, tapMidiTrigger, tapMidiNote, tapVelocityMax, tapRefresh } from './protocol/guitarControls';
 import type { Command } from './protocol/xmos';
 import { CHORD_ATTRS, type Chord } from './chords';
@@ -49,5 +50,5 @@ export function sceneSteps(s: GuitarScene): SceneStep[] {
   if(s.sensitivity!==undefined) add({cmd:0xD8,payload:new Uint8Array([s.sensitivity])});
   if(s.muteEnabled!==undefined) add({cmd:0xDB,payload:new Uint8Array([s.muteEnabled?1:0])});
   steps.push({label:'[4/4] 琴弦配置与曲线',wait:SCENE_TIMING.rawBefore});
-  steps.push({raw:buildPacket(s.curve),wait:SCENE_TIMING.rawAfter}); return steps;
+  steps.push({raw:buildPacket(withCurveMode(s.curve,s.advanced)),wait:SCENE_TIMING.rawAfter}); return steps;
 }

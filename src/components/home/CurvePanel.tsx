@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
-import { applyCurvePreset, dragCurvePoint, patchStrings } from '@/lib/curveEditing';
+import { applyCurvePreset, dragCurvePoint, patchStrings, withCurveMode } from '@/lib/curveEditing';
 import { Seg, Slider } from './Controls';
 import { useLanguage } from '@/components/LanguageProvider';
 
@@ -26,7 +26,14 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
   latest.current = value;
   const cur = value.strings[typeof str === 'number' ? str : 0] ?? defaultCurve();
   const selected = advanced ? str : 'all';
-  const update = (p: Ag2Params, send = true) => { latest.current = p; onChange(p); if (send) onCommit(p); };
+  const update = (p: Ag2Params, send = true) => { const next = withCurveMode(p, advanced); latest.current = next; onChange(next); if (send) onCommit(next); };
+  // The firmware only leaves one mode when told: switching sends the packet at once, and simple mode re-sends its force step.
+  const switchMode = (next: boolean) => {
+    if (next === advanced) return;
+    onAdvanced(next);
+    const packet = withCurveMode(latest.current, next); latest.current = packet; onChange(packet); onCommit(packet);
+    if (!next && hardware.sensitivity !== null) hardware.onSensitivity(hardware.sensitivity);
+  };
   const xs = curveXs(cur), ys = curveYs(cur);
   const pts = xs.map((x, i) => [x, ys[i] ?? 0] as [number, number]);
   const path = hermite(pts).map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)} ${sy(Math.max(0, Math.min(127, y))).toFixed(1)}`).join(' ');
@@ -56,10 +63,10 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
-    <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => onAdvanced(v === 1)} />
+    <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => switchMode(v === 1)} />
     {!advanced && <p className="hp-label">{t('简易曲线仅自由模式生效')}</p>}
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
-      <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', activeId === p.id && 'on')} onClick={() => { if (advanced) { update(applyCurvePreset(latest.current, selected, p.id)); return; } const level = SENSITIVITY_PRESET.indexOf(p.id); update(applyCurvePreset(latest.current, 'all', p.id), false); if (level >= 0) hardware.onSensitivity(level); }}>
+      <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', activeId === p.id && 'on')} onClick={() => { if (advanced) { update(applyCurvePreset(latest.current, selected, p.id)); return; } const level = SENSITIVITY_PRESET.indexOf(p.id); update(applyCurvePreset(latest.current, 'all', p.id)); if (level >= 0) hardware.onSensitivity(level); }}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>
         <span>{p.label}</span></Button>)}{advanced && <Button variant="ghost" type="button" className="curve-preset curve-reset" onClick={() => update(patchStrings(latest.current, selected, defaultCurve()))}><RotateCcw aria-hidden="true" /><span>恢复默认</span></Button>}</div>
     {advanced && <div className="curve-editor">

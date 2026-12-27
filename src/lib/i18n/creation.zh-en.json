@@ -208,5 +208,11 @@
   "本地碟片数据无效或超过400张": "Invalid local disc data, or more than 400 discs",
   "本地碟片文件格式无效": "Invalid local disc library file",
   "本地碟片文件包含无效或重复编号，未覆盖原文件": "Invalid or duplicate IDs in the disc library; the original file was not overwritten",
-  "串口已断开，写入中止": "Serial connection closed; writing stopped"
+  "串口已断开，写入中止": "Serial connection closed; writing stopped",
+  "鼓机节奏超过500行上限，当前行数": "Drum rhythm exceeds the 500-row limit; current rows",
+  "声部节奏超过500行上限，当前行数": "Part rhythms exceed the 500-row limit; current rows",
+  "超500行，循环已改为4小节": "Over 500 rows: loops set to 4 bars",
+  "已按500行上限精简弱音点": "Weak hits removed for the 500-row limit:",
+  "鼓机行数": "Drum rows",
+  "声部行数": "Part rows"
 }

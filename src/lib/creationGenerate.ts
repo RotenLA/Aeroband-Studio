@@ -8,10 +8,11 @@ import discData from '@/data/drumDiscs.json';
 import bassData from '@/data/bassTracks.json';
 import presetData from '@/data/fretPresets.json';
 import {
-  ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_VEL_LANE, FRET_ROWS, SECTIONS, bassVelocity, draftSteps, drumLaneFor, isPartPattern, replaceCell, stepsPerBar, sustainVelocity,
+  ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_VEL_LANE, FRET_ROWS, SECTIONS, bassVelocity, cellKey, draftSteps, drumLaneFor, fitDraft, isPartPattern, replaceCell, stepsPerBar, sustainVelocity,
   type Cell, type Draft, type FretStep, type Meter, type PartPattern, type SectionId, type TrackId,
 } from './creation';
 import { STEP_TICKS, fretCell, tileCell } from './creationRhythm';
+import { RHY_ROW_LIMIT, drumRecords } from './creationHardware';
 import { drumPlan, generateDrumTrack, type DrumSpec } from './muse/drums';
 import { drumBassSeed, generateDrumBass } from './muse/drum-bass';
 import { TEMPO_BANDS } from './muse/taxonomy';
@@ -90,7 +91,56 @@ function museCells(draft: Draft, seed: number): Partial<Record<SectionId, { cell
   return out;
 }
 
-export type Generated = { draft: Draft; source: string; material: boolean };
+export type Generated = { draft: Draft; source: string; material: boolean; trimmed?: number; shortened?: boolean };
+
+const isAccent = (lane: string, velocity: number) => lane === 'd36' || lane === 'd39' || ((lane === 'd37' || lane === 'd38' || lane === 'd40') && velocity >= 60);
+/**
+ * Holds the drum file to the hardware row limit by thinning what was just generated: one hit at a time from the busiest
+ * cymbal, percussion or ghost-snare voice, off the beat first. Kick, clap and accented snare stay.
+ */
+export function fitDrumRows(draft: Draft, sections: readonly SectionId[], from = 0, count = Infinity): { draft: Draft; removed: number } {
+  const excess = drumRecords(draft).length - RHY_ROW_LIMIT;
+  if (excess <= 0) return { draft, removed: 0 };
+  const cells = { ...draft.cells };
+  const voices: { row: number[]; steps: number[] }[] = [];
+  for (const section of sections) {
+    const key = cellKey('rhythm', section), source = cells[key];
+    if (!source) continue;
+    const cell: Cell = { ...source };
+    cells[key] = cell;
+    for (const [lane, values] of Object.entries(source)) {
+      if (!/^d\d+$/.test(lane)) continue;
+      const row = cell[lane] = [...values];
+      const steps = row.map((v, i) => v > 0 && i >= from && i < from + count && !isAccent(lane, v) ? i : -1).filter(i => i >= 0);
+      if (steps.length) voices.push({ row, steps });
+    }
+  }
+  let removed = 0;
+  while (removed < excess) {
+    const voice = voices.reduce<typeof voices[number] | undefined>((best, v) => v.steps.length > (best?.steps.length ?? 0) ? v : best, undefined);
+    if (!voice) break;
+    const onBeat = (i: number) => (i % 4 === 0 ? 1 : 0);
+    const spread = (i: number) => (i * 2654435761) % 4294967296;
+    const victim = voice.steps.reduce((a, b) => (onBeat(b) - onBeat(a) || (voice.row[b] ?? 0) - (voice.row[a] ?? 0) || spread(b) - spread(a)) < 0 ? b : a);
+    voice.row[victim] = 0;
+    voice.steps.splice(voice.steps.indexOf(victim), 1);
+    removed++;
+  }
+  return { draft: { ...draft, cells }, removed };
+}
+
+/** Whole generated sections: 8-bar loops go back to 4 bars first (the material repeats after 4), then weak hits are thinned. */
+function holdRowLimit(draft: Draft, sections: readonly SectionId[]) {
+  let next = draft, shortened = false;
+  for (const id of sections) {
+    if (drumRecords(next).length <= RHY_ROW_LIMIT) break;
+    if ((id !== 'verse' && id !== 'chorus' && id !== 'bridge') || next.loopBars[id] !== 8) continue;
+    next = fitDraft({ ...next, loopBars: { ...next.loopBars, [id]: 4 } });
+    shortened = true;
+  }
+  const fit = fitDrumRows(next, sections);
+  return { draft: fit.draft, trimmed: fit.removed, shortened };
+}
 /** Sections a generate action fills: all of them, or the one that is open. */
 export const ALL_SECTIONS: readonly SectionId[] = SECTIONS.map(s => s.id);
 
@@ -101,11 +151,11 @@ export function generateRhythm(draft: Draft, sections: readonly SectionId[], var
   let next = draft;
   if (src) {
     for (const id of sections) { const cell = materialCell(src, id, draftSteps(draft, 'rhythm', id)); if (cell) next = replaceCell(next, 'rhythm', id, cell); }
-    return { draft: next, source: src.disc.name, material: true };
+    return { ...holdRowLimit(next, sections), source: src.disc.name, material: true };
   }
   const cells = museCells(draft, v - material.length);
   for (const id of sections) { const g = cells[id]; if (g) next = replaceCell(next, 'rhythm', id, tileCell(g.cell, g.steps, draftSteps(draft, 'rhythm', id))); }
-  return { draft: next, source: '', material: false };
+  return { ...holdRowLimit(next, sections), source: '', material: false };
 }
 
 /* ------------------------------ technique tracks ------------------------------ */

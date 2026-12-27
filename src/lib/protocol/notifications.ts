@@ -20,6 +20,11 @@ export function notificationPatch(f: Pick<Frame, 'op' | 'cmd' | 'payload'> & { f
     else if (p.length === 2 && (p[1] === 0 || p[1] === 0xFF)) capo = signed(p[0] ?? 0); // int16 LE
     return capo !== null && capo >= -12 && capo <= 12 ? { capo } : null;
   }
+  // CMD_STRING_FORCE_RESPONSE_EVENT: the guitar's own three-step force setting (0 light, 1 normal, 2 heavy).
+  if (f.op === 3 && f.cmd === 0xDA) {
+    const value = body(p);
+    return value.length === 1 && value[0] !== undefined && value[0] <= 2 ? { sensitivity: value[0] } : null;
+  }
   if (f.op === 3 && f.cmd === 0x9E) {
     const musicMode = parseMusicMode(body(p)); return musicMode === null ? null : { musicMode };
   }

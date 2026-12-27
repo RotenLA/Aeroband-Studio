@@ -94,16 +94,31 @@ export function rhythmUpload(kind: CreationKind, kid: number, records: ResourceR
   }
   out.push(control(1)); return out;
 }
+/** The firmware refuses a longer rhythm file (ACK 03 at the size command): 500 txt rows for a drum file, and the four part patterns are held to 500 together. */
+export const RHY_ROW_LIMIT = 500;
+const PART_PATTERNS = [['part1', 'pick'], ['part1', 'strum'], ['part2', 'pick'], ['part2', 'strum']] as const;
+export function rhythmRows(d: Draft, kind: CreationKind) {
+  const parts = kind === 'style' ? PART_PATTERNS.reduce((n, [track, pattern]) => n + (eventsOf(d, track, pattern).some(e => e.voice !== 'pick') ? patternRecords(d, track, pattern).length : 0), 0) : 0;
+  return { drum: drumRecords(d).length, parts };
+}
+export function rowLimitError(d: Draft, kind: CreationKind): string | null {
+  const rows = rhythmRows(d, kind);
+  if (rows.drum > RHY_ROW_LIMIT) return `鼓机节奏超过500行上限，当前行数 ${rows.drum}`;
+  return rows.parts > RHY_ROW_LIMIT ? `声部节奏超过500行上限，当前行数 ${rows.parts}` : null;
+}
 const ascii = (s: string) => [...new TextEncoder().encode(s)];
 const validTone = (s: string) => /^[A-Z]{2}\d{3}$/.test(s);
 /** Select only after the Flash resource session has completed successfully. */
 export const savedStyleSelection = (slot: number): Command => cmd(3, 0xe6, [slot]);
-export function hardwareCommands(doc: HardwareDocument, slot?: number): Command[] {
+/** `localOnly` validates a disc for the local library, where an over-long draft may still be kept and edited. */
+export function hardwareCommands(doc: HardwareDocument, slot?: number, localOnly = false): Command[] {
   const { kind, draft: d, cfgId, tone } = doc, style = kind === 'style';
   if (!Number.isInteger(cfgId) || cfgId < 100001 || cfgId > 0x7fffffff) throw new Error('碟片编号无效');
   if (slot !== undefined && (!Number.isInteger(slot) || slot < 1 || slot > 30)) throw new Error('槽位须为1–30');
   if (!Number.isFinite(d.bpm) || d.bpm < 40 || d.bpm > 300) throw new Error('BPM须为40–300');
   if (!validTone(d.tones.drum) || !validTone(d.tones.bass)) throw new Error('鼓或贝斯音质无效');
+  const tooLong = localOnly ? null : rowLimitError(d, kind);
+  if (tooLong) throw new Error(tooLong);
   const out: Command[] = [];
   if (style) {
     if ((d.tones.part1 && !tone) || (tone && (!validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)))) throw new Error('请先选择已保存的声部1音色');

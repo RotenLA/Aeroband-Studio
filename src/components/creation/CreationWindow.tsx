@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from 'react';
 import { ArrowLeft, Check, ClipboardPaste, Copy, Download, Eraser, HardDriveDownload, Minimize2, Play, Save, SlidersHorizontal, Sparkles, Square, Trash2, Upload, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,8 @@ import {
   type Cell, type CreationKind, type Draft, type LoopBars, type Meter, type PartBars, type PartPattern, type SectionId, type TrackId,
 } from '@/lib/creation';
 import { PREVIEW_CHORD, serializeRhythmTxt } from '@/lib/creationRhythm';
-import { generateTrack } from '@/lib/creationGenerate';
+import { fitDrumRows, generateTrack } from '@/lib/creationGenerate';
+import { RHY_ROW_LIMIT, rhythmRows } from '@/lib/creationHardware';
 import { stripAudition, transposeStrings, wholeAudition } from '@/lib/creationAudition';
 import { CreationPlayer, type Segment } from '@/lib/creationPlayer';
 import { DEFAULT_CHORDS, MUTE, type Chord } from '@/lib/chords';
@@ -121,7 +122,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     drumEngine.halt();
     (player.current ??= new CreationPlayer()).start({
       source, loop, bpm: () => bpmRef.current, send: midi.send, chordNote,
-      context: () => ({ bass: withChord, chord: transposeStrings(chordsRef.current[chordRef.current]?.midi ?? [], transposeRef.current), partType: draftRef.current.partType }),
+      context: () => ({ bass: withChord, chord: transposeStrings(chordsRef.current[chordRef.current]?.midi ?? [], transposeRef.current), partType: draftRef.current.partType, part2Tones: { pick: draftRef.current.tones.part2Pick, strum: draftRef.current.tones.part2Strum } }),
       onStep: (section, step) => setPlayAt({ section, step }), onEnd: () => { setPlaying(null); setPlayAt(null); },
     });
     setPlaying(key);
@@ -140,16 +141,18 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     midi.send([0x90 | PREVIEW_CHORD.channel, note, PREVIEW_CHORD.velocity], now);
     midi.send([0x80 | PREVIEW_CHORD.channel, note, 0], now + 62);
   };
-  const generated = (source: string, material: boolean, track: TrackId) => {
+  const rows = useMemo(() => rhythmRows(draft, kind), [draft, kind]);
+  const trimNote = (removed = 0, shortened = false) => (shortened ? ` · ${t('超500行，循环已改为4小节')}` : '') + (removed ? ` · ${t('已按500行上限精简弱音点')} ${removed}` : '');
+  const generated = (source: string, material: boolean, track: TrackId, removed = 0, shortened = false) => {
     if (track !== 'rhythm' && !material) toast.info(t('该拍号暂无内置节奏型'), { id: 'creation-generate' });
-    else toast.success(material ? `${t('已生成')} · ${source}` : t('已按参考算法生成'), { id: 'creation-generate' });
+    else toast.success((material ? `${t('已生成')} · ${source}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
-  const generateCell = (track: TrackId, section: SectionId) => { const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); generated(r.source, r.material, track); };
+  const generateCell = (track: TrackId, section: SectionId) => { const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); generated(r.source, r.material, track, r.trimmed, r.shortened); };
   const generateAll = () => {
-    let next = draft; const names: string[] = [];
-    for (const track of tracks) { if (isKey(track)) continue; const r = generateTrack(next, track, sectionsFor(track).map(x => x.id), ++variants.current[track]); next = r.draft; if (r.source) names.push(r.source); }
+    let next = draft, removed = 0, shortened = false; const names: string[] = [];
+    for (const track of tracks) { if (isKey(track)) continue; const r = generateTrack(next, track, sectionsFor(track).map(x => x.id), ++variants.current[track]); next = r.draft; removed += r.trimmed ?? 0; shortened ||= !!r.shortened; if (r.source) names.push(r.source); }
     onDraft(next);
-    toast.success(names.length ? `${t('已生成')} · ${names.join(' / ')}` : t('已按参考算法生成'), { id: 'creation-generate' });
+    toast.success((names.length ? `${t('已生成')} · ${names.join(' / ')}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
   const toneFields = (track: TrackId) => track === 'part1' ? <label className="crt-field"><span>{t('音色')}</span>
       <SettingSelect aria-label={t('声部 1 音色')} value={part1} onChange={e => tone({ part1: e.target.value || null })}>
@@ -230,8 +233,10 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     const playStep = playing === key && playAt?.section === section ? playAt.step : null;
     const generateBar = () => {
       const r = generateTrack(draft, track, [section], ++variants.current[track]);
-      onDraft(pasteSteps(clearSteps(draft, track, section, from, count), track, section, from, copySteps(r.draft, track, section, from, count)));
-      generated(r.source, r.material, track);
+      const pasted = pasteSteps(clearSteps(draft, track, section, from, count), track, section, from, copySteps(r.draft, track, section, from, count));
+      const fit = track === 'rhythm' ? fitDrumRows(pasted, [section], from, count) : { draft: pasted, removed: 0 };
+      onDraft(fit.draft);
+      generated(r.source, r.material, track, fit.removed);
     };
     const exportFile = () => {
       const url = URL.createObjectURL(new Blob([serializeRhythmTxt({ bpm: draft.bpm, meter: draft.meter, steps: total, cell })], { type: 'text/plain;charset=utf-8' }));
@@ -330,6 +335,8 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       <Button variant="ghost" type="button" className={cn('crt-act', playing === 'whole' && 'primary')} aria-pressed={playing === 'whole'} onClick={playWhole}>{playing === 'whole' ? <Square /> : <Play />}{t(playing === 'whole' ? '停止' : '整体试听')}</Button>
       <Button variant="ghost" type="button" className="crt-act" onClick={()=>{stop();onTry(draft);}}><Zap />{t('整体试弹')}</Button>
       <span className="crt-foot-gap" />
+      <span className={cn('crt-rows', (rows.drum > RHY_ROW_LIMIT || rows.parts > RHY_ROW_LIMIT) && 'over')} data-testid="crt-rows">
+        {`${t('鼓机行数')} ${rows.drum}/${RHY_ROW_LIMIT}`}{kind === 'style' && ` · ${t('声部行数')} ${rows.parts}/${RHY_ROW_LIMIT}`}</span>
       <Button variant="ghost" type="button" className="crt-act" onClick={()=>onSave(draft)}><Save />{t('保存为本地碟片')}</Button>
       <Button variant="ghost" type="button" className="crt-act" aria-expanded={writeOpen} onClick={() => { setWriteOpen(v => !v); setConfirm(false); }}><HardDriveDownload />{t('写入硬件')}</Button>
     </div>
