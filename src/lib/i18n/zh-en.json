@@ -995,5 +995,6 @@
   "导出全部控制模板": "Export All Control Template",
   "上一个控制模板": "Previous Control Template",
   "下一个控制模板": "Next Control Template",
-  "控制模板名称": "Control Template Name"
+  "控制模板名称": "Control Template Name",
+  "简易曲线仅自由模式生效": "Simple curves only take effect in Free mode"
 }

@@ -152,7 +152,7 @@ export const lanesFor = (_track: TrackId) => [...DRUM_LANES, BASS_LANE];
 export type ToneOption = { code: string; name: string };
 /** Timbres the hardware accepts for the voices that take a bare timbre (no effects chain). */
 export const PART2_TONES: readonly ToneOption[] = [{ code: 'GA010', name: '木吉他' }, { code: 'KA000', name: '原声钢琴' }];
-/** Part 2 strumming may stay empty; the guitar is then sent the empty placeholder. */
+/** Either part pattern may stay empty; the guitar receives the empty placeholder. */
 export const EMPTY_TONE = 'NN000';
 export const BASS_TONES: readonly ToneOption[] = [{ code: 'BE010', name: '电声贝斯' }, { code: 'BA010', name: '原声贝斯' }];
 export const DRUM_TONES: readonly ToneOption[] = [{ code: 'DA000', name: '流行套鼓' }, { code: 'DA001', name: '摇滚套鼓' }, { code: 'DE000', name: '808 套鼓' }];

@@ -1,7 +1,7 @@
 import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
 import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
 import { builtinCatalog, canonicalCfgId, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
-import { hardwareCommands, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
+import { hardwareCommands, savedStyleSelection, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
 import { CreationPlayer } from '@/lib/creationPlayer';
 import { wholeAudition } from '@/lib/creationAudition';
 import { kindForMode, fitDraft, type Draft } from '@/lib/creation';
@@ -985,16 +985,18 @@ function Index() {
     finally {resourceLock.current=false;setResourceBusy(false);setResourceProgress(null);}
   };
   const tryDraft = async (d: Draft, slot?: number) => {
-    if (!connected || resourceLock.current) return;
+    if (!connected || resourceLock.current) return false;
     resourceLock.current=true;setResourceBusy(true);stopDiscPreview();
     try {
       const doc = await persistDraft(d);
       const commands = hardwareCommands({...doc,tone:docTone(doc)},slot);
       if (doc.kind === 'style' && musicMode !== 2) await setMusicMode(2);
       await writeResource(commands, slot !== undefined, (done,total)=>setResourceProgress({done,total}));
+      if (slot !== undefined && doc.kind === 'style') await request([savedStyleSelection(slot)]);
       if (slot === undefined) {setSelectedDisc(doc);setMeter(d.meter);setDraftId(doc.cfgId);}
       toast.success(t(slot === undefined ? '已加载到琴，可试弹' : '硬件已确认写入'));
-    } catch(e) {toast.error(`${t('写入未完成，可能只写入部分内容')}：${t(e instanceof Error ? e.message : String(e))}`);}
+      return true;
+    } catch(e) {toast.error(`${t('写入未完成，可能只写入部分内容')}：${t(e instanceof Error ? e.message : String(e))}`);return false;}
     finally {resourceLock.current=false;setResourceBusy(false);setResourceProgress(null);}
   };
   const saveDraftOnly = async (d: Draft) => {
@@ -1045,7 +1047,7 @@ function Index() {
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
         {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={editDraft} busy={resourceBusy} progress={resourceProgress} currentChanged={currentChanged} onLoadCurrent={()=>useDiscDraft(selectedDisc)}
           onSave={d=>{void saveDraftOnly(d);}}
-          onTry={d=>{void tryDraft(d);}} onWrite={(d,slot)=>{void tryDraft(d,slot);}} bpm={Math.round(drumState.tempo)} onBpm={v => drumEngine.setBpm(v)} meter={meter} onMeter={setMeter} transpose={connected ? guitarSettings?.capo ?? 0 : 0} onMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
+          onTry={d=>{void tryDraft(d);}} onWrite={tryDraft} bpm={Math.round(drumState.tempo)} onBpm={v => drumEngine.setBpm(v)} meter={meter} onMeter={setMeter} transpose={connected ? guitarSettings?.capo ?? 0 : 0} onMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
         <div className="window-dim" aria-hidden="true" />
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">

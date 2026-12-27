@@ -1,5 +1,5 @@
 /** Captured 480-PPQ RHY records, not MIDI bytes. WRITE_SEG uses packet ordinal BE (the workbook's offset description disagrees with the real capture). */
-import { cellKey, draftSteps, type Draft, type CreationKind, type SectionId, type TrackId } from './creation';
+import { cellKey, draftSteps, EMPTY_TONE, type Draft, type CreationKind, type SectionId, type TrackId } from './creation';
 import { sectionEvents, STEP_TICKS, type RhythmEvent } from './creationRhythm';
 import { type Command } from './protocol/xmos';
 
@@ -96,6 +96,8 @@ export function rhythmUpload(kind: CreationKind, kid: number, records: ResourceR
 }
 const ascii = (s: string) => [...new TextEncoder().encode(s)];
 const validTone = (s: string) => /^[A-Z]{2}\d{3}$/.test(s);
+/** Select only after the Flash resource session has completed successfully. */
+export const savedStyleSelection = (slot: number): Command => cmd(3, 0xe6, [slot]);
 export function hardwareCommands(doc: HardwareDocument, slot?: number): Command[] {
   const { kind, draft: d, cfgId, tone } = doc, style = kind === 'style';
   if (!Number.isInteger(cfgId) || cfgId < 100001 || cfgId > 0x7fffffff) throw new Error('碟片编号无效');
@@ -104,16 +106,17 @@ export function hardwareCommands(doc: HardwareDocument, slot?: number): Command[
   if (!validTone(d.tones.drum) || !validTone(d.tones.bass)) throw new Error('鼓或贝斯音质无效');
   const out: Command[] = [];
   if (style) {
-    if (!tone || !validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)) throw new Error('请先选择已保存的声部1音色');
+    if ((d.tones.part1 && !tone) || (tone && (!validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)))) throw new Error('请先选择已保存的声部1音色');
     if (!validTone(d.tones.part2Pick) || !validTone(d.tones.part2Strum)) throw new Error('声部2音质无效');
-    for (const [id, value] of [[0x30, tone.timbre], [0x32, d.tones.part2Pick], [0x34, d.tones.part2Strum], [0x36, d.tones.drum], [0x38, d.tones.bass]] as const)
+    for (const [id, value] of [[0x30, tone?.timbre ?? EMPTY_TONE], [0x32, d.tones.part2Pick], [0x34, d.tones.part2Strum], [0x36, d.tones.drum], [0x38, d.tones.bass]] as const)
       out.push(cmd(3, id, id <= 0x34 ? [1, 255, ...ascii(value)] : ascii(value)));
     for (const [kid, track, pattern] of [[14, 'part1', 'pick'], [15, 'part1', 'strum'], [16, 'part2', 'pick'], [17, 'part2', 'strum']] as const) {
-      const empty = (track === 'part2' && pattern === 'strum' && d.tones.part2Strum === 'NN000') || !eventsOf(d,track,pattern).length;
+      const timbre = track === 'part1' ? tone?.timbre ?? EMPTY_TONE : pattern === 'pick' ? d.tones.part2Pick : d.tones.part2Strum;
+      const empty = timbre === EMPTY_TONE || !eventsOf(d,track,pattern).some(e => e.voice !== 'pick');
       out.push(...rhythmUpload('style', kid, empty ? emptyPattern(d) : patternRecords(d, track, pattern)));
     }
     out.push(...rhythmUpload('style', 18, drumRecords(d)));
-    out.push(...tone.fx.map(bytes => cmd(3, 0x3a, [...bytes])));
+    if (tone && tone.timbre !== EMPTY_TONE) out.push(...tone.fx.map(bytes => cmd(3, 0x3a, [...bytes])));
   } else {
     out.push(cmd(3, 0x12, [0, 0, ...ascii(d.tones.drum)]));
     if (d.bassResend) out.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));

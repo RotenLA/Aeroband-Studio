@@ -1,6 +1,6 @@
 import {test,expect} from 'bun:test';
 import {createDraft,setFretStep,setStep,cellKey} from '../src/lib/creation';
-import {drumRecords,patternRecords,emptyPattern,recordBytes,rhythmUpload,hardwareCommands,resourceName,recordPriority,sortRecords,patternMarkerTicks} from '../src/lib/creationHardware';
+import {drumRecords,patternRecords,emptyPattern,recordBytes,rhythmUpload,hardwareCommands,resourceName,recordPriority,sortRecords,patternMarkerTicks,savedStyleSelection} from '../src/lib/creationHardware';
 import {builtinDisc,builtinCatalog,newDisc,validateDisc,CFG_BASE,canonicalCfgId,saveDiscLibrary,readDiscLibrary} from '../src/lib/discLibrary';
 import {notificationPatch,acknowledgedPatch} from '../src/lib/protocol/notifications';
 import {defaultPedalConfig,normalizePedalConfig,PEDAL_CMD} from '../src/lib/pedal';
@@ -32,7 +32,37 @@ test('style sends captured tone layouts, five 22B FX rows and KIDs 14/15/16/17/1
  expect(c.filter(c=>c.cmd===0x3a).every(c=>c.payload.length===22)).toBe(true);
  expect(c.at(-1)?.cmd).toBe(0xe5);expect([...c.at(-1)!.payload]).toEqual([30]);
  expect(patternRecords(d,'part1','pick').filter(r=>r.type===0).map(r=>[r.param,r.usage])).toEqual([[0,22]]);
- expect(()=>hardwareCommands({...doc,tone:null})).toThrow('声部1');
+ expect(hardwareCommands({...doc,tone:null}).filter(c=>c.cmd===0x3a)).toHaveLength(0);
+});
+test('empty Part 1 sends NN000 and two empty RHYs, preserving the local notes',()=>{
+ let d=createDraft();d=setFretStep(d,'part1','pick',0,{note:0,vel:80});d=setFretStep(d,'part1','strum',0,{note:2,vel:80});
+ const before=JSON.stringify(d),c=hardwareCommands({cfgId:160001,kind:'style',draft:d,nameZh:'空声部',nameEn:'Empty',tone:null});
+ expect([...c.find(c=>c.cmd===0x30)!.payload]).toEqual([1,255,...Buffer.from('NN000')]);
+ expect(c.filter(c=>c.cmd===0x3a)).toHaveLength(0);
+ for(const kid of [14,15])expect([...c.find(c=>c.cmd===0x3f&&c.payload[0]===kid)!.payload]).toEqual([kid,0,60,0,0,0]);
+ expect(JSON.stringify(d)).toBe(before);
+ expect(()=>hardwareCommands({cfgId:160001,kind:'style',draft:{...d,tones:{...d.tones,part1:'missing preset'}},nameZh:'',nameEn:'',tone:null})).toThrow('声部1');
+});
+test('each Part 1/2 pick or strum may be empty independently',()=>{
+ const tone={timbre:'GA000',fx:Array.from({length:5},(_,i)=>Uint8Array.from([i,0,...Array(20).fill(0)]))};
+ for(const [track,pattern,kid] of [['part1','pick',14],['part1','strum',15],['part2','pick',16],['part2','strum',17]] as const){
+  let d=createDraft();for(const t of ['part1','part2'] as const)for(const p of ['pick','strum'] as const)if(t!==track||p!==pattern)d=setFretStep(d,t,p,0,{note:0,vel:80});
+  d.tones={...d.tones,part1:'saved',part2Pick:'GA010',part2Strum:'GA010'};
+  const c=hardwareCommands({cfgId:160001,kind:'style',draft:d,nameZh:'',nameEn:'',tone});
+  expect(c.find(c=>c.cmd===0x3f&&c.payload[0]===kid)?.payload[2]).toBe(60);expect(c.filter(c=>c.cmd===0x3a)).toHaveLength(5);
+ }
+ for(const [field,kid] of [['part2Pick',16],['part2Strum',17]] as const){
+  let d=createDraft();d=setFretStep(d,'part2',field==='part2Pick'?'pick':'strum',0,{note:0,vel:80});d.tones[field]='NN000';
+  const c=hardwareCommands({cfgId:160001,kind:'style',draft:d,nameZh:'',nameEn:'',tone:null});
+  expect(c.find(c=>c.cmd===0x3f&&c.payload[0]===kid)?.payload[2]).toBe(60);
+ }
+});
+test('saved style selection follows END2, and is never sent after failed resource',async()=>{
+ const selection=savedStyleSelection(7);expect(selection.cmd).toBe(0xe6);expect([...selection.payload]).toEqual([7]);
+ const ok=device();await ok.transport.resource([],true);await ok.transport.request(selection);
+ expect(ok.frames.at(-2)?.payload[1]).toBe(0);expect(ok.frames.at(-1)?.cmd).toBe(0xe6);
+ const bad=device(f=>f.cmd===0xe5);await expect((async()=>{await bad.transport.resource([{op:3,cmd:0xe5,payload:Uint8Array.from([7])}],true);await bad.transport.request(selection);})()).rejects.toThrow();
+ expect(bad.frames.some(f=>f.cmd===0xe6)).toBe(false);
 });
 test('drum bass tone resend is opt-in and Flash slot never equals cfg_id',()=>{
  const doc={cfgId:CFG_BASE+10001,kind:'drum' as const,draft:createDraft(),nameZh:'流行01',nameEn:'Pop01',tone:null};

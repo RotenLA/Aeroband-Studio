@@ -1,14 +1,23 @@
 import asyncio,os
 from pathlib import Path
+from urllib.parse import urlparse
 from playwright.async_api import async_playwright,expect
 ROOT=Path(os.environ.get('HARDWARE_SHOTS','/tmp/browser/hardware'))
 ROOT.mkdir(parents=True,exist_ok=True)
-MOCK="(() => {\nlet stream, mode=0, bpm=120; window.sent=[]; window.__midi=[];\nconst crc=a=>{let c=0;for(let b of a){c^=b;for(let i=0;i<8;i++)c=((c<<1)^((c&128)?7:0))&255;}return c;};\nconst frame=(op,cmd,idx,p,flags=128)=>{let b=[90,90,0,2,11,flags,op,cmd,idx,p.length&255,p.length>>8,crc(p),...p];b[2]=crc(b.slice(3,12));return new Uint8Array(b);};\nwindow.notify=(op,cmd,p,flags=0)=>{stream.enqueue(frame(op,cmd,99,p,flags));};\nconst open=()=>new ReadableStream({start:c=>stream=c});\nconst port={getInfo:()=>({usbVendorId:1,usbProductId:2}),open:async()=>{port.readable=open();},close:async()=>{},readable:null,writable:new WritableStream({write:b=>{\nwindow.sent.push(Array.from(b));if(b[5]&128)return;\nconst op=b[6],cmd=b[7],idx=b[8],p=Array.from(b.slice(12));let r=[0];\nif(cmd===238)r=[0,...new TextEncoder().encode('Tone'),0];\nelse if(op===18&&cmd===85)r=[0,...new TextEncoder().encode('Tone'),0];\nelse if(op===3&&cmd===145)r=[bpm];else if(op===3&&cmd===148)r=[0];else if(op===3&&cmd===157)r=[mode];\nelse if(op===3&&cmd===156){mode=p[0];r=[0];}\nelse if(op===3&&[17,177].includes(cmd))r=[0,0];\nelse if(op===3&&cmd===33)r=[0,71,65,48,48,48];\nelse if(op===3&&[170,172].includes(cmd))r=[0,p[1],1];\nelse if(op===3&&[174,201,223].includes(cmd))r=[0,1];\nsetTimeout(()=>stream.enqueue(frame(op,cmd,idx,r)),1);\n}})};\nObject.defineProperty(navigator,'serial',{value:{requestPort:async()=>port,getPorts:async()=>[port]}});\nconst out={id:'o1',name:'Test Synth',open:async()=>{},close:async()=>{},clear(){},send(d){window.__midi.push([...d])}};\nnavigator.requestMIDIAccess=async()=>({outputs:new Map([['o1',out]]),inputs:new Map(),onstatechange:null});\n})();"
+MOCK="(() => {\nlet stream, mode=0, bpm=120; window.sent=[]; window.__midi=[];\nconst crc=a=>{let c=0;for(let b of a){c^=b;for(let i=0;i<8;i++)c=((c<<1)^((c&128)?7:0))&255;}return c;};\nconst frame=(op,cmd,idx,p,flags=128)=>{let b=[90,90,0,2,11,flags,op,cmd,idx,p.length&255,p.length>>8,crc(p),...p];b[2]=crc(b.slice(3,12));return new Uint8Array(b);};\nwindow.notify=(op,cmd,p,flags=0)=>{stream.enqueue(frame(op,cmd,99,p,flags));};\nconst open=()=>new ReadableStream({start:c=>stream=c});\nconst port={getInfo:()=>({usbVendorId:1,usbProductId:2}),open:async()=>{port.readable=open();},close:async()=>{},readable:null,writable:new WritableStream({write:b=>{\nwindow.sent.push(Array.from(b));if(b[5]&128)return;\nconst op=b[6],cmd=b[7],idx=b[8],p=Array.from(b.slice(12));let r=[window.rejectCmd===cmd?9:0];\nif(cmd===238)r=[0,...new TextEncoder().encode('Tone'),0];\nelse if(op===18&&cmd===85)r=[0,...new TextEncoder().encode('Tone'),0];\nelse if(op===3&&cmd===145)r=[bpm];else if(op===3&&cmd===148)r=[0];else if(op===3&&cmd===157)r=[mode];\nelse if(op===3&&cmd===156){mode=p[0];r=[0];}\nelse if(op===3&&[17,177].includes(cmd))r=[0,0];\nelse if(op===3&&cmd===33)r=[0,71,65,48,48,48];\nelse if(op===3&&[170,172].includes(cmd))r=[0,p[1],1];\nelse if(op===3&&[174,201,223].includes(cmd))r=[0,1];\nsetTimeout(()=>stream.enqueue(frame(op,cmd,idx,r)),1);\n}})};\nObject.defineProperty(navigator,'serial',{value:{requestPort:async()=>port,getPorts:async()=>[port]}});\nconst out={id:'o1',name:'Test Synth',open:async()=>{},close:async()=>{},clear(){},send(d){window.__midi.push([...d])}};\nnavigator.requestMIDIAccess=async()=>({outputs:new Map([['o1',out]]),inputs:new Map(),onstatechange:null});\n})();"
 expect.set_options(timeout=15000)
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
   page=await(await browser.new_context(viewport={'width':1280,'height':1800})).new_page()
+  if os.environ.get('UI_BUNDLE'):
+   bundle=Path(os.environ['UI_BUNDLE'])
+   async def serve(route):
+    path=urlparse(route.request.url).path
+    target=bundle/('index.html' if path=='/' else path.lstrip('/'))
+    if target.is_file():await route.fulfill(path=str(target))
+    else:await route.abort()
+   await page.context.route('http://localhost:8080/**',serve)
   await page.add_init_script(MOCK)
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:print('CONSOLE:',m.text) if m.type=='error' else None);page.on('requestfailed',lambda r:print('FAILED REQUEST:',r.url,r.failure))
   try:
@@ -82,7 +91,7 @@ async def main():
    ids=[f[13:17] for f in frames if f[6:8]==[18,20]]
    assert ids and int.from_bytes(bytes(ids[-1]),'little')>=160001,ids
    own=int.from_bytes(bytes(ids[-1]),'little')
-   await write.get_by_role('button',name='关闭写入硬件',exact=True).click()
+   await expect(write).to_have_count(0)
    print('check 5 ok: thirty-slot overwrite confirmation, progress, IMPORT/RESTORE/END2 and high-range ID')
    await win.get_by_role('textbox',name='名称',exact=True).fill('未保存草稿')
    await page.evaluate('window.sent=[]')
@@ -141,6 +150,55 @@ async def main():
    await expect(vinyl.get_by_role('button',name='停止',exact=True)).to_be_visible()
    assert [f[12:] for f in await page.evaluate('window.sent') if f[6:8]==[3,67]]==[[1]]
    print('check 9 ok: newbie pedal A and spindle send one-byte 0x43, never 0x10')
+   await page.evaluate('window.notify(18,5,[0,0,0])')
+   await expect(a).to_be_visible()
+   await page.get_by_role('button',name='创作',exact=True).click()
+   await win.get_by_role('combobox',name='声部 1 音色',exact=True).click()
+   await page.get_by_role('option',name='空',exact=True).click()
+   for name in ['声部 2 拨弦音质','声部 2 扫弦音质']:
+    await win.get_by_role('combobox',name=name,exact=True).click()
+    await page.get_by_role('option',name='空',exact=True).click()
+   await win.get_by_role('button',name='整体生成',exact=True).click()
+   await expect(win.locator('.crt-cell.empty')).to_have_count(0)
+   await win.get_by_role('textbox',name='名称',exact=True).fill('空音色测试')
+   await win.get_by_role('button',name='保存为本地碟片',exact=True).click()
+   await expect(page.get_by_text('已保存到本次预览，桌面版保存为文件',exact=True)).to_be_visible()
+   await page.evaluate('window.sent=[]')
+   await win.get_by_role('button',name='写入硬件',exact=True).click()
+   await write.get_by_role('radio',name='7',exact=True).click()
+   await write.get_by_role('button',name='写入槽位 7',exact=True).click()
+   await write.get_by_role('button',name='确认写入',exact=True).click()
+   await expect(write).to_have_count(0)
+   await expect(win.get_by_role('progressbar',name='写入进度',exact=True)).to_have_count(0)
+   frames=await page.evaluate('window.sent.filter(f=>!(f[5]&128))')
+   assert [f[12:] for f in frames if f[6:8]==[3,48]]==[[1,255,78,78,48,48,48]]
+   assert not any(f[6:8]==[3,58] for f in frames)
+   assert [f[12:] for f in frames if f[6:8]==[3,63]][:4]==[[k,0,60,0,0,0] for k in [14,15,16,17]]
+   assert frames[-1][6:8]==[3,230] and frames[-1][12:]==[7]
+   assert frames[-2][6:8]==[18,32] and frames[-2][13]==0
+   await expect(win.locator('.crt-cell.empty')).to_have_count(0)
+   print('check 10 ok: empty tones save and write, four empty RHYs, no FX, E6 after END2, dialog closes and draft remains')
+   await page.evaluate('window.sent=[];window.rejectCmd=0x3e')
+   await win.get_by_role('button',name='写入硬件',exact=True).click()
+   await write.get_by_role('button',name='写入槽位 7',exact=True).click()
+   await write.get_by_role('button',name='确认写入',exact=True).click()
+   await expect(page.get_by_text('写入未完成，可能只写入部分内容',exact=False)).to_be_visible()
+   await expect(win.get_by_role('progressbar',name='写入进度',exact=True)).to_have_count(0)
+   await expect(write.get_by_role('button',name='确认写入',exact=True)).to_be_enabled()
+   frames=await page.evaluate('window.sent')
+   assert not any(f[6:8]==[3,230] for f in frames)
+   await write.get_by_role('button',name='关闭写入硬件',exact=True).click()
+   await page.evaluate('window.rejectCmd=null')
+   print('check 11 ok: rejected write retains slot dialog for retry and never activates a slot')
+   await win.get_by_role('button',name='收回创作',exact=True).click()
+   await expect(win).to_have_count(0)
+   await page.get_by_role('button',name='琴弦调整',exact=True).click(force=True)
+   curve=page.get_by_role('dialog',name='琴弦调整',exact=True)
+   await curve.get_by_role('radiogroup',name='曲线模式',exact=True).get_by_role('radio',name='简易模式',exact=True).click()
+   await expect(curve.get_by_text('简易曲线仅自由模式生效',exact=True)).to_be_visible()
+   await page.get_by_role('button',name='English',exact=True).click()
+   await expect(page.get_by_role('dialog',name='String Adjustment',exact=True).get_by_text('Simple curves only take effect in Free mode',exact=True)).to_be_visible()
+   print('check 12 ok: simple curve limitation shown in Chinese and English')
    await page.screenshot(path=str(ROOT/'hardware.png'))
    assert not errors,errors
   except Exception:

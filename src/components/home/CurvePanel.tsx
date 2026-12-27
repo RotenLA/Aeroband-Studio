@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
 import { applyCurvePreset, dragCurvePoint, patchStrings } from '@/lib/curveEditing';
 import { Seg, Slider } from './Controls';
+import { useLanguage } from '@/components/LanguageProvider';
 
 const W = 360, H = 250, PL = 34, PR = 12, PT = 12, PB = 26;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
@@ -15,6 +16,7 @@ type HardwareSettings = {sensitivity:number | null; muteEnabled:boolean | null; 
 
 export const SENSITIVITY_PRESET: readonly string[] = ['soft', 'line', 'hard'];
 export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { hardware:HardwareSettings; advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
+  const { t } = useLanguage();
   const [str, setStr] = useState<number | 'all'>('all');
   const svg = useRef<SVGSVGElement>(null);
   const [dDelay, setDDelay] = useState<number | null>(null);
@@ -55,6 +57,7 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => onAdvanced(v === 1)} />
+    {!advanced && <p className="hp-label">{t('简易曲线仅自由模式生效')}</p>}
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
       <Button variant="ghost" key={p.id} type="button" className={cn('curve-preset', activeId === p.id && 'on')} onClick={() => { if (advanced) { update(applyCurvePreset(latest.current, selected, p.id)); return; } const level = SENSITIVITY_PRESET.indexOf(p.id); update(applyCurvePreset(latest.current, 'all', p.id), false); if (level >= 0) hardware.onSensitivity(level); }}>
         <svg viewBox="0 0 40 28" aria-hidden="true"><path d={hermite([[0, 0], [32, p.y[0]], [64, p.y[1]], [96, p.y[2]], [127, 127]]).map(([x, y], i) => `${i ? 'L' : 'M'}${(x / 127 * 36 + 2).toFixed(1)} ${(26 - y / 127 * 24).toFixed(1)}`).join(' ')} /></svg>

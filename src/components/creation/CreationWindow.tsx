@@ -43,7 +43,7 @@ type Props = {
   /** Switches the guitar's play mode: drum machine = free or intermediate, style pack = beginner. */
   onMode: (mode: number) => void;
   busy: boolean; progress: WriteProgress | null; currentChanged: boolean; onLoadCurrent: () => void;
-  onTry: (draft: Draft) => void; onSave: (draft: Draft) => void; onWrite: (draft: Draft, slot: number) => void;
+  onTry: (draft: Draft) => void; onSave: (draft: Draft) => void; onWrite: (draft: Draft, slot: number) => Promise<boolean>;
 };
 
 /** The creation window: section overview, bar editor, generation and MIDI audition. Saving and writing to the guitar are not wired yet. */
@@ -152,10 +152,10 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     toast.success(names.length ? `${t('已生成')} · ${names.join(' / ')}` : t('已按参考算法生成'), { id: 'creation-generate' });
   };
   const toneFields = (track: TrackId) => track === 'part1' ? <label className="crt-field"><span>{t('音色')}</span>
-      <SettingSelect aria-label={t('声部 1 音色')} value={part1} disabled={!tones.length} onChange={e => tone({ part1: e.target.value || null })}>
-        <option value="">{t(tones.length ? '未选择' : '暂无已保存音色')}</option>{tones.map(name => <option key={name} value={name}>{t(name)}</option>)}</SettingSelect></label>
+      <SettingSelect aria-label={t('声部 1 音色')} value={part1} onChange={e => tone({ part1: e.target.value || null })}>
+        <option value="">{t('空')}</option>{tones.map(name => <option key={name} value={name}>{t(name)}</option>)}</SettingSelect></label>
     : track === 'part2' ? <>
-      <label className="crt-field"><span>{t('拨弦音质')}</span><SettingSelect aria-label={t('声部 2 拨弦音质')} value={draft.tones.part2Pick} onChange={e => tone({ part2Pick: e.target.value })}>{PART2_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
+      <label className="crt-field"><span>{t('拨弦音质')}</span><SettingSelect aria-label={t('声部 2 拨弦音质')} value={draft.tones.part2Pick} onChange={e => tone({ part2Pick: e.target.value })}><option value={EMPTY_TONE}>{t('空')}</option>{PART2_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
       <label className="crt-field"><span>{t('扫弦音质')}</span><SettingSelect aria-label={t('声部 2 扫弦音质')} value={draft.tones.part2Strum} onChange={e => tone({ part2Strum: e.target.value })}><option value={EMPTY_TONE}>{t('空')}</option>{PART2_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
     </> : <>
       <label className="crt-field"><span>{t('鼓音质')}</span><SettingSelect aria-label={t('鼓音质')} value={draft.tones.drum} onChange={e => tone({ drum: e.target.value })}>{DRUM_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
@@ -338,7 +338,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       <div className="crt-slots" role="radiogroup" aria-label={t('槽位')}>{Array.from({ length: HARDWARE_SLOTS }, (_, i) => <Button key={i} variant="ghost" type="button" role="radio" aria-checked={slot === i + 1} className={cn('pick-tile', slot === i + 1 && 'on')} onClick={() => { setSlot(i + 1); setConfirm(false); }}>{i + 1}</Button>)}</div>
       {confirm && <p className="crt-note">{`${t('槽位')} ${slot} ${t('原有内容将被覆盖，确认写入？')}`}</p>}
       <div className="crt-write-foot"><Button variant="ghost" type="button" className="crt-act" onClick={() => setWriteOpen(false)}>{t('取消')}</Button>
-        {confirm ? <Button variant="ghost" type="button" className="crt-act primary" onClick={() => { stop();onWrite(draft,slot); }}><Check />{t('确认写入')}</Button>
+        {confirm ? <Button variant="ghost" type="button" className="crt-act primary" onClick={async () => { stop(); if (await onWrite(draft,slot)) { setWriteOpen(false); setConfirm(false); } }}><Check />{t('确认写入')}</Button>
           : <Button variant="ghost" type="button" className="crt-act primary" onClick={() => setConfirm(true)}><HardDriveDownload />{`${t('写入槽位')} ${slot}`}</Button>}</div>
     </div>}
     </fieldset>
