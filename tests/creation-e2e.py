@@ -93,6 +93,11 @@ async def main():
             assert [p[0] for p in await page.evaluate(SETS, 0x9C)] == [2, 0, 2, 1], await page.evaluate(SETS, 0x9C)
             print("check 3 ok: the switch follows and sets the guitar mode, returning to free / intermediate")
 
+            # Empty tones are locked in 1.9.9; select both voices before the full-editor regression.
+            await win.get_by_role("combobox", name="声部 1 音色", exact=True).click()
+            await page.get_by_role("option", name="拨片木吉他", exact=True).click()
+            await win.get_by_role("combobox", name="声部 2 扫弦音质", exact=True).click()
+            await page.get_by_role("option", name="原声钢琴", exact=True).click()
             await win.get_by_role("button", name="整体生成", exact=True).click()
             await expect(win.locator(".crt-cell")).to_have_count(11)
             await expect(win.locator(".crt-cell.empty")).to_have_count(0)

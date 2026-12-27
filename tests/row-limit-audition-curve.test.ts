@@ -39,6 +39,7 @@ test('part 2 tones select body on channel 11 and effects on channel 12, bank 0',
 });
 test('each part 2 pattern auditions with its own tone, sent before its first note', () => {
   let d = createDraft();
+  d.tones.part2Strum = 'KA000';
   d = setFretStep(d, 'part2', 'pick', 0, { note: 0, vel: 80 }); d = setFretStep(d, 'part2', 'strum', 0, { note: 2, vel: 80 });
   for (const [pattern, program] of [['pick', 54], ['strum', 65]] as const) {
     const sent: number[][] = []; let now = 0; let run = () => {};

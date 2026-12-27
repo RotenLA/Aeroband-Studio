@@ -1,6 +1,6 @@
 import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
 import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
-import { builtinCatalog, canonicalCfgId, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
+import { builtinCatalog, canonicalCfgId, docTone, editingDiscDraft, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
 import { hardwareCommands, rowLimitError, savedStyleSelection, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
 import { CreationPlayer } from '@/lib/creationPlayer';
 import { wholeAudition } from '@/lib/creationAudition';
@@ -933,7 +933,7 @@ function Index() {
   const allDiscsRef = useRef(allDiscs); allDiscsRef.current = allDiscs;
   const stopDiscPreview = () => {discPreview.current?.stop();setPreviewId(null);drumEngine.halt();};
   const useDiscDraft = (doc: DiscDocument | null) => {
-    const next = doc ? structuredClone(doc.draft) : { ...createDraft(), bpm: drumEngine.getSnapshot().tempo, meter };
+    const next = doc ? editingDiscDraft(doc, language) : { ...createDraft(), bpm: drumEngine.getSnapshot().tempo, meter };
     setCreationDraft(next);setDraftDirty(false);setDraftId(doc?.cfgId ?? null);
   };
   // Reports select only exact app-owned identities. They never re-upload or replace a dirty/open editor.

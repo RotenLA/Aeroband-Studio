@@ -5,12 +5,12 @@ const FAMILY_Y: Readonly<Record<string, number>> = { cymbal: 0, hat: 14, tom: 28
 /** A miniature piano roll of one cell: where the notes sit and how long they are, not how loud. */
 export function MidiShape({ track, cell, from = 0, steps }: { track: TrackId; cell: Cell | undefined; from?: number; steps: number }) {
   const marks: { key: string; x: number; y: number; w: number; h: number; kind: string }[] = [];
-  const add = (kind: string, x: number, y: number, w: number, h: number) => marks.push({ key: `${kind}:${x}:${y}`, x, y, w, h, kind });
+  const add = (kind: string, x: number, y: number, w: number, h: number, voice = '') => marks.push({ key: `${kind}:${voice}:${x}:${y}`, x, y, w, h, kind });
   for (let i = 0; i < steps; i++) {
     const step = from + i;
     if (track === 'rhythm') {
       // Drums by instrument family, cymbals on top and kick lowest; bass below them, higher pitch higher up, drawn at its length.
-      DRUM_LANES.forEach(lane => { if (cell?.[lane.id]?.[step]) add('drum', i, FAMILY_Y[lane.group] ?? 56, 0.85, 9); });
+      DRUM_LANES.forEach(lane => { if (cell?.[lane.id]?.[step]) add('drum', i, FAMILY_Y[lane.group] ?? 56, 0.85, 9, lane.id); });
       const length = cell?.[BASS_LANE.id]?.[step] ?? 0;
       if (length) {
         const pitch = cell?.[BASS_PITCH_LANE]?.[step] || BASS_ROOT;

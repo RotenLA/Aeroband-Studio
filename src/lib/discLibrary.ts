@@ -6,6 +6,7 @@ import { STEP_TICKS, type RhythmEvent } from './creationRhythm';
 import { VINYL_STYLES } from './vinyl';
 import { hasNativeHost, nativeCall } from './nativeSerial';
 import type { HardwareTone } from './creationHardware';
+import { generateFret } from './creationGenerate';
 
 export type DiscDocument = { version: 1; cfgId: number; kind: CreationKind; number: number; nameZh: string; nameEn: string; draft: Draft; tone: { timbre: string; fx: number[][] } | null; builtin?: { style: number; disc: number } };
 export const CFG_BASE = 150000; // first builtin = 100001 + 50000
@@ -38,7 +39,25 @@ export function builtinDisc(style: number, disc: number): DiscDocument | null {
   const cfgId = CFG_BASE + 1 + style * 100 + disc;
   return { version: 1, cfgId, kind: 'drum', number: disc + 1, ...discNames(d, disc + 1), draft: d, tone: null, builtin: { style, disc } };
 }
-export function builtinCatalog(): DiscDocument[] { return data.styles.flatMap((s, style) => s.discs.flatMap((_, disc) => { const d = builtinDisc(style, disc); return d ? [d] : []; })); }
+/** First beginner arrangements: existing curated 4/4 drums/bass plus the local pick/strum library, not official presets. */
+export function builtinStyleDiscs(): DiscDocument[] {
+  return [0, 1, 2].flatMap(style => {
+    const disc = data.styles[style]?.discs.findIndex(d => d.ts[0] === 4 && d.ts[1] === 4) ?? -1;
+    const source = builtinDisc(style, disc);
+    if (!source) return [];
+    let draft: Draft = { ...source.draft, tones: { ...source.draft.tones, part1: '拨片木吉他', part2Pick: 'KA000', part2Strum: 'KA000' } };
+    for (const track of ['part1', 'part2'] as const) draft = generateFret(draft, track, ['pick', 'strum'], style).draft;
+    return [{ version: 1 as const, cfgId: CFG_BASE + 5001 + style * 100, kind: 'style' as const, number: 1, ...discNames(draft, 1), draft,
+      tone: { timbre: 'GA000', fx: Array.from({ length: 5 }, (_, slot) => [slot, 0, ...Array(20).fill(0)]) } }];
+  });
+}
+export function builtinCatalog(): DiscDocument[] { return [...data.styles.flatMap((s, style) => s.discs.flatMap((_, disc) => { const d = builtinDisc(style, disc); return d ? [d] : []; })), ...builtinStyleDiscs()]; }
+/** Display the actual disc name without changing the stored catalog or sharing mutable cells with the editor. */
+export function editingDiscDraft(doc: DiscDocument, language: string): Draft {
+  const draft = structuredClone(doc.draft);
+  if (!draft.name.trim()) draft.name = language === 'en' ? doc.nameEn : doc.nameZh;
+  return draft;
+}
 export function docTone(doc: DiscDocument): HardwareTone | null { return doc.tone ? { timbre: doc.tone.timbre, fx: doc.tone.fx.map(b => Uint8Array.from(b)) } : null; }
 export function validateDisc(v: unknown): v is DiscDocument {
   if (!v || typeof v !== 'object') return false;

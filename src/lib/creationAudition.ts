@@ -5,7 +5,7 @@
 import { A_TO_C } from './creationGenerate';
 import { keyAllowedPitches, mapBassPitch } from './bassMapping';
 import { DEFAULT_CHORDS, MUTE, chordMidi, type Chord } from './chords';
-import { BASS_ROOT, DEFAULT_VELOCITY, bassVelocity, cellKey, draftSteps, hitCount, isPartPattern, stepsPerBar, type Draft, type SectionId, type TrackId } from './creation';
+import { BASS_ROOT, DEFAULT_VELOCITY, bassVelocity, cellKey, draftSteps, hitCount, isPartPattern, patternHasTone, stepsPerBar, type Draft, type SectionId, type TrackId } from './creation';
 import { NOTE_LEN_TICKS, PICK_NOISE_NOTE, PREVIEW_CHORD, STEP_TICKS, pickNoiseVelocity, sectionEvents, type RhythmEvent } from './creationRhythm';
 import type { Segment } from './creationPlayer';
 
@@ -18,9 +18,10 @@ export function bassForChord(note: number, chord: Chord, transpose = 0) {
   return mapBassPitch(source, source, chord, keyAllowedPitches(chord, 0), { random: () => 0 }) + transpose;
 }
 
-export type AuditionOptions = { bass: boolean; transpose: number };
+export type AuditionOptions = { bass: boolean; transpose: number; part1Available?: boolean };
 type Ev = Segment['events'][number];
 function trackEvents(draft: Draft, track: TrackId, section: SectionId, steps: number, chord: Chord, o: AuditionOptions): Ev[] {
+  if (!patternHasTone(draft, track, section) || (track === 'part1' && o.part1Available === false)) return [];
   if (track !== 'rhythm' && draft.partType[track] === 'key') return [];
   return sectionEvents(track, draft.cells[cellKey(track, section)], steps)
     .filter(ev => ev.voice !== 'bass' || o.bass)
@@ -50,6 +51,7 @@ export function wholeAudition(draft: Draft, o: AuditionOptions & { style: boolea
   const hasBass = o.bass && [...verse, ...chorus, ...outro].some(x => x.ev.voice === 'bass');
   if (hasBass) outro.push({ track: 'rhythm', ev: { voice: 'bass', note: bassForChord(BASS_ROOT, c, o.transpose), tick: barTicks, duration: barTicks - 10, velocity: bassVelocity(DEFAULT_VELOCITY) } });
   for (const track of parts) {
+    if (!patternHasTone(draft, track, 'strum') || (track === 'part1' && o.part1Available === false)) continue;
     if (!hitCount(draft.cells[cellKey(track, 'pick')]) && !hitCount(draft.cells[cellKey(track, 'strum')])) continue;
     outro.push(...trackEvents(draft, track, 'strum', bar, c, o));
     const close = (ev: Omit<RhythmEvent, 'tick' | 'duration'>) => outro.push({ track, pattern: 'strum', ev: { ...ev, tick: barTicks, duration: NOTE_LEN_TICKS } });

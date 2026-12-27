@@ -183,6 +183,12 @@ export type Draft = {
   sourceRhythm?: Record<string, { signature: string; steps: number; events: import('./creationRhythm').RhythmEvent[] }>;
 };
 export const cellKey = (track: TrackId, section: SectionId) => `${track}:${section}`;
+/** Empty tones retain cells but disable the corresponding pattern. */
+export function patternHasTone(draft: Draft, track: TrackId, section: SectionId): boolean {
+  if (track === 'rhythm') return true;
+  if (track === 'part1') return !!draft.tones.part1;
+  return (section === 'pick' ? draft.tones.part2Pick : draft.tones.part2Strum) !== EMPTY_TONE;
+}
 export const loopBarsOf = (draft: Draft, section: SectionId): LoopBars => section === 'verse' || section === 'chorus' || section === 'bridge' ? draft.loopBars[section] : 4;
 export const partBarsOf = (draft: Draft, track: TrackId, section: PartPattern): PartBars => draft.partBars[track === 'part2' ? 'part2' : 'part1'][section];
 export const draftSteps = (draft: Draft, track: TrackId, section: SectionId) => isPartPattern(section)

@@ -10,7 +10,7 @@ import { VINYL_STYLES } from '@/lib/vinyl';
 import { cn } from '@/lib/utils';
 import {
   BASS_LANE, BASS_PITCH_LANE, BASS_ROOT, BASS_TONES, BASS_VEL_LANE, BPM_MAX, BPM_MIN, DEFAULT_VELOCITY, DRUM_TONES, EMPTY_TONE, FRET_ROWS, HARDWARE_SLOTS, METERS, PART2_TONES, PART_SECTIONS, SECTIONS, TRACK_NAMES,
-  cellKey, clearSteps, copySteps, density, draftSteps, fitDraft, hasBassResend, hitCount, isPartPattern, kindForMode, lanesFor, part1Tones, partBarsOf, pasteSteps, sectionBars, sectionName, sectionsFor, loopBarsOf,
+  cellKey, clearSteps, copySteps, density, draftSteps, fitDraft, hasBassResend, hitCount, isPartPattern, kindForMode, lanesFor, part1Tones, partBarsOf, pasteSteps, patternHasTone, sectionBars, sectionName, sectionsFor, loopBarsOf,
   setFretStep, setPartBars, setStep, stepsPerBar, stepsPerBeat, sustainVelocity, toggleStep, tracksFor, varyVelocities,
   type Cell, type CreationKind, type Draft, type LoopBars, type Meter, type PartBars, type PartPattern, type SectionId, type TrackId,
 } from '@/lib/creation';
@@ -98,13 +98,20 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
   const spb = stepsPerBar(draft.meter), beat = stepsPerBeat(draft.meter);
   const part1 = draft.tones.part1 && tones.includes(draft.tones.part1) ? draft.tones.part1 : '';
   const isKey = (track: TrackId) => track !== 'rhythm' && draft.partType[track] === 'key';
+  const hasTone = (track: TrackId, section: SectionId) => track === 'part1' ? !!part1 : patternHasTone(draft, track, section);
 
   const open = (track: TrackId, section: SectionId) => {
     const target = sectionsFor(track).some(s => s.id === section) ? section : track === 'rhythm' ? 'verse' : 'pick';
+    if (!hasTone(track, target) || isKey(track)) return;
     setEdit({ track, section: target }); setBar(0); setNoteSel(null);
   };
 
   const stop = () => { player.current?.stop(); setPlaying(null); setPlayAt(null); };
+  useEffect(() => {
+    if (edit && !hasTone(edit.track, edit.section)) { setEdit(null); setNoteSel(null); }
+    // A cleared tone must also release already sounding notes, not just remove future events.
+    if (playing) stop();
+  }, [part1, draft.tones.part2Pick, draft.tones.part2Strum]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const leave = () => player.current?.stop();
     window.addEventListener('pagehide', leave);
@@ -127,9 +134,9 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     });
     setPlaying(key);
   };
-  const playWhole = () => audition('whole', () => wholeAudition(draftRef.current, { style: kind === 'style', bass: withChord, transpose: transposeRef.current }), false, null);
+  const playWhole = () => audition('whole', () => wholeAudition(draftRef.current, { style: kind === 'style', bass: withChord, transpose: transposeRef.current, part1Available: !!part1 }), false, null);
   const playStrip = (track: TrackId, section: SectionId) => audition(cellKey(track, section),
-    () => stripAudition(draftRef.current, track, section, chordsRef.current[chordRef.current]?.chord ?? DEFAULT_CHORDS[0]!, { bass: withChord, transpose: transposeRef.current }),
+    () => stripAudition(draftRef.current, track, section, chordsRef.current[chordRef.current]?.chord ?? DEFAULT_CHORDS[0]!, { bass: withChord, transpose: transposeRef.current, part1Available: !!part1 }),
     true, withChord ? PREVIEW_CHORD.notes[chordSel] ?? null : null);
   const chordStrings = chords.map(c => ({ name: c.name, strings: [5, 4, 3, 2, 1, 0].map(i => (c.midi[i] ?? MUTE) !== MUTE) }));
   const tapChord = (index: number) => {
@@ -147,10 +154,10 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     if (track !== 'rhythm' && !material) toast.info(t('该拍号暂无内置节奏型'), { id: 'creation-generate' });
     else toast.success((material ? `${t('已生成')} · ${source}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
-  const generateCell = (track: TrackId, section: SectionId) => { const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); generated(r.source, r.material, track, r.trimmed, r.shortened); };
+  const generateCell = (track: TrackId, section: SectionId) => { if (!hasTone(track, section)) return; const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); generated(r.source, r.material, track, r.trimmed, r.shortened); };
   const generateAll = () => {
     let next = draft, removed = 0, shortened = false; const names: string[] = [];
-    for (const track of tracks) { if (isKey(track)) continue; const r = generateTrack(next, track, sectionsFor(track).map(x => x.id), ++variants.current[track]); next = r.draft; removed += r.trimmed ?? 0; shortened ||= !!r.shortened; if (r.source) names.push(r.source); }
+    for (const track of tracks) { if (isKey(track)) continue; const sections = sectionsFor(track).filter(x => hasTone(track, x.id)).map(x => x.id); if (!sections.length) continue; const r = generateTrack(next, track, sections, ++variants.current[track]); next = r.draft; removed += r.trimmed ?? 0; shortened ||= !!r.shortened; if (r.source) names.push(r.source); }
     onDraft(next);
     toast.success((names.length ? `${t('已生成')} · ${names.join(' / ')}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
@@ -174,14 +181,15 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
   const cellCard = (track: TrackId, section: SectionId, head?: ReactNode) => {
     const total = draftSteps(draft, track, section), key = cellKey(track, section), cell = draft.cells[key];
     const filled = density(cell, total).some(Boolean), label = `${t(TRACK_NAMES[track])} ${t(sectionName(section))}`;
-    return <div key={section} className={cn('crt-cell', !filled && 'empty', isKey(track) && 'locked', playing === key && 'playing')}>
+    const locked = !hasTone(track, section) || isKey(track);
+    return <div key={section} className={cn('crt-cell', !filled && 'empty', locked && 'locked', playing === key && 'playing')}>
       {head}
-      <Button variant="ghost" type="button" className="crt-cell-open" disabled={isKey(track)} aria-label={`${label} ${t('编辑')}`} onClick={() => open(track, section)}>
-        {isKey(track) ? <span className="crt-cell-empty">{t('KEY 开发中')}</span> : filled ? <MidiShape track={track} cell={cell} steps={total} /> : <span className="crt-cell-empty">{t('空')}</span>}
+      <Button variant="ghost" type="button" className="crt-cell-open" disabled={locked} aria-label={`${label} ${t('编辑')}`} onClick={() => open(track, section)}>
+        {!hasTone(track, section) ? <span className="crt-cell-empty">{t('未选音色')}</span> : isKey(track) ? <span className="crt-cell-empty">{t('KEY 开发中')}</span> : filled ? <MidiShape track={track} cell={cell} steps={total} /> : <span className="crt-cell-empty">{t('空')}</span>}
       </Button>
       <div className="crt-cell-foot">
-        <Button variant="ghost" type="button" className="crt-mini" disabled={isKey(track) || (!filled && playing !== key)} aria-pressed={playing === key} aria-label={`${t('试听')} ${label}`} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听')}</Button>
-        <Button variant="ghost" type="button" className="crt-mini" disabled={isKey(track)} aria-label={`${t('生成')} ${label}`} onClick={() => generateCell(track, section)}><Sparkles />{t('生成')}</Button>
+        <Button variant="ghost" type="button" className="crt-mini" disabled={playing !== key && (locked || !filled)} aria-pressed={playing === key} aria-label={`${t('试听')} ${label}`} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听')}</Button>
+        <Button variant="ghost" type="button" className="crt-mini" disabled={locked} aria-label={`${t('生成')} ${label}`} onClick={() => generateCell(track, section)}><Sparkles />{t('生成')}</Button>
       </div>
     </div>;
   };
@@ -189,7 +197,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     {tracks.filter((x): x is 'part1' | 'part2' => x !== 'rhythm').map(track => <div key={track} className="crt-part" data-track={track}>
       {trackPanel(track)}
       {PART_SECTIONS.map(s => cellCard(track, s.id, <div className="crt-pattern-head"><b>{t(s.name)}</b>
-        <Seg label={`${t(TRACK_NAMES[track])} ${t(s.name)} ${t('小节数')}`} items={[{ v: 2, t: `2 ${t('小节')}` }, { v: 4, t: `4 ${t('小节')}` }]} value={partBarsOf(draft, track, s.id)} onChange={v => onDraft(setPartBars(draft, track, s.id, v as PartBars))} /></div>))}
+        <fieldset className="crt-pattern-bars" disabled={!hasTone(track, s.id) || isKey(track)}><Seg label={`${t(TRACK_NAMES[track])} ${t(s.name)} ${t('小节数')}`} items={[{ v: 2, t: `2 ${t('小节')}` }, { v: 4, t: `4 ${t('小节')}` }]} value={partBarsOf(draft, track, s.id)} onChange={v => onDraft(setPartBars(draft, track, s.id, v as PartBars))} /></fieldset></div>))}
     </div>)}
     <div className="crt-matrix">
       <div className="crt-corner">{t('段落总览')}</div>
@@ -253,7 +261,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       <div className="crt-edit-bar">
         <Button variant="ghost" type="button" className="crt-back" onClick={() => setEdit(null)}><ArrowLeft />{t('返回段落总览')}</Button>
         {tracks.length > 1 && <div className="crt-tabs" role="tablist" aria-label={t('轨道')}>{tracks.map(id => <Button key={id} variant="ghost" type="button" role="tab" aria-selected={id === track} disabled={isKey(id)} className={cn(id === track && 'on')} onClick={() => open(id, section)}>{t(TRACK_NAMES[id])}</Button>)}</div>}
-        <div className="crt-tabs" role="tablist" aria-label={t('段落')}>{sectionsFor(track).map(s => <Button key={s.id} variant="ghost" type="button" role="tab" aria-selected={s.id === section} className={cn(s.id === section && 'on')} onClick={() => open(track, s.id)}>{t(s.name)}</Button>)}</div>
+        <div className="crt-tabs" role="tablist" aria-label={t('段落')}>{sectionsFor(track).map(s => <Button key={s.id} variant="ghost" type="button" role="tab" disabled={!hasTone(track, s.id)} aria-selected={s.id === section} className={cn(s.id === section && 'on')} onClick={() => open(track, s.id)}>{t(s.name)}</Button>)}</div>
         {isPartPattern(section) && track !== 'rhythm' && <Seg label={t('小节数')} items={[{ v: 2, t: `2 ${t('小节')}` }, { v: 4, t: `4 ${t('小节')}` }]} value={partBarsOf(draft, track, section)} onChange={v => { onDraft(setPartBars(draft, track, section as PartPattern, v as PartBars)); setBar(0); }} />}
       </div>
       <div className="crt-bars" role="tablist" aria-label={t('小节')}>{Array.from({ length: barCount }, (_, i) => { const n = Math.min(spb, total - i * spb);

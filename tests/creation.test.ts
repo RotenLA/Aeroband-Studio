@@ -335,6 +335,7 @@ describe('part patterns', () => {
 describe('whole-piece audition', () => {
   const full = () => {
     let d = createDraft();
+    d.tones = { ...d.tones, part1: 'saved', part2Strum: 'GA010' };
     for (const id of ['verse', 'chorus', 'outro'] as const) {
       d = toggleStep(d, 'rhythm', id, 'd36', 0, 96);
       d = toggleStep(d, 'rhythm', id, BASS_LANE.id, 0, 4);
