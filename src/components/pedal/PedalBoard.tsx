@@ -121,7 +121,7 @@ export function PedalWindow({ bpm, config, onConfig, leds, exp, onPress, onExp, 
             {choices.map(t => { const others = config.actions[sel].filter((_, j) => j !== i); const taken = t !== 'fxBypass' && t !== 'timbreSlot' && others.some(o => sameAction(o, { type: t })); return <option key={t} value={t} disabled={taken}>{useLanguageLabel(ACTION_LABELS[t])}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>
           {a.type === 'fxBypass' && <SettingSelect aria-label="效果器槽位" value={a.number ?? 0} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map(s => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'fxBypass', number: s })); return <option key={s} value={s} disabled={taken}>Slot {s}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
           {a.type === 'timbreSlot' && <SettingSelect aria-label="音色槽位" value={a.number ?? 1} onChange={e => setAction(i, { ...a, number: Number(e.target.value) })}>{Array.from({ length: TIMBRE_SLOT_MAX }, (_, s) => { const taken = config.actions[sel].some((o, j) => j !== i && sameAction(o, { type: 'timbreSlot', number: s + 1 })); return <option key={s} value={s + 1} disabled={taken}>槽位 {s + 1}{taken ? '（已使用）' : ''}</option>; })}</SettingSelect>}
-          {a.type === 'drumToggle' && <SettingSelect aria-label={t("伴奏段落")} value={a.number ?? 0} onChange={e => setAction(i, { type: 'drumToggle', number: Number(e.target.value) })}>{DRUM_SUBS.map((n, k) => <option key={n} value={k}>{t(n)}</option>)}</SettingSelect>}
+
           {a.type === 'playMode' && <span className="pdl-muted">{PLAY_MODES.join(' → ')}</span>}
         </div>)}
       </section>

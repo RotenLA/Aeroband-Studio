@@ -18,21 +18,21 @@ export function defaultInputs(): Record<ControlId, InputMap> {
 export type ActionType = 'none' | 'capoDown' | 'capoUp' | 'capoZero' | 'playMode' | 'drumToggle' | 'dualToggle' | 'timbreNext' | 'timbrePrev' | 'timbreSlot' | 'fxBypass' | 'expDual' | 'tapTempo';
 export type Action = { type: ActionType; number?: number };
 export const ACTION_LABELS: Record<ActionType, string> = {
-  none: '无', capoDown: '向下移调', capoUp: '向上移调', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '伴奏控制', dualToggle: '双音色 开/关',
+  none: '无', capoDown: '向下移调', capoUp: '向上移调', capoZero: '移调归零', playMode: '演奏模式切换', drumToggle: '鼓机开关', dualToggle: '双音色 开/关',
   timbreNext: '音色槽位 +1', timbrePrev: '音色槽位 -1', timbreSlot: '音色槽位跳转', fxBypass: '效果器槽位旁通', expDual: '双音色（>10 开 / <10 关）', tapTempo: 'BPM 测速（锁定）',
 };
 export const SWITCH_ACTIONS: ActionType[] = ['none', 'capoDown', 'capoUp', 'capoZero', 'playMode', 'drumToggle', 'dualToggle', 'timbreNext', 'timbrePrev', 'timbreSlot', 'fxBypass'];
 export const PEDAL_ACTIONS: ActionType[] = ['none', 'expDual'];
-/** Accompaniment sub-options: A, B, verse, chorus, break, bridge. Test phase: drives the vinyl drum player only, no guitar command. */
-export const DRUM_SUBS = ['开关A', '开关B', '主歌', '副歌', '骤停', '桥段'] as const;
+/** Firmware currently supports one hardware on/off action, not selectable song sections. */
+export const DRUM_SUBS = ['开关'] as const;
 export const PLAY_MODES = ['自由', '进阶', '新手'] as const;
 export const TIMBRE_SLOT_MIN = 1, TIMBRE_SLOT_MAX = 20;
 export const SLOTS_PER_CONTROL = 1;
 
 export function defaultActions(): Record<ControlId, Action[]> {
   const first: Record<ControlId, Action> = {
-    A: { type: 'drumToggle', number: 0 }, B: { type: 'drumToggle', number: 2 }, L: { type: 'drumToggle', number: 3 }, R: { type: 'drumToggle', number: 5 },
-    C: { type: 'drumToggle', number: 4 }, D: { type: 'drumToggle' }, E: { type: 'timbreNext' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
+    A: { type: 'drumToggle', number: 0 }, B: { type: 'none' }, L: { type: 'none' }, R: { type: 'none' },
+    C: { type: 'none' }, D: { type: 'none' }, E: { type: 'timbreNext' }, F: { type: 'tapTempo' }, EXP: { type: 'expDual' },
   };
   const out = {} as Record<ControlId, Action[]>;
   for (const id of CONTROL_IDS) out[id] = [first[id]];
@@ -47,7 +47,7 @@ export function actionShort(a: Action): string {
     case 'capoUp': return '向上移调';
     case 'capoZero': return '移调 0';
     case 'playMode': return '模式';
-    case 'drumToggle': return `伴奏控制 ${DRUM_SUBS[a.number ?? 0] ?? '开关A'}`;
+    case 'drumToggle': return '鼓机开关';
     case 'dualToggle': return '双音色';
     case 'timbreNext': return '音色 +';
     case 'timbrePrev': return '音色 -';
@@ -164,12 +164,12 @@ export function normalizePedalConfig(c: PedalConfig): PedalConfig {
   for (const id of CONTROL_IDS) {
     const allowed = id === 'EXP' ? PEDAL_ACTIONS : SWITCH_ACTIONS;
     const a = c.actions[id]?.find(a=>allowed.includes(a.type) && a.type !== 'none');
-    const migrated = a?.type === 'drumToggle' && (c.version ?? 1) < 2 ? { ...a, number: a.number === 1 ? 2 : a.number === 2 ? 3 : 0 } : a;
+    const migrated = a?.type === 'drumToggle' ? ((c.version ?? 1) < 3 && id !== 'A' ? { type: 'none' as const } : { type: 'drumToggle' as const, number: 0 }) : a;
     actions[id] = id === 'F' ? base.F : [migrated ?? {type:'none'}];
   }
-  return {version:2,inputs:c.inputs,actions};
+  return {version:3,inputs:c.inputs,actions};
 }
-export const defaultPedalConfig = (): PedalConfig => ({version:2,inputs:defaultInputs(),actions:defaultActions()});
+export const defaultPedalConfig = (): PedalConfig => ({version:3,inputs:defaultInputs(),actions:defaultActions()});
 export function validatePedalConfig(v: unknown): v is PedalConfig {
   const c=v as PedalConfig;
   return !!c && CONTROL_IDS.every(id=> {
@@ -190,7 +190,7 @@ export function actionReadout(a: Action, state: PedalRuntime, fxOn: boolean, bpm
   switch(a.type) {
     case 'capoDown': case 'capoUp': case 'capoZero': return `移调 ${state.capo>0?'+':''}${state.capo}`;
     case 'playMode': return PLAY_MODES[state.mode] ?? '自由';
-    case 'drumToggle': return `伴奏控制 ${DRUM_SUBS[a.number ?? 0] ?? '开关A'} ${state.drum?'开启':'关闭'}`;
+    case 'drumToggle': return `鼓机开关 ${state.drum?'开启':'关闭'}`;
     case 'dualToggle': case 'expDual': return `双音 ${state.dual?'ON':'OFF'}`;
     case 'fxBypass': return `FX ${a.number ?? 0} ${fxOn?'ON':'OFF'}`;
     case 'timbreNext': case 'timbrePrev': case 'timbreSlot': return `音色槽位 ${String(state.slot).padStart(2,'0')}`;

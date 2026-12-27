@@ -32,3 +32,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 1.7.9：串口接收改为原生线程读取并推送（serialData / serialClosed 事件，带连接编号），界面不再轮询；断开原因写入通讯日志，详见 RELEASE-1.7.9.md。
 
 1.8.0：macOS 最低 13、双架构通用包；新增本地诊断日志（macOS ~/Library/Logs/AerobandStudio，Windows %APPDATA%\AerobandStudio\logs，单卷 50MB、共 20 卷），详见 RELEASE-1.8.0.md。
+
+1.9.5：接通选碟临时加载、创作整体试弹/本地保存/1–30槽Flash写入、软件高位ID反向同步与控制A硬件鼓机开关。当前验证范围以 RELEASE-1.9.5.md 为准，上面的旧测试数量为历史记录。

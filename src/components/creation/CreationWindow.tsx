@@ -23,6 +23,7 @@ import { drumEngine } from '@/lib/drumEngine';
 import { DragNumber } from './DragNumber';
 import { FretEditor } from './FretEditor';
 import { MidiShape } from './MidiShape';
+import type { WriteProgress } from '@/lib/creationHardware';
 
 const PRECISION = [{ v: 1, t: '1/16' }, { v: 2, t: '1/8' }, { v: 4, t: '1/4' }] as const;
 const barsText = (bars: number) => bars === 0.5 ? '½' : String(bars);
@@ -41,10 +42,12 @@ type Props = {
   bpm: number; onBpm: (bpm: number) => void; meter: Meter; onMeter: (meter: Meter) => void; transpose: number;
   /** Switches the guitar's play mode: drum machine = free or intermediate, style pack = beginner. */
   onMode: (mode: number) => void;
+  busy: boolean; progress: WriteProgress | null; currentChanged: boolean; onLoadCurrent: () => void;
+  onTry: (draft: Draft) => void; onSave: (draft: Draft) => void; onWrite: (draft: Draft, slot: number) => void;
 };
 
 /** The creation window: section overview, bar editor, generation and MIDI audition. Saving and writing to the guitar are not wired yet. */
-export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onClose, midi, chords, bpm, onBpm, meter, onMeter, transpose, onMode }: Props) {
+export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onClose, midi, chords, bpm, onBpm, meter, onMeter, transpose, onMode, busy, progress, currentChanged, onLoadCurrent, onTry, onSave, onWrite }: Props) {
   const { t } = useLanguage();
   const draft: Draft = { ...stored, bpm, meter };
   const [offlineKind, setOfflineKind] = useState<CreationKind>('drum');
@@ -81,6 +84,8 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
   const [writeOpen, setWriteOpen] = useState(false);
   const [slot, setSlot] = useState(1);
   const [confirm, setConfirm] = useState(false);
+  const [replaceConfirm, setReplaceConfirm] = useState(false);
+  useEffect(()=>{setConfirm(false);},[kind]);
   const [tones, setTones] = useState<string[]>([]);
   useEffect(() => { seedTonePresets(); setTones(part1Tones(loadPresets('tile1', 'tone'))); }, []);
   // A style-pack track cannot stay open once the guitar leaves beginner mode.
@@ -305,6 +310,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
 
   const target = t(kind === 'style' ? '风格包' : '鼓机');
   return <div data-language-value="" className={cn('fx-window crt-window', closing && 'closing')} role="dialog" aria-label={t('创作')} data-kind={kind}>
+    <fieldset className="crt-fieldset" disabled={busy}>
     <div className="pdl-window-head crt-head">
       <span className="fx-window-title">{t('创作')}
         <Seg label={t('创作类型')} items={[{ v: 'drum', t: t('鼓机') }, { v: 'style', t: t('风格包') }] as const} value={kind} onChange={switchKind} />
@@ -317,13 +323,14 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       </div>
       <button type="button" className="fx-window-close fx-collapse" aria-label={t('收回创作')} onClick={onClose}><Minimize2 />{t('收回')}</button>
     </div>
+    {currentChanged && <div className="crt-current-change"><span>{t('当前碟片已变更，草稿保留')}</span><Button variant="ghost" className="crt-act" onClick={()=>{if(replaceConfirm){stop();onLoadCurrent();setReplaceConfirm(false);}else setReplaceConfirm(true);}}>{t(replaceConfirm?'确认替换草稿':'载入当前碟片')}</Button></div>}
     <div className="crt-body">{editor ?? overview}</div>
     <div className="crt-foot">
       <Button variant="ghost" type="button" className="crt-act primary" onClick={generateAll}><Sparkles />{t('整体生成')}</Button>
       <Button variant="ghost" type="button" className={cn('crt-act', playing === 'whole' && 'primary')} aria-pressed={playing === 'whole'} onClick={playWhole}>{playing === 'whole' ? <Square /> : <Play />}{t(playing === 'whole' ? '停止' : '整体试听')}</Button>
-      <Button variant="ghost" type="button" className="crt-act" onClick={later}><Zap />{t('整体试弹')}</Button>
+      <Button variant="ghost" type="button" className="crt-act" onClick={()=>{stop();onTry(draft);}}><Zap />{t('整体试弹')}</Button>
       <span className="crt-foot-gap" />
-      <Button variant="ghost" type="button" className="crt-act" onClick={later}><Save />{t('保存为本地碟片')}</Button>
+      <Button variant="ghost" type="button" className="crt-act" onClick={()=>onSave(draft)}><Save />{t('保存为本地碟片')}</Button>
       <Button variant="ghost" type="button" className="crt-act" aria-expanded={writeOpen} onClick={() => { setWriteOpen(v => !v); setConfirm(false); }}><HardDriveDownload />{t('写入硬件')}</Button>
     </div>
     {writeOpen && <div className="crt-write" role="dialog" aria-label={t('写入硬件')}>
@@ -331,8 +338,10 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       <div className="crt-slots" role="radiogroup" aria-label={t('槽位')}>{Array.from({ length: HARDWARE_SLOTS }, (_, i) => <Button key={i} variant="ghost" type="button" role="radio" aria-checked={slot === i + 1} className={cn('pick-tile', slot === i + 1 && 'on')} onClick={() => { setSlot(i + 1); setConfirm(false); }}>{i + 1}</Button>)}</div>
       {confirm && <p className="crt-note">{`${t('槽位')} ${slot} ${t('原有内容将被覆盖，确认写入？')}`}</p>}
       <div className="crt-write-foot"><Button variant="ghost" type="button" className="crt-act" onClick={() => setWriteOpen(false)}>{t('取消')}</Button>
-        {confirm ? <Button variant="ghost" type="button" className="crt-act primary" onClick={() => { later(); setConfirm(false); }}><Check />{t('确认写入')}</Button>
+        {confirm ? <Button variant="ghost" type="button" className="crt-act primary" onClick={() => { stop();onWrite(draft,slot); }}><Check />{t('确认写入')}</Button>
           : <Button variant="ghost" type="button" className="crt-act primary" onClick={() => setConfirm(true)}><HardDriveDownload />{`${t('写入槽位')} ${slot}`}</Button>}</div>
     </div>}
+    </fieldset>
+    {busy && <div className="crt-progress" role="progressbar" aria-label={t('写入进度')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ? Math.floor(progress.done / progress.total * 100) : 0}><span>{t('正在写入，请勿断开串口')}</span><b>{progress ? `${progress.done} / ${progress.total}` : '…'}</b></div>}
   </div>;
 }

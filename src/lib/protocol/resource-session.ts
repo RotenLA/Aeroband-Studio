@@ -102,6 +102,37 @@ export class ResourceSessionTransport {
     });
   }
 
+  /** Drum/style resources always need a session, even without a Tile0 command. No blind retries: ordinal chunks and Flash saves are acknowledged exactly once. */
+  resource(commands: Command[], flash: boolean, progress: (done: number, total: number) => void = () => {}): Promise<void> {
+    return this.enqueue(async () => {
+      const id = this.sessionId; this.sessionId = id % 255 + 1;
+      const scene = flash ? RES_SCENE.IMPORT : RES_SCENE.USE;
+      const total = commands.length + (flash ? 4 : 3); let done = 0;
+      const send = async (command: Command) => {
+        if (this.closing) throw new Error('串口已断开，写入中止');
+        await this.client.request(command); progress(++done, total);
+      };
+      progress(0, total);
+      await send(resourceSession(RES_ACTION.START, id, scene));
+      let failure: unknown = null;
+      try {
+        await this.wait(this.pacing.afterStart);
+        for (const command of commands) { await send(command); await this.wait(this.pacing.between); }
+        await send(resourceSession(RES_ACTION.END1, id, scene));
+      } catch (error) { failure = error; }
+      if (flash && !this.closing) {
+        await this.wait(this.pacing.beforeEnd2);
+        try { await send(resourceSession(RES_ACTION.RESTORE, id, scene)); } catch (error) { failure ??= error; }
+      }
+      if (!this.closing) {
+        await this.wait(this.pacing.beforeEnd2);
+        try { await send(resourceSession(RES_ACTION.END2, id, scene)); } catch (error) { failure ??= error; }
+      } else failure ??= new Error('串口已断开，写入中止');
+      await this.wait(this.pacing.cooldown);
+      if (failure) throw failure;
+    });
+  }
+
   /** Diagnostic heartbeat is best-effort: never queue behind edits or enter a resource session. */
   requestIfIdle(command: Command): Promise<Uint8Array | null> {
     if (this.closing || this.queuedJobs > 0) return Promise.resolve(null);

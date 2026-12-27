@@ -6,7 +6,7 @@
 
 - Accompaniment uses one beat-domain transport with optional channel tracks and due-only note dispatch; keep tempo/section mutations on that clock so future queued MIDI cannot survive a control change.
 
-- Pedal configs carry version 2 for six accompaniment IDs; migrate legacy 0/1/2 to 0/2/3 only once so saved verse/chorus actions do not become toggle controls.
+- Pedal configs carry version 3: A defaults to the hardware drum toggle, B/C/D/L/R to none; migrate old software segment actions once, preserve other actions and force F tempo, because hardware has no segment controls.
 
 - DrumEngine owns tempo lock, material/manual tempo and the LED phase epoch; pedal rings align animation startTime to the same epoch to prevent remount drift.
 

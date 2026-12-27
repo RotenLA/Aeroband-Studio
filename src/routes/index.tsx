@@ -1,5 +1,14 @@
 import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
 import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
+import { builtinCatalog, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
+import { hardwareCommands, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
+import { CreationPlayer } from '@/lib/creationPlayer';
+import { wholeAudition } from '@/lib/creationAudition';
+import { kindForMode, fitDraft, type Draft } from '@/lib/creation';
+import { SlotMirror } from '@/lib/protocol/xmos';
+import { loadPresets, seedTonePresets } from '@/components/PresetBar';
+import { validTimbre } from '@/lib/presetPolicy';
+import { hasNativeHost } from '@/lib/nativeSerial';
 import { createFileRoute } from "@tanstack/react-router";
 import { usePresence } from '@/hooks/usePresence';
 import { installExpand } from '@/lib/expand';
@@ -127,7 +136,7 @@ function withTilePagesReset(
 function Index() {
   const { language } = useLanguage();
   useEffect(() => { const shell = document.querySelector('.studio-shell'); shell?.setAttribute('data-language-ready', ''); return () => {shell?.removeAttribute('data-language-ready');}; }, []);
-  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan, fretMap, stringPulse } = useSerial();
+  const { supported, connected, logs, connect, disconnect, send: sendStrict, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots, commitChain, syncProgress, finishInitialSync, reportScan, fretMap, stringPulse } = useSerial();
   const send = useCallback((cmd:string) => sendStrict(cmd).catch(() => {}),[sendStrict]);
   const [snapshot, setSnapshot] = useState<DeviceSnapshot | null>(null);
 
@@ -660,6 +669,24 @@ function Index() {
   const [pedalOpen, setPedalOpen] = useState(false);
   const [creationOpen, setCreationOpen] = useState(false);
   const [creationDraft, setCreationDraft] = useState(createDraft);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const [draftId, setDraftId] = useState<number | null>(null);
+  const [catalog, setCatalog] = useState<DiscDocument[]>([]);
+  const [localDiscs, setLocalDiscs] = useState<DiscDocument[]>([]);
+  const [libraryReady, setLibraryReady] = useState(false);
+  const [selectedDisc, setSelectedDisc] = useState<DiscDocument | null>(null);
+  const [resourceBusy, setResourceBusy] = useState(false);
+  const [resourceProgress, setResourceProgress] = useState<WriteProgress | null>(null);
+  const resourceLock = useRef(false);
+  const [previewId, setPreviewId] = useState<number | null>(null);
+  const discPreview = useRef<CreationPlayer | null>(null);
+  useEffect(() => {
+    setCatalog(builtinCatalog());
+    void readDiscLibrary().then(d => {setLocalDiscs(d);setLibraryReady(true);}).catch(e => toast.error(String(e)));
+    return () => {discPreview.current?.stop();};
+  }, []);
+  const editDraft: typeof setCreationDraft = useCallback(update => {setDraftDirty(true);setCreationDraft(update);}, []);
+
   const fxPresence = usePresence(view === 'fx');
   const fxEgg = useBackgroundEgg();
   // The app is a control surface: the browser's right-click menu (reload, back…) stays hidden except in text fields.
@@ -760,7 +787,7 @@ function Index() {
       switch (a.type) {
         case 'capoDown': case 'capoUp': case 'capoZero': st.capo = a.type === 'capoZero' ? 0 : stepCapo(st.capo, a.type === 'capoUp' ? 1 : -1); sendPedal([PEDAL_CMD.capo(st.capo)]); break;
         case 'playMode': st.mode = (st.mode + 1) % 3; sendPedal([PEDAL_CMD.playMode(st.mode)]); break;
-        case 'drumToggle': drumEngine.pedal(a.number ?? 0); break; // test phase: vinyl drum MIDI only, no guitar command
+        case 'drumToggle': if (connected && !resourceLock.current) { const on = !st.drum; void request([PEDAL_CMD.drum(on)]).catch(e => toast.error(String(e))); } break;
         case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
         case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
         case 'timbreNext': case 'timbrePrev': case 'timbreSlot': {
@@ -780,7 +807,7 @@ function Index() {
       setFlash(f => ({ ...f, [id]: true }));
       setTimeout(() => setFlash(f => ({ ...f, [id]: false })), 180);
     }
-  }, [pedalCfg, sendPedal, handleBypass, connected, loadToneSlot]);
+  }, [pedalCfg, sendPedal, handleBypass, connected, loadToneSlot, request]);
   const onMidi = useCallback((data: Uint8Array) => {
     log('rx', midiText(data));
     if (learning) {
@@ -885,13 +912,13 @@ function Index() {
   // Metre is shared by the chord track and the creation window (the guitar has no command for it).
   const [meter, setMeter] = useState<TrackTs>([4, 4]);
   // Every expandable module talks to the guitar, so none stays open without it.
-  useEffect(() => { if (!connected) { setPedalOpen(false); setCreationOpen(false); setView('home'); setLearning(null); } }, [connected]);
-  const drumOn = !!drumState.playing && !drumState.playing.preview;
+  useEffect(() => { if (!connected) { setPedalOpen(false); setCreationOpen(false); setView('home'); setLearning(null); setSelectedDisc(null); discPreview.current?.stop(); setPreviewId(null); drumEngine.select(0, -1); } }, [connected]);
+  const drumOn = connected && latch.drum;
   const leds = useMemo(() => {
     const out = {} as Record<ControlId, LedState>;
     for (const id of CONTROL_IDS) {
       const a = pedalCfg.actions[id]?.[0];
-      const on = a?.type === 'fxBypass' ? !!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0] : a?.type === 'drumToggle' ? drumOn && drumSubLit(a.number ?? 0, drumState.display) : a?.type === 'dualToggle' || a?.type === 'expDual' ? latch.dual : false;
+      const on = a?.type === 'fxBypass' ? !!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0] : a?.type === 'drumToggle' ? drumOn : a?.type === 'dualToggle' || a?.type === 'expDual' ? latch.dual : false;
       out[id] = flash[id] ? 'flash' : on ? 'on' : 'off';
     }
     return out;
@@ -899,9 +926,96 @@ function Index() {
   const onExp = useCallback((v: number) => { setExpValue(v); runControl('EXP', v); }, [runControl]);
   const readouts = useMemo(() => {
     const out: Partial<Record<ControlId,string>> = {};
-    for(const id of CONTROL_IDS) { const a=pedalCfg.actions[id]?.[0]; if(a) out[id]=actionReadout(a,{...latch,drum:a.type==='drumToggle' ? drumOn && drumSubLit(a.number ?? 0, drumState.display) : drumOn},!!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0],bpm ?? 120); }
+    for(const id of CONTROL_IDS) { const a=pedalCfg.actions[id]?.[0]; if(a) out[id]=actionReadout(a,{...latch,drum:drumOn},!!tile1Order[a.number ?? 0] && !bypassed[a.number ?? 0],bpm ?? 120); }
     return out;
   },[pedalCfg,latch,tile1Order,bypassed,bpm,drumOn,drumState.display]);
+  const allDiscs = useMemo(() => [...catalog, ...localDiscs], [catalog, localDiscs]);
+  const allDiscsRef = useRef(allDiscs); allDiscsRef.current = allDiscs;
+  const stopDiscPreview = () => {discPreview.current?.stop();setPreviewId(null);drumEngine.halt();};
+  const useDiscDraft = (doc: DiscDocument | null) => {
+    const next = doc ? structuredClone(doc.draft) : { ...createDraft(), bpm: drumEngine.getSnapshot().tempo, meter };
+    setCreationDraft(next);setDraftDirty(false);setDraftId(doc?.cfgId ?? null);
+  };
+  // Reports select only exact app-owned identities. They never re-upload or replace a dirty/open editor.
+  useEffect(() => {
+    const r = guitarSettings?.resource;
+    if (!connected || !r || resourceLock.current) return;
+    const match = allDiscsRef.current.find(d => d.cfgId === r.cfgId && d.kind === r.kind);
+    if (!match) return;
+    setSelectedDisc(match);setMeter(match.draft.meter);
+    if (!creationOpen && !draftDirty) useDiscDraft(match);
+  }, [guitarSettings?.resource]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resolveTone = (d: Draft): HardwareTone | null => {
+    if (!d.tones.part1) return null;
+    seedTonePresets();
+    const p = loadPresets('tile1', 'tone').find(x => x.name === d.tones.part1) as Tile1Preset | undefined;
+    if (!p || !validTimbre(p.timbre)) return null;
+    const mirror = new SlotMirror();
+    const order = p.tile1Order ?? [], active = p.activeModel ?? {};
+    const commands = p.commands?.length ? p.commands : buildTileScript({ tile: 0, slotCount: 5, algoIds: chainSlotAlgoIds(order, active), enables: p.enabled ?? order.map(Boolean),
+      params: order.flatMap((cat, slot) => { const pid = active[cat] ?? TILE1_ALGO_PAGES[cat]?.[0]; const page = pid ? PAGE_BY_ID.get(pid) : null; return page ? [{slot,algoId:page.algoId,values:p.paramValues[pid!] ?? page.knobs.map(k=>k.initial)}] : []; }) });
+    for (const text of commands) if (text.startsWith('cmd_xmos_set_slot_') || text.startsWith('cmd_xmos_set_algo_params')) mirror.apply(text);
+    return { timbre: p.timbre, fx: mirror.tile0Writes().map(c => c.payload) };
+  };
+  const persistDraft = async (d: Draft): Promise<DiscDocument> => {
+    if (!libraryReady) throw new Error(t('本地碟片尚未读取，不能覆盖文件'));
+    const kind = kindForMode(musicMode), tone = kind === 'style' ? resolveTone(d) : null;
+    const same = allDiscsRef.current.find(x => x.kind === kind && JSON.stringify(x.draft) === JSON.stringify(d) && JSON.stringify(x.tone) === JSON.stringify(tone ? {timbre:tone.timbre,fx:tone.fx.map(b=>[...b])} : null));
+    if (same) return same;
+    const doc = newDisc(d, kind, allDiscsRef.current, tone);
+    // Validate the entire resource before saving or opening any session.
+    hardwareCommands({...doc,tone:docTone(doc)});
+    const next = [...localDiscs, doc]; await saveDiscLibrary(next);
+    setLocalDiscs(next);allDiscsRef.current = [...catalog, ...next];
+    setDraftDirty(false);setDraftId(doc.cfgId);
+    return doc;
+  };
+  const loadTemporary = async (doc: DiscDocument) => {
+    if (!connected || resourceLock.current) return;
+    const commands = hardwareCommands({...doc, tone: docTone(doc)});
+    resourceLock.current = true;setResourceBusy(true);stopDiscPreview();
+    try {
+      await writeResource(commands, false, (done,total)=>setResourceProgress({done,total}));
+      setSelectedDisc(doc);setMeter(doc.draft.meter);drumEngine.setBpm(doc.draft.bpm);
+      drumEngine.select(doc.builtin?.style ?? 0, doc.builtin?.disc ?? -1);
+      if (!draftDirty && !creationOpen) useDiscDraft(doc);
+      toast.success(t('已加载到琴，可试弹'));
+    } catch(e) {toast.error(`${t('加载未完成，可能只写入部分内容')}：${t(e instanceof Error ? e.message : String(e))}`);}
+    finally {resourceLock.current=false;setResourceBusy(false);setResourceProgress(null);}
+  };
+  const tryDraft = async (d: Draft, slot?: number) => {
+    if (!connected || resourceLock.current) return;
+    resourceLock.current=true;setResourceBusy(true);stopDiscPreview();
+    try {
+      const doc = await persistDraft(d);
+      const commands = hardwareCommands({...doc,tone:docTone(doc)},slot);
+      await writeResource(commands, slot !== undefined, (done,total)=>setResourceProgress({done,total}));
+      if (slot === undefined) {setSelectedDisc(doc);setMeter(d.meter);setDraftId(doc.cfgId);}
+      toast.success(t(slot === undefined ? '已加载到琴，可试弹' : '硬件已确认写入'));
+    } catch(e) {toast.error(`${t('写入未完成，可能只写入部分内容')}：${t(e instanceof Error ? e.message : String(e))}`);}
+    finally {resourceLock.current=false;setResourceBusy(false);setResourceProgress(null);}
+  };
+  const saveDraftOnly = async (d: Draft) => {
+    if (resourceLock.current) return;
+    resourceLock.current=true;setResourceBusy(true);
+    try {await persistDraft(d);toast.success(t(hasNativeHost()?'已保存本地碟片':'已保存到本次预览，桌面版保存为文件'));}
+    catch(e) {toast.error(t(e instanceof Error ? e.message : String(e)));}
+    finally {resourceLock.current=false;setResourceBusy(false);}
+  };
+  const toggleHardware = () => { if (!connected || resourceLock.current) return;stopDiscPreview();void request([PEDAL_CMD.drum(!pedalState.current.drum)]).catch(e=>toast.error(String(e))); };
+  const previewDisc = (doc: DiscDocument) => {
+    if (resourceLock.current || latch.drum) return;
+    if (previewId === doc.cfgId) {stopDiscPreview();return;}
+    stopDiscPreview();
+    if (!midiOut.active) {toast.info(t('请先连接 MIDI 输出'));return;}
+    if (doc.builtin) {drumEngine.preview(doc.builtin.style,doc.builtin.disc);setPreviewId(doc.cfgId);return;}
+    const source = () => wholeAudition(doc.draft,{style:doc.kind==='style',bass:musicMode!==0,transpose:guitarSettings?.capo??0});
+    if (!source().some(s=>s.events.length)) {toast.info(t('没有可播放的内容'));return;}
+    (discPreview.current ??= new CreationPlayer()).start({source,loop:true,bpm:()=>drumEngine.getSnapshot().tempo,send:creationMidi.send,chordNote:null,
+      context:()=>({bass:musicMode!==0,chord:creationChords[0]?.midi??[],partType:doc.draft.partType}),onStep:()=>{},onEnd:()=>setPreviewId(null)});
+    setPreviewId(doc.cfgId);
+  };
+  const currentChanged = !!selectedDisc && selectedDisc.cfgId !== draftId;
   const loadScene = useCallback((s: GuitarScene) => {
     if(connected) void applyScene(s).catch(e=>toast.error(`场景未完整同步：${String(e)}`));
   },[connected,applyScene]);
@@ -921,12 +1035,15 @@ function Index() {
     <div className="studio-shell">
       {fxEgg.open && <BackgroundCard bg={fxEgg.bg} save={fxEgg.save} onClose={()=>fxEgg.setOpen(false)}/>}
       <SerialPortPicker />
+      {resourceBusy && <div className="resource-write-status" role="status">{t('正在写入，请勿断开串口')} {resourceProgress ? `${Math.floor(resourceProgress.done / resourceProgress.total * 100)}%` : ''}</div>}
       <ConnectionBar midiOut={{supported:midiOut.supported,ports:midiOut.ports,active:midiOut.active,selected:midiOut.selected,onSelect:midiOut.select,onScan:()=>{void midiOut.scan().catch(e=>toast.error(String(e)));},onOpen:id=>{void midiOut.open(id).catch(e=>toast.error(String(e)));},onClose:()=>{void midiOut.close().catch(e=>toast.error(String(e)));}}} serial={{ ports: serialPorts, value: serialPort, onChange: id => { setSerialPort(id); if(connected) void disconnect().then(()=>connect(921600,id)).catch(e=>toast.error(String(e))); }, onScan: () => { void scanSerial().catch(e => log('info', `串口扫描失败: ${String(e)}`)); }, native: typeof window !== 'undefined' && !!window.__JUCE__ }} supported={supported} connected={connected} onConnect={connect} onDisconnect={disconnect} logsOpen={logsOpen} onLogs={()=>setLogsOpen(v=>!v)} midi={{ supported: midi.supported, ports: midi.ports, active: midi.active, selected: midi.selected, onSelect: midi.select, onScan: () => { void midi.scan().catch(e => log('info', `MIDI 不可用: ${String(e)}`)); }, onOpen: id => { void midi.open(id).then(() => log('info', 'MIDI IN 已连接')).catch(e => toast.error(String(e))); }, onClose: () => { void midi.close().then(()=>log('info', 'MIDI IN 已断开')).catch(e=>toast.error(String(e)));  }}}><HardwareStatus connected={connected} settings={guitarSettings} /></ConnectionBar>
       {/* The effects editor is a window over the home page, which stays mounted and visible around it. */}
-      <div className="home-view"><GuitarHome ts={meter} onTs={setMeter} fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
+      <div className="home-view"><GuitarHome vinyl={{catalog:allDiscs,selected:selectedDisc,kind:kindForMode(musicMode),connected,busy:resourceBusy,hardwareOn:drumOn,previewId,onSelect:d=>{void loadTemporary(d).catch(e=>toast.error(String(e)));},onToggle:toggleHardware,onPreview:previewDisc}} ts={meter} onTs={setMeter} fretMap={fretMap} stringPulse={stringPulse} mixer={mixerStrips} onMixerValue={changeMixer} onMixerMute={toggleMixerMute} leftHand={leftHand} leftHandStatus={leftHandStatus} onLeftHandOpen={() => { void readLeftHand(); }} onLeftHand={writeLeftHand} onLeftHandReset={resetLeftHand} resetSignal={resetSignal} disconnecting={disconnecting} closeSignal={homeClose} onPanelOpen={() => { setView('home'); setPedalOpen(false); setCreationOpen(false); }} creating={creationOpen} onCreate={() => { if(resourceLock.current)return; if(!creationOpen) {stopDiscPreview(); if(!draftDirty)useDiscDraft(selectedDisc);} setView('home'); setPedalOpen(false); setHomeClose(n => n + 1); setCreationOpen(v => !v); }} connected={connected} lineSync={!connected && syncProgress === null ? 0 : syncProgress ?? 1} settings={guitarSettings} onApplyScene={loadScene} onSend={sendGuitar} onWriteCurve={writeCurve} chain={chain} toneName={connected ? preferredName(guitarSettings?.toneNameZh !== undefined ? {zh:guitarSettings.toneNameZh,en:guitarSettings.toneNameEn ?? ''} : Object.values(toneSlotNames).find(n => n.zh === liveToneName || n.en === liveToneName), language, liveToneName ?? '') : null} onOpenEffects={() => { void openEffects(); }} onBypassSlot={handleBypass} musicMode={connected ? musicMode : null} onMusicMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} chords={chords} chordMode={chordMode} chordBusy={chordBusy} onChordMode={m => { void setChordMode(m).catch(e => toast.error(`切换一键和弦模式失败: ${String(e)}`)); }} onChords={(slot, chord) => { void writeChords(slot, chord).catch(e => toast.error(`写入一键和弦失败: ${String(e)}`)); }} onChordTable={writeChordTable}
           renderPedal={style => pedalReady ? <PedalPreview canOpen={connected} readouts={readouts} bpm={bpm} style={style} config={pedalCfg} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} onOpen={() => { setView('home'); setCreationOpen(false); setHomeClose(n => n + 1); setPedalOpen(true); }} /> : null} />
         {pedalPresence.shown && pedalReady && <PedalWindow readouts={readouts} bpm={bpm} closing={pedalPresence.closing} config={pedalCfg} onConfig={updatePedal} leds={leds} exp={expValue} onPress={id => runControl(id)} onExp={onExp} selected={pedalSel} onSelect={setPedalSel} learning={learning} onLearn={setLearning} midiActive={!!midi.active} onClose={() => { setPedalOpen(false); setLearning(null); }} />}
-        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={setCreationDraft} bpm={Math.round(drumState.tempo)} onBpm={v => drumEngine.setBpm(v)} meter={meter} onMeter={setMeter} transpose={connected ? guitarSettings?.capo ?? 0 : 0} onMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
+        {creationPresence.shown && <CreationWindow closing={creationPresence.closing} musicMode={connected ? musicMode : null} draft={creationDraft} onDraft={editDraft} busy={resourceBusy} progress={resourceProgress} currentChanged={currentChanged} onLoadCurrent={()=>useDiscDraft(selectedDisc)}
+          onSave={d=>{void saveDraftOnly(d);}}
+          onTry={d=>{void tryDraft(d);}} onWrite={(d,slot)=>{void tryDraft(d,slot);}} bpm={Math.round(drumState.tempo)} onBpm={v => drumEngine.setBpm(v)} meter={meter} onMeter={setMeter} transpose={connected ? guitarSettings?.capo ?? 0 : 0} onMode={m => { void setMusicMode(m).catch(e => toast.error(`切换演奏模式失败: ${String(e)}`)); }} onClose={() => setCreationOpen(false)} midi={creationMidi} chords={creationChords} />}
         <div className="window-dim" aria-hidden="true" />
         {fxPresence.shown && <div className={cn(fxEgg.bg ? "fx-window has-bg" : "fx-window", fxPresence.closing && 'closing')} style={fxEgg.style} role="dialog" aria-label="效果器" onClick={fxEgg.onShellClick}>
           <div className="fx-window-head">

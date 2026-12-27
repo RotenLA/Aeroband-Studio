@@ -22,7 +22,7 @@ import {
 } from '@/lib/protocol/guitarControls';
 import { CurvePanel } from './CurvePanel';
 import studioWall from '@/assets/home/studio-wall-chord.webp';
-import { VinylPlayer } from './VinylPlayer';
+import { VinylPlayer, type VinylControl } from './VinylPlayer';
 import { ChordTrack } from './ChordTrack';
 import { DegreePicker } from './DegreePicker';
 import { C_KEY, chordLabel, inKey, labelText, sameKey, toDegree, type MusicKey, type Notation } from '@/lib/musicKey';
@@ -89,6 +89,7 @@ interface Props {
   /** Metre of the chord track; the creation window shares it. */
   ts: TrackTs; onTs: (ts: TrackTs) => void;
   creating?: boolean;
+  vinyl: VinylControl;
 }
 const MODE_BADGE = ['自由', '进阶', '新手'] as const;
 
@@ -120,7 +121,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, ts: trackTs, onTs: setTrackTs }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, vinyl, ts: trackTs, onTs: setTrackTs }: Props) {
   const { t } = useLanguage();
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
@@ -347,7 +348,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
         </Button>)}</div>
       </div>
       <ChordTrack style={area(372, 470, 1222, 618)} pages={trackPages} onPages={setTrackPages} segmented={segmented} onSegmented={setSegmented} bass={bass} ts={trackTs} usable={trackEditable} musicKey={musicKey} notation={notation} onKey={setMusicKey} onNotation={setNotation} busy={chordBusy} closeSignal={closeSignal} onBass={setBass} onTs={setTrackTs} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
-      <VinylPlayer style={area(1258, 375, 1483, 615)} onCreate={onCreate} canCreate={connected} creating={!!creating} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
+      <VinylPlayer control={vinyl} style={area(1258, 375, 1483, 615)} onCreate={onCreate} canCreate={connected} creating={!!creating} bass={bass} ts={trackTs} closeSignal={closeSignal} onOpen={() => { setOpen(null); onPanelOpen?.(); }} />
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}

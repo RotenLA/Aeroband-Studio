@@ -33,7 +33,12 @@ export function notificationPatch(f: Pick<Frame, 'op' | 'cmd' | 'payload'> & { f
   }
   if (f.op === 0x12 && f.cmd === 5 && p.length === 3 && p[0] === 0 && (p[1] === 0 || p[1] === 1) && (p[2] === 0 || p[2] === 1)) {
     // STRUM is the independent drum controlled by PEDAL_CMD.drum; PICK is AudioStyle.
-    return p[1] === 1 ? { drum: p[2] === 1 } : null;
+    return { drum: p[2] === 1, drumType: p[1] };
+  }
+  if (f.op === 3 && (f.cmd === 0xe2 || f.cmd === 0xe7) && p.length === 69) {
+    const name = (start: number) => new TextDecoder().decode(p.subarray(start, start + 32)).split('\0')[0]?.trim() ?? '';
+    const cfgId = new DataView(p.buffer, p.byteOffset + 1, 4).getUint32(0, true);
+    return { resource: { kind: f.cmd === 0xe2 ? 'drum' : 'style', slot: p[0]!, cfgId, nameZh: name(5), nameEn: name(37) } };
   }
   if (f.op === 3 && f.cmd === 0xEC && p.length >= 1) {
     const toneSlot = p[0];

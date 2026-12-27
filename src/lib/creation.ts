@@ -179,6 +179,8 @@ export type Draft = {
   tones: { part1: string | null; part2Pick: string; part2Strum: string; bass: string; drum: string };
   bassResend: boolean;
   cells: Record<string, Cell>;
+  /** Preserve exact bundled drum/bass microtiming until that section is edited. */
+  sourceRhythm?: Record<string, { signature: string; steps: number; events: import('./creationRhythm').RhythmEvent[] }>;
 };
 export const cellKey = (track: TrackId, section: SectionId) => `${track}:${section}`;
 export const loopBarsOf = (draft: Draft, section: SectionId): LoopBars => section === 'verse' || section === 'chorus' || section === 'bridge' ? draft.loopBars[section] : 4;

@@ -1,0 +1,118 @@
+/** Captured 480-PPQ RHY records, not MIDI bytes. WRITE_SEG uses packet ordinal BE (the workbook's offset description disagrees with the real capture). */
+import { cellKey, draftSteps, type Draft, type CreationKind, type SectionId, type TrackId } from './creation';
+import { sectionEvents, STEP_TICKS, type RhythmEvent } from './creationRhythm';
+import { type Command } from './protocol/xmos';
+
+export type ResourceRecord = { type: number; param: number; usage: number; value: number; start: number; end: number };
+export type HardwareTone = { timbre: string; fx: readonly Uint8Array[] };
+export type HardwareDocument = { cfgId: number; kind: CreationKind; draft: Draft; nameZh: string; nameEn: string; tone: HardwareTone | null };
+export type WriteProgress = { done: number; total: number };
+const cmd = (op: number, id: number, bytes: number[]): Command => ({ op, cmd: id, payload: Uint8Array.from(bytes) });
+export const le32 = (n: number) => [n & 255, n >>> 8 & 255, n >>> 16 & 255, n >>> 24 & 255];
+export function recordBytes(r: ResourceRecord): number[] { return [r.type, r.param, r.usage, r.value, ...le32(r.start), ...le32(r.end)]; }
+/** UTF-8 fixed field, cut on a character boundary, not in the middle of a Chinese name. */
+export function resourceName(name: string): number[] {
+  const out: number[] = [];
+  for (const char of name.trim()) { const b = [...new TextEncoder().encode(char)]; if (out.length + b.length > 32) break; out.push(...b); }
+  return [...out, ...Array(32 - out.length).fill(0)];
+}
+function headers(draft: Draft, end: number): ResourceRecord[] {
+  return [
+    { type: 1, param: 0, usage: 255, value: 255, start: 0, end: Math.round(60_000_000 / draft.bpm) },
+    { type: 1, param: 1, usage: draft.meter[0], value: 255, start: 0, end: draft.meter[1] },
+    ...[0x13, 0x14].map(usage => ({ type: 4, param: 64, usage, value: 0, start: 0, end })),
+  ];
+}
+const eventRecord = (e: RhythmEvent, offset: number, end: number, usage?: number): ResourceRecord => {
+  // Written arpeggios roll at 14ms, converted to ticks by the caller (no audition randomness in saved files).
+  const start = Math.min(end - 1, offset + Math.round(e.tick));
+  return { type: 0, param: e.note, usage: usage ?? (e.voice === 'bass' ? 0x14 : 0x13), value: e.velocity, start, end: Math.min(end, start + Math.max(1, Math.round(e.duration))) };
+};
+/** Confirmed native section IDs in the captured drum file. Fill is not a native selectable section; its hits form the final bar of the verse. */
+const ORDER: readonly [SectionId, number][] = [['introA', 0x0a], ['introB', 0x10], ['verse', 0x0b], ['bridge', 0x11], ['chorus', 0x0c], ['outro', 0x0e]];
+export function eventsOf(d: Draft, track: TrackId, section: SectionId): RhythmEvent[] {
+  const key = cellKey(track, section), raw = d.sourceRhythm?.[key];
+  return raw && raw.signature === JSON.stringify(d.cells[key] ?? {}) && raw.steps === draftSteps(d, track, section)
+    ? raw.events : sectionEvents(track, d.cells[key], draftSteps(d, track, section));
+}
+export function drumRecords(d: Draft): ResourceRecord[] {
+  const end = ORDER.reduce((n, [s]) => n + draftSteps(d, 'rhythm', s) * STEP_TICKS, 0);
+  const out: ResourceRecord[] = [{ type: 2, param: 0x0a, usage: 255, value: 255, start: 0, end: draftSteps(d, 'rhythm', 'introA') * STEP_TICKS }, ...headers(d, end)];
+  let start = 0;
+  for (const [section, param] of ORDER) {
+    const length = draftSteps(d, 'rhythm', section) * STEP_TICKS, until = start + length;
+    if (section !== 'introA') out.push({ type: 2, param, usage: 255, value: 255, start, end: until });
+    let events = eventsOf(d, 'rhythm', section);
+    // There is no separately captured FILL section ID. Put its drums into the final verse bar, keeping the verse bass clock and the section length unchanged.
+    const fill = section === 'verse' ? eventsOf(d, 'rhythm', 'fill').filter(e => e.voice === 'drum') : [];
+    if (fill.length) {
+      const tail = length - d.meter[0] * 4 / d.meter[1] * 480;
+      events = [...events.filter(e => e.voice !== 'drum' || e.tick < tail), ...fill.map(e => ({...e,tick:tail+e.tick}))];
+    }
+    out.push(...events.map(e => eventRecord(e, start, until)));
+    start = until;
+  }
+  out.push({ type: 2, param: 0xfe, usage: 255, value: 255, start: end, end });
+  return out;
+}
+export function patternRecords(d: Draft, track: 'part1' | 'part2', pattern: 'pick' | 'strum'): ResourceRecord[] {
+  const end = draftSteps(d, track, pattern) * STEP_TICKS, half = d.meter[0] * 4 / d.meter[1] * 480 / 2;
+  const out: ResourceRecord[] = [{ type: 5, param: 0xf0, usage: 255, value: 255, start: 0, end: Math.min(half, end) }, ...headers(d, end).slice(0, 2), {type:4,param:64,usage:0x16,value:0,start:0,end}];
+  // note18 is derived by the firmware from 0/2: the captured RHY does not contain pick-noise rows.
+  for (const e of eventsOf(d, track, pattern).filter(e => e.voice !== 'pick')) {
+    const shifted = { ...e, tick: e.tick + (e.gap ?? 0) * 14 * d.bpm * 480 / 60_000 };
+    out.push(eventRecord(shifted, 0, end, 0x16));
+  }
+  for (let tick = half; tick < end; tick += half) out.push({ type: 5, param: 0xf0, usage: 255, value: 255, start: tick, end: Math.min(tick + half, end) });
+  out.sort((a, b) => a.start - b.start);
+  out.push({ type: 5, param: 0xfe, usage: 255, value: 255, start: end, end });
+  return out;
+}
+/** Empty native RHY is five records; it remains a real 60-byte file, never a zero-length upload. */
+export function emptyPattern(d: Draft): ResourceRecord[] {
+  const end = d.meter[0] * 4 / d.meter[1] * 480, half = end / 2;
+  return [{ type: 5, param: 0xf0, usage: 255, value: 255, start: 0, end: half }, ...headers(d, end).slice(0, 2),
+    { type: 5, param: 0xf0, usage: 255, value: 255, start: half, end }, { type: 5, param: 0xfe, usage: 255, value: 255, start: end, end }];
+}
+export function rhythmUpload(kind: CreationKind, kid: number, records: ResourceRecord[]): Command[] {
+  const bytes = records.flatMap(recordBytes), style = kind === 'style';
+  if (!bytes.length || bytes.length > 16_777_216) throw new Error('节奏文件大小无效');
+  const control = (action: number) => cmd(3, style ? 0x3d : 0x15, style ? [kid, action] : [0, 3, action]);
+  const size = cmd(3, style ? 0x3f : 0x17, style ? [kid, 0, ...le32(bytes.length)] : [0, 3, ...le32(bytes.length)]);
+  const out = [control(2), control(0), size];
+  for (let offset = 0, ordinal = 0; offset < bytes.length; offset += 256, ordinal++) {
+    const head = style ? [kid, ordinal >>> 16 & 255, ordinal >>> 8 & 255, ordinal & 255] : [0, 3, ordinal >>> 8 & 255, ordinal & 255];
+    out.push(cmd(3, style ? 0x3e : 0x16, [...head, ...bytes.slice(offset, offset + 256)]));
+  }
+  out.push(control(1)); return out;
+}
+const ascii = (s: string) => [...new TextEncoder().encode(s)];
+const validTone = (s: string) => /^[A-Z]{2}\d{3}$/.test(s);
+export function hardwareCommands(doc: HardwareDocument, slot?: number): Command[] {
+  const { kind, draft: d, cfgId, tone } = doc, style = kind === 'style';
+  if (!Number.isInteger(cfgId) || cfgId < 100001 || cfgId > 0x7fffffff) throw new Error('碟片编号无效');
+  if (slot !== undefined && (!Number.isInteger(slot) || slot < 1 || slot > 30)) throw new Error('槽位须为1–30');
+  if (!Number.isFinite(d.bpm) || d.bpm < 40 || d.bpm > 300) throw new Error('BPM须为40–300');
+  if (!validTone(d.tones.drum) || !validTone(d.tones.bass)) throw new Error('鼓或贝斯音质无效');
+  const out: Command[] = [];
+  if (style) {
+    if (!tone || !validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)) throw new Error('请先选择已保存的声部1音色');
+    if (!validTone(d.tones.part2Pick) || !validTone(d.tones.part2Strum)) throw new Error('声部2音质无效');
+    for (const [id, value] of [[0x30, tone.timbre], [0x32, d.tones.part2Pick], [0x34, d.tones.part2Strum], [0x36, d.tones.drum], [0x38, d.tones.bass]] as const)
+      out.push(cmd(3, id, id <= 0x34 ? [1, 255, ...ascii(value)] : ascii(value)));
+    for (const [kid, track, pattern] of [[14, 'part1', 'pick'], [15, 'part1', 'strum'], [16, 'part2', 'pick'], [17, 'part2', 'strum']] as const) {
+      const empty = (track === 'part2' && pattern === 'strum' && d.tones.part2Strum === 'NN000') || !eventsOf(d,track,pattern).length;
+      out.push(...rhythmUpload('style', kid, empty ? emptyPattern(d) : patternRecords(d, track, pattern)));
+    }
+    out.push(...rhythmUpload('style', 18, drumRecords(d)));
+    out.push(...tone.fx.map(bytes => cmd(3, 0x3a, [...bytes])));
+  } else {
+    out.push(cmd(3, 0x12, [0, 0, ...ascii(d.tones.drum)]));
+    if (d.bassResend) out.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));
+    out.push(...rhythmUpload('drum', 3, drumRecords(d)));
+  }
+  out.push(cmd(3, style ? 0xe8 : 0xe3, [0, ...resourceName(doc.nameZh)]), cmd(0x12, style ? 0x52 : 0x50, [0, ...resourceName(doc.nameEn)]));
+  out.push(cmd(0x12, style ? 0x12 : 0x14, [0, ...le32(cfgId)]));
+  if (slot !== undefined) out.push(cmd(3, style ? 0xe5 : 0xe0, [slot]));
+  return out;
+}

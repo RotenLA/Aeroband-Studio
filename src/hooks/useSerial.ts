@@ -608,6 +608,12 @@ export function useSerial() {
     } catch(e) { log('err', `获取失败：${label} · ${String(e)}（未重发）`); throw e; }
   }, [log]);
 
+  const writeResource = useCallback(async (commands: Command[], flash: boolean, progress: (done: number, total: number) => void) => {
+    const transport = transportRef.current; if (!transport) throw new Error('请先连接串口');
+    await flush();
+    await transport.resource(commands, flash, progress);
+  }, [flush]);
+
   const writeBytes = useCallback(async (bytes: Uint8Array) => {
     log('tx', Array.from(bytes, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
     if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
@@ -634,5 +640,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
 }

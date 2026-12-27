@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.8.3"
+#define AB_VERSION "1.9.5"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
 static void diag(const char* tag,const String& text) { if(diagLog) diagLog->write(tag,text.toStdString()); }
@@ -109,6 +109,18 @@ public:
               const auto json=JSON::toString(args[0]);
               job([json]{auto file=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/favorites.json");
                   if(file.getParentDirectory().createDirectory().failed() || !file.replaceWithText(json))return errorResult("Could not save favorites");return var(true);
+              },std::move(done));
+          })
+          .withNativeFunction("discsRead",[this](Args,Done done){job([]{
+              auto file=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/discs.json");
+              return file.existsAsFile()?JSON::parse(file):var(Array<var>{});
+          },std::move(done));})
+          .withNativeFunction("discsWrite",[this](Args args,Done done){
+              if(args.size()!=1 || !args[0].isArray() || args[0].getArray()->size()>400){done(errorResult("Invalid discs"));return;}
+              const auto json=JSON::toString(args[0]);
+              if(json.getNumBytesAsUTF8()>20*1024*1024){done(errorResult("Disc library exceeds 20 MB"));return;}
+              job([json]{auto file=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/discs.json");
+                  if(file.getParentDirectory().createDirectory().failed() || !file.replaceWithText(json))return errorResult("Could not save discs");return var(true);
               },std::move(done));
           })
           .withNativeFunction("serialList",[this](Args,Done done){job([]{

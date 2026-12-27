@@ -14,10 +14,10 @@ test('hardware mode and acknowledged pedal mode drive the same field',()=>{
  expect(notificationPatch(event(3,0x9E,[2]))).toEqual({musicMode:2});
  expect(acknowledgedPatch(PEDAL_CMD.playMode(1))).toEqual({musicMode:1});
 });
-test('independent drum follows STRUM on/off but never conflates PICK AudioStyle',()=>{
- expect(notificationPatch(event(18,5,[0,1,1]))).toEqual({drum:true});
- expect(notificationPatch(event(18,5,[0,1,0]))).toEqual({drum:false});
- expect(notificationPatch(event(18,5,[0,0,1]))).toBeNull();
+test('both independent and style-pack drum switches update runtime with their type',()=>{
+ expect(notificationPatch(event(18,5,[0,1,1]))).toEqual({drum:true,drumType:1});
+ expect(notificationPatch(event(18,5,[0,1,0]))).toEqual({drum:false,drumType:1});
+ expect(notificationPatch(event(18,5,[0,0,1]))).toEqual({drum:true,drumType:0});
 });
 test('tone event slot7 updates runtime without substituting a timbre name',()=>expect(notificationPatch(event(3,0xEC,[7,1,2,3,4]))).toEqual({toneSlot:7}));
 test('ACKed pedal writes merge capo BPM drum and tone slot; GET is never applied',()=>{

@@ -31,7 +31,7 @@ test('all controls have one action, E defaults tone+, F forced tempo on migratio
 test('pedal status displays actual values and on/off',()=>{
  const state={capo:2,mode:1,slot:7,drum:true,dual:false};
  expect(actionReadout({type:'capoUp'},state,false,120)).toBe('移调 +2');
- expect(actionReadout({type:'drumToggle'},state,false,120)).toBe('伴奏控制 开关A 开启');
+ expect(actionReadout({type:'drumToggle'},state,false,120)).toBe('鼓机开关 开启');
  expect(actionReadout({type:'fxBypass',number:0},state,false,120)).toBe('FX 0 OFF');
  expect(actionReadout({type:'timbreNext'},state,false,120)).toBe('音色槽位 07');
 });

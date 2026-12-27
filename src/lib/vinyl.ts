@@ -5,13 +5,13 @@ export const DISCS_PER_STYLE = 30; // legacy maximum; rendering uses per-style c
 export const discCount = (style: number) => data.styles[style]?.discs.length ?? 0;
 export const VISIBLE_DISCS = 5;
 export type VinylState = { style: number; selected: number; offset: number; expanded: boolean; playing: number | null };
-export const initialVinylState: VinylState = { style: 0, selected: 0, offset: 0, expanded: false, playing: null };
+export const initialVinylState: VinylState = { style: 0, selected: -1, offset: 0, expanded: false, playing: null };
 export type VinylAction = { type: 'expand' } | { type: 'close' } | { type: 'style'; style: number } | { type: 'scroll'; direction: number; count?: number } | { type: 'pick'; disc: number } | { type: 'select'; disc: number } | { type: 'play'; disc: number } | { type: 'stop' };
 export function vinylReducer(s: VinylState, a: VinylAction): VinylState {
   switch (a.type) {
     case 'expand': return { ...s, expanded: !s.expanded };
     case 'close': return { ...s, expanded: false };
-    case 'style': return a.style >= 0 && a.style < VINYL_STYLES.length ? { style: a.style, selected: 0, offset: 0, expanded: s.expanded, playing: null } : s;
+    case 'style': return a.style >= 0 && a.style < VINYL_STYLES.length ? { style: a.style, selected: -1, offset: 0, expanded: s.expanded, playing: null } : s;
     case 'scroll': return { ...s, offset: Math.max(0, Math.min((a.count ?? discCount(s.style)) - VISIBLE_DISCS, s.offset + Math.sign(a.direction))) };
     case 'select': return a.disc >= 0 && a.disc < discCount(s.style) ? { ...s, selected: a.disc, expanded: false, playing: null } : s;
     case 'pick': return a.disc >= 0 && a.disc < discCount(s.style) ? { ...s, selected: a.disc } : s;
