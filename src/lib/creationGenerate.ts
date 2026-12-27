@@ -111,7 +111,7 @@ export function fitDrumRows(draft: Draft, sections: readonly SectionId[], from =
     for (const [lane, values] of Object.entries(source)) {
       if (!/^d\d+$/.test(lane)) continue;
       const row = cell[lane] = [...values];
-      const steps = row.map((v, i) => v > 0 && i >= from && i < from + count && !isAccent(lane, v) ? i : -1).filter(i => i >= 0);
+      const steps = row.map((v, i) => v > 0 && i >= from && i < from + count && !(section === 'outro' && i >= stepsPerBar(draft.meter)) && !isAccent(lane, v) ? i : -1).filter(i => i >= 0);
       if (steps.length) voices.push({ row, steps });
     }
   }
@@ -141,6 +141,23 @@ function holdRowLimit(draft: Draft, sections: readonly SectionId[]) {
   const fit = fitDrumRows(next, sections);
   return { draft: fit.draft, trimmed: fit.removed, shortened };
 }
+/** Only generated drums are normalised; manual edits and bass notes remain untouched. */
+export function finishGeneratedOutro(draft: Draft): Draft {
+  const key = cellKey('rhythm', 'outro'), source = draft.cells[key] ?? {}, bar = stepsPerBar(draft.meter);
+  const total = draftSteps(draft, 'rhythm', 'outro');
+  const cell: Cell = { ...source };
+  const choose = (lanes: readonly string[], fallback: string, velocity: number) => {
+    const hits = lanes.flatMap(lane => (source[lane] ?? []).map((v, i) => ({ lane, v, i })).filter(h => h.v > 0));
+    hits.sort((a, b) => Math.abs(a.i - bar) - Math.abs(b.i - bar) || b.v - a.v);
+    return hits[0] ?? { lane: fallback, v: velocity, i: bar };
+  };
+  const kick = choose(['d36'], 'd36', 100);
+  const cymLanes = ['d49', 'd52', 'd55', 'd57', 'd46'];
+  const cym = choose(cymLanes.some(l => (source[l] ?? []).some(v => v > 0)) ? cymLanes : ['d42'], 'd49', 90);
+  for (const [lane, row] of Object.entries(source)) if (/^d\d+$/.test(lane)) cell[lane] = row.map((v, i) => i < bar ? v : 0);
+  for (const hit of [kick, cym]) { const row = cell[hit.lane] ??= zero(total); row[bar] = hit.v; }
+  return { ...draft, cells: { ...draft.cells, [key]: cell } };
+}
 /** Sections a generate action fills: all of them, or the one that is open. */
 export const ALL_SECTIONS: readonly SectionId[] = SECTIONS.map(s => s.id);
 
@@ -151,10 +168,12 @@ export function generateRhythm(draft: Draft, sections: readonly SectionId[], var
   let next = draft;
   if (src) {
     for (const id of sections) { const cell = materialCell(src, id, draftSteps(draft, 'rhythm', id)); if (cell) next = replaceCell(next, 'rhythm', id, cell); }
+    if (sections.includes('outro')) next = finishGeneratedOutro(next);
     return { ...holdRowLimit(next, sections), source: src.disc.name, material: true };
   }
   const cells = museCells(draft, v - material.length);
   for (const id of sections) { const g = cells[id]; if (g) next = replaceCell(next, 'rhythm', id, tileCell(g.cell, g.steps, draftSteps(draft, 'rhythm', id))); }
+  if (sections.includes('outro')) next = finishGeneratedOutro(next);
   return { ...holdRowLimit(next, sections), source: '', material: false };
 }
 

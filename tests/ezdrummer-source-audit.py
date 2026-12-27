@@ -34,12 +34,18 @@ for group in d['styles']:
                     if lead and s['sourceWindow'][0]-lead<=t+k*period<s['sourceWindow'][0]:local=0
                     elif not s['sourceWindow'][0]<=t+k*period<s['sourceWindow'][1]:continue
                     if 0<=local<length:
-                        if role=='outro' and local>=bar and n==44:continue
+                        if role=='outro' and local>=bar:continue
                         expected.append([local,n,v])
             expected.sort()
             if trim:
                 head={n for t,n,_ in expected if t<=trim}
                 expected=[x for x in expected if not (x[0]>=length-trim and x[1] in head)]
-            assert expected==s['notes'],(group['style'],disc['name'],role,expected[:4],s['notes'][:4])
+            actual=s['notes']
+            if role=='outro':
+                tail=[n for n in actual if n[0]>=bar]
+                assert len(tail)==2 and all(n[0]==bar for n in tail), (disc['name'],tail)
+                assert any(n[1] in (35,36) for n in tail) and any(n[1] in (42,46,49,52,55,57) for n in tail)
+                actual=[n for n in actual if n[0]<bar]
+            assert expected==actual,(group['style'],disc['name'],role,expected[:4],actual[:4])
             checked[role]+=len(expected)
-print('PASS: every source-mapped tick and original velocity matches:',dict(checked),'; source files',original.cache_info().currsize)
+print('PASS: source ticks/velocities match outside the approved outro bar-two exception:',dict(checked),'; source files',original.cache_info().currsize)

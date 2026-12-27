@@ -1,7 +1,7 @@
 /** Offline desktop-owned disc documents. Browser preview is session-only; it never sends the owner's material to a service. */
 import data from '@/data/drumDiscs.json';
 import bass from '@/data/bassTracks.json';
-import { createDraft, cellKey, draftSteps, METERS, SECTIONS, type Draft, type CreationKind, type Cell } from './creation';
+import { createDraft, cellKey, draftSteps, drumLaneFor, METERS, SECTIONS, type Draft, type CreationKind, type Cell } from './creation';
 import { STEP_TICKS, type RhythmEvent } from './creationRhythm';
 import { VINYL_STYLES } from './vinyl';
 import { hasNativeHost, nativeCall } from './nativeSerial';
@@ -30,7 +30,12 @@ export function builtinDisc(style: number, disc: number): DiscDocument | null {
     for (const n of bSection?.notes ?? []) if (n[0]! < end) events.push({ voice: 'bass', tick: n[0]!, note: n[1]! + 3, velocity: Math.max(49, Math.min(110, n[2]!)), duration: Math.min(n[3]!, end - n[0]!) });
     const cell: Cell = {};
     for (const e of events) {
-      const i = Math.min(steps - 1, Math.max(0, Math.round(e.tick / STEP_TICKS))), id = e.voice === 'drum' ? `d${e.note}` : 'bass';
+      const barSteps = steps / 2;
+      // A late first-bar hit must not round into the dedicated closing beat. Raw source events stay untouched.
+      const gridStep = spec.id === 'outro' && e.voice === 'drum' && e.tick < barSteps * STEP_TICKS
+        ? Math.min(barSteps - 1, Math.round(e.tick / STEP_TICKS)) : Math.round(e.tick / STEP_TICKS);
+      const i = Math.min(steps - 1, Math.max(0, gridStep)), id = e.voice === 'drum'
+        ? (spec.id === 'outro' && e.tick >= barSteps * STEP_TICKS ? drumLaneFor(e.note) ?? `d${e.note}` : `d${e.note}`) : 'bass';
       const row = cell[id] ??= Array(steps).fill(0); row[i] = e.voice === 'drum' ? e.velocity : Math.max(1, Math.ceil(e.duration / STEP_TICKS));
       if (e.voice === 'bass') { (cell['bassVel'] ??= Array(steps).fill(0))[i] = e.velocity; (cell['bassPitch'] ??= Array(steps).fill(0))[i] = e.note; }
     }

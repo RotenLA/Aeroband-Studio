@@ -3,522 +3,595 @@
     "style": "pop",
     "disc": "Terra III 72 BPM · Verse 01 · EZX Alchemy of Pop",
     "src": "EZdrummer/1947@EZX_ALCHEMY_OF_POP/405@Straight_4#4/072-S064@CHORUS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "No Recovery 145 BPM · Verse 01 · UK Pop Grooves",
     "src": "EZdrummer/000353@UK_POP_GROOVES/505@STRAIGHT_4#4/145-S106@FILLS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Next Time 125 BPM · Verse 01 · Modern Pop Grooves",
     "src": "EZdrummer/000343@MODERN_POP_GROOVES/405@STRAIGHT_4#4/125-S014@CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Synchronous 160 BPM · Verse 01 · Hitmaker",
     "src": "EZdrummer/00008705@HITMAKER/605@STRAIGHT_4#4/160-S122@VERSE/Variation_07.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Pale Angie 68 BPM · Verse 01 · Sixties Pop Grooves",
     "src": "EZdrummer/000351@SIXTIES_POP_GROOVES/205@STRAIGHT_4#4/068-S052@VERSE/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Indie Waltz 148 BPM · Verse 01 · Songwriters Pack 4",
     "src": "EZdrummer/000306@SONGWRITERS_PACK_4/503@STRAIGHT_3#4/148-S066@FILLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Straight in Three 95 BPM · Verse 01 · EZdrummer 3",
     "src": "EZdrummer/02_@EZDRUMMER_3/99503@STRAIGHT_3#4/095-S459@ENDINGS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "60s Ballad 87 BPM · Verse 01 · EZdrummer 2 Modern/Vintage",
     "src": "EZdrummer/02_@EZDRUMMER_2_MODERN#VINTAGE/204@SWING_3#4/087-S067@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "So Far 82 BPM · Verse 01 · Modern Pop Grooves",
     "src": "EZdrummer/000343@MODERN_POP_GROOVES/409@STRAIGHT_6#8/082-S045@BRIDGE/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Melody Chains 99 BPM · Verse 02 · Sixties Pop Grooves",
     "src": "EZdrummer/000351@SIXTIES_POP_GROOVES/210@SWING_6#8/099-S066@FILLS/Variation_12.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "pop",
     "disc": "Mean 6/8 Shuffle 50 BPM · Verse 01 · Session Essentials",
     "src": "EZdrummer/000351@SESSION_ESSENTIALS/210@SWING_6#8/050-S062@VERSE/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Shattered Sleep 83 BPM · Verse 01 · Rock Songs",
     "src": "EZdrummer/000320@ROCK_SONGS/205@STRAIGHT_4#4/084-S1510@OUTRO/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Pretenders 173 BPM · Verse 01 · Basic Rock",
     "src": "EZdrummer/000330@BASIC_ROCK/505@STRAIGHT_4#4/173-S067@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Born Running 144 BPM · Verse 01 · Classic Rock Grooves",
     "src": "EZdrummer/000331@CLASSIC_ROCK_GROOVES/505@STRAIGHT_4#4/144-S046@FILLS/Variation_09.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "La Vida 138 BPM · Verse 01 · Arena Rock",
     "src": "EZdrummer/000329@ARENA_ROCK/405@STRAIGHT_4#4/138-S056@FILLS/Variation_07.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Power Thing 92 BPM · Verse 01 · American Rock",
     "src": "EZdrummer/000329@AMERICAN_ROCK/405@STRAIGHT_4#4/092-S032@VERSE/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Highs and Lows 142 BPM · Verse 01 · British Invasion Grooves",
     "src": "EZdrummer/000330@BRITISH_INVASION_GROOVES/404@SWING_3#4/142-S023@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Manic /135BPM · Hats Halfopen · EZX Vintage Rock",
     "src": "EZdrummer/06@EZX_VINTAGE_ROCK/30@3#4/03@FILLS/10@Fill_Variation_10.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Fox Lie 142 BPM · Verse 03 · Indie Folk",
     "src": "EZdrummer/000337@INDIE_FOLK/403@STRAIGHT_3#4/142-S026@FILLS/Variation_08.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Alonely 112 BPM · Verse 01 · Basic Rock",
     "src": "EZdrummer/000330@BASIC_ROCK/409@STRAIGHT_6#8/112-S146@FILLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Ballady 80 BPM · Verse 01 · Rock Solid",
     "src": "EZdrummer/000350@ROCK_SOLID/209@STRAIGHT_6#8/080-S026@FILLS/Variation_10.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "rock",
     "disc": "Deepest Black 96 BPM · Verse 01 · Basic Rock 2",
     "src": "EZdrummer/000330@BASIC_ROCK_2/409@STRAIGHT_6#8/096-S026@FILLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Push 76 BPM · Verse 01 · Americana",
     "src": "EZdrummer/000329@AMERICANA/205@STRAIGHT_4#4/076-S0110@OUTRO/Variation_02.mid",
-    "preferredFinish": true
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Straight Midtempo 110 BPM · Verse 01 · Country Grooves",
     "src": "EZdrummer/000331@COUNTRY_GROOVES/405@STRAIGHT_4#4/110-S017@ENDINGS/Variation_01.mid",
-    "preferredFinish": true
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "He 94 BPM · Verse 01 · Indie Folk",
     "src": "EZdrummer/000337@INDIE_FOLK/405@STRAIGHT_4#4/094-S053@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "In the Shadows 73 BPM · Verse 01 · Acoustic Songwriter Grooves",
     "src": "EZdrummer/000329@ACOUSTIC_SONGWRITER_GROOVES/205@STRAIGHT_4#4/073-S012@VERSE/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Southern Rain 114 BPM · Verse 01 · Singer Songwriter Grooves",
     "src": "EZdrummer/000351@SINGER_SONGWRITER_GROOVES/405@STRAIGHT_4#4/114-S014@CHORUS/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "3/4 Waltz 110 BPM · Basic Variations 01 · EZX Nashville",
     "src": "EZdrummer/08@EZX_NASHVILLE/508@3#4_AND_6#8/S03-6@BASIC_VARIATIONS/Variation_11.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Tight Brushing 97 BPM · Basic 01 · EZX Signature - Part 2",
     "src": "EZdrummer/1944@EZX_SIGNATURE_-_PART_2/904@SWING_3#4/097-S069@FILLS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Song 01 107 BPM · Hats Closed Variations 01 · Custom/Vintage",
     "src": "EZdrummer/00004@CUSTOM#VINTAGE/103@STRAIGHT_3#4/108-S137@FILL_VARIATIONS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Emotional 85 BPM · Verse Grooves 01 · EZX Acoustic Songwriter",
     "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "High and Low Kit 53 BPM · Verse 1 01 · EZX Singer-Songwriter",
     "src": "EZdrummer/1935@EZX_SINGER-SONGWRITER/510@SWING_6#8/053-S062@VERSE_1/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "folk",
     "disc": "Slow 93 BPM · Verse 07 · Americana",
     "src": "EZdrummer/1953@EZX_ACOUSTIC_SONGWRITER/406@SWING_4#4/085-S057@FILLS/Variation_37.mid",
-    "preferredFinish": true
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Shuffled Backbeat 112 BPM · Verse 01 · Urban Jazz Grooves",
     "src": "EZdrummer/000354@URBAN_JAZZ_GROOVES/406@SWING_4#4/112-S042@VERSE/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Song 02 130 BPM · Hats Closed Variations 02 · EZX Jazz",
     "src": "EZdrummer/12@EZX_JAZZ/106@SWING_4#4/130-S117@FILL_VARIATIONS/Variation_11.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Twelve 196 BPM Intermediate · Cymbals 01 · Jazz",
     "src": "EZdrummer/000340@JAZZ/206@SWING_4#4/196-S1208@HATS/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Medium Swing 128 BPM · Ride in 4 01 · Big Band Grooves",
     "src": "EZdrummer/000330@BIG_BAND_GROOVES/406@SWING_4#4/128-S0125@FILLS_AND_BREAKS_LONG/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Walking 120 BPM · Cymbal Comping 01 · Basic Jazz",
     "src": "EZdrummer/000330@BASIC_JAZZ/406@SWING_4#4/120-S052@PLAYING_IN_TWO/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Song 01 150 BPM · Hats Closed Variations 01 · EZX Jazz",
     "src": "EZdrummer/12@EZX_JAZZ/104@SWING_3#4/150-S107@FILL_VARIATIONS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Waltz 134 BPM Intermediate · Cymbals 01 · Jazz",
     "src": "EZdrummer/000340@JAZZ/204@SWING_3#4/134-S1809@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Medium Waltz Swing 155 BPM · Ride in 3 01 · Big Band Grooves",
     "src": "EZdrummer/000330@BIG_BAND_GROOVES/404@SWING_3#4/155-S0459@FILLS_AND_BREAKS/Variation_25.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Song 01 64 BPM · Cymbal Variations 01 · EZX Jazz",
     "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/064-S436@SWIRLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Song 02 75 BPM · Cymbal Variations 01 · EZX Jazz",
     "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S444@CYMBAL_VARIATIONS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "jazz",
     "disc": "Song 02 75 BPM · Cymbal Variations 04 · EZX Jazz",
     "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/075-S446@SWIRLS/Variation_04.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "jazz",
-    "disc": "Song 01 64 BPM · Cymbal Variations 01 · EZX Jazz",
-    "src": "EZdrummer/12@EZX_JAZZ/310@SWING_6#8/064-S436@SWIRLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "blues",
     "disc": "Pretzel 95 BPM · Verse 01 · Shuffled Backbeats",
     "src": "EZdrummer/000351@SHUFFLED_BACKBEATS/406@SWING_4#4/095-S063@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "blues",
     "disc": "Uptempo Straight 150 BPM · Hats Closed 01 · The Blues",
     "src": "EZdrummer/000352@THE_BLUES/401@SONGS/150-S0809@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "blues",
     "disc": "Midtempo 130 BPM · Hats Closed 01 · Blues",
     "src": "EZdrummer/000330@BLUES/201@SONGS/130-S0209@ENDINGS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "blues",
     "disc": "Black in Blues 117 BPM · Verse 01 · Shuffled Backbeats",
     "src": "EZdrummer/000351@SHUFFLED_BACKBEATS/419@SWING_12#8/117-S102@VERSE/Variation_06.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "blues",
     "disc": "Mid Shuffle 112 BPM · Hats Closed 01 · The Blues",
     "src": "EZdrummer/000352@THE_BLUES/201@SONGS/112-S0709@ENDINGS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Shout 95 BPM · Verse 01 · Gospel Fusion",
     "src": "EZdrummer/000335@GOSPEL_FUSION/405@STRAIGHT_4#4/095-S027@ENDINGS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Fraction Fusion 85 BPM · Verse 01 · Linear Fusion",
     "src": "EZdrummer/000342@LINEAR_FUSION/206@SWING_4#4/085-S012@VERSE/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Time in Half 149 BPM · Verse 01 · EZX Fusion",
     "src": "EZdrummer/1951@EZX_FUSION/505@STRAIGHT_4#4/149-S022@VERSE/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Med Linear Groove 100 BPM · Verse 01 · Fusion Grooves",
     "src": "EZdrummer/000334@FUSION_GROOVES/405@STRAIGHT_4#4/100-S066@FILLS/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Between the Cracks 132 BPM · Verse 01 · Foundational Fusion",
     "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/506@SWING_4#4/132-S096@FILLS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Three Polymetrics 97 BPM · Verse 01 · Foundational Fusion",
     "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/303@STRAIGHT_3#4/097-S015@BRIDGE/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Three Polymetrics 97 BPM · Verse 02 · Foundational Fusion",
     "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/303@STRAIGHT_3#4/097-S015@BRIDGE/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Syncopated 105 BPM · Verse 01 · Gospel Fusion",
     "src": "EZdrummer/000335@GOSPEL_FUSION/409@STRAIGHT_6#8/105-S087@ENDINGS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "On the Horizon 120 BPM · Verse 01 · Linear Fusion",
     "src": "EZdrummer/000342@LINEAR_FUSION/309@STRAIGHT_6#8/120-S056@FILLS/Variation_06.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "fusion",
     "disc": "Modulated Sixes 92 BPM · Verse 01 · Foundational Fusion",
     "src": "EZdrummer/000334@FOUNDATIONAL_FUSION/309@STRAIGHT_6#8/092-S064@CHORUS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Towers 100 BPM · Verse 01 · Funk",
     "src": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/100-S056@FILLS/Variation_08.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Smooth Disco Funk 90 BPM · Verse 01 · Pocket Grooves",
     "src": "EZdrummer/000346@POCKET_GROOVES/405@STRAIGHT_4#4/090-S063@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Get Movin 100 BPM · Verse 01 · Modern Funk Grooves",
     "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/405@STRAIGHT_4#4/100-S103@PRE_CHORUS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Picking Pieces 106 BPM · Verse 01 · Funk",
     "src": "EZdrummer/000334@FUNK/405@STRAIGHT_4#4/106-S046@FILLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Song 01 100 BPM · Hats Closed Variations 01 · EZX Funkmasters",
     "src": "EZdrummer/11@EZX_FUNKMASTERS/505@STRAIGHT_4#4/100-S122@HATS_CLOSED_VARIATIONS/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Thirty Four Funk 115 BPM · Verse 01 · Modern Funk Grooves",
     "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S146@FILLS/Variation_06.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Puzzle 97 BPM · Verse 02 · Modern Funk Grooves",
     "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/097-S136@FILLS/Variation_06.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "funk",
     "disc": "Thirty Four Funk 115 BPM · Verse 02 · Modern Funk Grooves",
     "src": "EZdrummer/000343@MODERN_FUNK_GROOVES/403@STRAIGHT_3#4/115-S146@FILLS/Variation_05.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Son 100 BPM · Verse 01 · Salsa Grooves",
     "src": "EZdrummer/000351@SALSA_GROOVES/0405@STRAIGHT_4#4/102-S109991@MAMBO#MONA/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Cuban Mambo 110 BPM · Hi-Hat 01 · Latin Rhythms",
     "src": "EZdrummer/000342@LATIN_RHYTHMS/0705@STRAIGHT_4#4/110-S064@FILL-INS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Danzon 116 BPM · Hi-Hat Patterns 01 · Latin Jazz Grooves",
     "src": "EZdrummer/000341@LATIN_JAZZ_GROOVES/2005@STRAIGHT_4#4/116-S103@CYMBAL_PATTERNS/Variation_04.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "118 BPM · Cha Cha Cha Patterns 05 · EZX Latin Cuban Drums",
     "src": "EZdrummer/1928@EZX_LATIN_CUBAN_DRUMS/4005@STRAIGHT_4#4/118-S1447@CHA_CHA_CHA_FILLS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Mambo 2-3 105 BPM · Verse 01 · Salsa Grooves",
     "src": "EZdrummer/000351@SALSA_GROOVES/0405@STRAIGHT_4#4/105-S0709@PRE_CORO_1/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Bembe 75 BPM · A Section 01 · Salsa Grooves",
     "src": "EZdrummer/000351@SALSA_GROOVES/0209@STRAIGHT_6#8/075-S0198@C_SECTION/Variation_08.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "Cuban 6/8 84 BPM · Hi-Hat 01 · Latin Rhythms",
     "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "latin",
     "disc": "94 BPM · 6-8 Patterns 08 · EZX Latin Cuban Drums",
     "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_07.mid",
-    "preferredFinish": false
-  },
-  {
-    "style": "latin",
-    "disc": "94 BPM · 6-8 Patterns 08 · EZX Latin Cuban Drums",
-    "src": "EZdrummer/000342@LATIN_RHYTHMS/5009@STRAIGHT_6#8/084-S131@HI-HAT/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "bossa",
     "disc": "Medium Bossa Latin 115 BPM · Ride 8ths 01 · EZX Big Band",
     "src": "EZdrummer/1924@EZX_BIG_BAND/405@STRAIGHT_4#4/115-S0343@RIDE_16THS_FULL/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "bossa",
     "disc": "Copa Bossa 114 BPM · Snare 01 · Roots",
     "src": "EZdrummer/00006@ROOTS/805@STRAIGHT_4#4/114-S044@FILLS/Variation_11.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "bossa",
     "disc": "Medium Latin Bossa 110 BPM · Hi-Hat Sidestick 8ths 01 · Big Band Grooves",
     "src": "EZdrummer/000330@BIG_BAND_GROOVES/405@STRAIGHT_4#4/110-S0780@HI-HAT_SIDESTICK_8THS/Variation_03.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "bossa",
     "disc": "Latin Bossa Jazz 113 BPM · Ride 8ths 02 · Decades",
     "src": "EZdrummer/000087@DECADES/505@STRAIGHT_4#4/113-S0650@RIDE_8THS/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "bossa",
     "disc": "Slow Bossa /121BPM · Hats Halfopen · EZX Vintage Rock",
     "src": "EZdrummer/06@EZX_VINTAGE_ROCK/03@ETHNO/36@GROOVE_07/02@Hats_HalfOpen.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "electronic",
     "disc": "Cindness 105 BPM · Beats 01 · Electronic Beats",
     "src": "EZdrummer/000333@ELECTRONIC_BEATS/105@STRAIGHT_4#4/105-S212@BREAKS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "electronic",
     "disc": "Electronic Kit MIDI · Vocoder Mainbeat 1 · EZX Electronic",
     "src": "EZdrummer/13@EZX_ELECTRONIC/19@VOCODER 100BPM/03@Vocoder MainBeat 3.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "electronic",
     "disc": "Hello 115 BPM · Buildup 02 · EDM Grooves",
     "src": "EZdrummer/02_@EZDRUMMER_3/99905@STRAIGHT_4#4/120-S524@FILLS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "electronic",
     "disc": "Ctec 125 BPM · Beats 01 · Electronic Beats",
     "src": "EZdrummer/000333@ELECTRONIC_BEATS/205@STRAIGHT_4#4/125-S362@BREAKS/Variation_02.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   },
   {
     "style": "electronic",
     "disc": "Caspian 125 BPM · Breakdown 01 · EDM Grooves",
     "src": "EZdrummer/000333@EDM_GROOVES/405@STRAIGHT_4#4/125-S082@BUILDUP/Variation_01.mid",
-    "preferredFinish": false
+    "preferredFinish": true,
+    "finishPolicy": "One kick/cymbal pair at bar-two downbeat; first bar unchanged (owner-approved exception)"
   }
 ]
