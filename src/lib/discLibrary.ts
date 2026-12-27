@@ -8,7 +8,12 @@ import { hasNativeHost, nativeCall } from './nativeSerial';
 import type { HardwareTone } from './creationHardware';
 
 export type DiscDocument = { version: 1; cfgId: number; kind: CreationKind; number: number; nameZh: string; nameEn: string; draft: Draft; tone: { timbre: string; fx: number[][] } | null; builtin?: { style: number; disc: number } };
-export const CFG_BASE = 0x40000000;
+export const CFG_BASE = 150000; // first builtin = 100001 + 50000
+const LEGACY_CFG_BASE = 0x40000000;
+/** Same app identity under the smaller namespace; official IDs never match this alias. */
+export function canonicalCfgId(id: number): number {
+  return id >= LEGACY_CFG_BASE && id <= 0x7fffffff ? CFG_BASE + id - LEGACY_CFG_BASE : id;
+}
 export const STYLE_EN = ['Pop', 'Rock', 'Folk', 'Jazz', 'Blues', 'Fusion', 'Funk', 'Latin', 'BossaNova', 'Electronic'];
 export function discNames(d: Draft, number: number) { return { nameZh: d.name.trim() || `${VINYL_STYLES[d.style] ?? '流行'}${String(number).padStart(2, '0')}`, nameEn: d.name.trim() || `${STYLE_EN[d.style] ?? 'Pop'}${String(number).padStart(2, '0')}` }; }
 export function builtinDisc(style: number, disc: number): DiscDocument | null {
@@ -46,7 +51,9 @@ export async function readDiscLibrary(): Promise<DiscDocument[]> {
   const result = hasNativeHost() ? await nativeCall('discsRead') : session;
   if (!Array.isArray(result)) throw new Error('本地碟片文件格式无效');
   if (!result.every(validateDisc) || new Set(result.map(x => x.cfgId)).size !== result.length) throw new Error('本地碟片文件包含无效或重复编号，未覆盖原文件');
-  session = result; return result;
+  const migrated = result.map(x => ({ ...x, cfgId: canonicalCfgId(x.cfgId) }));
+  if (new Set(migrated.map(x => x.cfgId)).size !== migrated.length) throw new Error('本地碟片文件包含无效或重复编号，未覆盖原文件');
+  session = migrated; return migrated;
 }
 export async function saveDiscLibrary(docs: DiscDocument[]): Promise<void> {
   if (docs.length > 400 || !docs.every(validateDisc) || new Set(docs.map(x => x.cfgId)).size !== docs.length) throw new Error('本地碟片数据无效或超过400张');
@@ -55,7 +62,7 @@ export async function saveDiscLibrary(docs: DiscDocument[]): Promise<void> {
 }
 /** Editing makes a new identity; an old Flash slot's ID continues to refer to the old content. */
 export function newDisc(d: Draft, kind: CreationKind, docs: readonly DiscDocument[], tone: HardwareTone | null): DiscDocument {
-  const cfgId = Math.max(CFG_BASE + 10000, ...docs.map(x => x.cfgId)) + 1;
+  const cfgId = Math.max(CFG_BASE + 10000, ...docs.map(x => canonicalCfgId(x.cfgId))) + 1;
   const number = Math.max(0, ...docs.filter(x => x.kind === kind && x.draft.style === d.style).map(x => x.number)) + 1;
   return { version: 1, cfgId, kind, number, ...discNames(d, number), draft: structuredClone(d), tone: tone ? { timbre: tone.timbre, fx: tone.fx.map(b => [...b]) } : null };
 }

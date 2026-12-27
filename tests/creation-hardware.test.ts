@@ -1,8 +1,8 @@
 import {test,expect} from 'bun:test';
 import {createDraft,setFretStep,setStep,cellKey} from '../src/lib/creation';
-import {drumRecords,patternRecords,emptyPattern,recordBytes,rhythmUpload,hardwareCommands,resourceName} from '../src/lib/creationHardware';
-import {builtinDisc,builtinCatalog,newDisc,validateDisc,CFG_BASE,saveDiscLibrary,readDiscLibrary} from '../src/lib/discLibrary';
-import {notificationPatch} from '../src/lib/protocol/notifications';
+import {drumRecords,patternRecords,emptyPattern,recordBytes,rhythmUpload,hardwareCommands,resourceName,recordPriority,sortRecords,patternMarkerTicks} from '../src/lib/creationHardware';
+import {builtinDisc,builtinCatalog,newDisc,validateDisc,CFG_BASE,canonicalCfgId,saveDiscLibrary,readDiscLibrary} from '../src/lib/discLibrary';
+import {notificationPatch,acknowledgedPatch} from '../src/lib/protocol/notifications';
 import {defaultPedalConfig,normalizePedalConfig,PEDAL_CMD} from '../src/lib/pedal';
 import {ProtocolClient} from '../src/lib/protocol/client';
 import {FrameDecoder,encodeFrame,type Frame} from '../src/lib/protocol/frame';
@@ -51,7 +51,7 @@ test('builtin disc preserves original microtiming until its section is edited; i
  const a=newDisc(doc.draft,'drum',builtinCatalog(),null),b=newDisc(doc.draft,'drum',[a],null);expect(a.cfgId).not.toBe(doc.cfgId);expect(b.cfgId).not.toBe(a.cfgId);expect(b.number).toBe(a.number+1);
 });
 test('hardware reports decode cfg_id LE and both drum switch types without making commands',()=>{
- const p=Uint8Array.from([2,1,0,0,64,...resourceName('流行01'),...resourceName('Pop01')]);
+ const id=CFG_BASE+1;const p=Uint8Array.from([2,id&255,id>>>8&255,id>>>16&255,id>>>24&255,...resourceName('流行01'),...resourceName('Pop01')]);
  expect(notificationPatch({op:3,cmd:0xe2,payload:p})?.resource).toEqual({kind:'drum',slot:2,cfgId:CFG_BASE+1,nameZh:'流行01',nameEn:'Pop01'});
  expect(notificationPatch({op:3,cmd:0xe7,payload:p})?.resource?.kind).toBe('style');
  expect(notificationPatch({op:3,cmd:0xe7,payload:p.slice(1)})).toBeNull();
@@ -89,4 +89,57 @@ test('fill drums replace the last verse bar without guessing an extra section ID
  expect(r.some(x=>x.type===0&&x.param===38&&x.start===v.start+48*120&&x.value===82)).toBe(true);
  expect(r.some(x=>x.type===0&&x.param===36&&x.start===v.start+48*120)).toBe(false);
  expect(r.some(x=>x.type===0&&x.usage===20&&x.start===v.start+48*120)).toBe(true);
+});
+
+test('MIDItoTXT ordering is timestamp then marker/tempo/metre/CC/note',()=>{
+ const rs=[0,4,1,1,5].map((type,i)=>({type,param:i===2?1:0,usage:255,value:80,start:0,end:40}));
+ expect(sortRecords(rs).map(recordPriority)).toEqual([0,1,2,3,4]);
+ for(const doc of builtinCatalog()) {
+  const records=drumRecords(doc.draft);
+  for(let i=1;i<records.length;i++) {
+   const a=records[i-1]!,b=records[i]!;
+   expect(b.start>=a.start).toBe(true);
+   if(a.start===b.start)expect(recordPriority(b)>=recordPriority(a)).toBe(true);
+  }
+ }
+});
+test('HALF_RHY uses reference grouping for every supported metre and marker precedes boundary note',()=>{
+ for(const [meter,ticks] of [[[2,4],960],[[3,4],1440],[[4,4],960],[[6,8],720]] as const) {
+  expect(patternMarkerTicks(meter)).toBe(ticks);
+  let d={...createDraft(),meter:[...meter] as [number,number]};
+  d=setFretStep(d,'part1','pick',ticks/120,{note:4,vel:80});
+  const r=patternRecords(d,'part1','pick'),markers=r.filter(x=>x.type===5&&x.param===240);
+  expect(markers[0]?.end).toBe(ticks);expect(markers[1]?.start).toBe(ticks);
+  expect(r.filter(x=>x.start===ticks).map(x=>x.type)).toEqual([5,0]);
+ }
+});
+test('150001 begins builtins, 160001 begins new discs; legacy IDs map without accepting official IDs',()=>{
+ expect(builtinDisc(0,0)?.cfgId).toBe(150001);
+ expect(newDisc(createDraft(),'drum',[],null).cfgId).toBe(160001);
+ expect(canonicalCfgId(0x40000001)).toBe(150001);
+ expect(canonicalCfgId(0x40002711)).toBe(160001);
+ expect(canonicalCfgId(20083)).toBe(20083);
+});
+test('newbie controls AudioStyle with one-byte 0x43; free/intermediate retain two-byte 0x10',()=>{
+ for(const mode of [0,1])for(const on of [false,true]) {
+  const c=PEDAL_CMD.drum(on,mode);expect(c.cmd).toBe(16);expect([...c.payload]).toEqual([0,on?1:0]);
+ }
+ for(const on of [false,true]) {
+  const c=PEDAL_CMD.drum(on,2);expect(c.cmd).toBe(67);expect([...c.payload]).toEqual([on?1:0]);
+ }
+});
+
+test('AudioStyle ACK updates hardware-on state without accepting invalid payload',()=>{
+ expect(acknowledgedPatch(PEDAL_CMD.drum(true,2))).toEqual({drum:true,drumType:0});
+ expect(acknowledgedPatch(PEDAL_CMD.drum(false,2))).toEqual({drum:false,drumType:0});
+ expect(acknowledgedPatch({cmd:67,payload:Uint8Array.from([0,1])})).toBeNull();
+});
+test('legacy local IDs migrate in memory without altering the original document or writing storage',async()=>{
+ const old=(globalThis as any).window;(globalThis as any).window={};
+ try {
+  const doc={...newDisc(createDraft(),'drum',[],null),cfgId:0x40002711};
+  await saveDiscLibrary([doc]);const read=await readDiscLibrary();
+  expect(read[0]?.cfgId).toBe(160001);expect(doc.cfgId).toBe(0x40002711);
+  expect(read[0]?.draft).toEqual(doc.draft);
+ }finally{(globalThis as any).window=old;}
 });

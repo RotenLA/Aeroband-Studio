@@ -16,6 +16,19 @@ export function resourceName(name: string): number[] {
   for (const char of name.trim()) { const b = [...new TextEncoder().encode(char)]; if (out.length + b.length > 32) break; out.push(...b); }
   return [...out, ...Array(32 - out.length).fill(0)];
 }
+/** MIDItoTXT: markers, tempo, metre, controllers, notes at the same timestamp. */
+export function recordPriority(r: ResourceRecord): number {
+  if (r.type === 2 || r.type === 5) return 0;
+  if (r.type === 1) return r.param === 0 ? 1 : 2;
+  return r.type === 4 ? 3 : 4;
+}
+export function sortRecords(records: ResourceRecord[]): ResourceRecord[] {
+  return records.sort((a, b) => a.start - b.start || recordPriority(a) - recordPriority(b));
+}
+/** MIDItoTXT's HALF_RHY grouping is not always half a bar. */
+export function patternMarkerTicks(meter: readonly [number, number]): number {
+  return meter[0] === 3 || meter[0] === 6 ? (meter[1] === 8 ? 720 : 1440) : 960;
+}
 function headers(draft: Draft, end: number): ResourceRecord[] {
   return [
     { type: 1, param: 0, usage: 255, value: 255, start: 0, end: Math.round(60_000_000 / draft.bpm) },
@@ -53,10 +66,10 @@ export function drumRecords(d: Draft): ResourceRecord[] {
     start = until;
   }
   out.push({ type: 2, param: 0xfe, usage: 255, value: 255, start: end, end });
-  return out;
+  return sortRecords(out);
 }
 export function patternRecords(d: Draft, track: 'part1' | 'part2', pattern: 'pick' | 'strum'): ResourceRecord[] {
-  const end = draftSteps(d, track, pattern) * STEP_TICKS, half = d.meter[0] * 4 / d.meter[1] * 480 / 2;
+  const end = draftSteps(d, track, pattern) * STEP_TICKS, half = patternMarkerTicks(d.meter);
   const out: ResourceRecord[] = [{ type: 5, param: 0xf0, usage: 255, value: 255, start: 0, end: Math.min(half, end) }, ...headers(d, end).slice(0, 2), {type:4,param:64,usage:0x16,value:0,start:0,end}];
   // note18 is derived by the firmware from 0/2: the captured RHY does not contain pick-noise rows.
   for (const e of eventsOf(d, track, pattern).filter(e => e.voice !== 'pick')) {
@@ -64,15 +77,16 @@ export function patternRecords(d: Draft, track: 'part1' | 'part2', pattern: 'pic
     out.push(eventRecord(shifted, 0, end, 0x16));
   }
   for (let tick = half; tick < end; tick += half) out.push({ type: 5, param: 0xf0, usage: 255, value: 255, start: tick, end: Math.min(tick + half, end) });
-  out.sort((a, b) => a.start - b.start);
   out.push({ type: 5, param: 0xfe, usage: 255, value: 255, start: end, end });
-  return out;
+  return sortRecords(out);
 }
-/** Empty native RHY is five records; it remains a real 60-byte file, never a zero-length upload. */
+/** Empty RHY keeps real marker/meta records; 4/4 retains the captured 60-byte file. */
 export function emptyPattern(d: Draft): ResourceRecord[] {
-  const end = d.meter[0] * 4 / d.meter[1] * 480, half = end / 2;
-  return [{ type: 5, param: 0xf0, usage: 255, value: 255, start: 0, end: half }, ...headers(d, end).slice(0, 2),
-    { type: 5, param: 0xf0, usage: 255, value: 255, start: half, end }, { type: 5, param: 0xfe, usage: 255, value: 255, start: end, end }];
+  const end = d.meter[0] * 4 / d.meter[1] * 480, half = patternMarkerTicks(d.meter);
+  const out: ResourceRecord[] = [...headers(d, end).slice(0, 2)];
+  for (let tick = 0; tick < end; tick += half) out.push({ type: 5, param: 0xf0, usage: 255, value: 255, start: tick, end: Math.min(tick + half, end) });
+  out.push({ type: 5, param: 0xfe, usage: 255, value: 255, start: end, end });
+  return sortRecords(out);
 }
 export function rhythmUpload(kind: CreationKind, kid: number, records: ResourceRecord[]): Command[] {
   const bytes = records.flatMap(recordBytes), style = kind === 'style';

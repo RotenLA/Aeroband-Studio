@@ -42,7 +42,7 @@ async def main():
    b=await pick.bounding_box()
    await pick.click(position={'x':b['width']*.25,'y':b['height']*.5})
    await expect(page.get_by_text('已加载到琴，可试弹',exact=True)).to_be_visible()
-   await expect(vinyl).to_have_attribute('data-selected','1073741825')
+   await expect(vinyl).to_have_attribute('data-selected','150001')
    frames=await page.evaluate('window.sent')
    sessions=[f[12:] for f in frames if f[6:8]==[18,32]]
    assert [x[1] for x in sessions]==[1,3,0],sessions
@@ -75,7 +75,7 @@ async def main():
    assert all(x[2]==2 for x in sessions)
    assert [f[12:] for f in frames if f[6:8]==[3,224]]==[[30]]
    ids=[f[13:17] for f in frames if f[6:8]==[18,20]]
-   assert ids and int.from_bytes(bytes(ids[-1]),'little')>=1073751824,ids
+   assert ids and int.from_bytes(bytes(ids[-1]),'little')>=160001,ids
    own=int.from_bytes(bytes(ids[-1]),'little')
    await write.get_by_role('button',name='关闭写入硬件',exact=True).click()
    print('check 5 ok: thirty-slot overwrite confirmation, progress, IMPORT/RESTORE/END2 and high-range ID')
@@ -85,12 +85,12 @@ async def main():
    await expect(vinyl).to_have_attribute('data-selected',str(own))
    await expect(win.get_by_role('textbox',name='名称',exact=True)).to_have_value('未保存草稿')
    await page.evaluate('window.notify(3,226,[2,2,0,0,64,...Array(64).fill(0)])')
-   await expect(vinyl).to_have_attribute('data-selected','1073741826')
+   await expect(vinyl).to_have_attribute('data-selected','150002')
    await expect(win.get_by_text('当前碟片已变更，草稿保留',exact=True)).to_be_visible()
    assert not any(f[6:8]==[18,32] for f in await page.evaluate('window.sent'))
    await page.evaluate('window.notify(3,226,[2,19,39,0,0,...Array(64).fill(0)])')
    await expect(win.get_by_role('textbox',name='名称',exact=True)).to_have_value('未保存草稿')
-   await expect(vinyl).to_have_attribute('data-selected','1073741826')
+   await expect(vinyl).to_have_attribute('data-selected','150002')
    print('check 6 ok: app-owned hardware reports select without uploading; foreign IDs ignored; dirty draft survives')
    await win.get_by_role('button',name='收回创作',exact=True).click()
    await expect(win).to_have_count(0)
@@ -121,6 +121,21 @@ async def main():
    assert [f[13] for f in frames if f[6:8]==[18,32]]==[1,3,0]
    await win.screenshot(path=str(ROOT/'style.png'))
    print('check 8 ok: style try-on-guitar sends five tone/FX/rhythm resources in USE only')
+   await win.get_by_role('button',name='收回创作',exact=True).click()
+   await expect(win).to_have_count(0)
+   await expect(a).to_be_visible()
+   await page.evaluate('window.sent=[]')
+   await a.click(force=True)
+   await expect(preview.get_by_role('button',name='踩钉 A：鼓机开关 开启',exact=True)).to_be_visible()
+   assert [f[12:] for f in await page.evaluate('window.sent') if f[6:8]==[3,67]]==[[1]]
+   assert not any(f[6:8]==[3,16] for f in await page.evaluate('window.sent'))
+   await page.evaluate('window.notify(18,5,[0,0,0])')
+   await expect(a).to_be_visible()
+   await page.evaluate('window.sent=[]')
+   await vinyl.get_by_role('button',name='播放选中碟片',exact=True).click()
+   await expect(vinyl.get_by_role('button',name='停止',exact=True)).to_be_visible()
+   assert [f[12:] for f in await page.evaluate('window.sent') if f[6:8]==[3,67]]==[[1]]
+   print('check 9 ok: newbie pedal A and spindle send one-byte 0x43, never 0x10')
    await page.screenshot(path=str(ROOT/'hardware.png'))
    assert not errors,errors
   except Exception:

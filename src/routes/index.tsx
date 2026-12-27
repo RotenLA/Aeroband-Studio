@@ -1,6 +1,6 @@
 import { MIXER_MAX, MIXER_PARTS, mixerGetMute, mixerGetValue, mixerMuteWrite, mixerPartsFor, mixerValueWrite, parseMixerMute, parseMixerValue, type MixerPart, type MixerState } from '@/lib/protocol/mixer';
 import { LEFT_HAND_GET, LEFT_HAND_KEYS, LEFT_HAND_RESET, clampLeftHand, leftHandSet, parseLeftHand, type LeftHand } from '@/lib/protocol/leftHand';
-import { builtinCatalog, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
+import { builtinCatalog, canonicalCfgId, docTone, newDisc, readDiscLibrary, saveDiscLibrary, type DiscDocument } from '@/lib/discLibrary';
 import { hardwareCommands, type HardwareTone, type WriteProgress } from '@/lib/creationHardware';
 import { CreationPlayer } from '@/lib/creationPlayer';
 import { wholeAudition } from '@/lib/creationAudition';
@@ -787,7 +787,7 @@ function Index() {
       switch (a.type) {
         case 'capoDown': case 'capoUp': case 'capoZero': st.capo = a.type === 'capoZero' ? 0 : stepCapo(st.capo, a.type === 'capoUp' ? 1 : -1); sendPedal([PEDAL_CMD.capo(st.capo)]); break;
         case 'playMode': st.mode = (st.mode + 1) % 3; sendPedal([PEDAL_CMD.playMode(st.mode)]); break;
-        case 'drumToggle': if (connected && !resourceLock.current) { const on = !st.drum; void request([PEDAL_CMD.drum(on)]).catch(e => toast.error(String(e))); } break;
+        case 'drumToggle': if (connected && !resourceLock.current) { const on = !st.drum; void request([PEDAL_CMD.drum(on, musicMode ?? 0)]).catch(e => toast.error(String(e))); } break;
         case 'dualToggle': st.dual = !st.dual; sendPedal(PEDAL_CMD.dual(st.dual)); break;
         case 'expDual': { const on = dualPedalOn(st.dual, value ?? 0); if (on !== st.dual) { st.dual = on; sendPedal(PEDAL_CMD.dual(on)); } break; }
         case 'timbreNext': case 'timbrePrev': case 'timbreSlot': {
@@ -807,7 +807,7 @@ function Index() {
       setFlash(f => ({ ...f, [id]: true }));
       setTimeout(() => setFlash(f => ({ ...f, [id]: false })), 180);
     }
-  }, [pedalCfg, sendPedal, handleBypass, connected, loadToneSlot, request]);
+  }, [pedalCfg, sendPedal, handleBypass, connected, loadToneSlot, request, musicMode]);
   const onMidi = useCallback((data: Uint8Array) => {
     log('rx', midiText(data));
     if (learning) {
@@ -940,7 +940,7 @@ function Index() {
   useEffect(() => {
     const r = guitarSettings?.resource;
     if (!connected || !r || resourceLock.current) return;
-    const match = allDiscsRef.current.find(d => d.cfgId === r.cfgId && d.kind === r.kind);
+    const match = allDiscsRef.current.find(d => d.cfgId === canonicalCfgId(r.cfgId) && d.kind === r.kind);
     if (!match) return;
     setSelectedDisc(match);setMeter(match.draft.meter);
     if (!creationOpen && !draftDirty) useDiscDraft(match);
@@ -975,6 +975,7 @@ function Index() {
     const commands = hardwareCommands({...doc, tone: docTone(doc)});
     resourceLock.current = true;setResourceBusy(true);stopDiscPreview();
     try {
+      if (doc.kind === 'style' && musicMode !== 2) await setMusicMode(2);
       await writeResource(commands, false, (done,total)=>setResourceProgress({done,total}));
       setSelectedDisc(doc);setMeter(doc.draft.meter);drumEngine.setBpm(doc.draft.bpm);
       drumEngine.select(doc.builtin?.style ?? 0, doc.builtin?.disc ?? -1);
@@ -989,6 +990,7 @@ function Index() {
     try {
       const doc = await persistDraft(d);
       const commands = hardwareCommands({...doc,tone:docTone(doc)},slot);
+      if (doc.kind === 'style' && musicMode !== 2) await setMusicMode(2);
       await writeResource(commands, slot !== undefined, (done,total)=>setResourceProgress({done,total}));
       if (slot === undefined) {setSelectedDisc(doc);setMeter(d.meter);setDraftId(doc.cfgId);}
       toast.success(t(slot === undefined ? '已加载到琴，可试弹' : '硬件已确认写入'));
@@ -1002,7 +1004,7 @@ function Index() {
     catch(e) {toast.error(t(e instanceof Error ? e.message : String(e)));}
     finally {resourceLock.current=false;setResourceBusy(false);}
   };
-  const toggleHardware = () => { if (!connected || resourceLock.current) return;stopDiscPreview();void request([PEDAL_CMD.drum(!pedalState.current.drum)]).catch(e=>toast.error(String(e))); };
+  const toggleHardware = () => { if (!connected || resourceLock.current) return;stopDiscPreview();void request([PEDAL_CMD.drum(!pedalState.current.drum, musicMode ?? 0)]).catch(e=>toast.error(String(e))); };
   const previewDisc = (doc: DiscDocument) => {
     if (resourceLock.current || latch.drum) return;
     if (previewId === doc.cfgId) {stopDiscPreview();return;}

@@ -57,6 +57,7 @@ export function acknowledgedPatch(c: Command): Partial<GuitarSettings> | null {
   if (c.cmd === 0x90) return notificationPatch({op:3,cmd:0x92,payload:p});
   if (c.cmd === 0x93) return notificationPatch({op:3,cmd:0x95,payload:p});
   if (c.cmd === 0x9C) return notificationPatch({op:3,cmd:0x9E,payload:p});
+  if (c.cmd === 0x43 && p.length === 1 && (p[0] === 0 || p[0] === 1)) return {drum:p[0] === 1,drumType:0};
   if ((c.cmd === 0x10 || c.cmd === 0xB0) && p.length === 2 && p[0] === 0 && (p[1] === 0 || p[1] === 1)) return c.cmd === 0x10 ? {drum:p[1] === 1} : {dual:p[1] === 1};
   if (c.cmd === 0xEB && p.length === 1 && p[0] !== undefined && p[0] >= 1 && p[0] <= 20) return {toneSlot:p[0]};
   return null;

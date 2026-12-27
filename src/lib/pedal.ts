@@ -132,7 +132,9 @@ export const dualPedalOn = (on: boolean, v: number) => (v > 10 ? true : v < 10 ?
 export const PEDAL_CMD = {
   capo: (v: number): Command => ({ cmd: 0x93, payload: new Uint8Array([Math.max(-12, Math.min(12, v)) & 0xff]) }),
   playMode: (m: number): Command => ({ cmd: 0x9c, payload: new Uint8Array([Math.max(0, Math.min(2, m))]) }),
-  drum: (on: boolean): Command => ({ cmd: 0x10, payload: new Uint8Array([0, on ? 1 : 0]) }),
+  drum: (on: boolean, mode = 0): Command => mode === 2
+    ? { cmd: 0x43, payload: new Uint8Array([on ? 1 : 0]) }
+    : { cmd: 0x10, payload: new Uint8Array([0, on ? 1 : 0]) },
   dual: (on: boolean): Command[] => [{ cmd: 0xb0, payload: new Uint8Array([0, on ? 1 : 0]) }, { cmd: 0xbe, payload: new Uint8Array([0]) }],
   /** CMD_BPM_SET 0x90: uint16 LE bpm. */
   bpm: (b: number): Command => { const v = Math.max(40, Math.min(300, Math.round(b))); return { cmd: 0x90, payload: new Uint8Array([v & 0xff, v >> 8]) }; },
