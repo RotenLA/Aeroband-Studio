@@ -82,13 +82,15 @@ test('bad chunk ACK aborts further chunks and save, with cleanup and no blind re
 });
 test('disconnect cancels queued resources before START',async()=>{const{transport,frames}=device();transport.abort();await expect(transport.resource([],false)).rejects.toThrow('断开');expect(frames).toHaveLength(0);});
 test('preview local library uses no device storage and rejects malformed documents',async()=>{const old=(globalThis as any).window;(globalThis as any).window={};const doc=newDisc(createDraft(),'drum',[],null);expect(validateDisc(doc)).toBe(true);await saveDiscLibrary([doc]);expect(await readDiscLibrary()).toEqual([doc]);await expect(saveDiscLibrary([doc,doc])).rejects.toThrow();(globalThis as any).window=old;});
-test('fill drums replace the last verse bar without guessing an extra section ID or resetting bass',()=>{
- let d=createDraft();d=setStep(d,'rhythm','verse','d36',0,90);d=setStep(d,'rhythm','verse','d36',48,91);d=setStep(d,'rhythm','fill','d38',0,82);d=setStep(d,'rhythm','verse','bass',48,2);
- const r=drumRecords(d),v=r.find(r=>r.type===2&&r.param===0x0b)!;
- expect(r.some(x=>x.type===2&&x.param===0x0d)).toBe(false);
- expect(r.some(x=>x.type===0&&x.param===38&&x.start===v.start+48*120&&x.value===82)).toBe(true);
- expect(r.some(x=>x.type===0&&x.param===36&&x.start===v.start+48*120)).toBe(false);
- expect(r.some(x=>x.type===0&&x.usage===20&&x.start===v.start+48*120)).toBe(true);
+test('independent FILL retains its own drums and bass, never overwriting MAIN',()=>{
+ let d=createDraft();d=setStep(d,'rhythm','verse','d36',48,91);d=setStep(d,'rhythm','fill','d38',0,82);d=setStep(d,'rhythm','fill','bass',0,2);
+ const r=drumRecords(d),v=r.find(r=>r.type===2&&r.param===0x0b)!,f=r.find(r=>r.type===2&&r.param===0x0d)!,o=r.find(r=>r.type===2&&r.param===0x0e)!;
+ expect(r.filter(r=>r.type===2).map(r=>r.param)).toEqual([10,16,11,17,12,13,14,254]);
+ expect(r.some(x=>x.type===0&&x.param===36&&x.start===v.start+48*120&&x.value===91)).toBe(true);
+ expect(r.some(x=>x.type===0&&x.param===38&&x.start===f.start&&x.value===82)).toBe(true);
+ expect(r.some(x=>x.type===0&&x.usage===20&&x.start===f.start)).toBe(true);
+ expect(o.start).toBe(f.end);expect(f.end-f.start).toBe(1920);
+ expect(r.filter(x=>x.start===f.start)[0]?.param).toBe(13);
 });
 
 test('MIDItoTXT ordering is timestamp then marker/tempo/metre/CC/note',()=>{

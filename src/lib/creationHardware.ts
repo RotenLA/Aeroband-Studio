@@ -41,8 +41,8 @@ const eventRecord = (e: RhythmEvent, offset: number, end: number, usage?: number
   const start = Math.min(end - 1, offset + Math.round(e.tick));
   return { type: 0, param: e.note, usage: usage ?? (e.voice === 'bass' ? 0x14 : 0x13), value: e.velocity, start, end: Math.min(end, start + Math.max(1, Math.round(e.duration))) };
 };
-/** Confirmed native section IDs in the captured drum file. Fill is not a native selectable section; its hits form the final bar of the verse. */
-const ORDER: readonly [SectionId, number][] = [['introA', 0x0a], ['introB', 0x10], ['verse', 0x0b], ['bridge', 0x11], ['chorus', 0x0c], ['outro', 0x0e]];
+/** Native sections; MARK_FILL is independent and never replaces MAIN hits. */
+const ORDER: readonly [SectionId, number][] = [['introA', 0x0a], ['introB', 0x10], ['verse', 0x0b], ['bridge', 0x11], ['chorus', 0x0c], ['fill', 0x0d], ['outro', 0x0e]];
 export function eventsOf(d: Draft, track: TrackId, section: SectionId): RhythmEvent[] {
   const key = cellKey(track, section), raw = d.sourceRhythm?.[key];
   return raw && raw.signature === JSON.stringify(d.cells[key] ?? {}) && raw.steps === draftSteps(d, track, section)
@@ -55,13 +55,7 @@ export function drumRecords(d: Draft): ResourceRecord[] {
   for (const [section, param] of ORDER) {
     const length = draftSteps(d, 'rhythm', section) * STEP_TICKS, until = start + length;
     if (section !== 'introA') out.push({ type: 2, param, usage: 255, value: 255, start, end: until });
-    let events = eventsOf(d, 'rhythm', section);
-    // There is no separately captured FILL section ID. Put its drums into the final verse bar, keeping the verse bass clock and the section length unchanged.
-    const fill = section === 'verse' ? eventsOf(d, 'rhythm', 'fill').filter(e => e.voice === 'drum') : [];
-    if (fill.length) {
-      const tail = length - d.meter[0] * 4 / d.meter[1] * 480;
-      events = [...events.filter(e => e.voice !== 'drum' || e.tick < tail), ...fill.map(e => ({...e,tick:tail+e.tick}))];
-    }
+    const events = eventsOf(d, 'rhythm', section);
     out.push(...events.map(e => eventRecord(e, start, until)));
     start = until;
   }

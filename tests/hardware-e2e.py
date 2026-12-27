@@ -48,7 +48,12 @@ async def main():
    assert [x[1] for x in sessions]==[1,3,0],sessions
    assert all(x[2]==0 for x in sessions),sessions
    assert not any(f[6]==3 and f[7] in [224,229] for f in frames)
-   print('check 3 ok: explicit pick uses one USE session, no Flash save')
+   raw=b''.join(bytes(f[16:]) for f in frames if f[6:8]==[3,22])
+   assert len(raw)%12==0
+   records=[(raw[i],raw[i+1],int.from_bytes(raw[i+4:i+8],'little')) for i in range(0,len(raw),12)]
+   assert [r[2] for r in records]==sorted(r[2] for r in records)
+   assert [r[1] for r in records if r[0]==2]==[10,16,11,17,12,13,14,254]
+   print('check 3 ok: USE only; transmitted records sorted and independent FILL=0x0D')
    await page.get_by_role('button',name='创作',exact=True).click()
    await expect(win.locator('.crt-cell.empty')).to_have_count(0)
    await win.screenshot(path=str(ROOT/'loaded.png'))

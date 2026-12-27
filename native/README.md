@@ -34,3 +34,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 1.8.0：macOS 最低 13、双架构通用包；新增本地诊断日志（macOS ~/Library/Logs/AerobandStudio，Windows %APPDATA%\AerobandStudio\logs，单卷 50MB、共 20 卷），详见 RELEASE-1.8.0.md。
 
 1.9.5：接通选碟临时加载、创作整体试弹/本地保存/1–30槽Flash写入、软件高位ID反向同步与控制A硬件鼓机开关。当前验证范围以 RELEASE-1.9.5.md 为准，上面的旧测试数量为历史记录。
+
+1.9.6：修正记录时间排序、独立FILL、各拍号HALF_RHY、150001起编号及旧ID兼容、新手03/43鼓开关。验证范围见RELEASE-1.9.6.md。
