@@ -3,6 +3,8 @@ import { parseStringEvent, type StringPulse } from '@/lib/protocol/stringEvent';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProtocolClient } from '@/lib/protocol/client';
+import { OtaSession, type OtaProgress } from '@/lib/protocol/ota';
+import type { FirmwarePackage } from '@/lib/firmwarePackage';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
 import { SlotMirror, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY, beginNativeSerialSession, endNativeSerialSession } from '@/lib/nativeSerial';
@@ -55,6 +57,8 @@ export type LogEntry = {
 
 /** Wait after a 0xEB slot switch before reading names; scanning 20 slots takes a few seconds. */
 const TONE_SLOT_SETTLE_MS = 180;
+/** Daily traffic is refused while the firmware upgrade owns the port. */
+const UPGRADING = '固件升级中，暂停其它串口指令';
 
 /** Line-art sweep position where the body is done and the neck begins (state read before the 1~20 slot scan). */
 export const SCAN_START = 0.42;
@@ -80,6 +84,11 @@ export function useSerial() {
   const clientRef = useRef<ProtocolClient | null>(null);
   const transportRef = useRef<ResourceSessionTransport | null>(null);
   const nativeOpenRef = useRef(false);
+  const otaRef = useRef<OtaSession | null>(null);
+  /** Incoming bytes belong to the upgrade session while one is running. */
+  const receive = useCallback((bytes: Uint8Array) => {
+    if (otaRef.current) otaRef.current.receive(bytes); else clientRef.current?.receive(bytes);
+  }, []);
   const [syncing, setSyncing] = useState(false);
   /** First-connect sync progress 0..1 (guitar settings, then tone + FX); null when not in an initial sync. */
   const [syncProgress, setSyncProgress] = useState<number | null>(null);
@@ -147,14 +156,13 @@ export function useSerial() {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        if (value) {
-          clientRef.current?.receive(value);
-        }
+        if (value) receive(value);
       }
     } catch (e) {
       log("err", `Read error: ${(e as Error).message}`);
     } finally {
       connectionEpoch.current++;
+      otaRef.current?.lost();
       setConnected(false); setSyncProgress(null);
       transportRef.current?.abort();
       clientRef.current?.close();
@@ -164,7 +172,7 @@ export function useSerial() {
         /* noop */
       }
     }
-  }, [log]);
+  }, [log, receive]);
 
   const connect = useCallback(
     async (baudRate: number, portId?: string) => {
@@ -179,16 +187,17 @@ export function useSerial() {
           const path = await chooseNativePort(portId);
           // The host reads on its own thread and pushes bytes; the page no longer polls, so throttled timers cannot stall reception.
           const session = beginNativeSerialSession(
-            bytes => { if (nativeOpenRef.current) clientRef.current?.receive(bytes); },
+            bytes => { if (nativeOpenRef.current) receive(bytes); },
             reason => {
               if (!nativeOpenRef.current) return;
               nativeOpenRef.current = false;
+              otaRef.current?.lost();
               connectionEpoch.current++; log('err',reason); setConnected(false); transportRef.current?.abort(); clientRef.current?.close();
               void nativeCall('serialClose').catch(() => undefined);
             });
           await nativeCall('serialOpen',path,baudRate,session);
           nativeOpenRef.current = true;
-          clientRef.current = new ProtocolClient(async bytes => { await nativeCall('serialWrite',Array.from(bytes)); },log);
+          clientRef.current = new ProtocolClient(async bytes => { if (otaRef.current) throw new Error(UPGRADING); await nativeCall('serialWrite',Array.from(bytes)); },log);
           readLoopRef.current = null;
         } else {
           const serial = webSerial();
@@ -199,6 +208,7 @@ export function useSerial() {
           if (!port.writable) throw new Error('串口不可写');
           writerRef.current = port.writable.getWriter();
           clientRef.current = new ProtocolClient(async bytes => {
+            if (otaRef.current) throw new Error(UPGRADING);
             const writer = writerRef.current; if (!writer) throw new Error('串口已断开'); await writer.write(bytes);
           },log);
           readLoopRef.current = startReadLoop();
@@ -275,7 +285,7 @@ export function useSerial() {
         setConnected(false); setSyncProgress(null);
       } finally { connectingRef.current = false; setSyncing(false); }
     },
-    [log, startReadLoop, mergeSettings],
+    [log, startReadLoop, mergeSettings, receive],
   );
 
   const disconnect = useCallback(async () => {
@@ -615,6 +625,7 @@ export function useSerial() {
   }, [flush]);
 
   const writeBytes = useCallback(async (bytes: Uint8Array) => {
+    if (otaRef.current) throw new Error(UPGRADING);
     log('tx', Array.from(bytes, b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
     if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
     else { const w = writerRef.current; if (!w) throw new Error('串口已断开'); await w.write(bytes); }
@@ -632,6 +643,45 @@ export function useSerial() {
     finally {setSyncing(false);}
   },[flush,writeBytes,log]);
 
+  /**
+   * Whole-guitar firmware upgrade. Pending edits are finished first, then the session takes the port;
+   * DATA frames stay out of the on-screen log. The guitar reboots when done, so the port is closed.
+   */
+  const upgradeFirmware = useCallback(async (pkg: FirmwarePackage, onProgress: (p: OtaProgress) => void, onSession: (cancel: () => boolean) => void) => {
+    const transport = transportRef.current, client = clientRef.current;
+    if (!transport || !client) throw new Error('请先连接串口');
+    if (otaRef.current) throw new Error(UPGRADING);
+    await flush();
+    await transport.sequence([], async () => {});
+    await client.idle();
+    let stage = '', tenth = -1;
+    const session = new OtaSession(async bytes => {
+      if (window.__JUCE__) await nativeCall('serialWrite', Array.from(bytes));
+      else { const w = writerRef.current; if (!w) throw new Error('串口已断开'); await w.write(bytes); }
+    }, p => {
+      const decile = p.packets ? Math.floor(p.packet * 10 / p.packets) : 0;
+      if (p.stage !== stage || (p.stage === 'transfer' && decile !== tenth)) log('info', `固件升级 ${p.stage} ${p.packet}/${p.packets} ${p.percent}%`);
+      stage = p.stage; tenth = decile;
+      onProgress(p);
+    });
+    otaRef.current = session;
+    onSession(() => session.cancel());
+    // The desktop host refuses to close its window while this is set.
+    if (window.__JUCE__) void nativeCall('setBusy', true).catch(() => undefined);
+    log('info', `固件升级开始：${pkg.data.length} 字节 CRC32 ${pkg.crc.toString(16).padStart(8, '0').toUpperCase()}`);
+    try {
+      await session.run(pkg);
+      log('info', '固件升级成功，琴正在重启');
+    } catch (e) {
+      log('err', `固件升级未完成：${(e as Error).message}${(e as { detail?: string }).detail ?? ''}`);
+      throw e;
+    } finally {
+      otaRef.current = null;
+      if (window.__JUCE__) void nativeCall('setBusy', false).catch(() => undefined);
+    }
+    await disconnect();
+  }, [flush, log, disconnect]);
+
   useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
   useEffect(() => () => {
     chainQueue.current?.cancel();
@@ -640,5 +690,5 @@ export function useSerial() {
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan };
+  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan, upgradeFirmware };
 }

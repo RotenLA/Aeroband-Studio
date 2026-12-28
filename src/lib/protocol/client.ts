@@ -27,6 +27,8 @@ export class ProtocolClient {
       }
     }
   }
+  /** Resolves once every queued request has been answered or has failed. */
+  idle(): Promise<void> { return this.tail.then(() => {}); }
   close() { this.closed = true; this.pending?.reject(new Error('串口已断开')); }
   request(command:Command):Promise<Uint8Array> {
     const task = this.tail.then(async () => {

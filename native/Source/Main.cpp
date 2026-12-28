@@ -9,9 +9,11 @@
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.9.14"
+#define AB_VERSION "1.9.15"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
+// Set by the page while a firmware upgrade runs; the app refuses to quit until it is cleared.
+static std::atomic<bool> firmwareBusy { false };
 static void diag(const char* tag,const String& text) { if(diagLog) diagLog->write(tag,text.toStdString()); }
 static void diag(const char* tag,const std::string& text) { if(diagLog) diagLog->write(tag,text); }
 static void diag(const char* tag,const char* text) { if(diagLog) diagLog->write(tag,std::string(text)); }
@@ -154,7 +156,9 @@ public:
               job([this,bytes]{
                   auto port=currentSerial();
                   if(!port) { diag("SERIAL","write refused, port not open: "+ab::DiagLog::hex(bytes.data(),bytes.size()));return errorResult("串口未连接"); }
-                  diag("TX",ab::DiagLog::hex(bytes.data(),bytes.size()));
+                  // Firmware data packets (OP 0x0F CMD 0x03) are logged by header only, or one upgrade would fill 40 MB of log.
+                  const bool otaData=bytes.size()>16 && bytes[0]==0x5A && bytes[1]==0x5A && bytes[6]==0x0F && bytes[7]==0x03;
+                  diag("TX",otaData ? ab::DiagLog::hex(bytes.data(),16)+" ... "+std::to_string(bytes.size())+" bytes" : ab::DiagLog::hex(bytes.data(),bytes.size()));
                   if(port->write(bytes.data(),bytes.size())) return var(true);
                   diag("SERIAL","write failed "+port->lastError);return errorResult(port->lastError);
               },std::move(done));
@@ -197,6 +201,9 @@ public:
               if(delay<=0){midiOut->sendMessageNow(MidiMessage(bytes,count));}else{MidiBuffer buffer;buffer.addEvent(bytes,count,0);midiOut->sendBlockOfMessages(buffer,Time::getMillisecondCounterHiRes()+delay,1000.0);}done(var(true));
           })
           .withNativeFunction("midiOutClose",[this](Args,Done done){if(midiOut){diag("MIDI","out close");midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}done(var(true));})
+          .withNativeFunction("setBusy",[](Args args,Done done){
+              firmwareBusy=args.size()==1 && (bool)args[0];diag("APP",firmwareBusy?"firmware upgrade started":"firmware upgrade ended");done(var(true));
+          })
           .withNativeFunction("diagLog",[](Args args,Done done){
               // Page-side events (errors, timeouts, decoded reports) join the same file so one timeline shows both sides.
               if(args.size()!=1 || !args[0].isString()) {done(errorResult("Invalid log line"));return;}
@@ -239,6 +246,12 @@ public:
         diag("APP",String("==== Aeroband Studio " AB_VERSION " start ===="));
         diag("APP","os="+SystemStats::getOperatingSystemName()+" device="+SystemStats::getDeviceDescription()+" cpu="+SystemStats::getCpuModel()+" running-as="+built+" log="+diagDirectory().getFullPathName());
         window=std::make_unique<Window>();
+    }
+    void systemRequestedQuit() override {
+        if(!firmwareBusy) { quit(); return; }
+        diag("APP","quit refused: firmware upgrade running");
+        AlertWindow::showAsync(MessageBoxOptions::makeOptionsOk(MessageBoxIconType::WarningIcon,"Aeroband Studio",
+            String::fromUTF8("固件升级进行中，请等待完成后再关闭。\nA firmware update is running. Please wait for it to finish.")),nullptr);
     }
     void shutdown() override {window.reset();diag("APP","quit");diagLog.reset();}
 };

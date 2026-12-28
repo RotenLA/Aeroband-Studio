@@ -9,7 +9,8 @@ export function crc8(data: Uint8Array): number {
 export const hex = (data: Uint8Array) => Array.from(data, b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
 export type Frame = { source: number; target: number; flags: number; op: number; cmd: number; idx: number; payload: Uint8Array };
 export function encodeFrame(f: Frame): Uint8Array {
-  if (f.payload.length > 4096) throw new Error('载荷过长');
+  // u16 length field; firmware upgrade packets may exceed the 4 KB the receiver accepts from the device.
+  if (f.payload.length > 0xffff) throw new Error('载荷过长');
   const out = new Uint8Array(12 + f.payload.length);
   out.set([90,90,0,f.source,f.target,f.flags,f.op,f.cmd,f.idx,f.payload.length & 255,f.payload.length >> 8,crc8(f.payload)]);
   out[2] = crc8(out.subarray(3,12)); out.set(f.payload,12); return out;

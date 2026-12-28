@@ -1,17 +1,17 @@
 import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Plug, Terminal, Usb, Cable, RefreshCw } from 'lucide-react';
+import { Plug, Terminal, Usb, Cable, RefreshCw, Cpu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/components/LanguageProvider';
 export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; selected: string; onSelect: (id:string) => void; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
 export type SerialState = { ports: { id: string; name: string }[]; value: string; onChange: (id: string) => void; onScan: () => void; native: boolean };
-interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; midiOut: MidiInState; children?:ReactNode }
+interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; midiOut: MidiInState; onFirmware:()=>void; children?:ReactNode }
 // USB CDC ignores the baud rate, so it is fixed and not shown.
 const BAUD = 921600;
 // Header: wordmark left; log and connect buttons right. Connect opens an anchored card for USB serial and MIDI IN.
-export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,midiOut,children}:Props) {
+export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,midiOut,onFirmware,children}:Props) {
   const { language, setLanguage, t } = useLanguage();
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -67,6 +67,10 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
       </div>
       {midiOut.supported && <SettingSelect className="conn-select" aria-label={t('MIDI 输出口')} value={midiOut.selected} onChange={e=>{midiOut.onSelect(e.target.value); if(midiOut.active) e.target.value ? midiOut.onOpen(e.target.value) : midiOut.onClose();}}>
         <option value="">{t('— 不使用 —')}</option>{midiOut.ports.map(p=><option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
+      <div className="conn-row" data-language-value="">
+        <Cpu /><div className="conn-text"><b>{t('固件升级')}</b><small>{t('升级琴内固件')}</small></div>
+        <div className="conn-actions"><button type="button" className="conn-btn" aria-label={t('打开固件升级')} onClick={() => { setPos(null); onFirmware(); }}>{t('升级…')}</button></div>
+      </div>
     </div>, document.body)}
   </header>;
 }

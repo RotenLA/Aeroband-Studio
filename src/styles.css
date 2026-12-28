@@ -1147,3 +1147,38 @@ html[lang=en] .mode-badge{font-size:15px}
 
 .log-card>div:last-child{flex-shrink:1}
 .crt-write{max-width:calc(100% - 32px);max-height:calc(100% - 80px);overflow-y:auto}
+
+/* Firmware upgrade: same plate as the other pop-ups, centred over a dim layer that swallows clicks. */
+.fw-overlay{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62)}
+.fw-window{position:fixed;z-index:81;inset:0;margin:auto;width:min(440px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid #ffffff17;border-radius:10px;background:#1a1714f2;box-shadow:inset 0 1px 0 var(--panel-highlight),0 24px 60px rgba(0,0,0,.6);scrollbar-width:thin;font-size:12px}
+.fw-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;padding-bottom:10px;border-bottom:1px solid #ffffff12}
+.fw-file{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;cursor:pointer}
+.fw-file input{position:absolute;opacity:0;width:1px;height:1px}
+.fw-file span{padding:6px 14px;border:1px solid var(--border);border-radius:5px;background:var(--muted)}
+.fw-file:hover span,.fw-file:focus-within span{border-color:var(--brand-orange);color:var(--brand-orange)}
+.fw-file small{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fw-info{display:flex;flex-direction:column;gap:6px}
+.fw-info>div{display:flex;justify-content:space-between;gap:12px}
+.fw-info>div span{color:var(--muted-foreground)}
+.fw-info summary{cursor:pointer;color:var(--muted-foreground)}
+.fw-info ul{max-height:130px;overflow:auto;margin-top:4px;scrollbar-width:thin}
+.fw-info li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.fw-info li small{color:var(--muted-foreground)}
+.fw-note{color:var(--muted-foreground);line-height:1.6}
+.fw-warn{color:var(--brand-orange);line-height:1.6}
+.fw-error{color:var(--destructive)}
+.fw-actions{display:flex;justify-content:flex-end;gap:8px}
+.fw-actions .conn-btn{height:32px;padding:0 16px}
+.fw-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fw-steps li{padding:5px 0;border-bottom:2px solid #ffffff17;color:var(--muted-foreground);text-align:center}
+.fw-steps li.past{border-bottom-color:var(--brand-orange)}
+.fw-steps li.now{border-bottom-color:var(--brand-orange);color:var(--foreground);font-weight:700}
+.fw-bar{height:8px;border-radius:4px;background:#0b0a09;overflow:hidden}
+.fw-bar i{display:block;height:100%;background:var(--brand-orange);transition:width .2s linear}
+.fw-bar.waiting i{width:30%;animation:fw-wait 1.6s ease-in-out infinite}
+@keyframes fw-wait{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.fw-status{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;min-height:20px;font-variant-numeric:tabular-nums}
+.fw-status b{font-size:18px}
+.fw-result{font-size:14px;font-weight:700}
+.fw-result.ok{color:var(--brand-orange)}
+.fw-result.bad{color:var(--destructive)}
