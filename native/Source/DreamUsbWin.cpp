@@ -37,16 +37,25 @@ void registeredGuids(HDEVINFO set, SP_DEVINFO_DATA& info, std::vector<GUID>& gui
     RegCloseKey(key);
 }
 
+std::string utf8(const wchar_t* text) {
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    std::string out(size > 1 ? (size_t)size - 1 : 0, '\0');
+    if (size > 1) WideCharToMultiByte(CP_UTF8, 0, text, -1, &out[0], size, nullptr, nullptr);
+    return out;
+}
+
+// No pipe is ever reset (WinUsb_ResetPipe): the vendor library never does it, and with a reset on every open
+// the instrument answered the first session only and then timed out until it was replugged.
 class WinPipe final : public Pipe {
 public:
-    WinPipe(HANDLE f, WINUSB_INTERFACE_HANDLE u) : file(f), usb(u) {}
+    WinPipe(HANDLE f, WINUSB_INTERFACE_HANDLE u, std::string p) : file(f), usb(u), path(std::move(p)) {}
+    std::string describe() const override { return path; }
     ~WinPipe() override { WinUsb_Free(usb); CloseHandle(file); }
     bool write(const uint8_t* data, size_t size, int timeoutMs, std::string& error) override {
         setTimeout(kEndpointOut, timeoutMs);
         ULONG done = 0;
         if (WinUsb_WritePipe(usb, kEndpointOut, const_cast<PUCHAR>(data), (ULONG)size, &done, nullptr) && done == size) return true;
         error = lastError("WinUsb_WritePipe");
-        WinUsb_ResetPipe(usb, kEndpointOut);
         return false;
     }
     int read(uint8_t* data, size_t capacity, int timeoutMs, std::string& error) override {
@@ -54,7 +63,6 @@ public:
         ULONG done = 0;
         if (WinUsb_ReadPipe(usb, kEndpointIn, data, (ULONG)capacity, &done, nullptr)) return (int)done;
         error = lastError("WinUsb_ReadPipe");
-        WinUsb_ResetPipe(usb, kEndpointIn);
         return -1;
     }
 private:
@@ -64,6 +72,7 @@ private:
     }
     HANDLE file;
     WINUSB_INTERFACE_HANDLE usb;
+    std::string path;
 };
 
 /** Opens one interface path and keeps it only if it is the RPC interface. */
@@ -85,9 +94,7 @@ std::unique_ptr<Pipe> tryOpen(const wchar_t* path, std::string& problem) {
         }
     }
     if (!in || !out) { WinUsb_Free(usb); CloseHandle(file); return {}; }
-    WinUsb_ResetPipe(usb, kEndpointIn);
-    WinUsb_ResetPipe(usb, kEndpointOut);
-    return std::make_unique<WinPipe>(file, usb);
+    return std::make_unique<WinPipe>(file, usb, utf8(path));
 }
 }
 

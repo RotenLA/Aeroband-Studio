@@ -58,8 +58,9 @@ bool transact(Pipe& pipe, uint16_t request, const std::vector<uint16_t>& paramet
     std::vector<uint8_t> in(kReplyCapacity);
     size_t got = 0, total = 10;
     while (got < total) {
-        const int n = pipe.read(in.data() + got, in.size() - got, timeoutMs, error);
-        if (n <= 0) return fail(failure, "usb_read", n < 0 ? error : "empty reply");
+        const size_t want = got == 0 ? kReplyChunk : std::min(in.size() - got, (total - got + kReplyChunk - 1) / kReplyChunk * kReplyChunk);
+        const int n = pipe.read(in.data() + got, want, timeoutMs, error);
+        if (n <= 0) return fail(failure, "usb_read", (n < 0 ? error : "empty reply") + std::string(" after ") + std::to_string(got) + " bytes");
         got += (size_t)n;
         if (got >= 10) {
             if (u16(in.data()) != kMagic0 || u16(in.data() + 2) != kStatusMagic) return fail(failure, "bad_reply", "magic");
@@ -76,7 +77,10 @@ bool transact(Pipe& pipe, uint16_t request, const std::vector<uint16_t>& paramet
 bool queryDevice(Pipe& pipe, Device& device, Failure& failure) {
     Reply reply;
     // Parameter 1 asks for the extended table; older firmware answers with the short one. The vendor library ignores the status word here.
-    if (!transact(pipe, kGetRanges, { 1 }, nullptr, 0, 0, kQueryTimeout, reply, failure)) return false;
+    if (!transact(pipe, kGetRanges, { 1 }, nullptr, 0, 0, kQueryTimeout, reply, failure)) {
+        failure.detail = "1000 " + failure.detail;
+        return false;
+    }
     const auto& w = reply.words;
     if (w.size() < 4) return fail(failure, "bad_ranges", "words=" + std::to_string(w.size()) + " status=" + std::to_string(reply.status));
     const uint32_t fragmentWords = w[0], count = w[1], version = w[2];

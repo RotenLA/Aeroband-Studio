@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLanguage } from '@/components/LanguageProvider';
 import { hasNativeHost } from '@/lib/nativeSerial';
-import { chooseBank, probeDevice, readStatus, startWrite, dreamMessage, hexWord, wordsToMB, DreamError, type DreamBank, type DreamDevice, type DreamStatus } from '@/lib/dream';
+import { chooseBank, matchRange, probeDevice, readStatus, startWrite, dreamMessage, hexWord, wordsToMB, DreamError, type DreamBank, type DreamDevice, type DreamStatus } from '@/lib/dream';
 
 interface Props { open: boolean; onOpenChange: (open: boolean) => void }
 type Phase = 'select' | 'running' | 'done' | 'failed';
@@ -73,7 +73,8 @@ export function DreamWindow({ open, onOpenChange }: Props) {
     setChoosing(true); setFileError(null);
     try {
       const picked = await chooseBank();
-      if (picked) { setBank(picked); await probe(); }
+      // The areas do not depend on the file, so the instrument is only opened again when none have been read.
+      if (picked) { setBank(picked); if (!device) await probe(); }
     } catch (e) {
       setBank(null); setFileError(asFailure(e));
     } finally { setChoosing(false); }
@@ -89,7 +90,7 @@ export function DreamWindow({ open, onOpenChange }: Props) {
     }
   };
 
-  const target = device && device.target >= 0 ? device.ranges[device.target] : undefined;
+  const target = device && bank ? matchRange(device, bank) : undefined;
   const mismatch = !!bank && !!device && !target;
   const percent = status?.total ? Math.floor(status.sent / status.total * 100) : 0;
   const finishing = !!status?.total && status.sent >= status.total;
@@ -113,7 +114,7 @@ export function DreamWindow({ open, onOpenChange }: Props) {
 
         {native && phase === 'select' && <>
           <div className="fw-file">
-            <button type="button" disabled={choosing} onClick={() => { void choose(); }}>{t(bank ? '更换音色库' : '选择音色库')}</button>
+            <button type="button" disabled={choosing || probing} onClick={() => { void choose(); }}>{t(bank ? '更换音色库' : '选择音色库')}</button>
             <small>{bank ? bank.name : t('Dream 音色库 .bin')}</small>
           </div>
           {fileError && <p className="fw-error" role="alert">{t(dreamMessage(fileError.code))}</p>}

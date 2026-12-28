@@ -15,6 +15,8 @@ constexpr uint8_t kClass = 0xFF, kSubClass = 0x44, kProtocol = 0x00, kEndpointOu
 constexpr uint16_t kGetRanges = 0x1000, kStart = 0x1001, kEnd = 0x1002, kProgram = 0x1003, kSync = 0x1004;
 /** The official programmer sends 128 KB per program request. */
 constexpr uint32_t kBlockBytes = 128 * 1024;
+/** First read of every reply, as in the vendor library; later reads ask only for what the reply header announces. */
+constexpr size_t kReplyChunk = 512;
 /** Bytes needed by parseBank. */
 constexpr size_t kBankHeaderBytes = 0x98;
 
@@ -25,6 +27,8 @@ struct Pipe {
     virtual bool write(const uint8_t* data, size_t size, int timeoutMs, std::string& error) = 0;
     /** One bulk IN transfer; bytes received, or -1 on error or timeout. */
     virtual int read(uint8_t* data, size_t capacity, int timeoutMs, std::string& error) = 0;
+    /** Which interface is open, for the diagnostic log. */
+    virtual std::string describe() const { return {}; }
 };
 
 /** code is a stable identifier the page turns into text; detail is diagnostic. */

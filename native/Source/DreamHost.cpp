@@ -14,6 +14,25 @@ var errorObject(const dream::Failure& f) {
     o->setProperty("detail", String(f.detail));
     return var(o);
 }
+std::string hexHead(const uint8_t* data, size_t size) {
+    return String::toHexString(data, (int)std::min<size_t>(size, 24)).toStdString();
+}
+/** Logs every transfer of the area query; programming uses the bare pipe, as it moves hundreds of thousands of them. */
+struct TracePipe final : dream::Pipe {
+    TracePipe(dream::Pipe& p, const DreamHost::Log& l) : pipe(p), log(l) {}
+    bool write(const uint8_t* data, size_t size, int timeoutMs, std::string& error) override {
+        const bool ok = pipe.write(data, size, timeoutMs, error);
+        log("tx " + std::to_string(size) + "B " + hexHead(data, size) + (ok ? " ok" : " failed " + error));
+        return ok;
+    }
+    int read(uint8_t* data, size_t capacity, int timeoutMs, std::string& error) override {
+        const int n = pipe.read(data, capacity, timeoutMs, error);
+        log("rx " + std::to_string(n) + "/" + std::to_string(capacity) + "B " + (n > 0 ? hexHead(data, (size_t)n) : error));
+        return n;
+    }
+    dream::Pipe& pipe;
+    const DreamHost::Log& log;
+};
 /** Reads and checks the header; the same check runs again right before writing. */
 bool readBank(const File& file, dream::Bank& bank, dream::Failure& failure) {
     FileInputStream in(file);
@@ -67,7 +86,13 @@ void DreamHost::probe(Done done) {
         dream::Failure failure;
         dream::Device device;
         auto pipe = dream::openUsb(failure);
-        if (!pipe || !dream::queryDevice(*pipe, device, failure)) {
+        bool ok = pipe != nullptr;
+        if (ok) {
+            log("probe open " + pipe->describe());
+            TracePipe traced { *pipe, log };
+            ok = dream::queryDevice(traced, device, failure);
+        }
+        if (!ok) {
             log("probe failed " + failure.code + " " + failure.detail);
             done(errorObject(failure));
             return;
@@ -83,15 +108,8 @@ void DreamHost::probe(Done done) {
             text += " [" + r.name + " " + std::to_string(r.start) + "-" + std::to_string(r.end) + "]";
         }
         log(text);
-        int target = -1;
-        {
-            const std::lock_guard<std::mutex> guard { lock };
-            if (hasBank)
-                if (const auto* match = dream::matchRange(device, bank)) target = (int)(match - device.ranges.data());
-        }
         auto* o = new DynamicObject();
         o->setProperty("ranges", var(ranges));
-        o->setProperty("target", target);
         done(var(o));
     });
 }
@@ -129,7 +147,9 @@ void DreamHost::write(File file, dream::Bank expected) {
         else if (!in.openedOk()) failure = { "read_failed", {} };
         else if (auto pipe = dream::openUsb(failure)) {
             dream::Device device;
-            if (dream::queryDevice(*pipe, device, failure)) {
+            log("write open " + pipe->describe());
+            TracePipe traced { *pipe, log };
+            if (dream::queryDevice(traced, device, failure)) {
                 log("write start " + file.getFileName().toStdString() + " bytes=" + std::to_string(expected.bytes));
                 int tenth = 0;
                 ok = dream::program(*pipe, device, expected,

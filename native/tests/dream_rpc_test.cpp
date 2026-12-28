@@ -33,6 +33,7 @@ struct FakeDevice : Pipe {
     std::deque<Bytes> replies;
     int pending = 0, status = 1, failRequest = 0, failOccurrence = 0, seen = 0;
     size_t split = 0;                    // deliver replies in pieces of this many bytes
+    std::vector<size_t> asked;           // capacity of every read
     Bytes ranges = words({ 2048, 2, 1, 0,
                            0x0004, 0x0008, 3, 0, 0, 0, 'D' | ('E' << 8), 'M' | ('O' << 8), 0, 0, 0, 0,
                            0x0008, 0x0800, 1, 0, 0, 0, 'G' | ('M' << 8), 0, 0, 0, 0, 0 });
@@ -57,6 +58,7 @@ struct FakeDevice : Pipe {
         replies.push_back(packet);
     }
     int read(uint8_t* out, size_t capacity, int, std::string& error) override {
+        asked.push_back(capacity);
         if (replies.empty()) { error = "timeout"; return -1; }
         Bytes& front = replies.front();
         size_t n = front.size() < capacity ? front.size() : capacity;
@@ -170,6 +172,15 @@ int main(int argc, char** argv) {
         bool wrote = false;
         assert(!program(device, info, bank, over(file), [](uint64_t, uint64_t) {}, wrote, failure));
         assert(failure.code == "no_range" && device.requests.empty());
+    }
+    // 5b. A reply is first read as one 512-byte packet, as the vendor library does, then in whole packets until complete.
+    {
+        FakeDevice device;
+        device.split = 7;
+        Device d;
+        assert(queryDevice(device, d, failure) && d.ranges.size() == 2);
+        assert(device.asked.size() > 1);
+        for (size_t n : device.asked) assert(n == 512);
     }
     // 6. Anything that is not a complete sound bank is refused.
     {

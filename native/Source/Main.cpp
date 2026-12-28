@@ -10,7 +10,7 @@
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.9.16"
+#define AB_VERSION "1.9.17"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
 // Set by the page while a firmware upgrade runs; the app refuses to quit until it is cleared.

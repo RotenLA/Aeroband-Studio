@@ -4,7 +4,7 @@ import { nativeCall } from './nativeSerial';
 
 export interface DreamBank { name: string; size: number; startWord: number; endWord: number }
 export interface DreamRange { name: string; start: number; end: number }
-export interface DreamDevice { ranges: DreamRange[]; target: number }
+export interface DreamDevice { ranges: DreamRange[] }
 export interface DreamStatus { state: 'idle' | 'running' | 'done' | 'failed'; sent: number; total: number; wrote: boolean; code: string; detail: string }
 
 export class DreamError extends Error {
@@ -55,8 +55,12 @@ export async function chooseBank(): Promise<DreamBank | null> {
 export async function probeDevice(): Promise<DreamDevice> {
   const o = checked(await nativeCall('dreamProbe'));
   const ranges = Array.isArray(o?.['ranges']) ? (o['ranges'] as Record<string, unknown>[]).map(r => ({ name: String(r['name'] ?? ''), start: number(r['start']), end: number(r['end']) })) : [];
-  return { ranges, target: typeof o?.['target'] === 'number' ? o['target'] : -1 };
+  return { ranges };
 }
+
+/** Same rule as dream::matchRange, which the host applies again before writing: the file must start exactly at an area start and fit in it. */
+export const matchRange = (device: DreamDevice, bank: DreamBank): DreamRange | undefined =>
+  device.ranges.find(r => r.start === bank.startWord && bank.endWord <= r.end);
 
 export async function startWrite(): Promise<void> {
   const result = await nativeCall('dreamStart');

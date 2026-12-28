@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from playwright.async_api import async_playwright, expect
 
 HOST = """
-window.dream={calls:[],probe:'missing',target:1,hold:true,sent:0,result:'done',wrote:false,state:'idle'};
+window.dream={calls:[],probe:'missing',gmStart:524288,hold:true,sent:0,result:'done',wrote:false,state:'idle'};
 const listeners={};
 window.__JUCE__={backend:{addEventListener:(n,f)=>{listeners[n]=f;},emitEvent:(n,data)=>{
   const d=window.dream, total=92110848;
@@ -16,7 +16,7 @@ window.__JUCE__={backend:{addEventListener:(n,f)=>{listeners[n]=f;},emitEvent:(n
   if(data.name.startsWith('dream'))d.calls.push(data.name);
   if(data.name==='dreamChoose')result={name:'SlapTest.bin',size:total,startWord:524288,endWord:46579712};
   else if(data.name==='dreamProbe')result=d.probe==='missing'?{error:'not_found',detail:''}
-    :{ranges:[{name:'Demo',start:262144,end:524288},{name:'GM',start:524288,end:67108864}],target:d.target};
+    :{ranges:[{name:'Demo',start:262144,end:524288},{name:'GM',start:d.gmStart,end:67108864}]};
   else if(data.name==='dreamStart'){d.state='running';d.sent=0;}
   else if(data.name==='dreamStatus'){
     if(d.state==='running'){d.sent=Math.min(total,d.sent+total/4);if(d.sent>=total*.5&&!d.hold){d.sent=total;d.state=d.result;d.wrote=true;}else if(d.hold)d.sent=Math.min(d.sent,total/2);}
@@ -69,15 +69,21 @@ async def main():
         await window.get_by_role('button', name='选择音色库', exact=True).click()
         await expect(window.get_by_text('0x00080000 – 0x02C6C000')).to_be_visible()
         await expect(start).to_be_disabled()
-        await page.evaluate("window.dream.probe='found';window.dream.target=-1")
+        await page.evaluate("window.dream.probe='found';window.dream.gmStart=524289")
         await window.get_by_role('button', name='重新检测', exact=True).click()
         await expect(window.get_by_text('文件起始地址与琴内任何分区起点都不一致')).to_be_visible()
         await expect(start).to_be_disabled()
-        await page.evaluate('window.dream.target=1')
+        await page.evaluate('window.dream.gmStart=524288')
         await window.get_by_role('button', name='重新检测', exact=True).click()
         await expect(window.get_by_text('目标分区')).to_be_visible()
         await expect(start).to_be_enabled()
         await window.screenshot(path=str(out / 'ready.png'))
+        probes = await page.evaluate("window.dream.calls.filter(c => c === 'dreamProbe').length")
+        await window.get_by_role('button', name='更换音色库', exact=True).click()
+        await expect(start).to_be_enabled()
+        calls = await page.evaluate('window.dream.calls')
+        assert calls[-1] == 'dreamChoose' and calls.count('dreamProbe') == probes, calls
+        print('choosing a file does not reopen the instrument ok')
         assert 'dreamStart' not in await page.evaluate('window.dream.calls')
         print('file + device checks gate the start button ok')
 

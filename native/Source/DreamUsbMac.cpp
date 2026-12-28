@@ -20,15 +20,17 @@ long number(io_service_t service, CFStringRef key) {
 }
 std::string code(const char* what, IOReturn result) { return std::string(what) + " error " + std::to_string((unsigned)result); }
 
+// No stall is ever cleared (ClearPipeStall*): the vendor library never does it, and resetting the pipes desynchronised
+// the instrument on Windows.
 class MacPipe final : public Pipe {
 public:
-    MacPipe(Interface** i, UInt8 inRef, UInt8 outRef) : intf(i), in(inRef), out(outRef) {}
+    MacPipe(Interface** i, UInt8 inRef, UInt8 outRef, std::string n) : intf(i), in(inRef), out(outRef), name(std::move(n)) {}
+    std::string describe() const override { return name; }
     ~MacPipe() override { (*intf)->USBInterfaceClose(intf); (*intf)->Release(intf); }
     bool write(const uint8_t* data, size_t size, int timeoutMs, std::string& error) override {
         const IOReturn r = (*intf)->WritePipeTO(intf, out, const_cast<uint8_t*>(data), (UInt32)size, (UInt32)timeoutMs, (UInt32)timeoutMs);
         if (r == kIOReturnSuccess) return true;
         error = code("WritePipe", r);
-        (*intf)->ClearPipeStallBothEnds(intf, out);
         return false;
     }
     int read(uint8_t* data, size_t capacity, int timeoutMs, std::string& error) override {
@@ -36,12 +38,12 @@ public:
         const IOReturn r = (*intf)->ReadPipeTO(intf, in, data, &size, (UInt32)timeoutMs, (UInt32)timeoutMs);
         if (r == kIOReturnSuccess) return (int)size;
         error = code("ReadPipe", r);
-        (*intf)->ClearPipeStallBothEnds(intf, in);
         return -1;
     }
 private:
     Interface** intf;
     UInt8 in, out;
+    std::string name;
 };
 
 std::unique_ptr<Pipe> tryOpen(io_service_t service, std::string& problem) {
@@ -66,9 +68,9 @@ std::unique_ptr<Pipe> tryOpen(io_service_t service, std::string& problem) {
         if (address == kEndpointOut) out = ref;
     }
     if (!in || !out) { (*intf)->USBInterfaceClose(intf); (*intf)->Release(intf); problem = "bulk endpoints missing"; return {}; }
-    (*intf)->ClearPipeStallBothEnds(intf, in);
-    (*intf)->ClearPipeStallBothEnds(intf, out);
-    return std::make_unique<MacPipe>(intf, in, out);
+    uint64_t entry = 0;
+    IORegistryEntryGetRegistryEntryID(service, &entry);
+    return std::make_unique<MacPipe>(intf, in, out, "IOKit interface " + std::to_string(entry));
 }
 }
 
