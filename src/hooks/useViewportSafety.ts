@@ -11,17 +11,24 @@ export function useViewportSafety() {
     const watched = new Set<HTMLElement>();
     const update = () => {
       frame = 0;
+      // Our own measurement writes must not schedule a second measurement forever.
+      mutation.disconnect();
       for (const el of watched) if (!el.isConnected) { resize.unobserve(el); watched.delete(el); }
       document.querySelectorAll<HTMLElement>('.float-card').forEach(el => {
         if (!watched.has(el)) { watched.add(el); resize.observe(el); }
         if (getComputedStyle(el).position !== 'fixed' || getComputedStyle(el).transform !== 'none') return;
         const rect = el.getBoundingClientRect();
-        const pos = fitPanel(rect.left, rect.top, rect.width, rect.height, window.innerWidth, window.innerHeight);
+        // Remove the old cap synchronously: measuring the capped box only sees
+        // its truncated height and wrongly chooses scrolling instead of moving.
+        el.style.maxHeight = 'none';
+        const full = el.getBoundingClientRect();
+        const pos = fitPanel(rect.left, rect.top, full.width, full.height, window.innerWidth, window.innerHeight);
         if (Math.abs(pos.left - rect.left) > .5) { el.style.left = `${pos.left}px`; el.style.right = 'auto'; }
         if (Math.abs(pos.top - rect.top) > .5) { el.style.top = `${pos.top}px`; el.style.bottom = 'auto'; }
-        const max = `${Math.max(0, window.innerHeight - pos.top - 12)}px`;
+        const max = full.height > window.innerHeight - 24 ? `${Math.max(0, window.innerHeight - 24)}px` : 'none';
         if (el.style.maxHeight !== max) el.style.maxHeight = max;
       });
+      mutation.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const resize = new ResizeObserver(schedule);

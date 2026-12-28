@@ -29,3 +29,9 @@ test('legacy scene zero clamps on send and obsolete mute field never sends DB', 
   expect(cmds.some(c => c.cmd === 0xDB)).toBe(false);
   expect(cmds.at(-1)?.payload[4]).toBe(1);
 });
+test('full content height moves a capped panel up instead of keeping its truncated position', () => {
+  expect(fitPanel(900, 460, 210, 594, 1280, 900)).toEqual({ left: 900, top: 294 });
+});
+test('a panel taller than the screen starts at the safe top edge', () => {
+  expect(fitPanel(100, 300, 440, 700, 1280, 550)).toEqual({ left: 100, top: 12 });
+});
