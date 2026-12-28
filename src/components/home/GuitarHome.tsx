@@ -1,6 +1,8 @@
 import { heldChordSlots, type FretMap } from '@/lib/protocol/fretMap';
 import type { StringPulse } from '@/lib/protocol/stringEvent';
 import { PerformanceGlow, neckY } from './PerformanceGlow';
+import { PixelGameWindow } from './PixelGameWindow';
+import { TripleClick } from '@/lib/pixelGame';
 import { useLanguage } from '@/components/LanguageProvider';
 import { SettingSelect } from "@/components/ui/setting-select";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
@@ -35,7 +37,7 @@ import type { GuitarSettings } from '@/lib/protocol/guitarSettings';
 
 import { LEFT_HAND_KEYS, LEFT_HAND_MAX, LEFT_HAND_MIN, type LeftHand } from '@/lib/protocol/leftHand';
 
-type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | null;
+type PanelId = 'tap0' | 'tap1' | 'tap2' | 'strings' | 'neck' | 'midi' | 'chord' | 'expression' | 'game' | null;
 import { homeHintsReady } from '@/lib/homeHints';
 import { SCENE_KEY, defaultScene, type SceneAccompaniment, loadCurrentScene, validateScene, type GuitarScene, type Zone } from '@/lib/guitarScene';
 /** One mixer fader. Hardware strips send on release; the bass strip (MIDI OUT) also follows the drag. value null = not read yet. */
@@ -131,6 +133,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   const [chordFret, setChordFret] = useState(0);
   const [draft, setDraft] = useState<Chord>(DEFAULT_CHORDS[0] ?? { letter: 0, acc: 0, attr: 0 });
   const [open, setOpen] = useState<PanelId>(null);
+  const gameClicks = useRef(new TripleClick());
   const [bass, setBass] = useState(false);
   const [trackPages, setTrackPages] = useState(createChordPages);
   const [segmented, setSegmented] = useState(false);
@@ -216,7 +219,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   };
   // Every guitar module reads and writes over serial, so none opens without it.
   const linked = () => { if (connected) return true; toast.info(t('请先连接串口'), { id: 'guitar-offline' }); return false; };
-  useEffect(() => { if (!connected) setOpen(null); }, [connected]);
+  useEffect(() => { if (!connected) setOpen(p => p === 'game' ? p : null); }, [connected]);
   const openTap = (zone: number, tab: 'ag' | 'midi', e: MouseEvent<HTMLElement>) => {
     if (!linked()) return;
     place(e, 340, 430);
@@ -239,6 +242,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   return <div className="home-stage" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>
     <div className="guitar-wrap" data-hints-ready={homeHintsReady(connected, lineSync, Boolean(disconnecting))} data-panel-open={open !== null}>
       <img className="wall-plate" src={studioWall} alt="" draggable={false} decoding="sync" fetchPriority="high" />
+      <button type="button" className="pixel-nameplate" aria-label="Aeroband" style={area(296, 756, 428, 818)} onClick={() => { if (gameClicks.current.hit(performance.now())) setOpen('game'); }} />
       {/* Scene preset bar temporarily hidden; current-scene persistence stays unchanged. */}
       {/* Chalk look: fine grain breaks the strokes, low-frequency patches wipe parts away as if erased. */}
       <svg className="chalk-defs" aria-hidden width="0" height="0"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="n" /><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.2" result="na" /><feComposite in="SourceGraphic" in2="na" operator="in" result="c" /><feDisplacementMap in="c" in2="n" scale="1.6" /></filter><filter id="chalk-line" x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
@@ -352,6 +356,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
       {renderPedal(area(580, 644, 1362, 902))}
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
+      {shown === 'game' && <PixelGameWindow connected={connected} fretMap={fretMap} pulse={stringPulse} closing={closing} onClose={() => setOpen(null)} />}
       {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,muteEnabled:muteEnabled ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);},onMute:v=>{setMuteEnabled(v);onSend([{cmd:0xDB,payload:new Uint8Array([v?1:0])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
   </div>;
 }

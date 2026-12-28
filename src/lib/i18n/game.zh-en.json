@@ -1,0 +1,8 @@
+{
+  "像素小蜜蜂": "PIXEL BEES", "关闭游戏": "Close game", "得分": "SCORE", "波次": "WAVE", "生命": "Lives", "像素战场": "Pixel battlefield",
+  "请先连接吉他串口": "Connect the guitar serial port first", "连接后即可开始游戏": "Connect your guitar to start",
+  "单指在指板滑动控制移动": "Slide one finger along the fretboard to move", "游戏结束": "GAME OVER", "已暂停": "PAUSED", "大招": "SPECIAL", "就绪": "READY",
+  "单指滑动 · 拨弦发射 · 下扫大招": "Slide to move · Pluck to fire · Down-strum special",
+  "1品左 · 9品中 · 17品右 · 冷却5秒": "Fret 1 left · 9 centre · 17 right · 5s cooldown",
+  "暂停游戏": "Pause game", "继续游戏": "Resume game", "再来一局": "Play again", "开始游戏": "Start game"
+}

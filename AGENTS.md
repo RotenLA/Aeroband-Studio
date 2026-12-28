@@ -52,3 +52,5 @@
 
 - Disc RHY uses creationHardware.ts and the serial resource queue (USE/IMPORT, BE ordinals, no blind retries), preventing interleaved writes.
 - Disc documents use IDs starting at 150001 in discLibrary.ts, with a canonical alias for legacy 0x40000000 IDs; JUCE persists discs.json (browser session-only), and reports match kind/identity without writing back or replacing dirty drafts, so upgrades preserve saved discs.
+
+- Arcade is report-only; no I/O.
