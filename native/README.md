@@ -55,3 +55,4 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 ## Dream 音源升级（1.9.16）
 连接设置最下方。Windows 使用系统自带 WinUSB，macOS 使用 IOKit，均无需额外驱动库。写入前请关闭原厂 DREAM-Programmer。通讯测试：`g++ -std=c++17 -ISource tests/dream_rpc_test.cpp Source/DreamRpc.cpp -o dream_rpc_test`。
 1.9.17：修复 Dream 接口第二次打开超时，见 RELEASE-1.9.17.md。
+1.9.18：内置离线字体、优化连接进度绘制，见 RELEASE-1.9.18.md。
