@@ -66,6 +66,21 @@ async def main():
    await expect(page.get_by_role('radiogroup',name='拍弦杂音屏蔽',exact=True)).to_be_visible()
    await expect(page.get_by_role('dialog',name='琴弦调整',exact=True)).to_have_css('opacity','1')
    await page.screenshot(path=str(OUT/'settings.png'))
+   await page.get_by_role('button',name='关闭琴弦调整',exact=True).click()
+   await page.evaluate('window.notify(3,158,[1]);window.notify(3,131,[0,0]);')
+   basic=page.get_by_role('button',name='一键和弦模式：基础，点击切换',exact=True)
+   await expect(basic).to_be_visible()
+   await expect(page.locator('.chord-drawer-inner')).to_have_css('transform','none')
+   await expect(page.get_by_text('右手参数读取失败，请重新打开',exact=True)).not_to_be_visible()
+   await page.screenshot(path=str(OUT/'basic.png'))
+   await page.evaluate('window.notify(3,131,[0,1]);')
+   await expect(page.get_by_role('button',name='一键和弦模式：高级，点击切换',exact=True)).to_be_visible()
+   await page.screenshot(path=str(OUT/'advanced.png'))
+   fit=await page.locator('.chord-cell').evaluate_all('''es=>es.map(e=>{const s=e.querySelector('b span');const r=s.getBoundingClientRect(),b=e.getBoundingClientRect();return [r.width,b.width]})''')
+   assert all(x<=y for x,y in fit),fit
+   longfit=await page.locator('.chord-cell').evaluate_all('''es=>es.map(e=>{const s=e.querySelector('b span');s.textContent='♯VIImMaj7';s.style.fontSize='min(1em,10cqw)';const r=s.getBoundingClientRect(),b=e.getBoundingClientRect();return [r.width,b.width]})''')
+   assert all(x<=y for x,y in longfit),longfit
+   print('check 5: basic/advanced compact labels and long chord names fit their cells',fit)
    assert not errors,errors
    assert not external,external
    print('PASS font and connection reveal', 'offline bundle' if bundle else 'preview')

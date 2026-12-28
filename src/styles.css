@@ -663,7 +663,8 @@ body:has(.fx-window:not(.pdl-window,.crt-window)) .fx-preview:not(.pdl-preview),
 .chord-cell:hover b{text-shadow:0 0 8px color-mix(in srgb,var(--chord) 70%,transparent)}
 .chord-cell.on b{text-decoration:underline wavy color-mix(in srgb,var(--chord) 60%,transparent);text-underline-offset:3px}
 .chord-cell small{font-size:11px;font-weight:700;opacity:.88;line-height:1;color:var(--chord-label-ink)}
-.chord-cell b{font-size:18px;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap;opacity:1}
+.chord-cell{container-type:inline-size}
+.chord-cell b{max-width:100%;font-size:18px;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap;opacity:1}
 .mode-badge{position:absolute;z-index:4;padding:0;min-width:0;height:auto;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1.1;font-weight:700;color:var(--chord-label-ink);background:transparent;border:0;font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;text-shadow:none;filter:url(#chalk)}
 .mode-badge:hover{background:transparent;color:var(--chord-label-ink)}
 .mode-badge.chord{color:var(--chord-label-ink)}
@@ -690,6 +691,12 @@ body:has(.fx-window:not(.pdl-window,.crt-window)) .fx-preview:not(.pdl-preview),
 .occ-mode{color:var(--chord-label-ink);font-family:"Comic Sans MS","Segoe Print","Chalkboard SE",cursive;font-size:18px;font-weight:700;line-height:1.1;padding:0;letter-spacing:0;text-shadow:none}
 .occ-mode span{flex-shrink:0;filter:url(#chalk)}
 html[lang=en] .occ-mode span{transform:scaleX(.72)}
+/* Compact Chinese performance/chord labels only; panel and English sizes stay unchanged. */
+html:not([lang=en]) .mode-badge{font-size:16px}
+html:not([lang=en]) .occ-mode{font-size:14px}
+html:not([lang=en]) .chord-cell b{font-size:15px}
+html:not([lang=en]) .chord-fret:has(> .chord-cell:nth-child(2)) .chord-cell small{font-size:8px}
+html:not([lang=en]) .chord-fret:has(> .chord-cell:nth-child(2)) .chord-cell b{font-size:11px}
 
 /* Vinyl material palette, shared by the shell, groove and cover artwork. */
 :root,.dark{--vinyl-ink:#08090a;--vinyl-groove:#222426;--vinyl-rim:#55514b;--vinyl-metal:#a99b87;--vinyl-highlight:#e8d8bd;--vinyl-smoke:#302b27;--vinyl-shadow:#000c;--vinyl-shine:#ffffff48;--vinyl-fog:#b6a49420;--vinyl-folk:#72835e;--vinyl-fusion:#577885;--vinyl-latin:#ac6552;--vinyl-bossa:#648775;--vinyl-electronic:#596a91;--vinyl-jazz:#426861;--vinyl-rock:#914a45;--vinyl-funk:#a47d36;--vinyl-pop:#457b92;--vinyl-blues:#48567e;--vinyl-art-light:#dacb97;--vinyl-art-dark:#182b32;--vinyl-shell-gradient:linear-gradient(120deg,#4b4037,#1a1918 16%,#29231f 56%,#161615);--vinyl-glass-gradient:linear-gradient(118deg,#ead6b512 0%,transparent 40%,transparent 60%,#cfbda520 100%);--vinyl-glass-frost:linear-gradient(0deg,#8e817b42,transparent 67%);--vinyl-disc-gradient:repeating-radial-gradient(circle at center,#121314 0 1px,#262729 1.2px 1.7px,#0b0c0d 2px 3px);--vinyl-sheen-gradient:conic-gradient(from 25deg,transparent 0deg,#fff2 35deg,transparent 65deg,transparent 155deg,#fff2 210deg,transparent 245deg);--vinyl-screw-gradient:conic-gradient(#d2c3ab,#514c47,#b5a58e,#393631,#d2c3ab)}
