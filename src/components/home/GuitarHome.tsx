@@ -69,6 +69,7 @@ interface Props {
   settings: GuitarSettings | null;
   onSend: (commands: Command[]) => void;
   onWriteCurve: (p: Ag2Params) => void;
+  onReadCurve: () => Promise<Ag2Params>;
   onApplyScene: (s: GuitarScene) => void;
   chain: ChainChip[];
   /** Current tone preset name on the guitar (not the timbre category), refreshed live. */
@@ -123,8 +124,9 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, vinyl, ts: trackTs, onTs: setTrackTs }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onReadCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, vinyl, ts: trackTs, onTs: setTrackTs }: Props) {
   const { t } = useLanguage();
+  const translateRef = useRef(t); translateRef.current = t;
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
   const chordOn = musicMode === 1 || musicMode === 2;
   const heldSlots = heldChordSlots(connected ? fretMap : null, chordMode);
@@ -188,6 +190,8 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   const [midi, setMidi] = useState(defaultScene().midi);
   const [curve, setCurve] = useState<Ag2Params>(defaultParams);
   const [anchor, setAnchor] = useState<CSSProperties>({});
+  const curveRevision = useRef(0);
+  const editCurve = (p: Ag2Params) => { curveRevision.current++; setCurve(p); };
   const [advanced,setAdvanced] = useState(false);
   const [sensitivity,setSensitivity] = useState<number | undefined>();
   const [muteEnabled,setMuteEnabled] = useState<boolean | undefined>();
@@ -204,6 +208,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
     if(settings.sensitivity!==undefined) setSensitivity(settings.sensitivity);
     if(settings.muteEnabled!==undefined) setMuteEnabled(settings.muteEnabled);
   }, [settings]);
+  useEffect(() => { if (settings?.curve) { setCurve(settings.curve); setAdvanced(settings.curve.strings.some(c => c.custom)); } }, [settings?.curve]);
   useEffect(()=>{if(resetSignal) {loadScene(defaultScene());setOpen(null);setNoteDraft(null);setVelDraft(null);setTapTab('ag');}},[resetSignal]);
   const accompaniment: SceneAccompaniment = { pages: trackPages, segmented, ts: trackTs, key: musicKey, notation, occ };
   const scene: GuitarScene = {zones,velMax,midi,curve,advanced,accompaniment,...(sensitivity===undefined?{}:{sensitivity}),...(muteEnabled===undefined?{}:{muteEnabled})};
@@ -232,6 +237,15 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   useEffect(() => { void initRenderTier(); }, []);
   useEffect(() => { setOpen(null); }, [closeSignal]);
   useEffect(() => { if (open) onPanelOpen?.(); if (open === 'neck') onLeftHandOpen(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (open !== 'strings' || !connected) return;
+    let active = true;
+    const revision = curveRevision.current;
+    void onReadCurve().then(p => {
+      if (active && revision === curveRevision.current) { setCurve(p); setAdvanced(p.strings.some(c => c.custom)); }
+    }).catch(() => { if (active) toast.error(translateRef.current('右手参数读取失败，请重新打开')); });
+    return () => { active = false; };
+  }, [open, connected, onReadCurve]);
   const { shown, closing } = usePresence(open);
   const zoneIdx = shown?.startsWith('tap') ? Number(shown.slice(3)) : -1;
   const zone = zones[zoneIdx];
@@ -357,6 +371,6 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
       {shown === 'game' && <PixelGameWindow connected={connected} fretMap={fretMap} pulse={stringPulse} closing={closing} onClose={() => setOpen(null)} />}
-      {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,muteEnabled:muteEnabled ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);},onMute:v=>{setMuteEnabled(v);onSend([{cmd:0xDB,payload:new Uint8Array([v?1:0])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={setCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
+      {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,muteEnabled:muteEnabled ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);},onMute:v=>{setMuteEnabled(v);onSend([{cmd:0xDB,payload:new Uint8Array([v?1:0])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={editCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
   </div>;
 }

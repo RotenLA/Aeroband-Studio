@@ -53,7 +53,8 @@ test('USB connection reads complete tap zone and MIDI structures without sending
   const state = await readGuitarSettings(c => client.request(c), () => {});
   expect(state.zones[0]).toEqual({ mode: 1, sound: 3 });
   expect(state.midi.mpe).toBeUndefined();
-  expect(frames).toHaveLength(18);
+  expect(frames).toHaveLength(19);
+  expect(frames.at(-1)?.op).toBe(14); expect(frames.at(-1)?.cmd).toBe(28);
   expect(frames.every(f => f.source === 0x0B && f.flags === 0x40)).toBe(true);
   expect(frames.some(f => [0x90, 0xA9, 0xAB, 0xAF, 0x22].includes(f.cmd))).toBe(false);
 });

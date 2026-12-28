@@ -10,18 +10,18 @@ test('zones 1/2/3 use play, kick/snare/closed hat, MIDI gate 36/38/40 and shared
  const s=defaultScene(); expect(s.zones).toEqual([{mode:1,sound:2,midiOn:true,trigger:0,note:36},{mode:1,sound:3,midiOn:true,trigger:0,note:38},{mode:1,sound:4,midiOn:true,trigger:0,note:40}]); expect(s.velMax).toBe(127);
 });
 test('standard MIDI local ON, multi channel, local Clock ON, MPE bend 24',()=>{expect(defaultScene().midi).toEqual({local:true,mpe:false,channel:0,clock:1,clockOn:true,bend:24});});
-test('strings initial/reset Line x5=127, delay10 sensitivity80; mode switches do not modify data',()=>{
- const s=defaultScene();expect(s.curve.midiDelay).toBe(10);expect(s.curve.pluck).toBe(80);expect(s.advanced).toBe(false);
+test('strings initial/reset Line x5=127, delay0 sensitivity50; mode switches do not modify data',()=>{
+ const s=defaultScene();expect(s.curve.midiDelay).toBe(0);expect(s.curve.pluck).toBe(50);expect(s.advanced).toBe(false);
  for(const c of s.curve.strings) expect(c).toEqual({x1:0,y:[32,64,96],xmax:127,custom:false});
  const first=s.curve.strings[0];if(!first) throw new Error('string missing');first.y[1]=90;
  expect({...s,advanced:true}.curve.strings[0]?.y[1]).toBe(90); expect({...s,advanced:false}.curve.strings[0]?.y[1]).toBe(90);
 });
 test('invalid scene is refused rather than pushed',()=>{expect(validateScene(defaultScene())).toBe(true);expect(validateScene({...defaultScene(),zones:[]})).toBe(false);expect(()=>sceneSteps({...defaultScene(),velMax:128})).toThrow();});
-test('scene sends MIDI first, each zone, one refresh last, then raw, never FX/tone',()=>{
+test('scene sends MIDI first, each zone, one refresh last, then right-hand SET, never FX/tone',()=>{
  const steps=sceneSteps(defaultScene()), cmds=steps.flatMap(s=>s.command?[s.command]:[]);
- expect(cmds.map(c=>c.cmd)).toEqual([0xc8,0xde,0x38,0x32,0x34,...Array.from({length:3},()=>[0xa9,0xab,0x40,0x42,0x44]).flat(),0xad,0xaf]);
- expect(steps.at(-1)?.raw?.length).toBe(108);expect(steps.at(-1)?.wait).toBe(80);
- expect(steps.filter(s=>s.command && s.command.cmd!==0xaf).every(s=>s.wait===25)).toBe(true);
+ expect(cmds.map(c=>c.cmd)).toEqual([0xc8,0xde,0x38,0x32,0x34,...Array.from({length:3},()=>[0xa9,0xab,0x40,0x42,0x44]).flat(),0xad,0xaf,0x1b]);
+ expect(steps.at(-1)?.command?.payload.length).toBe(130);expect(steps.at(-1)?.wait).toBe(80);
+ expect(steps.filter(s=>s.command && s.command.cmd!==0xaf && s.command.cmd!==0x1b).every(s=>s.wait===25)).toBe(true);
  expect(steps.filter(s=>s.wait===30)).toHaveLength(3);expect(steps.find(s=>s.command?.cmd===0xaf)?.wait).toBe(60);expect(SCENE_TIMING.connect).toBe(150);
 });
 test('all controls have one action, E defaults tone+, F forced tempo on migration',()=>{

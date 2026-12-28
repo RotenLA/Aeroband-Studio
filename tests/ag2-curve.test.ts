@@ -3,16 +3,16 @@ import { buildPacket, defaultParams, curveXs, CURVE_PRESETS } from '../src/lib/a
 import { tapMidiEnable, mpeMode, midiOutputChannel, tapZoneMode } from '../src/lib/protocol/guitarControls';
 
 describe('AG2 string curve packet', () => {
-  it('defaults match the reference tool: 108 bytes, P01~P03 = 10,80,0 and each string 0,32,64,96,127,0', () => {
+  it('defaults match the reference tool: 130 bytes, P01~P03 = 0,50,0 and each string 0,32,64,96,127,0', () => {
     const b = buildPacket(defaultParams());
-    expect(b.length).toBe(108);
-    expect(Array.from(b.slice(0, 4))).toEqual([0x52, 0x41, 0x50, 0x52]);
-    expect(Array.from(b.slice(104))).toEqual([0x52, 0x50, 0x41, 0x52]);
-    const v = Array.from({ length: 50 }, (_, i) => b[4 + i * 2]! | (b[5 + i * 2]! << 8));
-    expect(v.slice(0, 9)).toEqual([10, 80, 0, 0, 32, 64, 96, 127, 0]);
+    expect(b.length).toBe(130);
+    expect(Array.from(b.slice(0, 2))).toEqual([0, 100]);
+    expect(Array.from(b.slice(102))).toEqual(new Array(28).fill(0));
+    const v = Array.from({ length: 50 }, (_, i) => b[2 + i * 2]! | (b[3 + i * 2]! << 8));
+    expect(v.slice(0, 9)).toEqual([0, 50, 0, 0, 32, 64, 96, 127, 0]);
     expect(v.slice(39)).toEqual(new Array(11).fill(0));
   });
-  it('rejects a start point above 31 and Xmax outside 20~180', () => {
+  it('rejects a start point above 31 and Xmax outside 50~180', () => {
     const p = defaultParams(); p.strings[0]!.x1 = 32; expect(() => buildPacket(p)).toThrow();
     const q = defaultParams(); q.strings[2]!.xmax = 181; expect(() => buildPacket(q)).toThrow();
   });

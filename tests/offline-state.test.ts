@@ -11,8 +11,8 @@ test('offline effects return to the initial empty chain and slot selection',()=>
 test('offline pedal returns to 120 BPM and initial runtime readouts',()=>{
  expect(offlineState().bpm).toBe(120);expect(offlineState().pedal).toEqual({capo:0,mode:0,slot:1,drum:false,dual:false});
 });
-test('initial guitar scene has Line, 10ms delay and sensitivity80',()=>{
- const s=defaultScene();expect(s.advanced).toBe(false);expect(s.curve.midiDelay).toBe(10);expect(s.curve.pluck).toBe(80);expect(s.curve.strings.every(c=>c.y.join(',')==='32,64,96')).toBe(true);
+test('initial guitar scene has Line, 0ms delay and sensitivity50',()=>{
+ const s=defaultScene();expect(s.advanced).toBe(false);expect(s.curve.midiDelay).toBe(0);expect(s.curve.pluck).toBe(50);expect(s.curve.strings.every(c=>c.y.join(',')==='32,64,96')).toBe(true);
 });
 test('20 tone slots use explicit UUID GET, not load-from-flash',()=>{
  expect(toneSlotRead(20)).toEqual({op:0x12,cmd:0x1c,payload:new Uint8Array([20]),read:true,flags:0x40});expect(()=>toneSlotRead(0)).toThrow();expect(()=>toneSlotRead(21)).toThrow();

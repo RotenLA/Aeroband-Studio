@@ -57,7 +57,7 @@ test('curve packet mode follows the panel: 0 for the three-step simple mode, 1 f
   const edited = applyCurvePreset(defaultParams(), 'all', 'hard');
   for (const [advanced, mode] of [[false, 0], [true, 1]] as const) {
     const bytes = buildPacket(withCurveMode(edited, advanced));
-    for (let string = 0; string < 6; string++) expect(bytes[4 + (3 + string * 6 + 5) * 2]).toBe(mode);
+    for (let string = 0; string < 6; string++) expect(bytes[2 + (3 + string * 6 + 5) * 2]).toBe(mode);
   }
 });
 test('the guitar force-setting report is applied', () => {

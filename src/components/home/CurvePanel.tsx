@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CURVE_PRESETS, STRING_COUNT, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
+import { CURVE_PRESETS, STRING_COUNT, XMAX_MIN, XMAX_MAX, curveXs, curveYs, defaultCurve, hermite, type Ag2Params } from '@/lib/ag2Curve';
 import { applyCurvePreset, dragCurvePoint, patchStrings, withCurveMode } from '@/lib/curveEditing';
 import { Seg, Slider } from './Controls';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -63,6 +63,7 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
       <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
+    <div className="hp-row"><span className="hp-label">{t('拍弦杂音屏蔽')}</span><Seg label={t('拍弦杂音屏蔽')} items={[{v:0,t:t('关')},{v:1,t:t('开')}]} value={value.noiseMask ? 1 : 0} onChange={v => update({ ...latest.current, noiseMask: v === 1 })} /></div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => switchMode(v === 1)} />
     {!advanced && <p className="hp-label">{t('简易曲线仅自由模式生效')}</p>}
     <div className={cn('curve-presets', !advanced && 'simple')}>{presets.map(p =>
@@ -77,7 +78,7 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
       {[0, 30, 60, 90, 120, 150, 180].map(x => <g key={x}><line className="cg" y1={PT} y2={H - PB} x1={sx(x)} x2={sx(x)} />{x > 0 && <text className="ct" x={sx(x)} y={H - PB + 16} textAnchor="middle">{x}</text>}</g>)}
       <line className="cx" x1={sx(cur.xmax)} x2={sx(cur.xmax)} y1={PT} y2={H - PB} />
       <path className="cl" d={path} />
-      {pts.map(([x, y], i) => <circle key={i} role="slider" aria-label={i === 4 ? '传感器灵敏度' : `曲线点 ${i + 1}`} aria-valuemin={0} aria-valuemax={i === 4 ? 180 : 127} aria-valuenow={i === 4 ? cur.xmax : y} tabIndex={0} className={cn('cp', i === 4 && 'endpoint')} cx={sx(x)} cy={sy(y)} r={7}
+      {pts.map(([x, y], i) => <circle key={i} role="slider" aria-label={i === 4 ? '传感器灵敏度' : `曲线点 ${i + 1}`} aria-valuemin={i === 4 ? XMAX_MIN : 0} aria-valuemax={i === 4 ? XMAX_MAX : 127} aria-valuenow={i === 4 ? cur.xmax : y} tabIndex={0} className={cn('cp', i === 4 && 'endpoint')} cx={sx(x)} cy={sy(y)} r={7}
         onKeyDown={e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1; update(patchStrings(latest.current, selected, dragCurvePoint(cur, i, x + step, y + step))); }}
         onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = i; }} />)}
     </svg></div>}

@@ -1,3 +1,4 @@
+import { RIGHT_HAND_GET, parseRightHand, type Ag2Params } from '../ag2Curve';
 import { MUSIC_MODE_NAMES, type Command } from './xmos';
 
 /** Simulator consumes the single-byte mode itself, including the valid zero/manual value. */
@@ -27,7 +28,7 @@ export function describeGetValue(command: Command, data: Uint8Array): string | n
 
 export type GuitarZone = { mode: number; sound: number; midiOn: boolean; trigger: number; note: number };
 export type GuitarMidi = { mpe: boolean; channel: number; local: boolean; bend: 12 | 24; clock: number; clockOn: boolean };
-export type GuitarSettings = { resource?: { kind: 'drum' | 'style'; slot: number; cfgId: number; nameZh: string; nameEn: string }; drumType?: number; zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; toneSlot?: number; toneNameZh?: string; toneNameEn?: string; toneCfgId?: string; chordMode?: number; dual?: boolean; leftMode?: number; rightMode?: number };
+export type GuitarSettings = { curve?: Ag2Params; resource?: { kind: 'drum' | 'style'; slot: number; cfgId: number; nameZh: string; nameEn: string }; drumType?: number; zones: Partial<GuitarZone>[]; midi: Partial<GuitarMidi>; velMax?: number; sensitivity?: number; muteEnabled?: boolean; bpm?: number; capo?: number; musicMode?: number; drum?: boolean; toneSlot?: number; toneNameZh?: string; toneNameEn?: string; toneCfgId?: string; chordMode?: number; dual?: boolean; leftMode?: number; rightMode?: number };
 type Query = { command: Command; max: number; zone?: number; key: 'mode' | 'sound' | 'velMax' | 'local' | 'channel' | 'sensitivity' | 'muteEnabled' | 'bpm' | 'capo' | 'musicMode' | 'drum' | 'dual' | 'leftMode' | 'rightMode' };
 /** Supported MUSIC reads only; MUSIC_EXT settings are deferred, resource writes are unchanged. */
 export function guitarSettingsQueries(): Query[] {
@@ -52,7 +53,7 @@ export function parseBpm(data: ArrayLike<number>): number | null {
   const value=low+(data.length===2 ? (data[1] ?? 0)*256 : 0);
   return value>=40 && value<=300 ? value : null;
 }
-/** Native sensitivity is not proof of the RAPR control points; never synthesize curves from it. */
+/** Native sensitivity is not proof of the right-hand control points; never synthesize curves from it. */
 export function decodeGuitarSetting(settings: GuitarSettings, query: Query, data: Uint8Array): boolean {
   const {key,zone,max,command}=query;
   if (zone!==undefined) {
@@ -94,6 +95,12 @@ export async function readGuitarSettings(
       if(!decodeGuitarSetting(settings,query,data)) report(`${label}: 返回格式不匹配，保留该项当前值`);
     } catch(error) {if(!active()) break;report(`${label}: 读取失败，继续同步其余项 (${String(error)})`);}
     onProgress?.((index+1)/queries.length);
+  }
+  if (active()) {
+    try {
+      const curve = parseRightHand(await request(RIGHT_HAND_GET));
+      if (active()) { if (curve) settings.curve = curve; else report('右手参数: 返回格式不匹配，保留当前值'); }
+    } catch (error) { if (active()) report(`右手参数读取失败: ${String(error)}`); }
   }
   return settings;
 }

@@ -1,8 +1,8 @@
 - Guitar settings frames live in src/lib/protocol/guitarControls.ts (inst 0; tap MIDI enable and MPE bytes are inverted, 0=on) because the firmware table defines them that way.
-- The AG2 string curve is a raw 108-byte RAPR…RPAR packet from src/lib/ag2Curve.ts sent via writeRaw, not an AG02 frame; curve endpoints are fixed at 0 and 127 by firmware.
+- Right-hand curves use ag2Curve.ts OP0E SET1B/GET1C target0 on the shared ACK queue; preserve all 50 returned parameters, with a 130-byte SET payload per AG2_param2, never raw RAPR.
 - Home overlays sit in the approved render's 1672×941 frame (fx/fy in GuitarHome) over the bundled line art src/assets/home/guitar-line.webp, so they keep the render's positions at any size.
 - Shared controls live in Controls.tsx; panels portal to body coordinates captured on the opening click without transform animation, avoiding first-frame jumps.
-- Curve drafts use curveEditing.ts and send the latest raw packet only on release; simple presets affect ALL and advanced edits affect the chosen string or ALL.
+- Curve drafts use curveEditing.ts and send the latest parameter command only on release; simple presets affect ALL and advanced edits affect the chosen string or ALL.
 - Tap display order is independent of firmware IDs; plate sounds remain sound IDs, and channel/velocity are explicitly shared since the workbook has no per-zone setters.
 - Connection pushes the validated current guitar scene from guitarScene.ts before enabling editing; scene parameters never depend on unavailable GET replies or overwrite the effects chain.
 - Foot controller logic lives in src/lib/pedal.ts (MIDI IN matching, actions, OP 0x03 commands); the home preview only triggers and editing happens in PedalWindow, so the home card stays a status surface.

@@ -30,7 +30,7 @@ describe('home firmware rules', () => {
   });
   it('sensitivity zero is serialized as P02 zero without changing noise mask P03', () => {
     const b = buildPacket({ ...defaultParams(), pluck: 0 });
-    expect(Array.from(b.slice(6, 10))).toEqual([0, 0, 0, 0]);
+    expect(Array.from(b.slice(4, 8))).toEqual([0, 0, 0, 0]);
   });
 });
 describe('curve edits', () => {
@@ -51,11 +51,11 @@ describe('curve edits', () => {
     const changed = next.strings[0]; if (!changed) throw new Error('missing string');
     expect(curveXs(changed)).toEqual([0, 45, 91, 136, 180]);
     expect(changed.y).toEqual([32, 64, 96]);
-    const b = buildPacket(next); expect(Array.from(b.slice(18, 20))).toEqual([180, 0]);
+    const b = buildPacket(next); expect(Array.from(b.slice(16, 18))).toEqual([180, 0]);
   });
-  it('sensor range clamps at 20 and 180', () => {
+  it('sensor range clamps at 50 and 180', () => {
     const c = defaultParams().strings[0]; if (!c) throw new Error('missing string');
-    expect(dragCurvePoint(c, 4, 0, 0).xmax).toBe(20);
+    expect(dragCurvePoint(c, 4, 0, 0).xmax).toBe(50);
     expect(dragCurvePoint(c, 4, 200, 0).xmax).toBe(180);
   });
 });

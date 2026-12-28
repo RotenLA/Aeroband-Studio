@@ -26,7 +26,7 @@ test('all three tap zones, velocity and MIDI local/channel use complete echoed s
 });
 test('three failed reads do not prevent later sensitivity and zone synchronization',async()=>{
  let count=0;const s=await readGuitarSettings(async c=>{count++;if(count<=3) throw new Error('timeout');return reply(c);},()=>{});
- expect(count).toBe(18);expect(s.bpm).toBeUndefined();expect(s.sensitivity).toBe(0);expect(s.zones[2]?.sound).toBe(3);
+ expect(count).toBe(19);expect(s.bpm).toBeUndefined();expect(s.sensitivity).toBe(0);expect(s.zones[2]?.sound).toBe(3);
 });
 test('wrong echoed inst and missing fields preserve current values',async()=>{
  const s=await readGuitarSettings(async c=>c.cmd===0xAA ? new Uint8Array([1,c.payload[1] ?? 0,2]) : c.cmd===0xAC ? new Uint8Array([0]) : reply(c),()=>{});

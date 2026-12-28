@@ -3,7 +3,7 @@ import { CURVE_PRESETS, XMAX_MIN, XMAX_MAX, X1_MAX, type Ag2Params, type StringC
 export function patchStrings(value: Ag2Params, selected: number | 'all', patch: Partial<StringCurve>): Ag2Params {
   return { ...value, strings: value.strings.map((c, i) => selected === 'all' || i === selected ? { ...c, ...patch } : c) };
 }
-/** RAPR value 6 of each string is the curve mode: 0 = the three-step force setting (0xD8), 1 = the drawn curve. It follows the panel's mode, not the edit history. */
+/** Right-hand parameter 6 of each string is the curve mode: 0 = the three-step force setting (0xD8), 1 = the drawn curve. It follows the panel's mode, not the edit history. */
 export function withCurveMode(value: Ag2Params, advanced: boolean): Ag2Params {
   return patchStrings(value, 'all', { custom: advanced });
 }
