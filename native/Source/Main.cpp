@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.9.12"
+#define AB_VERSION "1.9.13"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
 static void diag(const char* tag,const String& text) { if(diagLog) diagLog->write(tag,text.toStdString()); }
@@ -86,6 +86,12 @@ public:
     Console() {
         using O=WebBrowserComponent::Options;
         auto options=O{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
+          .withUserScript(R"JS(
+            document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, {passive:false,capture:true});
+            document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+','=','-','_','0'].includes(e.key)) e.preventDefault(); }, true);
+            document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
+            document.addEventListener('gesturechange', e => e.preventDefault(), {passive:false});
+          )JS")
           .withResourceProvider([](const String& url)->std::optional<WebBrowserComponent::Resource> {
             auto path=url.upToFirstOccurrenceOf("?",false,false);
             auto name=path=="/" ? String("index.html") : path.fromLastOccurrenceOf("/",false,false);
@@ -210,7 +216,12 @@ public:
 class Application : public JUCEApplication {
     class Window : public DocumentWindow {
     public: Window():DocumentWindow("Aeroband Studio",LookAndFeel::getDefaultLookAndFeel().findColour(ResizableWindow::backgroundColourId),allButtons) {
-      setUsingNativeTitleBar(true);setContentOwned(new Console(),true);setResizable(true,true);centreWithSize(getWidth(),getHeight());setVisible(true);
+      setUsingNativeTitleBar(true);setContentOwned(new Console(),true);setResizable(true,true);
+      if (auto* display=Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+        const auto usable=display->userArea.reduced(24);
+        centreWithSize(jmin(getWidth(),usable.getWidth()),jmin(getHeight(),usable.getHeight()));
+      } else centreWithSize(getWidth(),getHeight());
+      setVisible(true);
     }
     void closeButtonPressed() override {JUCEApplication::getInstance()->systemRequestedQuit();}
     };

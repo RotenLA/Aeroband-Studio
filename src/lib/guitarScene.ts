@@ -29,7 +29,7 @@ export function validateScene(value: unknown): value is GuitarScene {
     if (!s || s.zones?.length !== 3 || !s.zones.every(z => n(z.mode,4) && n(z.sound,9) && typeof z.midiOn === 'boolean' && n(z.trigger,1) && n(z.note,127))) return false;
     if (!n(s.velMax,127) || typeof s.advanced !== 'boolean' || typeof s.midi?.mpe !== 'boolean' || typeof s.midi.local !== 'boolean' || typeof s.midi.clockOn !== 'boolean' || !n(s.midi.channel,16) || ![12,24].includes(s.midi.bend) || !n(s.midi.clock,3,1)) return false;
     if (s.curve?.strings?.length !== 6 || !n(s.curve.midiDelay,30) || !n(s.curve.pluck,100) || typeof s.curve.noiseMask !== 'boolean' || !s.curve.strings.every(c => typeof c.custom === 'boolean' && c.y?.length === 3)) return false;
-    buildPacket(s.curve); return true;
+    buildPacket({ ...s.curve, pluck: Math.max(1, s.curve.pluck) }); return true;
   } catch { return false; }
 }
 export function loadCurrentScene(): GuitarScene {
@@ -48,7 +48,6 @@ export function sceneSteps(s: GuitarScene): SceneStep[] {
   s.zones.forEach((z,i) => { [tapZoneMode(i,z.mode),tapZoneSound(i,z.sound),tapMidiEnable(i,z.midiOn),tapMidiTrigger(i,z.trigger),tapMidiNote(i,z.note)].forEach(add); steps.push({wait:SCENE_TIMING.zone}); });
   steps.push({label:'[3/4] 敲击区刷新',wait:0}); add(tapVelocityMax(s.velMax)); steps.push({command:tapRefresh,wait:SCENE_TIMING.refresh});
   if(s.sensitivity!==undefined) add({cmd:0xD8,payload:new Uint8Array([s.sensitivity])});
-  if(s.muteEnabled!==undefined) add({cmd:0xDB,payload:new Uint8Array([s.muteEnabled?1:0])});
   steps.push({label:'[4/4] 琴弦配置与曲线',wait:SCENE_TIMING.rawBefore});
-  steps.push({command:rightHandSet(withCurveMode(s.curve,s.advanced)),wait:SCENE_TIMING.rawAfter}); return steps;
+  steps.push({command:rightHandSet(withCurveMode({ ...s.curve, pluck: Math.max(1, s.curve.pluck) },s.advanced)),wait:SCENE_TIMING.rawAfter}); return steps;
 }

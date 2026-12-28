@@ -1,5 +1,6 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
+import { useViewportSafety } from "@/hooks/useViewportSafety";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { LanguageProvider } from '@/components/LanguageProvider';
@@ -70,5 +71,6 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  useViewportSafety();
   return <LanguageProvider><Outlet /><Toaster theme="dark" /></LanguageProvider>;
 }

@@ -59,7 +59,7 @@ export function paramList(p: Ag2Params): number[] {
 
 export function buildPacket(p: Ag2Params): Uint8Array {
   if (p.strings.length !== STRING_COUNT || (p.reserved && p.reserved.length !== 11) || typeof p.noiseMask !== 'boolean') throw new Error('琴弦参数格式无效');
-  if (!Number.isInteger(p.midiDelay) || p.midiDelay < 0 || p.midiDelay > 30 || !Number.isInteger(p.pluck) || p.pluck < 0 || p.pluck > 100) throw new Error('琴弦全局参数超出范围');
+  if (!Number.isInteger(p.midiDelay) || p.midiDelay < 0 || p.midiDelay > 30 || !Number.isInteger(p.pluck) || p.pluck < 1 || p.pluck > 100) throw new Error('琴弦全局参数超出范围');
   const v = paramList(p);
   v.forEach((x, i) => { if (!Number.isInteger(x) || x < 0 || x > 0xffff) throw new Error(`参数 ${i + 1} 超出范围`); });
   p.strings.forEach((c, i) => {
@@ -87,6 +87,6 @@ export function parseRightHand(data: ArrayLike<number>): Ag2Params | null {
     if (mode !== 0 && mode !== 1) return null;
     strings.push({ x1: v[b] ?? 0, y: [v[b + 1] ?? 0, v[b + 2] ?? 0, v[b + 3] ?? 0], xmax: v[b + 4] ?? 0, custom: mode === 1 });
   }
-  const p: Ag2Params = { midiDelay: v[0] ?? 0, pluck: v[1] ?? 0, noiseMask: v[2] === 1, strings, reserved: v.slice(39) };
+  const p: Ag2Params = { midiDelay: v[0] ?? 0, pluck: v[1] === 0 ? 1 : v[1] ?? 1, noiseMask: v[2] === 1, strings, reserved: v.slice(39) };
   try { buildPacket(p); return p; } catch { return null; }
 }

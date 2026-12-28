@@ -12,7 +12,7 @@ const W = 360, H = 250, PL = 34, PR = 12, PT = 12, PB = 26;
 const sx = (x: number) => PL + (x / XMAX_MAX) * (W - PL - PR);
 const sy = (y: number) => H - PB - (y / 127) * (H - PT - PB);
 
-type HardwareSettings = {sensitivity:number | null; muteEnabled:boolean | null; onSensitivity:(v:number)=>void; onMute:(v:boolean)=>void};
+type HardwareSettings = {sensitivity:number | null; onSensitivity:(v:number)=>void;};
 
 export const SENSITIVITY_PRESET: readonly string[] = ['soft', 'line', 'hard'];
 export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style, closing, advanced, onAdvanced }: { hardware:HardwareSettings; advanced: boolean; onAdvanced: (v: boolean) => void; closing?: boolean; value: Ag2Params; onChange: (p: Ag2Params) => void; onCommit: (p: Ag2Params) => void; onClose: () => void; style: CSSProperties }) {
@@ -58,10 +58,9 @@ export function CurvePanel({ hardware, value, onChange, onCommit, onClose, style
 
   return createPortal(<div className={cn('float-card hp-panel hp-dims hp-curve', advanced && 'advanced', closing && 'closing')} style={{ ...style, width: undefined }} role="dialog" aria-label="琴弦调整">
     <div className="float-card-head"><span>琴弦调整</span><Button variant="ghost" className="float-close" aria-label="关闭琴弦调整" onClick={onClose}>×</Button></div>
-    <div className="hp-row"><span className="hp-label">止音丝</span><Seg label="止音丝" items={[{v:0,t:'关'},{v:1,t:'开'}]} value={hardware.muteEnabled===null?-1:hardware.muteEnabled?1:0} onChange={v=>hardware.onMute(v===1)} /></div>
     <div className="curve-globals">
       <label className="hp-field"><span className="hp-label">MIDI 延时<b className="hp-value">{dDelay ?? value.midiDelay} ms</b></span><Slider label="MIDI 延时" onDraft={setDDelay} min={0} max={30} value={value.midiDelay} onCommit={v => update({ ...latest.current, midiDelay: v })} /></label>
-      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{(dPluck ?? value.pluck) === 0 ? '关' : dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={0} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
+      <label className="hp-field"><span className="hp-label">拍弦灵敏度<b className="hp-value">{dPluck ?? value.pluck}</b></span><Slider label="拍弦灵敏度" onDraft={setDPluck} min={1} max={100} value={value.pluck} onCommit={v => update({ ...latest.current, pluck: v })} /></label>
     </div>
     <div className="hp-row"><span className="hp-label">{t('拍弦杂音屏蔽')}</span><Seg label={t('拍弦杂音屏蔽')} items={[{v:0,t:t('关')},{v:1,t:t('开')}]} value={value.noiseMask ? 1 : 0} onChange={v => update({ ...latest.current, noiseMask: v === 1 })} /></div>
     <Seg label="曲线模式" items={[{ v: 0, t: '简易模式' }, { v: 1, t: '进阶模式' }]} value={advanced ? 1 : 0} onChange={v => switchMode(v === 1)} />

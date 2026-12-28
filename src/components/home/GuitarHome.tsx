@@ -197,7 +197,7 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
   const [muteEnabled,setMuteEnabled] = useState<boolean | undefined>();
   const [ready,setReady] = useState(false);
   const loadAccompaniment = (a: SceneAccompaniment | undefined) => { if (!a) return; setTrackPages(a.pages); setSegmented(a.segmented); setTrackTs(a.ts); setMusicKey(a.key); setNotation(a.notation); setOcc(a.occ); };
-  const loadScene = (s: GuitarScene) => { loadAccompaniment(s.accompaniment); setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve(s.curve); setAdvanced(s.advanced); setSensitivity(s.sensitivity); setMuteEnabled(s.muteEnabled); };
+  const loadScene = (s: GuitarScene) => { loadAccompaniment(s.accompaniment); setZones(s.zones); setVelMax(s.velMax); setMidi(s.midi); setCurve({ ...s.curve, pluck: Math.max(1, s.curve.pluck) }); setAdvanced(s.advanced); setSensitivity(s.sensitivity); setMuteEnabled(s.muteEnabled); };
   useEffect(() => { loadScene(loadCurrentScene()); setReady(true); }, []);
   // Values the guitar actually returned override the stored UI; fields it did not return stay as they are.
   useEffect(() => {
@@ -371,6 +371,6 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
     </div>
     {/* Outside the scaled frame: the frame's size containment would otherwise trap this centred fixed card. */}
       {shown === 'game' && <PixelGameWindow connected={connected} fretMap={fretMap} pulse={stringPulse} closing={closing} onClose={() => setOpen(null)} />}
-      {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,muteEnabled:muteEnabled ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);},onMute:v=>{setMuteEnabled(v);onSend([{cmd:0xDB,payload:new Uint8Array([v?1:0])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={editCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
+      {shown === 'strings' && <CurvePanel hardware={{sensitivity:sensitivity ?? null,onSensitivity:v=>{setSensitivity(v);onSend([{cmd:0xD8,payload:new Uint8Array([v])}]);}}} closing={closing} value={curve} advanced={advanced} onAdvanced={setAdvanced} onChange={editCurve} style={anchor} onCommit={onWriteCurve} onClose={() => setOpen(null)} />}
   </div>;
 }

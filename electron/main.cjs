@@ -14,6 +14,13 @@ function createWindow() {
     },
   });
 
+  win.webContents.setZoomFactor(1);
+  win.webContents.setVisualZoomLevelLimits(1, 1);
+  win.webContents.on("did-finish-load", () => win.webContents.setZoomFactor(1));
+  win.webContents.on("before-input-event", (event, input) => {
+    if ((input.control || input.meta) && ["+", "=", "-", "_", "0"].includes(input.key)) event.preventDefault();
+  });
+
   let pendingSelect = null;
 
   // Forward the port list to the renderer and wait for the user's pick.

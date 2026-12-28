@@ -28,9 +28,9 @@ describe('home firmware rules', () => {
     expect(Array.from(midiLocalControl(false).payload)).toEqual([0, 0]);
     expect(Array.from(pitchBendRange(24).payload)).toEqual([0, 1]);
   });
-  it('sensitivity zero is serialized as P02 zero without changing noise mask P03', () => {
-    const b = buildPacket({ ...defaultParams(), pluck: 0 });
-    expect(Array.from(b.slice(4, 8))).toEqual([0, 0, 0, 0]);
+  it('sensitivity minimum is serialized as P02 one without changing noise mask P03', () => {
+    const b = buildPacket({ ...defaultParams(), pluck: 1 });
+    expect(Array.from(b.slice(4, 8))).toEqual([1, 0, 0, 0]);
   });
 });
 describe('curve edits', () => {

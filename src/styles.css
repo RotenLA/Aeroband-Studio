@@ -226,7 +226,7 @@ html[lang=en] .pdl-display-id{flex-shrink:0}
 .chain-slot.is-selected .mini-device{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--primary) 45%,transparent))}
 .chain-slot.is-bypassed .mini-device{opacity:.75}
 .overview-item .mini-device{transform:scale(1.5)}
-.modulation-stage{overflow:hidden}
+.modulation-stage{overflow:auto}
 .signal-end{display:flex;align-items:center;gap:8px}
 .jack-plug{display:block;width:46px;height:12px;border-radius:2px 6px 6px 2px;background:linear-gradient(#e9eaec,#8a8e93 45%,#d0d2d5 55%,#55585c);box-shadow:0 2px 3px #000;position:relative}
 .jack-plug::before{content:'';position:absolute;right:-14px;top:3px;width:14px;height:6px;border-radius:0 3px 3px 0;background:linear-gradient(#f5f5f5,#9a9da1)}
@@ -582,8 +582,8 @@ body:has(.fx-window:not(.pdl-window,.crt-window)) .fx-preview:not(.pdl-preview),
    shifts up slightly when it must crop, so the pedal card never runs off the bottom on wide screens ---- */
 .fx-window,.fx-window.pdl-window{left:0;right:0;margin-inline:auto}
 .fx-window.pdl-window{top:16px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100% - 32px)}
-.guitar-wrap{--gw:min(max(100cqw,177.7cqh),125cqw,202cqh);width:var(--gw);
-  translate:0 calc(-1 * min(var(--gw) * .0141, max(0px, (var(--gw) * .5628 - 100cqh) / 2)))}
+.guitar-wrap{--gw:min(100cqw,177.7cqh);width:var(--gw);
+  translate:0 0}
 
 /* ---- 1.2.0: guitar line coloured with the app icon's spectrum (same line art, chalk filter and hotspots) ---- */
 .guitar-line{filter:url(#chalk-line) drop-shadow(0 0 2px #ffffff40)}
@@ -601,7 +601,7 @@ body:has(.fx-window:not(.pdl-window,.crt-window)) .fx-preview:not(.pdl-preview),
 
 .conn-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.conn-actions .conn-btn{white-space:nowrap}
 .float-card,.hp-panel,[role=dialog]{user-select:none;cursor:default}.float-card input,.float-card textarea,[role=dialog] input{user-select:text;cursor:text}
-.hp-curve{overflow:hidden}.curve-reset svg{width:16px;height:16px;fill:none}
+.hp-curve{overflow-y:auto}.curve-reset svg{width:16px;height:16px;fill:none}
 
 /* Scene and pedal template strips share the control surface's dark metal tokens. */
 .scene-memory{position:absolute;z-index:5;display:flex;align-items:center;min-height:32px}
@@ -1133,3 +1133,13 @@ html[lang=en] .mode-badge{font-size:15px}
 .pixel-screen{background:#030c08;border:5px solid #070b09;border-radius:5px;box-shadow:0 0 0 1px #4c5950,inset 0 0 12px #000,0 1px 1px #ffffff38;overflow:hidden;font-family:var(--font-mono),monospace;text-shadow:0 0 7px #efbd623b}.pixel-hud{display:flex;justify-content:space-between;gap:8px;border:1px solid #294c36;padding:10px 12px;font-size:14px;letter-spacing:.06em}.pixel-field{position:relative}.pixel-field canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.pixel-field::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#0002 3px,#0002 4px);box-shadow:inset 0 0 30px #0009}.pixel-overlay{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;background:#020905b8}.pixel-overlay b{font-size:22px;letter-spacing:.12em}.pixel-overlay span{font-size:12px;color:#b4b18b;line-height:1.7}
 .pixel-special{display:flex;align-items:center;gap:12px;border:1px solid #294c36;padding:10px 12px;font-size:14px}.pixel-special>div{flex:1;display:flex;gap:4px}.pixel-special i{flex:1;height:12px;background:#173c2a}.pixel-special i.ready{background:#e6a638;box-shadow:0 0 6px #e6a63855}.pixel-special b{min-width:45px;text-align:right;font-weight:400}.pixel-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;font-size:12px}.pixel-footer p{margin:0;line-height:1.7;letter-spacing:.04em}.pixel-footer small{display:block;font-size:10px;color:#9d9b83}.pixel-footer button{border:1px solid #746040;background:linear-gradient(#36372e,#191e18);color:var(--pixel-amber);font-size:12px;flex-shrink:0;height:34px}.pixel-footer button:disabled{opacity:.4}
 @media(max-width:640px){.fx-window.pixel-window{padding:14px 20px 18px}.pixel-hud,.pixel-special{font-size:11px;padding:8px}.pixel-footer{flex-direction:column;align-items:stretch}.pixel-footer p{text-align:center;font-size:11px}.pixel-header{font-size:16px}}
+
+/* Keep frames on screen at 100%; long content scrolls without shrinking controls. */
+.float-card{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}
+.float-card>*{flex-shrink:0}
+.fx-window.pixel-window{overflow-y:auto}
+.fx-window-head{min-width:0}
+@media(max-width:1000px){.pdl-window-body{grid-template-columns:1fr}.crt-edit-main{grid-template-columns:minmax(0,1fr)}.crt-head{flex-wrap:wrap}}
+
+.log-card>div:last-child{flex-shrink:1}
+.crt-write{max-width:calc(100% - 32px);max-height:calc(100% - 80px);overflow-y:auto}
