@@ -1156,6 +1156,9 @@ html[lang=en] .mode-badge{font-size:15px}
 .fw-file input{position:absolute;opacity:0;width:1px;height:1px}
 .fw-file span{padding:6px 14px;border:1px solid var(--border);border-radius:5px;background:var(--muted)}
 .fw-file:hover span,.fw-file:focus-within span{border-color:var(--brand-orange);color:var(--brand-orange)}
+.fw-file button{padding:6px 14px;border:1px solid var(--border);border-radius:5px;background:var(--muted);cursor:pointer}
+.fw-file button:hover,.fw-file button:focus-visible{border-color:var(--brand-orange);color:var(--brand-orange)}
+.fw-device{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted-foreground);padding-top:8px;border-top:1px solid #ffffff12}
 .fw-file small{color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fw-info{display:flex;flex-direction:column;gap:6px}
 .fw-info>div{display:flex;justify-content:space-between;gap:12px}

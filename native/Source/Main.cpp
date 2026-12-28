@@ -3,13 +3,14 @@
 #include "BinaryData.h"
 #include "SerialPort.h"
 #include "DiagLog.h"
+#include "DreamHost.h"
 #include <atomic>
 #include <cstring>
 #include <memory>
 #include <mutex>
 #include <thread>
 using namespace juce;
-#define AB_VERSION "1.9.15"
+#define AB_VERSION "1.9.16"
 // Created before the window and destroyed after it; every thread that logs is joined while it is alive.
 static std::unique_ptr<ab::DiagLog> diagLog;
 // Set by the page while a firmware upgrade runs; the app refuses to quit until it is cleared.
@@ -34,6 +35,7 @@ class Console : public Component, private MidiInputCallback {
     std::atomic<bool> serialRun { false };
     Component::SafePointer<Console> self { this }; // made on the message thread; worker threads only copy it
     ScopedLowPowerModeDisabler keepAwake;          // macOS App Nap would stall MIDI and timers behind other windows
+    DreamHost dreamHost { [](const std::string& line) { diag("DREAM",line); } };
     std::shared_ptr<ab::SerialPort> currentSerial() { const std::lock_guard<std::mutex> lock { serialLock }; return serial; }
     void emit(const char* name,const var& data) {
         MessageManager::callAsync([safe=self,id=Identifier(name),data]{ if(safe&&safe->web) safe->web->emitEventIfBrowserIsVisible(id,data); });
@@ -204,6 +206,10 @@ public:
           .withNativeFunction("setBusy",[](Args args,Done done){
               firmwareBusy=args.size()==1 && (bool)args[0];diag("APP",firmwareBusy?"firmware upgrade started":"firmware upgrade ended");done(var(true));
           })
+          .withNativeFunction("dreamChoose",[this](Args,Done done){dreamHost.choose(std::move(done));})
+          .withNativeFunction("dreamProbe",[this](Args,Done done){dreamHost.probe(std::move(done));})
+          .withNativeFunction("dreamStart",[this](Args,Done done){dreamHost.start(std::move(done));})
+          .withNativeFunction("dreamStatus",[this](Args,Done done){done(dreamHost.status());})
           .withNativeFunction("diagLog",[](Args args,Done done){
               // Page-side events (errors, timeouts, decoded reports) join the same file so one timeline shows both sides.
               if(args.size()!=1 || !args[0].isString()) {done(errorResult("Invalid log line"));return;}
@@ -217,7 +223,7 @@ public:
         web=std::make_unique<WebBrowserComponent>(options);addAndMakeVisible(*web);
         web->goToURL(WebBrowserComponent::getResourceProviderRoot());setSize(1400,950);
     }
-    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();pool.removeAllJobs(true,15000);stopSerial();web.reset();}
+    ~Console() override {if(midiOut){midiOut->clearAllPendingMessages();for(int ch=1;ch<=16;++ch){midiOut->sendMessageNow(MidiMessage::controllerEvent(ch,64,0));midiOut->sendMessageNow(MidiMessage::allNotesOff(ch));}midiOut->stopBackgroundThread();midiOut.reset();}midiIn.reset();dreamHost.shutdown();pool.removeAllJobs(true,15000);stopSerial();web.reset();}
     void resized() override {if(web)web->setBounds(getLocalBounds());}
 };
 class Application : public JUCEApplication {
@@ -248,10 +254,10 @@ public:
         window=std::make_unique<Window>();
     }
     void systemRequestedQuit() override {
-        if(!firmwareBusy) { quit(); return; }
-        diag("APP","quit refused: firmware upgrade running");
+        if(!firmwareBusy && !DreamHost::busy()) { quit(); return; }
+        diag("APP","quit refused: update running");
         AlertWindow::showAsync(MessageBoxOptions::makeOptionsOk(MessageBoxIconType::WarningIcon,"Aeroband Studio",
-            String::fromUTF8("固件升级进行中，请等待完成后再关闭。\nA firmware update is running. Please wait for it to finish.")),nullptr);
+            String::fromUTF8("升级进行中，请等待完成后再关闭。\nAn update is running. Please wait for it to finish.")),nullptr);
     }
     void shutdown() override {window.reset();diag("APP","quit");diagLog.reset();}
 };

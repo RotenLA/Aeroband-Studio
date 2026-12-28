@@ -50,4 +50,7 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 
 1.9.14：浮窗优先按完整内容自动移位，仅真正超高时滚动。见RELEASE-1.9.14.md。
 
-1.9.15：连接设置内新增整机固件升级（OP 0x0F），升级窗锁定。见RELEASE-1.9.15.md。
+1.9.16：连接设置内新增整机固件升级（OP 0x0F），升级窗锁定。见RELEASE-1.9.15.md。
+
+## Dream 音源升级（1.9.16）
+连接设置最下方。Windows 使用系统自带 WinUSB，macOS 使用 IOKit，均无需额外驱动库。写入前请关闭原厂 DREAM-Programmer。通讯测试：`g++ -std=c++17 -ISource tests/dream_rpc_test.cpp Source/DreamRpc.cpp -o dream_rpc_test`。

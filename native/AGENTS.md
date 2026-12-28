@@ -1,0 +1,1 @@
+- The Dream sound bank update is native-only (Source/Dream*: WinUSB/IOKit, portable protocol in DreamRpc.cpp); it writes only when the file header address is the start of a device-reported area, with no cancel, retry or resume, because a wrong address overwrites other flash and there is no read-back.
