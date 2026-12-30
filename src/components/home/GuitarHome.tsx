@@ -75,6 +75,8 @@ interface Props {
   /** Current tone preset name on the guitar (not the timbre category), refreshed live. */
   toneName?: string | null;
   onOpenEffects: () => void;
+  /** Beginner mode: the card shows style part 1 as the guitar plays it, view only. */
+  part1?: boolean;
   onBypassSlot: (slot: number) => void;
   renderPedal: (style: CSSProperties) => ReactNode;
   /** 0 manual, 1 semi-auto, 2 auto; null while unknown. */
@@ -124,7 +126,7 @@ function Panel({ title, sub, onClose, className, style, children, closing }: { t
   </div>, document.body);
 }
 
-export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onReadCurve, onApplyScene, chain, toneName, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, vinyl, ts: trackTs, onTs: setTrackTs }: Props) {
+export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerMute, leftHand, leftHandStatus, onLeftHandOpen, onLeftHand, onLeftHandReset, resetSignal, disconnecting, lineSync, closeSignal, onPanelOpen, connected, settings, onSend, onWriteCurve, onReadCurve, onApplyScene, chain, toneName, part1 = false, onOpenEffects, onBypassSlot, renderPedal, musicMode = null, onMusicMode, chords: chordsIn, onChords, chordMode = null, chordBusy = false, onChordMode, onChordTable, onCreate, creating, vinyl, ts: trackTs, onTs: setTrackTs }: Props) {
   const { t } = useLanguage();
   const translateRef = useRef(t); translateRef.current = t;
   const chords = chordsIn ?? [...DEFAULT_CHORDS, ...DEFAULT_CHORDS];
@@ -359,8 +361,8 @@ export function GuitarHome({ fretMap, stringPulse, mixer, onMixerValue, onMixerM
       </Panel>}
 
       <div className="fx-preview" data-expand-from style={area(874, 86, 1416, 338)}>
-        <div className="fx-preview-head"><span>音色</span><b data-language-value="" className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" disabled={!connected} title={connected ? undefined : t('请先连接串口')} onClick={onOpenEffects}><Maximize2 />展开</Button></div>
-        <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={`旁通效果器槽位 ${i}`} aria-pressed={c.page ? !c.on : undefined} onClick={() => c.page ? onBypassSlot(i) : onOpenEffects()}>
+        <div className="fx-preview-head"><span>{part1 ? t('音色 · 声部1') : '音色'}</span><b data-language-value="" className="fx-preview-name" title={toneName ?? undefined}>{toneName || '—'}</b><Button variant="ghost" className="fx-open" disabled={!connected} title={connected ? undefined : t('请先连接串口')} onClick={onOpenEffects}><Maximize2 />展开</Button></div>
+        <div className="fx-preview-chain">{chain.map((c, i) => <Button variant="ghost" type="button" key={i} className={cn('fx-chain-mini', !c.page && 'empty', c.page && !c.on && 'bypassed')} title={part1 ? c.name || '空槽位' : c.name ? `${c.name} · 点击${c.on ? '旁通' : '开启'}` : '空槽位'} aria-label={part1 ? `声部1效果器槽位 ${i}` : `旁通效果器槽位 ${i}`} aria-pressed={c.page && !part1 ? !c.on : undefined} onClick={() => { if (part1) return; if (c.page) onBypassSlot(i); else onOpenEffects(); }}>
           <div className="fx-mini-face">{c.page ? <ScaledDevice page={c.page} values={c.values} enabled={c.on} box="fit" fitPadding={4} /> : <span>＋</span>}</div>
           <span className="fx-mini-label">Slot {i}</span>
         </Button>)}</div>

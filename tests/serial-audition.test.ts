@@ -52,9 +52,9 @@ test('drum audition matches the recorded official flow and never names or saves 
 test('style audition plays only the chosen part and waits for each enabled part to report its end', () => {
   const d = setStep(drum(), 'part2', 'pick', 'fn', 0, 1);
   d.tones.part2Pick = 'KA000'; d.sourceRhythm = {};
-  const all = auditionPlan({ kind: 'style', draft: d, tone: null }, { type: 'cell', track: 'rhythm', section: 'verse' })!;
-  expect(all.parts).toBe(16);
-  expect(all.play.map(hex)).toEqual(['03 2c 10', '03 2e 01']);
+  const one = auditionPlan({ kind: 'style', draft: d, tone: null }, { type: 'cell', track: 'part2', section: 'pick' })!;
+  expect(one.parts).toBe(4);
+  expect(one.play.map(hex)).toEqual(['03 2c 04', '03 2e 01']);
   expect(auditionRemaining('style', 0b10100, { op: 3, cmd: 0x2b, payload: [16] })).toBe(0b10000);
   expect(auditionRemaining('style', 0b10000, { op: 3, cmd: 0x2b, payload: [18] })).toBe(0);
   expect(auditionRemaining('drum', 1, { op: 3, cmd: 0x0f, payload: [3] })).toBe(0);
@@ -74,4 +74,33 @@ test('the session closes with stop, RESTORE and END2, also when another write ne
   await transport.resource(hardwareCommands({ cfgId: 150001, kind: 'drum', draft: drum(), nameZh: 'a', nameEn: 'a', tone: null }), false);
   expect(sent.slice(0, 5)).toEqual(['03 1e 00 00', '03 1c 00 00', '12 20 00 04 01 01', '12 20 00 00 01 01', '12 20 00 01 00 02']);
   expect(closed).toBe(1);
+});
+
+test('the guitar has no single-section drum audition, in either kind of disc', () => {
+  for (const kind of ['drum', 'style'] as const) expect(auditionPlan({ kind, draft: drum(), tone: null }, { type: 'cell', track: 'rhythm', section: 'verse' })).toBeNull();
+});
+
+test('part 1 effects travel inside the audition upload, before END1', async () => {
+  const fx = Array.from({ length: 5 }, (_, slot) => Uint8Array.from([slot, 0, ...Array<number>(20).fill(0)]));
+  const d = drum(); d.tones.part1 = 'x';
+  const sent: string[] = [];
+  const client = { request: async (c: Command) => { sent.push(hex(c)); return new Uint8Array([0]); } } as unknown as ProtocolClient;
+  const transport = new ResourceSessionTransport(client, () => {}, { afterStart: 0, between: 0, beforeEnd2: 0, cooldown: 0, retry: 0 });
+  await transport.auditionStart(auditionPlan({ kind: 'style', draft: d, tone: { timbre: 'GA000', fx } }, { type: 'whole' })!);
+  const end1 = sent.indexOf('12 20 00 03 01 01');
+  expect(sent.map((s, i) => s.startsWith('03 3a ') ? i < end1 : null).filter(v => v !== null)).toEqual([true, true, true, true, true]);
+});
+
+test('a not-ready answer is sent again, any other refusal ends the audition', async () => {
+  const plan = auditionPlan({ kind: 'drum', draft: drum(), tone: null }, { type: 'whole' })!;
+  const run = async (code: string, times: number) => {
+    let left = times, tries = 0;
+    const client = { request: async (c: Command) => { if (hex(c) === '03 1e 00 01') { tries++; if (left-- > 0) throw new Error(code); } return new Uint8Array([0]); } } as unknown as ProtocolClient;
+    const transport = new ResourceSessionTransport(client, () => {}, { afterStart: 0, between: 0, beforeEnd2: 0, cooldown: 0, retry: 0 });
+    const ok = await transport.auditionStart(plan).then(() => true, () => false);
+    return { ok, tries };
+  };
+  expect(await run('ACK=09 ERR_NOT_READY', 2)).toEqual({ ok: true, tries: 3 });
+  expect(await run('ACK=09 ERR_NOT_READY', 99)).toEqual({ ok: false, tries: 6 });
+  expect(await run('ACK=03 ERR_INVALID_PARAM', 1)).toEqual({ ok: false, tries: 1 });
 });

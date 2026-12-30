@@ -41,7 +41,7 @@ export class ProtocolClient {
         this.pending = {op,cmd:command.cmd,idx,resolve:f=>{clearTimeout(timer);resolve(f);},reject:e=>{clearTimeout(timer);reject(e);}};
         this.log('tx',hex(bytes)); this.write(bytes).catch(e => this.pending?.reject(e));
       }).finally(() => { this.pending = null; });
-      if (!command.read && (response.payload.length !== 1 || ((response.payload[0] ?? 0) & 0x7f) !== 0)) throw new Error(ackMessage(response.payload));
+      if (!command.read && (response.payload.length !== 1 || ((response.payload[0] ?? 0) & 0x7f) !== 0)) throw new Error(`${ackMessage(response.payload)} [${[op, command.cmd].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join('/')}]`);
       return response.payload;
     });
     this.tail = task.catch(() => {}); return task;

@@ -3,6 +3,7 @@
  * Presentation and editing only: nothing here plays, generates or talks to the guitar.
  */
 import { validTimbre } from './presetPolicy';
+import { TIMBRES } from '@/config/timbres';
 
 export type CreationKind = 'drum' | 'style';
 export type TrackId = 'part1' | 'part2' | 'rhythm';
@@ -150,8 +151,8 @@ export const isFretTrack = (track: TrackId) => track !== 'rhythm';
 export const lanesFor = (_track: TrackId) => [...DRUM_LANES, BASS_LANE];
 
 export type ToneOption = { code: string; name: string };
-/** Timbres the hardware accepts for the voices that take a bare timbre (no effects chain). */
-export const PART2_TONES: readonly ToneOption[] = [{ code: 'GA010', name: '木吉他' }, { code: 'KA000', name: '原声钢琴' }];
+/** Part 2 takes a bare timbre (no effects chain): every sound quality except the two basses; GA010 stays for saved discs. */
+export const PART2_TONES: readonly ToneOption[] = [{ code: 'GA010', name: '木吉他' }, ...TIMBRES.filter(t => t.code !== 'BE000' && t.code !== 'BA000')];
 /** Either part pattern may stay empty; the guitar receives the empty placeholder. */
 export const EMPTY_TONE = 'NN000';
 export const BASS_TONES: readonly ToneOption[] = [{ code: 'BE010', name: '电声贝斯' }, { code: 'BA010', name: '原声贝斯' }];

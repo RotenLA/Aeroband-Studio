@@ -158,7 +158,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
         {!hasTone(track, section) ? <span className="crt-cell-empty">{t('未选音色')}</span> : isKey(track) ? <span className="crt-cell-empty">{t('KEY 开发中')}</span> : filled ? <MidiShape track={track} cell={cell} steps={total} /> : <span className="crt-cell-empty">{t('空')}</span>}
       </Button>
       <div className="crt-cell-foot">
-        <Button variant="ghost" type="button" className="crt-mini" disabled={playing !== key && (locked || !filled)} aria-pressed={playing === key} aria-label={`${t('试听')} ${label}`} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听')}</Button>
+        <Button variant="ghost" type="button" className="crt-mini" disabled={track === 'rhythm' || (playing !== key && (locked || !filled))} aria-pressed={playing === key} aria-label={`${t('试听')} ${label}`} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听')}</Button>
         <Button variant="ghost" type="button" className="crt-mini" disabled={locked} aria-label={`${t('生成')} ${label}`} onClick={() => generateCell(track, section)}><Sparkles />{t('生成')}</Button>
       </div>
     </div>;
@@ -268,7 +268,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
         </div>
         <aside className="crt-side">
           <div className="crt-side-title">{`${t(TRACK_NAMES[track])} · ${t(sectionName(section))}`}</div>
-          <Button variant="ghost" type="button" className="crt-act primary" aria-pressed={playing === key} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听本条')}</Button>
+          <Button variant="ghost" type="button" className="crt-act primary" disabled={track === 'rhythm'} aria-pressed={playing === key} onClick={() => playStrip(track, section)}>{playing === key ? <Square /> : <Play />}{t(playing === key ? '停止' : '试听本条')}</Button>
           <div className="crt-field crt-switch"><span>{t('步进精度')}</span><Seg label={t('步进精度')} items={PRECISION} value={precision} onChange={setPrecision} /></div>
           <Button variant="ghost" type="button" className="crt-act" onClick={generateBar}><Sparkles />{t('生成本小节')}</Button>
           <Button variant="ghost" type="button" className="crt-act" title={t('随机微调本小节力度，不增减音符')} disabled={!hitCount(cell)} onClick={() => onDraft(varyVelocities(draft, track, section, from, count))}><SlidersHorizontal />{t('微调')}</Button>

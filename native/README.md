@@ -64,3 +64,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 2.1.0：取消 MIDI 输出，试听改由琴播放，内置出厂预设，见 RELEASE-2.1.0.md。
 
 2.1.1：修正出厂效果数值缩放，见 RELEASE-2.1.1.md。
+
+2.1.2：风格包试听修复、声部2音质扩展、新手模式音色卡片跟随声部1，见 RELEASE-2.1.2.md。

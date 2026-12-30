@@ -1,3 +1,4 @@
+import { TIMBRES } from '../src/config/timbres';
 import { describe, expect, test } from 'bun:test';
 import {
   ARP_CODE, BASS_LANE, BASS_PITCH_LANE, BASS_SUSTAIN, BASS_TONES, BASS_VEL_LANE, DRUM_TONES, FRET_LANES, FRET_ROWS, HARDWARE_SLOTS, METERS, PART2_TONES, SECTIONS, arpStep, clampFretVel, clearSteps, copySteps, createDraft,
@@ -40,7 +41,9 @@ describe('creation window model', () => {
     expect(part1Tones([{ name: '拨片木吉他', timbre: 'GA000' }, { name: '只有效果', timbre: undefined }, { name: '假音质', timbre: 'ZZ999' }])).toEqual(['拨片木吉他']);
   });
   test('bare-timbre voices carry the confirmed hardware codes', () => {
-    expect(PART2_TONES.map(t => t.code)).toEqual(['GA010', 'KA000']);
+    // Part 2: every sound quality except the two basses.
+    expect(PART2_TONES.map(t => t.code)).toEqual(['GA010', ...TIMBRES.map(t => t.code).filter(c => !['BE000', 'BA000'].includes(c))]);
+    expect(PART2_TONES).toHaveLength(15);
     expect(BASS_TONES.map(t => t.code)).toEqual(['BE010', 'BA010']);
     expect(DRUM_TONES.map(t => t.code)).toEqual(['DA000', 'DA001', 'DE000']);
     expect(HARDWARE_SLOTS).toBe(30);

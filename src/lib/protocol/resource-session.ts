@@ -31,6 +31,17 @@ export class ResourceSessionTransport {
     catch { await this.wait(this.pacing.retry); return this.client.request(command); }
   }
 
+  /** A 0x09 (not ready) answer is an explicit refusal, so sending the same command again is safe. */
+  private async requestWhenReady(command: Command) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await this.client.request(command); }
+      catch (error) {
+        if (attempt >= 5 || this.closing || !String(error).includes('ERR_NOT_READY')) throw error;
+        await this.wait(this.pacing.retry * 4);
+      }
+    }
+  }
+
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     this.queuedJobs++;
     const result = this.tail.then(() => { if (this.closing) throw new Error('串口已断开，取消待发送配置'); return task(); }).finally(() => { this.queuedJobs--; });
@@ -153,12 +164,12 @@ export class ResourceSessionTransport {
       this.audition = { id, stop: plan.stop };
       try {
         await this.wait(this.pacing.afterStart);
-        for (const command of plan.data) { if (this.closing) throw new Error('串口已断开'); await this.client.request(command); await this.wait(this.pacing.between); }
+        for (const command of plan.data) { if (this.closing) throw new Error('串口已断开'); await this.requestWhenReady(command); await this.wait(this.pacing.between); }
         await this.client.request(resourceSession(RES_ACTION.END1, id, RES_SCENE.AUDITION));
         for (const [i, command] of plan.play.entries()) {
           await this.wait(this.pacing.between);
           if (i === plan.play.length - 1) onPlay();
-          await this.client.request(command);
+          await this.requestWhenReady(command);
         }
       } catch (error) { await this.endAudition(); throw error; }
     });
