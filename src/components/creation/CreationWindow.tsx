@@ -14,13 +14,10 @@ import {
   setFretStep, setPartBars, setStep, stepsPerBar, stepsPerBeat, sustainVelocity, toggleStep, tracksFor, varyVelocities,
   type Cell, type CreationKind, type Draft, type LoopBars, type Meter, type PartBars, type PartPattern, type SectionId, type TrackId,
 } from '@/lib/creation';
-import { PREVIEW_CHORD, serializeRhythmTxt } from '@/lib/creationRhythm';
+import { serializeRhythmTxt } from '@/lib/creationRhythm';
 import { fitDrumRows, generateTrack } from '@/lib/creationGenerate';
-import { RHY_ROW_LIMIT, rhythmRows } from '@/lib/creationHardware';
-import { stripAudition, transposeStrings, wholeAudition } from '@/lib/creationAudition';
-import { CreationPlayer, type Segment } from '@/lib/creationPlayer';
-import { DEFAULT_CHORDS, MUTE, type Chord } from '@/lib/chords';
-import { drumEngine } from '@/lib/drumEngine';
+import { RHY_ROW_LIMIT, rhythmRows, type AuditionScope } from '@/lib/creationHardware';
+import { MUTE, type Chord } from '@/lib/chords';
 import { DragNumber } from './DragNumber';
 import { FretEditor } from './FretEditor';
 import { MidiShape } from './MidiShape';
@@ -35,20 +32,20 @@ const degreeOf = (pitch: number) => DEGREES[(((pitch || BASS_ROOT) - BASS_ROOT) 
 export type CreationChord = { name: string; midi: number[]; chord: Chord };
 type Props = {
   closing?: boolean; musicMode: number | null; draft: Draft; onDraft: Dispatch<SetStateAction<Draft>>; onClose: () => void;
-  /** MIDI OUT used for audition; `send` is a no-op target when nothing is connected. */
-  midi: { active: boolean; send: (data: number[], timestamp: number) => void };
-  /** The seven one-touch chords of the guitar (strings 1 → 6 as absolute pitches), used to audition a part. */
+  /** The guitar auditions the draft itself; `auditionKey` is what is playing now ('whole' or a cell key). */
+  auditionKey: string | null; onAudition: (key: string, draft: Draft, scope: AuditionScope) => void; onStopAudition: () => void;
+  /** The seven one-touch chords of the guitar (strings 1 → 6 as absolute pitches), shown in the part editor. */
   chords: readonly CreationChord[];
-  /** Tempo, metre and transpose are shared by the whole app and the guitar; the window never keeps its own. */
-  bpm: number; onBpm: (bpm: number) => void; meter: Meter; onMeter: (meter: Meter) => void; transpose: number;
+  /** Tempo and metre are shared by the whole app and the guitar; the window never keeps its own. */
+  bpm: number; onBpm: (bpm: number) => void; meter: Meter; onMeter: (meter: Meter) => void;
   /** Switches the guitar's play mode: drum machine = free or intermediate, style pack = beginner. */
   onMode: (mode: number) => void;
   busy: boolean; progress: WriteProgress | null; currentChanged: boolean; onLoadCurrent: () => void;
   onTry: (draft: Draft) => void; onSave: (draft: Draft) => void; onWrite: (draft: Draft, slot: number) => Promise<boolean>;
 };
 
-/** The creation window: section overview, bar editor, generation and MIDI audition. Saving and writing to the guitar are not wired yet. */
-export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onClose, midi, chords, bpm, onBpm, meter, onMeter, transpose, onMode, busy, progress, currentChanged, onLoadCurrent, onTry, onSave, onWrite }: Props) {
+/** The creation window: section overview, bar editor, generation, serial audition, saving and writing. */
+export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onClose, auditionKey: playing, onAudition, onStopAudition, chords, bpm, onBpm, meter, onMeter, onMode, busy, progress, currentChanged, onLoadCurrent, onTry, onSave, onWrite }: Props) {
   const { t } = useLanguage();
   const draft: Draft = { ...stored, bpm, meter };
   const [offlineKind, setOfflineKind] = useState<CreationKind>('drum');
@@ -71,15 +68,9 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
   const [noteSel, setNoteSel] = useState<{ lane: string; step: number } | null>(null);
   const velDrag = useRef<{ lane: string; step: number } | null>(null);
   const [chordSel, setChordSel] = useState(0);
-  const chordRef = useRef(0);
-  const chordsRef = useRef(chords); chordsRef.current = chords;
-  /** 'whole', or the cell key of the one section and track being auditioned. */
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [playAt, setPlayAt] = useState<{ section: SectionId; step: number } | null>(null);
-  const player = useRef<CreationPlayer | null>(null);
   const draftRef = useRef(draft); draftRef.current = draft;
-  const bpmRef = useRef(bpm); bpmRef.current = bpm;
-  const transposeRef = useRef(transpose); transposeRef.current = transpose;
+  const stopRef = useRef(onStopAudition); stopRef.current = onStopAudition;
+  const playingRef = useRef(playing); playingRef.current = playing;
   const variants = useRef<Record<TrackId, number>>({ part1: -1, part2: -1, rhythm: -1 });
   const [clip, setClip] = useState<Cell | null>(null);
   const [writeOpen, setWriteOpen] = useState(false);
@@ -106,48 +97,27 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     setEdit({ track, section: target }); setBar(0); setNoteSel(null);
   };
 
-  const stop = () => { player.current?.stop(); setPlaying(null); setPlayAt(null); };
+  const stop = () => { if (playingRef.current) stopRef.current(); };
   useEffect(() => {
     if (edit && !hasTone(edit.track, edit.section)) { setEdit(null); setNoteSel(null); }
     // A cleared tone must also release already sounding notes, not just remove future events.
     if (playing) stop();
   }, [part1, draft.tones.part2Pick, draft.tones.part2Strum]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const leave = () => player.current?.stop();
+    const leave = () => { if (playingRef.current) stopRef.current(); };
     window.addEventListener('pagehide', leave);
-    return () => { window.removeEventListener('pagehide', leave); leave(); };
+    return () => window.removeEventListener('pagehide', leave);
   }, []);
-  // Section, document kind, metre and the MIDI port are fixed for one playback; tempo follows live.
-  useEffect(() => { if (playing) stop(); }, [closing, midi.active, meterText, edit?.track, edit?.section, edit === null, kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Free mode has drums only; every other mode also needs to know which chord the bass and parts follow.
-  const withChord = musicMode !== 0;
-  const audition = (key: string, source: () => Segment[], loop: boolean, chordNote: number | null) => {
-    if (playing === key) { stop(); return; }
-    stop();
-    if (!midi.active) { toast.error(t('请先连接 MIDI 输出'), { id: 'creation-play' }); return; }
-    if (!source().length) { toast.info(t('没有可播放的内容'), { id: 'creation-play' }); return; }
-    drumEngine.halt();
-    (player.current ??= new CreationPlayer()).start({
-      source, loop, bpm: () => bpmRef.current, send: midi.send, chordNote,
-      context: () => ({ bass: withChord, chord: transposeStrings(chordsRef.current[chordRef.current]?.midi ?? [], transposeRef.current), partType: draftRef.current.partType, part2Tones: { pick: draftRef.current.tones.part2Pick, strum: draftRef.current.tones.part2Strum } }),
-      onStep: (section, step) => setPlayAt({ section, step }), onEnd: () => { setPlaying(null); setPlayAt(null); },
-    });
-    setPlaying(key);
+  // What was sent is fixed for one playback, so a change of section, document kind or metre ends it.
+  useEffect(() => { stop(); }, [closing, meterText, edit?.track, edit?.section, edit === null, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const audition = (key: string, scope: AuditionScope) => {
+    if (playing === key) stop();
+    else onAudition(key, draftRef.current, scope);
   };
-  const playWhole = () => audition('whole', () => wholeAudition(draftRef.current, { style: kind === 'style', bass: withChord, transpose: transposeRef.current, part1Available: !!part1 }), false, null);
-  const playStrip = (track: TrackId, section: SectionId) => audition(cellKey(track, section),
-    () => stripAudition(draftRef.current, track, section, chordsRef.current[chordRef.current]?.chord ?? DEFAULT_CHORDS[0]!, { bass: withChord, transpose: transposeRef.current, part1Available: !!part1 }),
-    true, withChord ? PREVIEW_CHORD.notes[chordSel] ?? null : null);
+  const playWhole = () => audition('whole', { type: 'whole' });
+  const playStrip = (track: TrackId, section: SectionId) => audition(cellKey(track, section), { type: 'cell', track, section });
   const chordStrings = chords.map(c => ({ name: c.name, strings: [5, 4, 3, 2, 1, 0].map(i => (c.midi[i] ?? MUTE) !== MUTE) }));
-  const tapChord = (index: number) => {
-    chordRef.current = index; setChordSel(index);
-    player.current?.refreshContext();
-    const note = PREVIEW_CHORD.notes[index];
-    if (!midi.active || note === undefined) return;
-    const now = performance.now();
-    midi.send([0x90 | PREVIEW_CHORD.channel, note, PREVIEW_CHORD.velocity], now);
-    midi.send([0x80 | PREVIEW_CHORD.channel, note, 0], now + 62);
-  };
+  const tapChord = (index: number) => setChordSel(index);
   const rows = useMemo(() => rhythmRows(draft, kind), [draft, kind]);
   const trimNote = (removed = 0, shortened = false) => (shortened ? ` · ${t('超500行，循环已改为4小节')}` : '') + (removed ? ` · ${t('已按500行上限精简弱音点')} ${removed}` : '');
   const generated = (source: string, material: boolean, track: TrackId, removed = 0, shortened = false) => {
@@ -238,7 +208,8 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       onDraft(target.lane === BASS_LANE.id ? setStep(draft, track, section, BASS_VEL_LANE, target.step, sustainVelocity(raw)) : setStep(draft, track, section, target.lane, target.step, raw));
     };
     const selBass = noteSel?.lane === BASS_LANE.id && cell[BASS_LANE.id]?.[noteSel.step] ? noteSel.step : null;
-    const playStep = playing === key && playAt?.section === section ? playAt.step : null;
+    // The guitar reports only the end of an audition, not its position.
+    const playStep: number | null = null;
     const generateBar = () => {
       const r = generateTrack(draft, track, [section], ++variants.current[track]);
       const pasted = pasteSteps(clearSteps(draft, track, section, from, count), track, section, from, copySteps(r.draft, track, section, from, count));

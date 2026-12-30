@@ -4,8 +4,6 @@ import { createDraft, cellKey, METERS, stepsPerBar } from '../src/lib/creation';
 import { finishGeneratedOutro, fitDrumRows, generateRhythm, rhythmMaterial } from '../src/lib/creationGenerate';
 import { builtinCatalog } from '../src/lib/discLibrary';
 import { drumRecords, eventsOf, rowLimitError } from '../src/lib/creationHardware';
-import { stripAudition } from '../src/lib/creationAudition';
-import { DEFAULT_CHORDS } from '../src/lib/chords';
 
 const cymbals = [42, 46, 49, 52, 55, 57];
 function checkFinish(notes: { tick: number; note: number }[], bar: number) {
@@ -29,7 +27,6 @@ test('all drum and beginner discs retain that finish in the editor, hardware rec
     checkFinish(events, bar);
     const records = drumRecords(d), marker = records.find(r => r.type === 2 && r.param === 0x0e)!;
     checkFinish(records.filter(r => r.type === 0 && r.usage === 0x13 && r.start >= marker.start).map(r => ({ tick: r.start - marker.start, note: r.param })), bar);
-    checkFinish(stripAudition(d, 'rhythm', 'outro', DEFAULT_CHORDS[0]!, { bass: false, transpose: 0 }).flatMap(s => s.events.map(e => e.ev)), bar);
     expect(rowLimitError(d, doc.kind)).toBeNull();
   }
 });

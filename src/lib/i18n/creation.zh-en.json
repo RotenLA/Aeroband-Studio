@@ -215,5 +215,8 @@
   "超500行，循环已改为4小节": "Over 500 rows: loops set to 4 bars",
   "已按500行上限精简弱音点": "Weak hits removed for the 500-row limit:",
   "鼓机行数": "Drum rows",
-  "声部行数": "Part rows"
+  "声部行数": "Part rows",
+  "试听未能开始": "Audition did not start",
+  "已切换到写入的碟片": "Switched to the saved disc",
+  "已恢复进入创作前的碟片": "Restored the disc used before creation"
 }

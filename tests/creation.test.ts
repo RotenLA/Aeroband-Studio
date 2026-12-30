@@ -6,10 +6,7 @@ import {
 } from '../src/lib/creation';
 import { FRET_TECH, MUTE_NOTE, PREVIEW_CHORD, fitBars, fretCell, parseRhythmTxt, pickNoiseVelocity, sectionEvents, serializeRhythmTxt } from '../src/lib/creationRhythm';
 import { A_TO_C, FRET_PRESETS, fretPool, generateFret, generateRhythm, rhythmMaterial } from '../src/lib/creationGenerate';
-import { CHANNELS, routeEvent, type Segment } from '../src/lib/creationPlayer';
-import { wholeAudition } from '../src/lib/creationAudition';
 import { DEFAULT_CHORDS, chordMidi } from '../src/lib/chords';
-import { seedToneLibrary } from '../src/lib/presetPolicy';
 
 describe('creation window model', () => {
   test('free and intermediate edit one drum-machine track, beginner a three-track style pack', () => {
@@ -72,21 +69,6 @@ describe('creation window model', () => {
     expect(d.cells['rhythm:fill']?.['d36']).toHaveLength(8);
     expect(hitCount(d.cells['rhythm:fill'])).toBe(1);
     expect(d.cells['rhythm:fill']?.[BASS_LANE.id]?.[6]).toBe(2);
-  });
-});
-
-describe('tone preset library start', () => {
-  test('ships exactly the picked acoustic guitar and the piano, each a timbre with an empty chain', () => {
-    expect(seedToneLibrary([])).toEqual([
-      { name: '拨片木吉他', timbre: 'GA000', savedAt: 0, tile1Order: [], paramValues: {} },
-      { name: '钢琴', timbre: 'KA000', savedAt: 0, tile1Order: [], paramValues: {} },
-    ].sort((a, b) => a.name.localeCompare(b.name)));
-  });
-  test('keeps what the user saved, removes only the old automatic copies and never duplicates a name', () => {
-    const mine = { name: '我的清音', timbre: 'GE000' }, copy = { name: '轻过载1', timbre: 'GA000', auto: true }, own = { name: '钢琴', timbre: 'KE000' };
-    const names = seedToneLibrary([mine, copy, own], p => 'auto' in p).map(p => p.name);
-    expect(names.sort()).toEqual(['我的清音', '拨片木吉他', '钢琴'].sort());
-    expect(seedToneLibrary([own]).find(p => p.name === '钢琴')).toBe(own);
   });
 });
 
@@ -287,31 +269,6 @@ describe('creation generation', () => {
   });
 });
 
-describe('creation audition routing', () => {
-  const chord = chordMidi(DEFAULT_CHORDS[0]!), ctx = { bass: true, chord };
-  const ev = (note: number, voice: 'fret' | 'pick' | 'mute' | 'drum' | 'bass' = 'fret', gap?: number) => ({ voice, note, tick: 0, duration: 60, velocity: 90, ...(gap === undefined ? {} : { gap }) });
-  test('drums 9 and bass 10 keep written velocity; free mode sends no bass', () => {
-    expect(routeEvent('rhythm', ev(36, 'drum'), ctx)).toEqual([{ channel: 9, note: 36, velocity: 90, delayMs: 0, jitter: false }]);
-    expect(routeEvent('rhythm', ev(48, 'bass'), ctx)[0]?.channel).toBe(10);
-    expect(routeEvent('rhythm', ev(48, 'bass'), { ...ctx, bass: false })).toEqual([]);
-  });
-  test('both voices expand open techniques to chord pitches; effects remain direct', () => {
-    for (const part of ['part1', 'part2'] as const) {
-      for (const n of [1, 3, 6, 8, 13, 15, 18]) expect(routeEvent(part, ev(n), ctx)[0]).toMatchObject({ channel: part === 'part1' ? 14 : 12, note: n, velocity: 90 });
-      expect(routeEvent(part, ev(10, 'mute'), ctx)[0]?.channel).toBe(part === 'part1' ? 15 : 12);
-      expect(routeEvent(part, ev(12), ctx, () => 0.5)[0]).toMatchObject({ channel: part === 'part1' ? 0 : 11, note: 64, string: 0 });
-      // Unplayed string 6 resolves to the nearest playable string 5.
-      expect(routeEvent(part, ev(4), ctx, () => 0.5)[0]).toMatchObject({ note: 48, string: 4 });
-    }
-  });
-  test('strum total time is 30–60ms evenly shared and down/up keep the correct ends', () => {
-    const down = routeEvent('part1', ev(0), ctx, () => 0.5), up = routeEvent('part1', ev(2), ctx, () => 0.5);
-    expect(down.map(n => [n.channel, n.note, n.delayMs])).toEqual([[4, 48, 0], [3, 52, 15], [2, 55, 30], [1, 60, 45]]);
-    expect(up.map(n => n.channel)).toEqual([0, 1, 2, 3]);
-    expect(routeEvent('part1', ev(9, 'fret', 2), ctx, () => 0.5)[0]).toMatchObject({ channel: 2, note: 55, delayMs: 28 });
-  });
-});
-
 describe('part patterns', () => {
   test('a guitar part has a picking and a strumming pattern of 2 or 4 bars, no song sections', () => {
     expect(sectionsFor('part1').map(x => x.id)).toEqual(['pick', 'strum']);
@@ -332,56 +289,3 @@ describe('part patterns', () => {
   });
 });
 
-describe('whole-piece audition', () => {
-  const full = () => {
-    let d = createDraft();
-    d.tones = { ...d.tones, part1: 'saved', part2Strum: 'GA010' };
-    for (const id of ['verse', 'chorus', 'outro'] as const) {
-      d = toggleStep(d, 'rhythm', id, 'd36', 0, 96);
-      d = toggleStep(d, 'rhythm', id, BASS_LANE.id, 0, 4);
-      d = toggleStep(d, 'rhythm', id, BASS_LANE.id, 16 % draftSteps(d, 'rhythm', id), 4);
-    }
-    for (const part of ['part1', 'part2'] as const) {
-      d = setFretStep(d, part, 'pick', 0, { note: 12, vel: 80 });
-      d = setFretStep(d, part, 'strum', 0, { note: 0, vel: 80 });
-    }
-    return d;
-  };
-  const o = { style: false, bass: true, transpose: 0 };
-  const notes = (seg: Segment, voice: string) => seg.events.filter(e => e.ev.voice === voice).map(e => e.ev);
-  test('drum machine: one bar of verse on C, one of chorus on G, then the whole outro on C', () => {
-    const plan = wholeAudition(full(), o);
-    expect(plan.map(s => [s.section, s.steps, s.chord?.tap])).toEqual([['verse', 16, 108], ['chorus', 16, 115], ['outro', 32, 108]]);
-    expect(plan[1]!.chord!.strings).toEqual(chordMidi(DEFAULT_CHORDS[4]!));
-    expect(plan.every(s => s.events.every(e => e.track === 'rhythm'))).toBe(true);
-  });
-  test('the bass follows the chord and ends on one long root in the second outro bar', () => {
-    const [verse, chorus, outro] = wholeAudition(full(), o);
-    expect(notes(verse!, 'bass')[0]!.note % 12).toBe(0);
-    expect(notes(chorus!, 'bass')[0]!.note % 12).toBe(7);
-    const tail = notes(outro!, 'bass').filter(e => e.tick >= 1920);
-    expect(tail.map(e => [e.note % 12, e.tick, e.duration])).toEqual([[0, 1920, 1910]]);
-  });
-  test('free mode has no bass and announces no chord', () => {
-    const plan = wholeAudition(full(), { ...o, bass: false });
-    expect(plan.flatMap(s => notes(s, 'bass'))).toEqual([]);
-    expect(plan.map(s => s.chord?.tap)).toEqual([null, null, null]);
-  });
-  test('style pack: parts pick on C, strum on G, then strum on C and close with one down strum of C', () => {
-    const [verse, chorus, outro] = wholeAudition(full(), { ...o, style: true });
-    const part = (seg: Segment, tick: number) => seg.events.filter(e => e.track === 'part1' && e.ev.tick === tick && e.ev.voice === 'fret').map(e => e.ev.note);
-    expect(part(verse!, 0)).toEqual([12]);
-    expect(part(chorus!, 0)).toEqual([0]);
-    expect(part(outro!, 0)).toEqual([0]);
-    expect(part(outro!, 1920)).toEqual([0]);
-    expect(outro!.events.filter(e => e.track !== 'rhythm' && e.ev.tick > 1920)).toEqual([]);
-  });
-  test('transpose moves the chord strings and the bass together', () => {
-    const [plain] = wholeAudition(full(), o), [up] = wholeAudition(full(), { ...o, transpose: 2 });
-    expect(up!.chord!.strings).toEqual(plain!.chord!.strings.map(n => n === 127 ? 127 : n + 2));
-    expect(notes(up!, 'bass')[0]!.note).toBe(notes(plain!, 'bass')[0]!.note + 2);
-  });
-  test('an empty draft has nothing to play', () => {
-    expect(wholeAudition(createDraft(), { ...o, style: true })).toEqual([]);
-  });
-});

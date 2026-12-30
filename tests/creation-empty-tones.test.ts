@@ -1,51 +1,39 @@
 import { expect, test } from 'bun:test';
 import { createDraft, cellKey, hitCount, patternHasTone, setFretStep } from '../src/lib/creation';
-import { stripAudition, wholeAudition } from '../src/lib/creationAudition';
-import { DEFAULT_CHORDS } from '../src/lib/chords';
 import { builtinCatalog, builtinStyleDiscs, editingDiscDraft, docTone, validateDisc } from '../src/lib/discLibrary';
-import { hardwareCommands, rowLimitError } from '../src/lib/creationHardware';
+import { auditionPlan, hardwareCommands, rowLimitError } from '../src/lib/creationHardware';
 
-const options = { style: true, bass: false, transpose: 0 };
 function filled() {
   let d = createDraft();
   for (const track of ['part1', 'part2'] as const) for (const pattern of ['pick', 'strum'] as const)
     d = setFretStep(d, track, pattern, 0, { note: 0, vel: 80 });
   return d;
 }
-test('empty part1 locks both patterns and neither strip nor whole audition emits it; restoring tone keeps notes', () => {
+const tone = { timbre: 'GA000', fx: Array.from({ length: 5 }, (_, slot) => Uint8Array.from([slot, ...Array(21).fill(0)])) };
+const whole = (d: ReturnType<typeof filled>, t: typeof tone | null) => auditionPlan({ kind: 'style', draft: d, tone: t }, { type: 'whole' });
+test('empty part1 is left out of the audition bitmap; restoring tone keeps notes', () => {
   const d = filled(), cells = JSON.stringify(d.cells);
-  for (const pattern of ['pick', 'strum'] as const) {
-    expect(patternHasTone(d, 'part1', pattern)).toBe(false);
-    expect(stripAudition(d, 'part1', pattern, DEFAULT_CHORDS[0]!, options)).toEqual([]);
-  }
-  expect(wholeAudition(d, options).flatMap(s => s.events).some(e => e.track === 'part1')).toBe(false);
+  for (const pattern of ['pick', 'strum'] as const) expect(patternHasTone(d, 'part1', pattern)).toBe(false);
+  expect(whole(d, null)!.parts & 3).toBe(0);
   d.tones.part1 = 'saved';
   expect(patternHasTone(d, 'part1', 'pick')).toBe(true);
-  expect(stripAudition(d, 'part1', 'pick', DEFAULT_CHORDS[0]!, options)).toHaveLength(1);
+  expect(whole(d, tone)!.parts & 3).toBe(3);
   expect(JSON.stringify(d.cells)).toBe(cells);
 });
-test('a part1 tone missing from the current saved list is also silent', () => {
-  const d = filled(); d.tones.part1 = 'deleted';
-  expect(stripAudition(d, 'part1', 'pick', DEFAULT_CHORDS[0]!, { ...options, part1Available: false })).toEqual([]);
-  expect(wholeAudition(d, { ...options, part1Available: false }).flatMap(s => s.events).some(e => e.track === 'part1')).toBe(false);
-});
-test('part2 empty tones independently lock and silence their own pattern, including the closing strum', () => {
+test('part2 empty tones independently lock and silence their own pattern', () => {
   for (const empty of ['pick', 'strum'] as const) {
     const d = filled(); d.tones.part2Pick = 'GA010'; d.tones.part2Strum = 'KA000';
     d.tones[empty === 'pick' ? 'part2Pick' : 'part2Strum'] = 'NN000';
     const other = empty === 'pick' ? 'strum' : 'pick';
     expect(patternHasTone(d, 'part2', empty)).toBe(false);
     expect(patternHasTone(d, 'part2', other)).toBe(true);
-    expect(stripAudition(d, 'part2', empty, DEFAULT_CHORDS[0]!, options)).toEqual([]);
-    expect(stripAudition(d, 'part2', other, DEFAULT_CHORDS[0]!, options)).toHaveLength(1);
-    const plan = wholeAudition(d, options);
-    expect(plan.flatMap(s => s.events).filter(e => e.track === 'part2' && e.pattern === empty)).toEqual([]);
-    if (empty === 'strum') expect(plan.at(-1)?.events.filter(e => e.track === 'part2')).toEqual([]);
+    expect(auditionPlan({ kind: 'style', draft: d, tone: null }, { type: 'cell', track: 'part2', section: empty })).toBeNull();
+    expect(whole(d, null)!.parts).toBe(empty === 'pick' ? 8 : 4);
   }
 });
-test('all empty tones with populated cells have no whole audition at all', () => {
-  const d = filled(); d.tones.part2Pick = 'NN000';
-  expect(wholeAudition(d, options)).toEqual([]);
+test('all empty tones with populated cells have no audition at all', () => {
+  const d = filled(); d.tones.part2Pick = 'NN000'; d.tones.part2Strum = 'NN000';
+  expect(whole(d, null)).toBeNull();
 });
 test('opening an unnamed disc shows its current localized name without mutating its stored material', () => {
   const doc = builtinCatalog()[0]!;

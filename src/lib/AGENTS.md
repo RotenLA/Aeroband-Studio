@@ -26,7 +26,6 @@
 - Break mutes output but preserves the beat grid and source chord origin; resume uses a remaining-bar FILL and preserves origin only for the held section, so silent bars still count.
 - Splices start at the strictly next denominator beat; a zero-remaining FILL enters the target directly, while OUTRO retains a full two-bar start at that boundary.
 - Clear MIDI channels with tracked Note Off plus CC64/123 (never CC120); always include the configured bass channel at transport finish because the release queue cannot prove a synth is silent.
-- MIDI expression channel groups and defaults live in midiExpression.ts; all channel IDs are zero-based so labels cannot offset routing.
 
 
 - Expression mute is an effective CC11 mix in midiExpression.ts; keep fader values separate and initialize reconnect from that mix so muted strips never resume unexpectedly.
@@ -51,7 +50,7 @@
 - Playback initialization resends the current effective mixer via onBeforeStart before notes, because reconnect/start must respect live faders and mute.
 - Vinyl filtering resolves an empty selection as disc -1 in DrumEngine, blocking every playback entry including pedals; transient snapshots animate empty/load transitions independently.
 
-- MIDI preferences and safe optional-clear cleanup live in midiPort.ts; selection and active connection are separate, scans never open devices, and switching/closing MIDI is serialized to avoid port races.
+- MIDI IN preferences live in midiPort.ts; selection and active connection are separate and scans never open devices.
 - Drum output scales source velocities once by 0.9 and expands contrast 5% about MIDI64 before existing cymbal attenuation; fixed Break hits bypass processing so source data and structural timing stay unchanged.
 
 - Bass release lives in bassRelease.ts: unrelated notes end BASS_RELEASE_GAP ticks before the next onset and DrumEngine releases other-gesture notes before each attack, because the mono bass voice turns any overlap into legato; bassTracks.json durations stay original.
@@ -63,4 +62,4 @@
 
 - Creation timing follows the firmware-verified AerobandStrummer in creationRhythm.ts (pick noise 18 at 80% under strums 0/2, written technique duration of a 32nd (open-string audition ignores it), mute note 10 at 100 released 10 ticks early with techniques inside 5 ticks late, arpeggio 14±3 ms per string); derived notes are computed on output and never stored in a draft.
 - Creation generation (creationGenerate.ts) is material first: disc drums with their paired bass moved A→C root, the reference generators copied unmodified into src/lib/muse only for a metre the style has no disc in, and the 206-pattern library (src/data/fretPresets.json) for FRET parts; drum-machine bass always stays in the sustain layer.
-- Creation audition (creationPlayer.ts) is MIDI OUT only with zero-based channels (drums 9, bass 10, part 2 open/other 11/12, part 1 effects 14/mute10 on 15, open strings 0–5 or KEY7, part2 open strings on 11 with chord pitches, chord tap on 15 from note 108); it dispatches only due messages, tracks held notes by voice and resolved string even on shared KEY/part2 channels, invalidates delayed attacks on chord/voice clears, halts the vinyl engine on start and never touches serial. Open strings ignore file note-offs; effect/mute/drum/bass notes retain releases. What plays (fixed C/G/C whole audition, single strips) is built in creationAudition.ts; every start and stop releases note 10 on both parts, because a mute left pressed keeps the guitar in its muted tone.
+- Disc and creation auditions run on the guitar as one AUDITION-scene session (auditionPlan → ResourceSessionTransport: upload, END1, bitmap+play … stop, RESTORE, END2), closed before any other write session, because that is the captured official flow and RESTORE returns the guitar to what it held.

@@ -48,6 +48,11 @@ export function eventsOf(d: Draft, track: TrackId, section: SectionId): RhythmEv
   return raw && raw.signature === JSON.stringify(d.cells[key] ?? {}) && raw.steps === draftSteps(d, track, section)
     ? raw.events : sectionEvents(track, d.cells[key], draftSteps(d, track, section));
 }
+/** One section on its own, written as the file's first section: the firmware has no single-section audition. */
+export function sectionRecords(d: Draft, section: SectionId): ResourceRecord[] {
+  const end = draftSteps(d, 'rhythm', section) * STEP_TICKS;
+  return sortRecords([{ type: 2, param: 0x0a, usage: 255, value: 255, start: 0, end }, ...headers(d, end), ...eventsOf(d, 'rhythm', section).map(e => eventRecord(e, 0, end)), { type: 2, param: 0xfe, usage: 255, value: 255, start: end, end }]);
+}
 export function drumRecords(d: Draft): ResourceRecord[] {
   const end = ORDER.reduce((n, [s]) => n + draftSteps(d, 'rhythm', s) * STEP_TICKS, 0);
   const out: ResourceRecord[] = [{ type: 2, param: 0x0a, usage: 255, value: 255, start: 0, end: draftSteps(d, 'rhythm', 'introA') * STEP_TICKS }, ...headers(d, end)];
@@ -110,35 +115,83 @@ const ascii = (s: string) => [...new TextEncoder().encode(s)];
 const validTone = (s: string) => /^[A-Z]{2}\d{3}$/.test(s);
 /** Select only after the Flash resource session has completed successfully. */
 export const savedStyleSelection = (slot: number): Command => cmd(3, 0xe6, [slot]);
-/** `localOnly` validates a disc for the local library, where an over-long draft may still be kept and edited. */
-export function hardwareCommands(doc: HardwareDocument, slot?: number, localOnly = false): Command[] {
-  const { kind, draft: d, cfgId, tone } = doc, style = kind === 'style';
-  if (!Number.isInteger(cfgId) || cfgId < 100001 || cfgId > 0x7fffffff) throw new Error('碟片编号无效');
-  if (slot !== undefined && (!Number.isInteger(slot) || slot < 1 || slot > 30)) throw new Error('槽位须为1–30');
+const PART_KIDS = [[14, 'part1', 'pick'], [15, 'part1', 'strum'], [16, 'part2', 'pick'], [17, 'part2', 'strum']] as const;
+/** The timbre a style part pattern sounds with; an empty one or a pattern without hits is sent as an empty RHY. */
+function partSounds(d: Draft, tone: HardwareTone | null, track: 'part1' | 'part2', pattern: 'pick' | 'strum'): boolean {
+  const timbre = track === 'part1' ? tone?.timbre ?? EMPTY_TONE : pattern === 'pick' ? d.tones.part2Pick : d.tones.part2Strum;
+  return timbre !== EMPTY_TONE && eventsOf(d, track, pattern).some(e => e.voice !== 'pick');
+}
+/** Tones, rhythm files and part 1 effects of a document, without its identity. `drum` replaces the drum file. */
+function content(doc: HardwareDocument, drum?: ResourceRecord[]): { tones: Command[]; rhythm: Command[]; fx: Command[] } {
+  const { kind, draft: d, tone } = doc;
   if (!Number.isFinite(d.bpm) || d.bpm < 40 || d.bpm > 300) throw new Error('BPM须为40–300');
   if (!validTone(d.tones.drum) || !validTone(d.tones.bass)) throw new Error('鼓或贝斯音质无效');
+  if (kind !== 'style') {
+    const tones = [cmd(3, 0x12, [0, 0, ...ascii(d.tones.drum)])];
+    if (d.bassResend) tones.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));
+    return { tones, rhythm: rhythmUpload('drum', 3, drum ?? drumRecords(d)), fx: [] };
+  }
+  if ((d.tones.part1 && !tone) || (tone && (!validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)))) throw new Error('请先选择已保存的声部1音色');
+  if (!validTone(d.tones.part2Pick) || !validTone(d.tones.part2Strum)) throw new Error('声部2音质无效');
+  const tones = ([[0x30, tone?.timbre ?? EMPTY_TONE], [0x32, d.tones.part2Pick], [0x34, d.tones.part2Strum], [0x36, d.tones.drum], [0x38, d.tones.bass]] as const)
+    .map(([id, value]) => cmd(3, id, id <= 0x34 ? [1, 255, ...ascii(value)] : ascii(value)));
+  const rhythm = PART_KIDS.flatMap(([kid, track, pattern]) => rhythmUpload('style', kid, partSounds(d, tone, track, pattern) ? patternRecords(d, track, pattern) : emptyPattern(d)));
+  rhythm.push(...rhythmUpload('style', 18, drum ?? drumRecords(d)));
+  return { tones, rhythm, fx: tone && tone.timbre !== EMPTY_TONE ? tone.fx.map(bytes => cmd(3, 0x3a, [...bytes])) : [] };
+}
+/** `localOnly` validates a disc for the local library, where an over-long draft may still be kept and edited. */
+export function hardwareCommands(doc: HardwareDocument, slot?: number, localOnly = false): Command[] {
+  const { kind, draft: d, cfgId } = doc, style = kind === 'style';
+  if (!Number.isInteger(cfgId) || cfgId < 100001 || cfgId > 0x7fffffff) throw new Error('碟片编号无效');
+  if (slot !== undefined && (!Number.isInteger(slot) || slot < 1 || slot > 30)) throw new Error('槽位须为1–30');
   const tooLong = localOnly ? null : rowLimitError(d, kind);
   if (tooLong) throw new Error(tooLong);
-  const out: Command[] = [];
-  if (style) {
-    if ((d.tones.part1 && !tone) || (tone && (!validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)))) throw new Error('请先选择已保存的声部1音色');
-    if (!validTone(d.tones.part2Pick) || !validTone(d.tones.part2Strum)) throw new Error('声部2音质无效');
-    for (const [id, value] of [[0x30, tone?.timbre ?? EMPTY_TONE], [0x32, d.tones.part2Pick], [0x34, d.tones.part2Strum], [0x36, d.tones.drum], [0x38, d.tones.bass]] as const)
-      out.push(cmd(3, id, id <= 0x34 ? [1, 255, ...ascii(value)] : ascii(value)));
-    for (const [kid, track, pattern] of [[14, 'part1', 'pick'], [15, 'part1', 'strum'], [16, 'part2', 'pick'], [17, 'part2', 'strum']] as const) {
-      const timbre = track === 'part1' ? tone?.timbre ?? EMPTY_TONE : pattern === 'pick' ? d.tones.part2Pick : d.tones.part2Strum;
-      const empty = timbre === EMPTY_TONE || !eventsOf(d,track,pattern).some(e => e.voice !== 'pick');
-      out.push(...rhythmUpload('style', kid, empty ? emptyPattern(d) : patternRecords(d, track, pattern)));
-    }
-    out.push(...rhythmUpload('style', 18, drumRecords(d)));
-    if (tone && tone.timbre !== EMPTY_TONE) out.push(...tone.fx.map(bytes => cmd(3, 0x3a, [...bytes])));
-  } else {
-    out.push(cmd(3, 0x12, [0, 0, ...ascii(d.tones.drum)]));
-    if (d.bassResend) out.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));
-    out.push(...rhythmUpload('drum', 3, drumRecords(d)));
-  }
+  const { tones, rhythm, fx } = content(doc);
+  const out: Command[] = [...tones, ...rhythm, ...fx];
   out.push(cmd(3, style ? 0xe8 : 0xe3, [0, ...resourceName(doc.nameZh)]), cmd(0x12, style ? 0x52 : 0x50, [0, ...resourceName(doc.nameEn)]));
   out.push(cmd(0x12, style ? 0x12 : 0x14, [0, ...le32(cfgId)]));
   if (slot !== undefined) out.push(cmd(3, style ? 0xe5 : 0xe0, [slot]));
   return out;
+}
+
+export type AuditionScope = { type: 'whole' } | { type: 'cell'; track: TrackId; section: SectionId };
+/** One AUDITION-scene session: `data` inside the transaction, `play` after END1, `stop` before RESTORE. */
+export type AuditionPlan = { kind: CreationKind; data: Command[]; play: Command[]; stop: Command[]; parts: number };
+/** Style audition bitmap: bit0 A pick, bit1 A strum, bit2 B pick, bit3 B strum, bit4 drum (rhy_kid 14~18). */
+export const DRUM_PART_BIT = 16;
+/**
+ * The flow captured from the official app (2026-12-30 recording): upload, END1, part 1 effects, bitmap, play.
+ * Returns null when the chosen scope has nothing to sound.
+ */
+export function auditionPlan(doc: Omit<HardwareDocument, 'cfgId' | 'nameZh' | 'nameEn'>, scope: AuditionScope): AuditionPlan | null {
+  const { kind, draft: d, tone } = doc, style = kind === 'style';
+  const tooLong = rowLimitError(d, kind);
+  if (tooLong) throw new Error(tooLong);
+  const cell = scope.type === 'cell' ? scope : null;
+  const drumSections = cell ? (cell.track === 'rhythm' ? [cell.section] : []) : ORDER.map(([s]) => s);
+  const hasDrum = drumSections.some(s => eventsOf(d, 'rhythm', s).length > 0);
+  let parts = 0;
+  if (style) {
+    PART_KIDS.forEach(([, track, pattern], bit) => {
+      if (cell && (cell.track !== track || cell.section !== pattern)) return;
+      if (d.partType[track] !== 'key' && partSounds(d, tone, track, pattern)) parts |= 1 << bit;
+    });
+    if (hasDrum) parts |= DRUM_PART_BIT;
+  } else if (hasDrum) parts = 1;
+  if (!parts) return null;
+  const { tones, rhythm, fx } = content({ ...doc, cfgId: 0, nameZh: '', nameEn: '' }, cell?.track === 'rhythm' ? sectionRecords(d, cell.section) : undefined);
+  const data = [...tones, ...rhythm];
+  return style
+    ? { kind, data, play: [...fx, cmd(3, 0x2c, [parts]), cmd(3, 0x2e, [1])], stop: [cmd(3, 0x2e, [0]), cmd(3, 0x2c, [0])], parts }
+    : { kind, data, play: [cmd(3, 0x1c, [0, parts]), cmd(3, 0x1e, [0, 1])], stop: [cmd(3, 0x1e, [0, 0]), cmd(3, 0x1c, [0, 0])], parts };
+}
+/**
+ * Which parts are still sounding after a frame from the guitar: drum 0x0F (kid 3) ends everything,
+ * style 0x2B ends one part per rhy_kid 14~18. Other frames leave the mask unchanged.
+ */
+export function auditionRemaining(kind: CreationKind, parts: number, frame: { op: number; cmd: number; payload: ArrayLike<number> }): number {
+  if (frame.op !== 3) return parts;
+  if (kind !== 'style') return frame.cmd === 0x0f && frame.payload[0] === 3 ? 0 : parts;
+  const kid = frame.payload[0];
+  return frame.cmd === 0x2b && kid !== undefined && kid >= 14 && kid <= 18 ? parts & ~(1 << (kid - 14)) : parts;
 }

@@ -3,9 +3,6 @@ import { createDraft, setFretStep, setStep, sectionsFor, type Draft } from '../s
 import { builtinCatalog } from '../src/lib/discLibrary';
 import { drumRecords, hardwareCommands, rowLimitError } from '../src/lib/creationHardware';
 import { generateTrack } from '../src/lib/creationGenerate';
-import { CreationPlayer, part2ProgramMessages } from '../src/lib/creationPlayer';
-import { stripAudition } from '../src/lib/creationAudition';
-import { DEFAULT_CHORDS } from '../src/lib/chords';
 import { buildPacket, defaultParams } from '../src/lib/ag2Curve';
 import { applyCurvePreset, withCurveMode } from '../src/lib/curveEditing';
 import { notificationPatch } from '../src/lib/protocol/notifications';
@@ -30,27 +27,6 @@ test('generating whole drum tracks stays within 500 rows at 8-bar loops, for eve
     const base: Draft = { ...createDraft(), style, meter: [meter[0], meter[1]], loopBars: { verse: 8, chorus: 8, bridge: 8 } };
     const out = generateTrack(base, 'rhythm', sectionsFor('rhythm').map(s => s.id), variant).draft;
     expect(drumRecords(out).length).toBeLessThanOrEqual(500);
-  }
-});
-test('part 2 tones select body on channel 11 and effects on channel 12, bank 0', () => {
-  expect(part2ProgramMessages('GA010')).toEqual([[0xBB, 0, 0], [0xCB, 54], [0xBC, 0, 0], [0xCC, 100]]);
-  expect(part2ProgramMessages('KA000')).toEqual([[0xBB, 0, 0], [0xCB, 65], [0xBC, 0, 0], [0xCC, 109]]);
-  expect(part2ProgramMessages('NN000')).toEqual([]);
-});
-test('each part 2 pattern auditions with its own tone, sent before its first note', () => {
-  let d = createDraft();
-  d.tones.part2Strum = 'KA000';
-  d = setFretStep(d, 'part2', 'pick', 0, { note: 0, vel: 80 }); d = setFretStep(d, 'part2', 'strum', 0, { note: 2, vel: 80 });
-  for (const [pattern, program] of [['pick', 54], ['strum', 65]] as const) {
-    const sent: number[][] = []; let now = 0; let run = () => {};
-    const player = new CreationPlayer({ now: () => now, repeat: r => { run = r; return 1 as never; }, cancel: () => {} });
-    player.start({ source: () => stripAudition(d, 'part2', pattern, DEFAULT_CHORDS[0]!, { bass: false, transpose: 0 }), loop: false, bpm: 120, chordNote: null, send: data => sent.push(data), onStep: () => {}, onEnd: () => {},
-      context: { bass: false, chord: [64, 60, 55, 52, 48, 40], part2Tones: { pick: 'GA010', strum: 'KA000' } } });
-    for (; now < 400; now += 10) run();
-    const change = sent.findIndex(m => m[0] === 0xCB), note = sent.findIndex(m => m[0] === 0x9B);
-    expect(sent[change]).toEqual([0xCB, program]);
-    expect(note).toBeGreaterThan(change);
-    player.stop();
   }
 });
 test('curve packet mode follows the panel: 0 for the three-step simple mode, 1 for the drawn curve', () => {

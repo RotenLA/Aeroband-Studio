@@ -7,11 +7,11 @@ import { cn } from '@/lib/utils';
 import { useLanguage } from '@/components/LanguageProvider';
 export type MidiInState = { supported: boolean; ports: { id: string; name: string }[]; active: string | null; selected: string; onSelect: (id:string) => void; onScan: () => void; onOpen: (id: string) => void; onClose: () => void };
 export type SerialState = { ports: { id: string; name: string }[]; value: string; onChange: (id: string) => void; onScan: () => void; native: boolean };
-interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; midiOut: MidiInState; onFirmware:()=>void; onDream:()=>void; children?:ReactNode }
+interface Props { serial: SerialState; supported:boolean; connected:boolean; onConnect:(baud:number, portId?:string)=>void; onDisconnect:()=>void; logsOpen:boolean; onLogs:()=>void; midi: MidiInState; onFirmware:()=>void; onDream:()=>void; children?:ReactNode }
 // USB CDC ignores the baud rate, so it is fixed and not shown.
 const BAUD = 921600;
 // Header: wordmark left; log and connect buttons right. Connect opens an anchored card for USB serial and MIDI IN.
-export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,midiOut,onFirmware,onDream,children}:Props) {
+export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect,logsOpen,onLogs,midi,onFirmware,onDream,children}:Props) {
   const { language, setLanguage, t } = useLanguage();
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -19,7 +19,6 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
     const r = e.currentTarget.getBoundingClientRect();
     setPos({ top: r.bottom + 8, right: window.innerWidth - r.right });
     if (midi.supported) midi.onScan();
-    if (midiOut.supported) midiOut.onScan();
     if (supported) serial.onScan();
   };
   // Clicking anywhere outside the card (and its button) closes it.
@@ -60,13 +59,6 @@ export function ConnectionBar({serial,supported,connected,onConnect,onDisconnect
       </div>
       {midi.supported && <SettingSelect className="conn-select" aria-label="MIDI 输入口" value={midi.selected} onChange={e => { midi.onSelect(e.target.value); if(midi.active) e.target.value ? midi.onOpen(e.target.value) : midi.onClose(); }}>
         <option value="">— 不使用 —</option>{midi.ports.map(p => <option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
-      <div className="conn-row" data-language-value="">
-        <Cable /><div className="conn-text"><b>{t('MIDI 输出')}</b><small>{t(!midiOut.supported ? '此环境不支持 MIDI' : midiOut.active ? '鼓 MIDI 输出 · CH 10' : '选择输出口')}</small></div>
-        <div className="conn-actions">{midiOut.supported && <Button variant="ghost" size="icon" className="conn-btn" aria-label={t('扫描 MIDI 输出')} title={t('扫描 MIDI 输出')} onClick={midiOut.onScan}><RefreshCw/></Button>}
-        <Button variant="ghost" className={cn("conn-btn",midiOut.active && "on")} aria-label={t(midiOut.active ? "断开 MIDI 输出" : "连接 MIDI 输出")} disabled={!midiOut.supported || (!midiOut.active && !midiOut.selected)} onClick={()=>midiOut.active ? midiOut.onClose() : midiOut.onOpen(midiOut.selected)}>{t(midiOut.active ? "断开" : "连接")}</Button></div>
-      </div>
-      {midiOut.supported && <SettingSelect className="conn-select" aria-label={t('MIDI 输出口')} value={midiOut.selected} onChange={e=>{midiOut.onSelect(e.target.value); if(midiOut.active) e.target.value ? midiOut.onOpen(e.target.value) : midiOut.onClose();}}>
-        <option value="">{t('— 不使用 —')}</option>{midiOut.ports.map(p=><option key={p.id} value={p.id}><span data-language-value="">{p.name}</span></option>)}</SettingSelect>}
       <div className="conn-row" data-language-value="">
         <Cpu /><div className="conn-text"><b>{t('固件升级')}</b><small>{t('升级琴内固件')}</small></div>
         <div className="conn-actions"><button type="button" className="conn-btn" aria-label={t('打开固件升级')} onClick={() => { setPos(null); onFirmware(); }}>{t('升级…')}</button></div>

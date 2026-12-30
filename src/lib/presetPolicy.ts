@@ -13,19 +13,18 @@ export function presetEnables(order: number[], bypassed: Record<number, boolean>
   return Array.from({ length: count }, (_, slot) => !!order[slot] && !bypassed[slot]);
 }
 
-/** Tone presets shipped with the app: a timbre with an empty effects chain. */
-export const TONE_SEEDS = [
-  { name: '拨片木吉他', timbre: 'GA000' },
-  { name: '钢琴', timbre: 'KA000' },
-] as const;
-export type TonePresetSeed = { name: string; timbre: string; savedAt: 0; tile1Order: number[]; paramValues: Record<string, number[]> };
+export type TonePresetSeed = { name: string; savedAt: number; [key: string]: unknown };
 /**
- * One-time start of the tone library: drops the entries `legacy` marks (old automatic copies of the
- * effects presets), adds the shipped tones that are missing, and keeps everything else the user saved.
+ * One-time start of the tone library: drops the entries `legacy` marks (old automatic copies and the
+ * previous built-ins), adds the shipped tones that are missing, and keeps everything else the user saved.
  */
-export function seedToneLibrary<T extends { name: string }>(list: T[], legacy: (preset: T) => boolean = () => false): (T | TonePresetSeed)[] {
+export function seedToneLibrary<T extends { name: string }, S extends TonePresetSeed>(list: T[], seeds: readonly S[], legacy: (preset: T) => boolean = () => false): (T | S)[] {
   const kept = list.filter(p => !legacy(p));
   const names = new Set(kept.map(p => p.name));
-  const seeds: TonePresetSeed[] = TONE_SEEDS.filter(seed => !names.has(seed.name)).map(seed => ({ name: seed.name, timbre: seed.timbre, savedAt: 0, tile1Order: [], paramValues: {} }));
-  return [...kept, ...seeds].sort((x, y) => x.name.localeCompare(y.name));
+  return [...kept, ...seeds.filter(seed => !names.has(seed.name))];
+}
+/** Factory entries first, in the factory sheet's order; the user's own after them by name. */
+export function sortPresets<T extends { name: string }>(list: T[], factory: readonly string[]): T[] {
+  const rank = (p: T) => { const i = factory.indexOf(p.name); return i < 0 ? factory.length : i; };
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }

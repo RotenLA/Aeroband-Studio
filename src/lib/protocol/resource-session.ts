@@ -13,6 +13,9 @@ export class ResourceSessionTransport {
   private sessionId = 1;
   private closing = false;
   private queuedJobs = 0;
+  /** The open AUDITION-scene session, if an audition is playing. */
+  private audition: { id: number; stop: Command[] } | null = null;
+  onAuditionClosed: () => void = () => {};
 
   constructor(
     private client: ProtocolClient,
@@ -43,6 +46,7 @@ export class ResourceSessionTransport {
     if (this.closing) return Promise.reject(new Error('串口正在断开'));
     return this.enqueue(async () => {
       const responses: Uint8Array[] = [];
+      if (commands.some(c => this.needsSession(c))) await this.endAudition();
       if (!commands.some(c => this.needsSession(c))) {
         for (const command of commands) { if(this.closing) throw new Error('串口已断开'); responses.push(await this.client.request(command)); await this.wait(25); }
         return responses;
@@ -79,6 +83,7 @@ export class ResourceSessionTransport {
   store(commands: Command[]): Promise<Uint8Array[]> {
     if (this.closing) return Promise.reject(new Error('串口正在断开'));
     return this.enqueue(async () => {
+      await this.endAudition();
       const id = this.sessionId; this.sessionId = id % 255 + 1;
       const S = RES_SCENE.IMPORT; const responses: Uint8Array[] = [];
       await this.client.request(resourceSession(RES_ACTION.START, id, S));
@@ -105,6 +110,7 @@ export class ResourceSessionTransport {
   /** Drum/style resources always need a session, even without a Tile0 command. No blind retries: ordinal chunks and Flash saves are acknowledged exactly once. */
   resource(commands: Command[], flash: boolean, progress: (done: number, total: number) => void = () => {}): Promise<void> {
     return this.enqueue(async () => {
+      await this.endAudition();
       const id = this.sessionId; this.sessionId = id % 255 + 1;
       const scene = flash ? RES_SCENE.IMPORT : RES_SCENE.USE;
       const total = commands.length + (flash ? 4 : 3); let done = 0;
@@ -131,6 +137,56 @@ export class ResourceSessionTransport {
       await this.wait(this.pacing.cooldown);
       if (failure) throw failure;
     });
+  }
+
+  /**
+   * Official-app audition: START (AUDITION) → data → END1 → play. The session stays open while the guitar
+   * plays; auditionStop closes it with RESTORE so the guitar returns to what it held before.
+   * `onPlay` runs just before the last command, so an immediate end report is not missed.
+   */
+  auditionStart(plan: { data: Command[]; play: Command[]; stop: Command[] }, onPlay: () => void = () => {}): Promise<void> {
+    if (this.closing) return Promise.reject(new Error('串口正在断开'));
+    return this.enqueue(async () => {
+      await this.endAudition();
+      const id = this.sessionId; this.sessionId = id % 255 + 1;
+      await this.client.request(resourceSession(RES_ACTION.START, id, RES_SCENE.AUDITION));
+      this.audition = { id, stop: plan.stop };
+      try {
+        await this.wait(this.pacing.afterStart);
+        for (const command of plan.data) { if (this.closing) throw new Error('串口已断开'); await this.client.request(command); await this.wait(this.pacing.between); }
+        await this.client.request(resourceSession(RES_ACTION.END1, id, RES_SCENE.AUDITION));
+        for (const [i, command] of plan.play.entries()) {
+          await this.wait(this.pacing.between);
+          if (i === plan.play.length - 1) onPlay();
+          await this.client.request(command);
+        }
+      } catch (error) { await this.endAudition(); throw error; }
+    });
+  }
+
+  auditionKeepalive(): Promise<void> {
+    return this.enqueue(async () => {
+      if (this.audition) await this.client.request(resourceSession(RES_ACTION.KEEPALIVE, this.audition.id, RES_SCENE.AUDITION));
+    });
+  }
+
+  auditionStop(): Promise<void> {
+    return this.enqueue(() => this.endAudition());
+  }
+
+  /** Runs inside a queued job. Every step is attempted: a session must never stay open on the guitar. */
+  private async endAudition(): Promise<void> {
+    const open = this.audition; if (!open) return;
+    this.audition = null;
+    let failure: unknown = null;
+    const steps = [...open.stop, resourceSession(RES_ACTION.RESTORE, open.id, RES_SCENE.AUDITION), resourceSession(RES_ACTION.END2, open.id, RES_SCENE.AUDITION)];
+    for (const command of steps) {
+      try { await this.client.request(command); } catch (error) { failure ??= error; }
+      await this.wait(this.pacing.between);
+    }
+    await this.wait(this.pacing.cooldown);
+    this.onAuditionClosed();
+    if (failure) this.onError(failure instanceof Error ? failure : new Error(String(failure)));
   }
 
   /** Diagnostic heartbeat is best-effort: never queue behind edits or enter a resource session. */

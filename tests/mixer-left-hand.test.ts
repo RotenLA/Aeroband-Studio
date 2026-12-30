@@ -26,9 +26,9 @@ test('left hand values are limited to 1~100 and replies decode the same three fi
 });
 
 test('free and intermediate mix performance and drums; beginner adds part 2 (part 1 is the performance part)', () => {
-  expect(mixerPartsFor(0)).toEqual(['performance', 'drums']);
-  expect(mixerPartsFor(1)).toEqual(['performance', 'drums']);
-  expect(mixerPartsFor(2)).toEqual(['performance', 'part2', 'drums']);
+  expect(mixerPartsFor(0)).toEqual(['performance', 'bass', 'drums']);
+  expect(mixerPartsFor(1)).toEqual(['performance', 'bass', 'drums']);
+  expect(mixerPartsFor(2)).toEqual(['performance', 'part2', 'bass', 'drums']);
 });
 test('mixer volume is 0x63 inst/kid/value 0~100 followed by the 0x68 refresh', () => {
   expect(mixerValueWrite('performance', 80).map(c => [c.cmd, ...c.payload])).toEqual([[0x63, 0, 1, 80], [0x68, 0, 1]]);

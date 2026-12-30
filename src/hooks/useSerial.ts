@@ -15,6 +15,11 @@ import { readGuitarSettings, parseBpm, parseToneRead, parseMusicMode, describeGe
 
 import { LatestSnapshotQueue } from '@/lib/latestSnapshotQueue';
 import { notificationPatch, acknowledgedPatch } from '@/lib/protocol/notifications';
+import { auditionRemaining, type AuditionPlan } from '@/lib/creationHardware';
+import type { CreationKind } from '@/lib/creation';
+import { PEDAL_CMD } from '@/lib/pedal';
+
+const AUDITION_KEEPALIVE_MS = 2000;
 import { hex } from '@/lib/protocol/frame';
 import { diagLog, installDiagnostics } from '@/lib/diagnostics';
 import { readToneEffects as readToneEffectsSnapshot } from '@/lib/protocol/toneEffects';
@@ -75,6 +80,18 @@ export function useSerial() {
   const [toneRevision, setToneRevision] = useState(0);
   const guitarSettingsRef = useRef<GuitarSettings | null>(null);
   const connectionEpoch = useRef(0);
+  // ---- Serial audition: one AUDITION-scene session, closed on stop, on the guitar's end report or by any other write session ----
+  const [auditionKey, setAuditionKey] = useState<string | null>(null);
+  const auditionRef = useRef<{ key: string; kind: CreationKind; parts: number; restoreBpm: number; armed: boolean } | null>(null);
+  const auditionRun = useRef(0);
+  const auditionTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  /** While auditioning the guitar plays the file's tempo; its tempo reports must not replace the app's. */
+  const auditionHold = useRef(false);
+  const stopAuditionRef = useRef<() => Promise<void>>(async () => {});
+  const forgetAudition = useCallback(() => {
+    auditionRun.current++; auditionRef.current = null; setAuditionKey(null);
+    if (auditionTimer.current) { clearInterval(auditionTimer.current); auditionTimer.current = null; }
+  }, []);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const portRef = useRef<SerialPortLike | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
@@ -221,7 +238,19 @@ export function useSerial() {
           if (map) { setFretMap(map); return; }
           const event = parseStringEvent(f);
           if (event) { setStringPulse({ ...event, sequence: ++stringSequence.current }); return; }
-          const patch = notificationPatch(f);
+          const playing = auditionRef.current;
+          if (playing?.armed) {
+            const left = auditionRemaining(playing.kind, playing.parts, f);
+            if (left !== playing.parts) {
+              playing.parts = left;
+              log('info', left ? `试听部分结束，剩余声部位图 ${left}` : '琴上报试听结束');
+              if (!left) void stopAuditionRef.current().catch(e => log('err', String(e)));
+              return;
+            }
+          }
+          if (f.op === 3 && [0x0f, 0x27, 0x28, 0x2b].includes(f.cmd)) { log('info', `试听上报 CMD${f.cmd.toString(16).padStart(2,'0').toUpperCase()} 载荷[${hex(f.payload)}]`); return; }
+          let patch = notificationPatch(f);
+          if (patch && auditionHold.current && patch.bpm !== undefined) { const { bpm: _bpm, ...rest } = patch; patch = Object.keys(rest).length ? rest : null; if (!patch) return; }
           const tag = `OP${f.op.toString(16).padStart(2,'0').toUpperCase()} CMD${f.cmd.toString(16).padStart(2,'0').toUpperCase()} Flags${f.flags.toString(16).padStart(2,'0').toUpperCase()}`;
           if (!patch) { log('info', `硬件上报（未识别，未应用） ${tag} 载荷[${hex(f.payload)}]`); return; }
           mergeSettings(patch);
@@ -248,6 +277,7 @@ export function useSerial() {
           log('err',`资源会话失败: ${error.message}`);
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
         });
+        transportRef.current.onAuditionClosed = () => { if (auditionRef.current) forgetAudition(); auditionHold.current = false; };
         mirrorRef.current.reset();
         const transport = transportRef.current;
         setSyncing(true); setSyncProgress(0);
@@ -289,6 +319,8 @@ export function useSerial() {
   );
 
   const disconnect = useCallback(async () => {
+    // Leave the guitar out of audition before the port closes; a dead link only costs a short wait.
+    if (auditionRef.current) await Promise.race([stopAuditionRef.current().catch(() => undefined), new Promise(r => setTimeout(r, 1500))]);
     connectionEpoch.current++;
     chainQueue.current?.cancel(); chainQueue.current = null;
     if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
@@ -537,6 +569,43 @@ export function useSerial() {
     } finally { chordJob.current = false; setChordBusy(false); }
   },[flush, chordMode]);
 
+  const stopAudition = useCallback(async () => {
+    const current = auditionRef.current, transport = transportRef.current, epoch = connectionEpoch.current;
+    if (!current) return;
+    forgetAudition();
+    if (!transport) { auditionHold.current = false; return; }
+    auditionHold.current = true;
+    try {
+      await transport.auditionStop();
+      await new Promise(r => setTimeout(r, 300));
+    } finally { if (!auditionRef.current) auditionHold.current = false; }
+    if (epoch !== connectionEpoch.current || transport !== transportRef.current || auditionRef.current) return;
+    // The official app puts its own tempo back after an audition.
+    await transport.request(PEDAL_CMD.bpm(current.restoreBpm));
+    mergeSettings({ bpm: current.restoreBpm });
+  }, [forgetAudition, mergeSettings]);
+  stopAuditionRef.current = stopAudition;
+
+  /** Sends a plan and plays it. A newer start or a stop supersedes it. */
+  const startAudition = useCallback(async (key: string, plan: AuditionPlan, restoreBpm: number) => {
+    const transport = transportRef.current;
+    if (!transport) throw new Error('请先连接串口');
+    await stopAudition();
+    await flush();
+    const run = ++auditionRun.current;
+    auditionRef.current = { key, kind: plan.kind, parts: plan.parts, restoreBpm, armed: false };
+    auditionHold.current = true; setAuditionKey(key);
+    try {
+      await transport.auditionStart(plan, () => { if (run === auditionRun.current && auditionRef.current) auditionRef.current.armed = true; });
+    } catch (e) {
+      if (run === auditionRun.current) { forgetAudition(); auditionHold.current = false; }
+      throw e;
+    }
+    if (run !== auditionRun.current) return;
+    log('info', `试听开始 ${key}`);
+    auditionTimer.current = setInterval(() => { void transport.auditionKeepalive().catch(e => log('err', `试听保活失败: ${String(e)}`)); }, AUDITION_KEEPALIVE_MS);
+  }, [flush, forgetAudition, log, stopAudition]);
+
   /** Full 14-slot rewrite (key change): one 0x80 table + 0x84, device key bytes preserved. */
   const writeChordTable = useCallback(async (table: Chord[]) => {
     const transport = transportRef.current, epoch = connectionEpoch.current;
@@ -682,13 +751,14 @@ export function useSerial() {
     await disconnect();
   }, [flush, log, disconnect]);
 
-  useEffect(() => { if (!connected) setMusicModeState(null); }, [connected]);
+  useEffect(() => { if (!connected) { setMusicModeState(null); forgetAudition(); auditionHold.current = false; } }, [connected, forgetAudition]);
   useEffect(() => () => {
+    if (auditionTimer.current) clearInterval(auditionTimer.current);
     chainQueue.current?.cancel();
     if (flushTimer.current) clearTimeout(flushTimer.current);
     transportRef.current?.abort();
     clientRef.current?.close();
   }, []);
 
-  return { fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan, upgradeFirmware };
+  return { auditionKey, startAudition, stopAudition, fretMap, stringPulse, supported, connected, logs, connect, disconnect, send, clearLogs, log, readDevice, readToneEffects, switchToneSlot, syncing, musicMode, setMusicMode, storeToGuitar, writeResource, request, query, debugGet, readToneSlotConfig, selectToneSlot, writeRaw, guitarSettings, liveToneName, toneRevision, chords, writeChords, writeChordTable, chordMode, chordBusy, setChordMode, serialPorts, serialPort, setSerialPort, scanSerial, applyScene, flushSlots: flush, commitChain, syncProgress, finishInitialSync, reportScan, upgradeFirmware };
 }

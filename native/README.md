@@ -60,3 +60,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 1.9.19：仅缩小中文琴头、指板一键和弦及基础/高级模式文字，见 RELEASE-1.9.19.md。
 
 2.0.0：和弦轨抽屉右侧标题改为“和弦轨 / Chord track”（保留双语切换），重新打包离线界面，见 RELEASE-2.0.0.md。
+
+2.1.0：取消 MIDI 输出，试听改由琴播放，内置出厂预设，见 RELEASE-2.1.0.md。

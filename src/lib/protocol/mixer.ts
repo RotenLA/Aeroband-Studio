@@ -1,20 +1,21 @@
 // Guitar mixer (OP 0x03, 0x63~0x68) from AG02通讯协议_6.xlsx. SET only fills the cache; 0x68 applies it.
 import type { Command } from './xmos';
 
-/** Parts the app drives on the guitar. Bass is not here: it stays on MIDI OUT CC11. Mic is not offered. */
-export const MIXER_PARTS = ['performance', 'part2', 'drums'] as const;
+/** Parts the app drives on the guitar. Mic is not offered. */
+export const MIXER_PARTS = ['performance', 'part2', 'bass', 'drums'] as const;
 export type MixerPart = typeof MIXER_PARTS[number];
 /** mixer_kid_t: every part has a VALUE kid (1~7) and a MUTE kid (8~14). */
 export const MIXER_KID: Record<MixerPart, { value: number; mute: number }> = {
   performance: { value: 1, mute: 8 },
   drums: { value: 4, mute: 11 },
+  bass: { value: 5, mute: 12 },
   part2: { value: 6, mute: 13 },
 };
 export type MixerState = Partial<Record<MixerPart, { value?: number; muted?: boolean }>>;
 export const MIXER_MAX = 100;
 
-/** Beginner (music mode 2) plays two parts; free and intermediate only have the performance part. */
-export const mixerPartsFor = (musicMode: number | null): MixerPart[] => musicMode === 2 ? ['performance', 'part2', 'drums'] : ['performance', 'drums'];
+/** Beginner (music mode 2) plays two parts; free and intermediate only have the performance part. Bass and drums always show. */
+export const mixerPartsFor = (musicMode: number | null): MixerPart[] => musicMode === 2 ? ['performance', 'part2', 'bass', 'drums'] : ['performance', 'bass', 'drums'];
 
 export function mixerSetValue(part: MixerPart, value: number): Command {
   if (!Number.isInteger(value) || value < 0 || value > MIXER_MAX) throw new Error(`声部音量超出范围 0~${MIXER_MAX}`);

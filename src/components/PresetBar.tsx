@@ -25,7 +25,8 @@ import {
 import { buildTileScript } from '@/lib/protocol/refresh';
 import { EXCLUSIVE_ALGO_IDS } from "@/config/categories";
 
-import { seedToneLibrary, TONE_SEEDS, validTimbre, type PresetLibrary } from "@/lib/presetPolicy";
+import { seedToneLibrary, sortPresets, validTimbre, type PresetLibrary } from "@/lib/presetPolicy";
+import { FACTORY_FX, FACTORY_TONES } from "@/config/factoryPresets";
 import { useLanguage } from './LanguageProvider';
 
 export type PresetScope = "tile1" | "tile0";
@@ -68,7 +69,7 @@ const STORAGE_KEYS: Record<PresetScope, string> = {
 const SCOPE_TILE: Record<PresetScope, 0 | 1> = { tile1: 0, tile0: 1 };
 const SCOPE_SLOTS: Record<PresetScope, number> = { tile1: 5, tile0: 3 };
 
-const TONE_SEED_KEY = "aeroband.presets.tone.seed.v2";
+const TONE_SEED_KEY = "aeroband.presets.tone.seed.v3";
 const libraryKey = (scope: PresetScope, library: PresetLibrary) => library === "tone" ? "aeroband.presets.tone.v1" : STORAGE_KEYS[scope];
 
 export function loadPresets<T extends Preset = Preset>(scope: PresetScope, library: PresetLibrary = "fx"): T[] {
@@ -86,11 +87,9 @@ export function savePresets(scope: PresetScope, list: Preset[], library: PresetL
   localStorage.setItem(libraryKey(scope, library), JSON.stringify(list));
 }
 
-/** Built-in Tile 0 presets supplied by the user (minimal hex JSON rows). */
-const BUILTIN_TILE0_PRESETS: { name: string; commands: string[] }[] = [
-  { name: "现代失真4", commands: ["00 0A 78 D0 80 00", "01 06 80 60 BC BE 4C 80 00", "02 0C 00 19", "03 14 AA 20 80 00 CC 0C 00 60 80", "04 00"] },
-  { name: "轻过载1", commands: ["00 0A 00 B5 1A 00", "01 14 AA 20 80 00 FF 0C 00 60 80", "02 03 80 5E FF FF", "03 00", "04 00"] },
-];
+const FACTORY_ORDER: Record<PresetLibrary, readonly string[]> = { fx: FACTORY_FX.map(p => p.name), tone: FACTORY_TONES.map(p => p.name) };
+/** The effects preset removed from the factory set; an untouched stored copy is dropped with it. */
+const RETIRED_FX = { name: "现代失真4", commands: ["00 0A 78 D0 80 00", "01 06 80 60 BC BE 4C 80 00", "02 0C 00 19", "03 14 AA 20 80 00 CC 0C 00 60 80", "04 00"] };
 
 type Props = {
   library?: PresetLibrary;
@@ -332,18 +331,34 @@ export function rebuildPresetFromHex(
   return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
-/** Tone library start: two shipped tones (timbre + empty chain), written once so a deleted one stays deleted. */
+function factoryFx(name: string, commands: readonly string[], scope: PresetScope): Tile1Preset {
+  const { algoPerSlot, paramsPerSlot } = parseHexCommands([...commands], scope);
+  return rebuildPresetFromHex(name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot)) as Tile1Preset;
+}
+/** Shipped tone presets: a timbre plus one of the factory effects chains. */
+export function factoryTonePresets(): (Tile1Preset & { timbre: string })[] {
+  return FACTORY_TONES.map(tone => {
+    const fx = FACTORY_FX.find(p => p.name === tone.fx)!;
+    return { ...factoryFx(tone.name, fx.commands, "tile1"), savedAt: 0, timbre: tone.timbre };
+  });
+}
+/** Written once, so a shipped preset the user deletes stays deleted. */
 export function seedTonePresets() {
   const scope: PresetScope = "tile1", library: PresetLibrary = "tone";
   if (localStorage.getItem(TONE_SEED_KEY)) return;
-  // Earlier versions copied the built-in effects chains here with GA000; only untouched copies are removed.
-  const copies = new Map(BUILTIN_TILE0_PRESETS.map(b => { const { algoPerSlot, paramsPerSlot } = parseHexCommands(b.commands, scope); return [b.name, JSON.stringify(rebuildScript(scope, algoPerSlot, paramsPerSlot))] as const; }));
-  savePresets(scope, seedToneLibrary(loadPresets(scope, library), p => copies.get(p.name) === JSON.stringify(p.commands) && (p as Tile1Preset).timbre === "GA000") as Preset[], library);
+  // Earlier versions copied the built-in effects chains here with GA000, and shipped two bare timbres.
+  const copies = new Map([FACTORY_FX.find(p => p.name === "轻过载1")!, RETIRED_FX].map(b => [b.name, JSON.stringify(factoryFx(b.name, b.commands, scope).commands)] as const));
+  const legacy = (p: Preset) => {
+    const q = p as Tile1Preset & { timbre?: string };
+    if (q.savedAt === 0 && (q.name === "拨片木吉他" || q.name === "钢琴") && !q.tile1Order?.length) return true;
+    return q.timbre === "GA000" && copies.get(q.name) === JSON.stringify(q.commands);
+  };
+  savePresets(scope, sortPresets(seedToneLibrary(loadPresets(scope, library), factoryTonePresets(), legacy) as Preset[], FACTORY_ORDER.tone), library);
   localStorage.setItem(TONE_SEED_KEY, "1");
 }
 
 export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMuteWrap, onInitialize, initializing }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const label = library === "tone" ? "音色预设" : "效果预设";
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selected, setSelected] = useState<string>("");
@@ -354,13 +369,12 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   useEffect(() => {
     // Effects library: seed the built-in chains once so they appear without importing a file.
     if (scope === "tile1" && library === "fx") {
-      const list = loadPresets(scope, library);
+      const stored = loadPresets(scope, library);
+      const retired = JSON.stringify(factoryFx(RETIRED_FX.name, RETIRED_FX.commands, scope).commands);
+      const list = stored.filter((p) => !(p.name === RETIRED_FX.name && JSON.stringify(p.commands) === retired));
       const names = new Set(list.map((p) => p.name));
-      const missing = BUILTIN_TILE0_PRESETS.filter((b) => !names.has(b.name)).map((b) => {
-        const { algoPerSlot, paramsPerSlot } = parseHexCommands(b.commands, scope);
-        return rebuildPresetFromHex(b.name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot));
-      });
-      if (missing.length) savePresets(scope, [...list, ...missing].sort((a, b) => a.name.localeCompare(b.name)), library);
+      const missing = FACTORY_FX.filter((b) => !names.has(b.name)).map((b) => factoryFx(b.name, b.commands, scope));
+      if (missing.length || list.length !== stored.length) savePresets(scope, sortPresets<Preset>([...list, ...missing], FACTORY_ORDER.fx), library);
     }
     if (scope === "tile1" && library === "tone") seedTonePresets();
     setPresets(loadPresets(scope, library));
@@ -380,9 +394,9 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
     } as Preset;
     const list = loadPresets(scope, library).filter((p) => p.name !== trimmed);
     list.push(next);
-    list.sort((a, b) => a.name.localeCompare(b.name));
-    savePresets(scope, list, library);
-    setPresets(list);
+    const ordered = sortPresets(list, FACTORY_ORDER[library]);
+    savePresets(scope, ordered, library);
+    setPresets(ordered);
     setSelected(trimmed);
     setName("");
     setSaveOpen(false);
@@ -479,7 +493,7 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
       const map = new Map<string, Preset>();
       loadPresets(scope, library).forEach((p) => map.set(p.name, p));
       incoming.forEach((p) => map.set(p.name, p));
-      const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+      const list = sortPresets(Array.from(map.values()), FACTORY_ORDER[library]);
       savePresets(scope, list, library);
       setPresets(list);
       const first = incoming[0];
@@ -494,10 +508,15 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
     }
   };
 
+  /** Shipped presets follow the UI language; user names are shown as typed. */
+  const displayName = (p: Preset) => {
+    const factory = library === "fx" ? FACTORY_FX.find(b => b.name === p.name) : !p.savedAt ? FACTORY_TONES.find(b => b.name === p.name) : undefined;
+    return factory ? (language === "en" ? factory.en : factory.name) : p.name;
+  };
   const stepPreset=(direction:number)=>{if(!presets.length)return;const i=presets.findIndex(p=>p.name===selected);const next=presets[(i+direction+presets.length)%presets.length];if(next)handleSelect(next.name);};
   return <div className={`studio-presets ${library}-presets`} aria-label={label}>
     <Button variant="ghost" size="icon" aria-label="上一个预设" title="上一个预设" disabled={!presets.length} onClick={()=>stepPreset(-1)}><ChevronLeft/></Button>
-    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`}/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}><span data-language-value="">{String(i+1).padStart(2,'0')} {BUILTIN_TILE0_PRESETS.some(b => b.name === p.name) || TONE_SEEDS.some(b => b.name === p.name && !p.savedAt) ? t(p.name) : p.name}</span></SelectItem>)}</SelectContent></Select>
+    <Select value={selected} onValueChange={handleSelect}><SelectTrigger aria-label={label} className="preset-select"><SelectValue placeholder={`选择${label}`}/></SelectTrigger><SelectContent>{presets.map((p,i)=><SelectItem key={p.name} value={p.name}><span data-language-value="">{String(i+1).padStart(2,'0')} {displayName(p)}</span></SelectItem>)}</SelectContent></Select>
     <Button variant="ghost" size="icon" aria-label="下一个预设" title="下一个预设" disabled={!presets.length} onClick={()=>stepPreset(1)}><ChevronRight/></Button>
     {onInitialize && <Button variant="ghost" size="icon" title="初始化音色" aria-label="初始化音色" disabled={initializing} onClick={()=>{setSelected('');onInitialize();}}><RotateCcw/></Button>}
     <Dialog open={saveOpen} onOpenChange={setSaveOpen}><DialogTrigger asChild><Button variant="ghost" size="sm" title={`保存${label}`} aria-label={`保存${label}`}><Save/><span className="preset-action-label">保存</span></Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>保存{label}</DialogTitle></DialogHeader><Input aria-label={`${label}名称`} value={name} onChange={e=>setName(e.target.value)} placeholder={`${label}名称`} onKeyDown={e=>{if(e.key==='Enter')handleSave();}}/><Button disabled={!name.trim()} onClick={handleSave}><Save/>保存</Button></DialogContent></Dialog>

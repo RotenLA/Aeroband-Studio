@@ -35,7 +35,7 @@
 - Connection synchronization is GET-only through the shared paced queue; decode each supported parameter and slot independently and apply no stale connection result, so one missing response never suppresses valid neighbours.
 - Native string sensitivity and mute-enable are separate scene fields; never infer RAPR control points or noise-mask from their single-byte replies, because the protocols describe distinct settings.
 - ACC parameter reads (0x71) send inst+tilex(1)+slot and gain reads (0x79) inst+id, as the V6 workbook defines them; algorithm and enable stay separate reads, and the write transport is unchanged because changing readback does not authorize changing device writes.
-- The home mixer drives performance/part 2/drums through the guitar mixer (protocol/mixer.ts: SET then 0x68 refresh, read after connect sync and on play-mode change); bass alone stays on MIDI OUT CC11, because the owner keeps bass as the one MIDI-routed voice.
+- Every home mixer strip, bass included, uses the guitar mixer (protocol/mixer.ts: SET then 0x68 refresh, read after connect sync and on play-mode change), because the app has no MIDI output.
 - Left-hand tuning (protocol/leftHand.ts, OP 0x0E 0x1B/0x1C target 01) is a hardware setting read when its panel opens and written on release; it never enters a scene.
 - USB reply matching accepts subdevice sources with valid CRC, host destination, OP/CMD and exact sequence; do not add command-only fallback because delayed replies could overwrite newer state.
 
