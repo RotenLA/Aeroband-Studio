@@ -5,11 +5,18 @@ import { ResourceSessionTransport } from '../src/lib/protocol/resource-session';
 import type { ProtocolClient } from '../src/lib/protocol/client';
 import type { Command } from '../src/lib/protocol/xmos';
 import { FACTORY_FX, FACTORY_TONES } from '../src/config/factoryPresets';
-import { buildHexCommands, factoryTonePresets, parseHexCommands } from '../src/components/PresetBar';
+import { buildHexCommands, correctFactoryCopies, factoryTonePresets, parseHexCommands } from '../src/components/PresetBar';
 import { validTimbre } from '../src/lib/presetPolicy';
 
 const hex = (c: Command) => [c.op ?? 3, c.cmd, ...c.payload].map(b => b.toString(16).padStart(2, '0')).join(' ');
 const drum = () => setStep(createDraft(), 'rhythm', 'verse', 'd36', 0, 96);
+
+// The sheet predates the ranges: amp/dist Gain 255 -> 64, amp/dist/cab level and volume 255 -> 127.
+const SCALED: Record<string, Record<number, string>> = {
+  '轻过载1': { 0: '00 0A 00 B5 0D 00' },
+  '现代失真3': { 0: '00 09 20 58 98 CA 71 1F 00', 1: '01 10 00 0C' },
+  '现代失真2': { 0: '00 0A 03 69 23 00', 1: '01 06 20 5E 8C B5 28 6B 00', 2: '02 0E 00 0C' },
+};
 
 test('factory sheet: 14 tone presets and 5 effects presets, each effects chain readable and re-exported byte for byte', () => {
   expect(FACTORY_TONES).toHaveLength(14);
@@ -18,12 +25,21 @@ test('factory sheet: 14 tone presets and 5 effects presets, each effects chain r
   for (const [i, tone] of tones.entries()) {
     expect(validTimbre(tone.timbre)).toBe(true);
     const sheet = [...FACTORY_FX.find(p => p.name === FACTORY_TONES[i]!.fx)!.commands];
-    // The sheet's distortion Gain byte 0x80 is above the firmware maximum 64, so the app's 0..255 rule sends 0x20.
-    if (FACTORY_TONES[i]!.fx === '现代失真3') sheet[0] = '00 09 20 58 98 CA 71 3E 00';
-    if (FACTORY_TONES[i]!.fx === '现代失真2') sheet[1] = '01 06 20 5E 8C B5 50 6B 00';
+    for (const [slot, row] of Object.entries(SCALED[FACTORY_TONES[i]!.fx] ?? {})) sheet[Number(slot)] = row;
     expect(buildHexCommands(tone, 'tile1')).toEqual(sheet);
   }
   for (const fx of FACTORY_FX) expect(() => parseHexCommands(fx.commands, 'tile1')).not.toThrow();
+});
+
+test('an untouched unscaled factory copy is corrected, an edited one is kept', () => {
+  const tone = factoryTonePresets().find(p => p.name === '经典失真')!;
+  const sheet = FACTORY_FX.find(p => p.name === '现代失真3')!.commands;
+  const unscaled = { ...tone, commands: tone.commands!.map(c => c.includes(' 0 0 9 32 ') ? c.replace(/ 31 0$/, ' 62 0') : c.replace(/ 0 1 16 0 12$/, ' 0 1 16 0 25')) };
+  expect(buildHexCommands(unscaled, 'tile1')[0]).toBe('00 09 20 58 98 CA 71 3E 00');
+  expect(buildHexCommands(unscaled, 'tile1').slice(1)).toEqual(sheet.slice(1));
+  expect(buildHexCommands(correctFactoryCopies([unscaled], 'tone')[0]!, 'tile1')).toEqual(buildHexCommands(tone, 'tile1'));
+  const edited = { ...unscaled, commands: unscaled.commands.map(c => c.replace(/ 62 0$/, ' 50 0')) };
+  expect(correctFactoryCopies([edited], 'tone')[0]).toBe(edited);
 });
 
 test('drum audition matches the recorded official flow and never names or saves the disc', () => {

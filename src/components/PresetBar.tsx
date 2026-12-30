@@ -187,7 +187,7 @@ export function buildHexCommands(preset: Preset, scope: PresetScope): string[] {
  * Parse hex command lines back into a Preset stub (firmware-replay script).
  * Throws on malformed input.
  */
-export function parseHexCommands(lines: unknown, scope: PresetScope): {
+export function parseHexCommands(lines: unknown, scope: PresetScope, units: "wire" | "ui" = "wire"): {
   algoPerSlot: number[];
   paramsPerSlot: Record<number, number[]>;
 } {
@@ -227,7 +227,7 @@ export function parseHexCommands(lines: unknown, scope: PresetScope): {
     algoPerSlot[i] = algo;
     // Files hold real firmware bytes; convert to 0..255 UI values once here so
     // editor state and the replay script (which scales again) stay consistent.
-    if (algo !== 0) paramsPerSlot[i] = fromWireValues(SCOPE_TILE[scope], algo, bytes.slice(2));
+    if (algo !== 0) paramsPerSlot[i] = units === "ui" ? bytes.slice(2) : fromWireValues(SCOPE_TILE[scope], algo, bytes.slice(2));
   }
   return { algoPerSlot, paramsPerSlot };
 }
@@ -331,8 +331,9 @@ export function rebuildPresetFromHex(
   return { ...base, tile1Order, activeModel, paramValues } as Tile1Preset;
 }
 
-function factoryFx(name: string, commands: readonly string[], scope: PresetScope): Tile1Preset {
-  const { algoPerSlot, paramsPerSlot } = parseHexCommands([...commands], scope);
+/** Factory bytes are the sheet's 0..255 UI values; "wire" rebuilds what 2.1.0 stored, only to recognise it. */
+function factoryFx(name: string, commands: readonly string[], scope: PresetScope, units: "wire" | "ui" = "ui"): Tile1Preset {
+  const { algoPerSlot, paramsPerSlot } = parseHexCommands([...commands], scope, units);
   return rebuildPresetFromHex(name, scope, algoPerSlot, paramsPerSlot, rebuildScript(scope, algoPerSlot, paramsPerSlot)) as Tile1Preset;
 }
 /** Shipped tone presets: a timbre plus one of the factory effects chains. */
@@ -342,12 +343,29 @@ export function factoryTonePresets(): (Tile1Preset & { timbre: string })[] {
     return { ...factoryFx(tone.name, fx.commands, "tile1"), savedAt: 0, timbre: tone.timbre };
   });
 }
+/** Swaps untouched copies that sent the sheet unscaled; edited or user-made entries are left alone. */
+export function correctFactoryCopies<T extends Preset>(list: T[], library: PresetLibrary): T[] {
+  return list.map(p => {
+    const fxName = library === "tone" ? FACTORY_TONES.find(t => t.name === p.name)?.fx : p.name;
+    const fx = FACTORY_FX.find(f => f.name === fxName);
+    if (!fx) return p;
+    const next = factoryFx(p.name, fx.commands, "tile1");
+    const unscaled = JSON.stringify(factoryFx(p.name, fx.commands, "tile1", "wire").commands);
+    if (JSON.stringify(p.commands) !== unscaled || unscaled === JSON.stringify(next.commands)) return p;
+    return { ...p, commands: next.commands, paramValues: next.paramValues, activeModel: next.activeModel, tile1Order: next.tile1Order };
+  });
+}
+function upgradeStoredFactory(library: PresetLibrary) {
+  const stored = loadPresets("tile1", library), next = correctFactoryCopies(stored, library);
+  if (next.some((p, i) => p !== stored[i])) savePresets("tile1", next, library);
+}
 /** Written once, so a shipped preset the user deletes stays deleted. */
 export function seedTonePresets() {
   const scope: PresetScope = "tile1", library: PresetLibrary = "tone";
+  upgradeStoredFactory(library);
   if (localStorage.getItem(TONE_SEED_KEY)) return;
   // Earlier versions copied the built-in effects chains here with GA000, and shipped two bare timbres.
-  const copies = new Map([FACTORY_FX.find(p => p.name === "轻过载1")!, RETIRED_FX].map(b => [b.name, JSON.stringify(factoryFx(b.name, b.commands, scope).commands)] as const));
+  const copies = new Map([FACTORY_FX.find(p => p.name === "轻过载1")!, RETIRED_FX].map(b => [b.name, JSON.stringify(factoryFx(b.name, b.commands, scope, "wire").commands)] as const));
   const legacy = (p: Preset) => {
     const q = p as Tile1Preset & { timbre?: string };
     if (q.savedAt === 0 && (q.name === "拨片木吉他" || q.name === "钢琴") && !q.tile1Order?.length) return true;
@@ -369,8 +387,9 @@ export function PresetBar({ library = "fx", scope, buildCurrent, onLoad, getMute
   useEffect(() => {
     // Effects library: seed the built-in chains once so they appear without importing a file.
     if (scope === "tile1" && library === "fx") {
+      upgradeStoredFactory(library);
       const stored = loadPresets(scope, library);
-      const retired = JSON.stringify(factoryFx(RETIRED_FX.name, RETIRED_FX.commands, scope).commands);
+      const retired = JSON.stringify(factoryFx(RETIRED_FX.name, RETIRED_FX.commands, scope, "wire").commands);
       const list = stored.filter((p) => !(p.name === RETIRED_FX.name && JSON.stringify(p.commands) === retired));
       const names = new Set(list.map((p) => p.name));
       const missing = FACTORY_FX.filter((b) => !names.has(b.name)).map((b) => factoryFx(b.name, b.commands, scope));

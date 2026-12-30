@@ -1,4 +1,7 @@
-/** Factory tone and effects presets from the owner's 《出厂预设》 sheet; list order is the sheet's slot order. */
+/**
+ * Factory tone and effects presets from the owner's 《出厂预设》 sheet; list order is the sheet's slot order.
+ * The sheet predates the firmware ranges, so its bytes are 0..255 UI values, scaled only when sent.
+ */
 export type FactoryFx = { name: string; en: string; commands: string[] };
 export type FactoryTone = { name: string; en: string; timbre: string; fx: string };
 
