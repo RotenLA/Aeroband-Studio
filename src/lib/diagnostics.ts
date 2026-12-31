@@ -3,6 +3,12 @@ import { hasNativeHost, nativeCall } from './nativeSerial';
 const LIMIT = 4000;
 let installed = false;
 
+/** Opens only the host's fixed diagnostic directory; no user-supplied path is accepted. */
+export async function openLogFolder() {
+  if (!hasNativeHost()) throw new Error('仅桌面端可打开日志文件夹');
+  await nativeCall('openLogFolder');
+}
+
 /** Adds a line to the desktop host's diagnostic file. Does nothing in a browser; logging can never fail the caller. */
 export function diagLog(text: string) {
   if (!hasNativeHost()) return;

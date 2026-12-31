@@ -123,7 +123,8 @@ function content(doc: HardwareDocument): { tones: Command[]; rhythm: Command[]; 
   if (!validTone(d.tones.drum) || !validTone(d.tones.bass)) throw new Error('鼓或贝斯音质无效');
   if (kind !== 'style') {
     const tones = [cmd(3, 0x12, [0, 0, ...ascii(d.tones.drum)])];
-    if (d.bassResend) tones.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));
+    // Always apply the selected bass timbre, including legacy drafts saved with bassResend=false.
+    tones.push(cmd(3, 0x12, [0, 1, ...ascii(d.tones.bass)]));
     return { tones, rhythm: rhythmUpload('drum', 3, drumRecords(d)), fx: [] };
   }
   if ((d.tones.part1 && !tone) || (tone && (!validTone(tone.timbre) || tone.fx.length !== 5 || tone.fx.some(b => b.length !== 22)))) throw new Error('请先选择已保存的声部1音色');
@@ -176,7 +177,13 @@ export function auditionPlan(doc: Omit<HardwareDocument, 'cfgId' | 'nameZh' | 'n
   } else if (hasDrum) parts = 1;
   if (!parts) return null;
   const { tones, rhythm, fx } = content({ ...doc, cfgId: 0, nameZh: '', nameEn: '' });
-  const data = [...tones, ...rhythm, ...fx];
+  // A single-pattern audition uploads only that file and its current timbre/effects.
+  // Sending no timbre would audition an edited draft with stale hardware sound.
+  const selected = cell && style ? PART_KIDS.find(([, track, pattern]) => cell.track === track && cell.section === pattern) : undefined;
+  const data = selected
+    ? [...tones.filter(c => c.cmd === (selected[1] === 'part1' ? 0x30 : selected[2] === 'pick' ? 0x32 : 0x34)),
+       ...rhythm.filter(c => c.payload[0] === selected[0]), ...(selected[1] === 'part1' ? fx : [])]
+    : [...tones, ...rhythm, ...fx];
   return style
     ? { kind, data, play: [cmd(3, 0x2c, [parts]), cmd(3, 0x2e, [1])], stop: [cmd(3, 0x2e, [0]), cmd(3, 0x2c, [0])], parts }
     : { kind, data, play: [cmd(3, 0x1c, [0, parts]), cmd(3, 0x1e, [0, 1])], stop: [cmd(3, 0x1e, [0, 0]), cmd(3, 0x1c, [0, 0])], parts };

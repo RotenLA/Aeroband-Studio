@@ -4,13 +4,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SettingSelect } from '@/components/ui/setting-select';
 import { useLanguage } from '@/components/LanguageProvider';
-import { Seg, Toggle } from '@/components/home/Controls';
+import { Seg } from '@/components/home/Controls';
 import { loadPresets, seedTonePresets } from '@/components/PresetBar';
 import { VINYL_STYLES } from '@/lib/vinyl';
 import { cn } from '@/lib/utils';
 import {
   BASS_LANE, BASS_PITCH_LANE, BASS_ROOT, BASS_TONES, BASS_VEL_LANE, BPM_MAX, BPM_MIN, DEFAULT_VELOCITY, DRUM_TONES, EMPTY_TONE, FRET_ROWS, HARDWARE_SLOTS, METERS, PART2_TONES, PART_SECTIONS, SECTIONS, TRACK_NAMES,
-  cellKey, clearSteps, copySteps, density, draftSteps, fitDraft, hasBassResend, hitCount, isPartPattern, kindForMode, lanesFor, part1Tones, partBarsOf, pasteSteps, patternHasTone, sectionBars, sectionName, sectionsFor, loopBarsOf,
+  cellKey, clearSteps, copySteps, density, draftSteps, fitDraft, hitCount, isPartPattern, kindForMode, lanesFor, part1Tones, partBarsOf, pasteSteps, patternHasTone, sectionBars, sectionName, sectionsFor, loopBarsOf,
   setFretStep, setPartBars, setStep, stepsPerBar, stepsPerBeat, sustainVelocity, toggleStep, tracksFor, varyVelocities,
   type Cell, type CreationKind, type Draft, type LoopBars, type Meter, type PartBars, type PartPattern, type SectionId, type TrackId,
 } from '@/lib/creation';
@@ -124,11 +124,13 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     if (track !== 'rhythm' && !material) toast.info(t('该拍号暂无内置节奏型'), { id: 'creation-generate' });
     else toast.success((material ? `${t('已生成')} · ${source}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
-  const generateCell = (track: TrackId, section: SectionId) => { if (!hasTone(track, section)) return; const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); generated(r.source, r.material, track, r.trimmed, r.shortened); };
+  const syncGeneratedBpm = (value?: number) => { if (value !== undefined && Number.isFinite(value)) onBpm(Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(value)))); };
+  const generateCell = (track: TrackId, section: SectionId) => { if (!hasTone(track, section)) return; const r = generateTrack(draft, track, [section], ++variants.current[track]); onDraft(r.draft); syncGeneratedBpm(r.bpm); generated(r.source, r.material, track, r.trimmed, r.shortened); };
   const generateAll = () => {
-    let next = draft, removed = 0, shortened = false; const names: string[] = [];
-    for (const track of tracks) { if (isKey(track)) continue; const sections = sectionsFor(track).filter(x => hasTone(track, x.id)).map(x => x.id); if (!sections.length) continue; const r = generateTrack(next, track, sections, ++variants.current[track]); next = r.draft; removed += r.trimmed ?? 0; shortened ||= !!r.shortened; if (r.source) names.push(r.source); }
+    let next = draft, removed = 0, shortened = false, sourceBpm: number | undefined; const names: string[] = [];
+    for (const track of tracks) { if (isKey(track)) continue; const sections = sectionsFor(track).filter(x => hasTone(track, x.id)).map(x => x.id); if (!sections.length) continue; const r = generateTrack(next, track, sections, ++variants.current[track]); next = r.draft; if (r.bpm !== undefined) sourceBpm = r.bpm; removed += r.trimmed ?? 0; shortened ||= !!r.shortened; if (r.source) names.push(r.source); }
     onDraft(next);
+    syncGeneratedBpm(sourceBpm);
     toast.success((names.length ? `${t('已生成')} · ${names.join(' / ')}` : t('已按参考算法生成')) + trimNote(removed, shortened), { id: 'creation-generate' });
   };
   const toneFields = (track: TrackId) => track === 'part1' ? <label className="crt-field"><span>{t('音色')}</span>
@@ -140,7 +142,6 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
     </> : <>
       <label className="crt-field"><span>{t('鼓音质')}</span><SettingSelect aria-label={t('鼓音质')} value={draft.tones.drum} onChange={e => tone({ drum: e.target.value })}>{DRUM_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
       <label className="crt-field"><span>{t('贝斯音质')}</span><SettingSelect aria-label={t('贝斯音质')} value={draft.tones.bass} onChange={e => tone({ bass: e.target.value })}>{BASS_TONES.map(o => <option key={o.code} value={o.code}>{t(o.name)}</option>)}</SettingSelect></label>
-      {hasBassResend(kind) && <div className="crt-field crt-switch"><span>{t('补发贝斯音色')}</span><Toggle label={t('补发贝斯音色')} on={draft.bassResend} onChange={v => onDraft({ ...draft, bassResend: v })} /></div>}
     </>;
 
   const trackPanel = (track: TrackId) => <div className="crt-track">
@@ -215,6 +216,7 @@ export function CreationWindow({ closing, musicMode, draft: stored, onDraft, onC
       const pasted = pasteSteps(clearSteps(draft, track, section, from, count), track, section, from, copySteps(r.draft, track, section, from, count));
       const fit = track === 'rhythm' ? fitDrumRows(pasted, [section], from, count) : { draft: pasted, removed: 0 };
       onDraft(fit.draft);
+      syncGeneratedBpm(r.bpm);
       generated(r.source, r.material, track, fit.removed);
     };
     const exportFile = () => {

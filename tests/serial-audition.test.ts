@@ -54,6 +54,8 @@ test('style audition plays only the chosen part and waits for each enabled part 
   d.tones.part2Pick = 'KA000'; d.sourceRhythm = {};
   const one = auditionPlan({ kind: 'style', draft: d, tone: null }, { type: 'cell', track: 'part2', section: 'pick' })!;
   expect(one.parts).toBe(4);
+  expect(one.data.filter(c => [0x3d, 0x3e, 0x3f].includes(c.cmd)).every(c => c.payload[0] === 16)).toBe(true);
+  expect(one.data.filter(c => ![0x3d, 0x3e, 0x3f].includes(c.cmd)).map(hex)).toEqual(['03 32 01 ff 4b 41 30 30 30']);
   expect(one.play.map(hex)).toEqual(['03 2c 04', '03 2e 01']);
   expect(auditionRemaining('style', 0b10100, { op: 3, cmd: 0x2b, payload: [16] })).toBe(0b10000);
   expect(auditionRemaining('style', 0b10000, { op: 3, cmd: 0x2b, payload: [18] })).toBe(0);
@@ -103,4 +105,14 @@ test('a not-ready answer is sent again, any other refusal ends the audition', as
   expect(await run('ACK=09 ERR_NOT_READY', 2)).toEqual({ ok: true, tries: 3 });
   expect(await run('ACK=09 ERR_NOT_READY', 99)).toEqual({ ok: false, tries: 6 });
   expect(await run('ACK=03 ERR_INVALID_PARAM', 1)).toEqual({ ok: false, tries: 1 });
+});
+
+ test('single part 1 audition does not upload sibling patterns, drum tones or unrelated parts', () => {
+  const d = setStep(drum(), 'part1', 'strum', 'fn', 0, 2); d.tones.part1 = 'saved';
+  const fx = Array.from({length:5}, (_,slot) => Uint8Array.from([slot,0,...Array<number>(20).fill(0)]));
+  const p = auditionPlan({kind:'style', draft:d, tone:{timbre:'GA000',fx}}, {type:'cell',track:'part1',section:'strum'})!;
+  expect(p.data.filter(c => [0x3d,0x3e,0x3f].includes(c.cmd)).map(c=>c.payload[0])).not.toHaveLength(0);
+  expect(p.data.filter(c => [0x3d,0x3e,0x3f].includes(c.cmd)).every(c=>c.payload[0]===15)).toBe(true);
+  expect(p.data.filter(c=>c.cmd===0x3a)).toHaveLength(5);
+  expect(p.data.filter(c=>[0x32,0x34,0x36,0x38].includes(c.cmd))).toHaveLength(0);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { diagLog, installDiagnostics } from '../src/lib/diagnostics';
+import { diagLog, installDiagnostics, openLogFolder } from '../src/lib/diagnostics';
 
 type Call = { name: string; params: unknown[] };
 const calls: Call[] = [];
@@ -41,4 +41,10 @@ test('installing records the web engine once and forwards uncaught page errors',
   expect(lines()[1]).toContain('TypeError: boom');
   expect(lines()[2]).toContain('unhandled rejection Error: late failure');
   expect(lines()[3]).toBe('unhandled rejection plain text');
+});
+
+test('opening the log folder calls the fixed native endpoint without path arguments', () => {
+  calls.length = 0; win['__JUCE__'] = host;
+  void openLogFolder();
+  expect(calls).toEqual([expect.objectContaining({name:'openLogFolder',params:[]})]);
 });

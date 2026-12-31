@@ -64,9 +64,9 @@ test('saved style selection follows END2, and is never sent after failed resourc
  const bad=device(f=>f.cmd===0xe5);await expect((async()=>{await bad.transport.resource([{op:3,cmd:0xe5,payload:Uint8Array.from([7])}],true);await bad.transport.request(selection);})()).rejects.toThrow();
  expect(bad.frames.some(f=>f.cmd===0xe6)).toBe(false);
 });
-test('drum bass tone resend is opt-in and Flash slot never equals cfg_id',()=>{
+test('drum bass tone is always sent, including legacy false flags, and Flash slot never equals cfg_id',()=>{
  const doc={cfgId:CFG_BASE+10001,kind:'drum' as const,draft:createDraft(),nameZh:'流行01',nameEn:'Pop01',tone:null};
- expect(hardwareCommands(doc).filter(c=>c.cmd===0x12&&c.op===3)).toHaveLength(1);
+ expect(hardwareCommands({...doc,draft:{...doc.draft,bassResend:false}}).filter(c=>c.cmd===0x12&&c.op===3).map(c=>[...c.payload])).toEqual([[0,0,...Buffer.from(doc.draft.tones.drum)],[0,1,...Buffer.from(doc.draft.tones.bass)]]);
  expect(hardwareCommands({...doc,draft:{...doc.draft,bassResend:true}},1).filter(c=>c.cmd===0x12&&c.op===3)).toHaveLength(2);
  expect(hardwareCommands(doc).some(c=>c.cmd===0xe0)).toBe(false);expect(hardwareCommands(doc,1).at(-1)?.payload[0]).toBe(1);
  expect(()=>hardwareCommands(doc,0)).toThrow();expect(()=>hardwareCommands(doc,31)).toThrow();

@@ -3,8 +3,8 @@
 export const GAIN_IDS: Record<string, number> = {gain_in_1:1,gain_in_2:2,gain_in_3:3,gain_in_4:4,gain_out_1:5,gain_out_2:6,gain_out_3:7,gain_out_4:8,gain_out_total:9,gain_usb_in:11,gain_link_out_1:12,gain_link_out_2:13};
 export const MUTE_IDS: Record<string, number> = {mute_1:14,mute_2:15,mute_3:16,mute_4:17};
 export const OP_MUSIC = 0x03, MCU_ID = 0x02, APP_ID = 0x01;
-/** USB CDC defaults to TEST_PC after the APP identity hardware trial. */
-export const SERIAL_HOST_ID = 0x0B;
+/** APP identity trial requested by the owner; hardware notification compatibility is not yet verified. */
+export const SERIAL_HOST_ID = APP_ID;
 export const LEGACY_SERIAL_HOST_ID = 0x0B;
 export const OP_MUSIC_EXT = 0x12;
 export const CMD = {T0_SET:0x22, T0_GET:0x23, T0_REFRESH:0x24, T1_SET:0x70, T1_GET:0x71, GAIN_SET:0x78, GAIN_GET:0x79, T1_REFRESH:0x7C} as const;

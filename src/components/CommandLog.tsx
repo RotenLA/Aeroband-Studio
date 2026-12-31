@@ -6,6 +6,8 @@ import { GET_CATALOG, buildDebugGet } from "@/lib/protocol/getDebug";
 import type { Command } from "@/lib/protocol/xmos";
 import { cn } from "@/lib/utils";
 import { useLanguage } from './LanguageProvider';
+import { hasNativeHost } from '@/lib/nativeSerial';
+import { openLogFolder } from '@/lib/diagnostics';
 
 type Props = {
   logs: LogEntry[];
@@ -52,6 +54,8 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
   const [flags, setFlags] = useState(64);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => { setDesktop(hasNativeHost()); }, []);
   const get = async () => {
     if (!item || busy || !connected) return;
     if (item.destructive && !window.confirm(t('此获取会读取埋点记录；协议说明下次读取将删除上一条记录，是否继续？'))) return;
@@ -98,6 +102,7 @@ export function CommandLog({ logs, onClear, connected, onGet }: Props) {
           </span>
         </div>
         <div className="flex gap-1">
+          {desktop && <Button size="sm" variant="outline" onClick={() => { setError(''); void openLogFolder().catch(() => setError(t('无法打开日志文件夹'))); }} className="h-6 px-2 text-[10px] font-mono" aria-label={t('打开日志文件夹')}>{t('打开日志文件夹')}</Button>}
           <Button size="sm" variant="outline" onClick={copyAll} className="h-6 px-2 text-[10px] font-mono">
             Copy
           </Button>

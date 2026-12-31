@@ -55,7 +55,7 @@ test('right-hand frame waits for matching ACK and rejects hardware errors', asyn
     let client: ProtocolClient;
     client = new ProtocolClient(async bytes => {
       const f = new FrameDecoder().push(bytes)[0]!;
-      expect([f.source, f.target, f.flags, f.op, f.cmd, f.payload.length]).toEqual([11, 2, 64, 14, 27, 130]);
+      expect([f.source, f.target, f.flags, f.op, f.cmd, f.payload.length]).toEqual([1, 2, 64, 14, 27, 130]);
       client.receive(encodeFrame({ ...f, source: 2, target: 11, flags: 128, payload: Uint8Array.of(status) }));
     }, () => {}, 100);
     if (status) await expect(client.request(rightHandSet(defaultParams()))).rejects.toThrow();

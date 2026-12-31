@@ -211,6 +211,7 @@ describe('creation generation', () => {
     const r = generateRhythm(d, allIds, 0);
     expect(r.material).toBe(true);
     expect(r.source).toBe(material[0]!.disc.name);
+    expect(r.bpm).toBe(material[0]!.disc.bpm);
     for (const id of allIds) expect(hitCount(r.draft.cells[`rhythm:${id}`])).toBeGreaterThan(0);
     const source = material[0]!.bass!.sections['verse']!.notes[0]!, cell = r.draft.cells['rhythm:verse']!;
     const first = cell[BASS_PITCH_LANE]!.findIndex(p => p > 0);
@@ -222,6 +223,7 @@ describe('creation generation', () => {
       const d = { ...createDraft(), meter };
       const count = rhythmMaterial(d.style, meter).length, r = generateRhythm(d, allIds, count);
       expect(r.material).toBe(false);
+      expect(r.bpm).toBeUndefined();
       for (const id of allIds) {
         const cell = r.draft.cells[`rhythm:${id}`], total = draftSteps(d, 'rhythm', id);
         expect(cell).toBeDefined();

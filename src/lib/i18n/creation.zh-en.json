@@ -219,5 +219,8 @@
   "试听未能开始": "Audition did not start",
   "已切换到写入的碟片": "Switched to the saved disc",
   "已恢复进入创作前的碟片": "Restored the disc used before creation",
-  "音色 · 声部1": "Tone · Part 1"
+  "音色 · 声部1": "Tone · Part 1",
+  "打开日志文件夹": "Open log folder",
+  "无法打开日志文件夹": "Unable to open log folder",
+  "仅桌面端可打开日志文件夹": "Log folder is only available in the desktop app"
 }

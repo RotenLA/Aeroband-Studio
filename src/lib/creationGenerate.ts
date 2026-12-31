@@ -18,7 +18,7 @@ import { drumBassSeed, generateDrumBass } from './muse/drum-bass';
 import { TEMPO_BANDS } from './muse/taxonomy';
 
 type SourceSection = { beats: number; notes: number[][] };
-type Disc = { name: string; ts: number[]; feel: string; sections: Record<string, SourceSection> };
+type Disc = { name: string; bpm: number; ts: number[]; feel: string; sections: Record<string, SourceSection> };
 type BassTrack = { sections: Record<string, SourceSection> } | undefined;
 const STYLES = (discData as unknown as { styles: { discs: Disc[] }[] }).styles;
 const BASS = bassData as unknown as BassTrack[][];
@@ -91,7 +91,7 @@ function museCells(draft: Draft, seed: number): Partial<Record<SectionId, { cell
   return out;
 }
 
-export type Generated = { draft: Draft; source: string; material: boolean; trimmed?: number; shortened?: boolean };
+export type Generated = { draft: Draft; source: string; material: boolean; bpm?: number; trimmed?: number; shortened?: boolean };
 
 const isAccent = (lane: string, velocity: number) => lane === 'd36' || lane === 'd39' || ((lane === 'd37' || lane === 'd38' || lane === 'd40') && velocity >= 60);
 /**
@@ -169,7 +169,7 @@ export function generateRhythm(draft: Draft, sections: readonly SectionId[], var
   if (src) {
     for (const id of sections) { const cell = materialCell(src, id, draftSteps(draft, 'rhythm', id)); if (cell) next = replaceCell(next, 'rhythm', id, cell); }
     if (sections.includes('outro')) next = finishGeneratedOutro(next);
-    return { ...holdRowLimit(next, sections), source: src.disc.name, material: true };
+    return { ...holdRowLimit(next, sections), source: src.disc.name, material: true, bpm: src.disc.bpm };
   }
   const cells = museCells(draft, v - material.length);
   for (const id of sections) { const g = cells[id]; if (g) next = replaceCell(next, 'rhythm', id, tileCell(g.cell, g.steps, draftSteps(draft, 'rhythm', id))); }

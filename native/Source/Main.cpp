@@ -214,6 +214,16 @@ public:
               if(args.size()!=1 || !args[0].isString()) {done(errorResult("Invalid log line"));return;}
               diag("UI",args[0].toString().substring(0,4000));done(var(true));
           })
+          .withNativeFunction("openLogFolder",[](Args args,Done done){
+              // No arbitrary path or shell command: open the same directory as the diagnostic writer.
+              if(!args.isEmpty()) {done(errorResult("Unexpected log folder arguments"));return;}
+              const auto folder=diagDirectory();
+              if(folder.createDirectory().failed()) {done(errorResult("Cannot create log directory"));return;}
+              MessageManager::callAsync([folder,done=std::move(done)]() mutable {
+                  if(!folder.startAsProcess()) {done(errorResult("Cannot open log directory"));return;}
+                  done(var(true));
+              });
+          })
           .withNativeFunction("serialClose",[this](Args,Done done){job([this]{if(currentSerial())diag("SERIAL","close");stopSerial();return var(true);},std::move(done));});
 #if JUCE_WINDOWS
         auto data=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Aeroband Studio/WebView2");data.createDirectory();
