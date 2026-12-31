@@ -55,4 +55,4 @@
 
 - Arcade is report-only; no I/O.
 
-- USB uses the owner-approved APP trial; keep exact legacy ACKs.
+- USB uses TEST_PC 0x0B: APP broke reports; keep exact ACKs, no heartbeat.

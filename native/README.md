@@ -68,3 +68,5 @@ JUCE许可证见 third_party/JUCE/LICENSE.md；分发前请确认符合JUCE商�
 2.1.2：风格包试听修复、声部2音质扩展、新手模式音色卡片跟随声部1，见 RELEASE-2.1.2.md。
 
 2.1.3：APP 0x01 身份试验、精简单声部试听、默认发送贝斯音色、生成同步BPM、打开日志文件夹，见 RELEASE-2.1.3.md。
+
+2.1.4：USB通讯身份恢复 TEST_PC 0x0B，保留2.1.3其他改动，见 RELEASE-2.1.4.md。

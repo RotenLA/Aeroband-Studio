@@ -6,7 +6,7 @@ import { ProtocolClient } from '@/lib/protocol/client';
 import { OtaSession, type OtaProgress } from '@/lib/protocol/ota';
 import type { FirmwarePackage } from '@/lib/firmwarePackage';
 import { ResourceSessionTransport } from '@/lib/protocol/resource-session';
-import { SlotMirror, SERIAL_HOST_ID, APP_ID, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
+import { SlotMirror, SERIAL_HOST_ID, GAIN_IDS, MUTE_IDS, CMD, SLOT_COUNT, slotRead, tryParseSlotRead, xmosParamRead, xmosEnableRead, parseXmosParamRead, parseXmosEnable, parsePresetName, parseGainRead, MUSIC_MODE_GET, MUSIC_MODE_NAMES, musicModeSet, setTone, presetNameZh, presetNameEn, saveToFlash, type Command, type DeviceSnapshot } from '@/lib/protocol/xmos';
 import { nativeCall, chooseNativePort, listNativePorts, NATIVE_PORT_KEY, beginNativeSerialSession, endNativeSerialSession } from '@/lib/nativeSerial';
 import { sceneSteps, SCENE_TIMING, type GuitarScene } from '@/lib/guitarScene';
 import { CHORD_RULES_GET, CHORD_MODE_GET, chordModeSet, parseChordMode, updateChordSlots, chordTableWrite, chordEntry, parseChordSlots, type ChordSlot, type Chord } from '@/lib/chords';
@@ -272,7 +272,7 @@ export function useSerial() {
             if (!initialSyncRef.current) setToneRevision(v => v + 1);
           }
         };
-        log('info',`USB CDC 通讯身份：Source ID=0x${SERIAL_HOST_ID.toString(16).toUpperCase().padStart(2, '0')}（${SERIAL_HOST_ID === APP_ID ? 'APP' : 'TEST_PC'}），GET Flags=0x40`);
+        log('info',`USB CDC 通讯身份：Source ID=0x${SERIAL_HOST_ID.toString(16).toUpperCase().padStart(2, '0')}（TEST_PC），GET Flags=0x40`);
         transportRef.current = new ResourceSessionTransport(client, error => {
           log('err',`资源会话失败: ${error.message}`);
           toast.error(`资源会话失败: ${error.message}`, {id:'xmos-resource-session'});
