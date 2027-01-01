@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildPacket, defaultParams, curveXs, CURVE_PRESETS } from '../src/lib/ag2Curve';
+import { ADVANCED_CURVE_PRESETS, buildPacket, defaultParams, curveXs, CURVE_PRESETS, matchAdvancedPreset } from '../src/lib/ag2Curve';
+import { applyAdvancedCurvePreset } from '../src/lib/curveEditing';
 import { tapMidiEnable, mpeMode, midiOutputChannel, tapZoneMode } from '../src/lib/protocol/guitarControls';
 
 describe('AG2 string curve packet', () => {
@@ -17,7 +18,32 @@ describe('AG2 string curve packet', () => {
     const q = defaultParams(); q.strings[2]!.xmax = 181; expect(() => buildPacket(q)).toThrow();
   });
   it('last point sits at Xmax', () => { expect(curveXs({ x1: 0, y: [1, 2, 3], xmax: 180, custom: true }).at(-1)).toBe(180); });
-  it('fixed-velocity preset is gone', () => { expect(CURVE_PRESETS.map(p => p.id)).not.toContain('fix'); });
+  it('only simple presets remain in CURVE_PRESETS and advanced has exactly beginner/fingerstyle/pick', () => {
+    expect(CURVE_PRESETS.map(p => p.id)).toEqual(['line', 'soft', 'hard']);
+    expect(ADVANCED_CURVE_PRESETS.map(p => p.id)).toEqual(['beginner', 'fingerstyle', 'pick']);
+  });
+  it('advanced presets write distinct per-string curves that serialize cleanly', () => {
+    const b = applyAdvancedCurvePreset(defaultParams(), 'beginner');
+    expect(b.strings[0]).toEqual({ x1: 3, y: [50, 88, 114], xmax: 130, custom: true });
+    expect(b.strings[5]).toEqual({ x1: 4, y: [46, 84, 111], xmax: 138, custom: true });
+    expect(matchAdvancedPreset(b.strings)?.id).toBe('beginner');
+    expect(buildPacket(b).length).toBe(130);
+
+    const f = applyAdvancedCurvePreset(defaultParams(), 'fingerstyle');
+    expect(f.strings[0]).toEqual({ x1: 2, y: [42, 78, 107], xmax: 144, custom: true });
+    expect(f.strings[5]).toEqual({ x1: 2, y: [34, 66, 98], xmax: 158, custom: true });
+    expect(matchAdvancedPreset(f.strings)?.id).toBe('fingerstyle');
+    expect(buildPacket(f).length).toBe(130);
+
+    const p = applyAdvancedCurvePreset(defaultParams(), 'pick');
+    expect(p.strings[0]).toEqual({ x1: 2, y: [29, 63, 99], xmax: 156, custom: true });
+    expect(p.strings[5]).toEqual({ x1: 2, y: [24, 56, 94], xmax: 165, custom: true });
+    expect(matchAdvancedPreset(p.strings)?.id).toBe('pick');
+    expect(buildPacket(p).length).toBe(130);
+
+    const modified = { ...p, strings: p.strings.map((c, i) => i === 0 ? { ...c, xmax: 150 } : c) };
+    expect(matchAdvancedPreset(modified.strings)).toBeUndefined();
+  });
 });
 
 describe('guitar settings frames', () => {

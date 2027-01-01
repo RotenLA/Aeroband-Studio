@@ -998,5 +998,7 @@
   "控制模板名称": "Control Template Name",
   "简易曲线仅自由模式生效": "Simple curves only take effect in Free mode",
   "拍弦杂音屏蔽": "String Slap Noise Mask",
-  "右手参数读取失败，请重新打开": "Could not read right-hand settings. Reopen to retry."
+  "右手参数读取失败，请重新打开": "Could not read right-hand settings. Reopen to retry.",
+  "真实指弹": "Fingerstyle",
+  "真实拨片": "Pick"
 }

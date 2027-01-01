@@ -9,15 +9,47 @@ export const XMAX_MIN = 50, XMAX_MAX = 180;
 
 export type StringCurve = { x1: number; y: [number, number, number]; xmax: number; custom: boolean };
 export type Ag2Params = { midiDelay: number; pluck: number; noiseMask: boolean; strings: StringCurve[]; reserved?: number[] };
+export type StringCurveShape = Pick<StringCurve, 'x1' | 'y' | 'xmax'>;
+export type AdvancedCurvePreset = { id: 'beginner' | 'fingerstyle' | 'pick'; label: string; strings: readonly [StringCurveShape, StringCurveShape, StringCurveShape, StringCurveShape, StringCurveShape, StringCurveShape] };
 
 /** Endpoints are fixed by firmware at (X1, 0) and (Xmax, 127); presets shape only the three middle points. */
 export const CURVE_PRESETS = [
   { id: 'line', label: 'Line', y: [32, 64, 96], note: '线性：力度与输出 1:1 对应，最真实的右手力度。' },
   { id: 'soft', label: 'Soft', y: [56, 92, 114], note: '轻柔：轻弹即有充足力度，适合速弹、点弦或手劲偏小。' },
   { id: 'hard', label: 'Hard', y: [14, 36, 72], note: '硬朗：轻弹保持弱音，需重击才到满力度，强弱层次更大。' },
-  { id: 's', label: 'S-Curve', y: [16, 64, 112], note: 'S 型：弱端防误触、强端平缓封顶，中段线性，最稳定的常规手感。' },
-  { id: 'rs', label: 'Reverse S', y: [48, 64, 80], note: '反向 S：两端灵敏、中段平缓，中等力度更容易保持一致。' },
 ] as const;
+
+/** Per-string advanced presets (strings 1..6 = high e' to low E) tuned for normalized 22 cm strings. */
+export const ADVANCED_CURVE_PRESETS: readonly AdvancedCurvePreset[] = [
+  {
+    id: 'beginner', label: '新手', strings: [
+      { x1: 3, y: [50, 88, 114], xmax: 130 }, { x1: 3, y: [50, 88, 114], xmax: 130 },
+      { x1: 3, y: [49, 87, 113], xmax: 132 }, { x1: 3, y: [48, 86, 113], xmax: 134 },
+      { x1: 4, y: [47, 85, 112], xmax: 136 }, { x1: 4, y: [46, 84, 111], xmax: 138 },
+    ],
+  },
+  {
+    id: 'fingerstyle', label: '真实指弹', strings: [
+      { x1: 2, y: [42, 78, 107], xmax: 144 }, { x1: 2, y: [41, 77, 106], xmax: 146 },
+      { x1: 2, y: [39, 74, 104], xmax: 148 }, { x1: 2, y: [37, 71, 102], xmax: 152 },
+      { x1: 2, y: [35, 68, 100], xmax: 155 }, { x1: 2, y: [34, 66, 98], xmax: 158 },
+    ],
+  },
+  {
+    id: 'pick', label: '真实拨片', strings: [
+      { x1: 2, y: [29, 63, 99], xmax: 156 }, { x1: 2, y: [28, 62, 98], xmax: 157 },
+      { x1: 2, y: [27, 60, 97], xmax: 159 }, { x1: 2, y: [26, 59, 96], xmax: 161 },
+      { x1: 2, y: [25, 57, 95], xmax: 163 }, { x1: 2, y: [24, 56, 94], xmax: 165 },
+    ],
+  },
+];
+
+export function matchAdvancedPreset(strings: readonly StringCurve[]): AdvancedCurvePreset | undefined {
+  return ADVANCED_CURVE_PRESETS.find(p => p.strings.every((s, i) => {
+    const c = strings[i];
+    return !!c && c.x1 === s.x1 && c.xmax === s.xmax && c.y[0] === s.y[0] && c.y[1] === s.y[1] && c.y[2] === s.y[2];
+  }));
+}
 
 export const defaultCurve = (): StringCurve => ({ x1: 0, y: [32, 64, 96], xmax: 127, custom: false });
 export const defaultParams = (): Ag2Params => ({ midiDelay: 0, pluck: 50, noiseMask: false, strings: Array.from({ length: STRING_COUNT }, defaultCurve) });

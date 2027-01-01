@@ -1786,5 +1786,8 @@
   "CLOSE TIMBRE": "关闭音质",
   "Piano": "钢琴",
   "PIANO": "钢琴",
-  "Timbre": "音质"
+  "Timbre": "音质",
+  "Beginner": "新手",
+  "Fingerstyle": "真实指弹",
+  "Pick": "真实拨片"
 }
